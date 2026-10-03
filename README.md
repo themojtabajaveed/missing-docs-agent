@@ -27,7 +27,7 @@ Small practices lose days every month chasing clients for bank statements, recei
     scripts/generate_synthetic.py  regenerates the synthetic pack (seeded, deterministic)
     src/checklist/engine.py      the rules engine (works today)
     src/extract/                 provider-agnostic LLM extraction (Gemini/Groq/OpenAI via env keys), prompt, eval runner
-    scripts/render_messy.py      renders synthetic docs to PDF and photo-like PNG (rotated, blurred, noisy)
+    scripts/render_messy.py      renders synthetic docs to PDF and photo-like PNG (rotated, blurred, noisy)  (output data/rendered/ is git-ignored; run it to regenerate)
     db_schema.sql                Postgres/Supabase schema draft
     src/intake|extract|reconcile|chase|dashboard/   placeholders for later steps
     tests/test_engine.py         tests
