@@ -1,27 +1,105 @@
 # Missing-Docs Agent
 
-An AI agent that works out which documents a UK accountancy client has NOT sent, and chases them politely, with a human approving every email.
+An AI agent for small UK accountancy practices. It works out which documents a client has **not** sent for their bookkeeping or tax job, then drafts a specific, polite chase email that a human approves before anything is sent.
 
-> Status: Day 1 (rules + synthetic data + scaffold). All data in this repo is **synthetic**. This tool gives no tax advice and files nothing.
+> **Status: Day 1 of a build-in-public project.** Rules, synthetic test data and a working checklist engine exist. The AI extraction, chase emails, dashboard and evals do not exist yet (see [Roadmap](#roadmap)). Everything is labelled honestly below as *built* or *planned*.
+>
+> **All data in this repo is synthetic.** No real client data. The tool gives no tax advice and files nothing with HMRC.
 
-## What it does (target)
-1. Intake client uploads (PDF, photo, CSV)
-2. Classify + extract (date, amount, supplier, type, tax year) with per-field confidence
-3. Checklist engine compares what arrived to what that client type needs
-4. Light reconciliation (invoice vs bank line, duplicates)
-5. Drafts a specific chase email; accountant approves in one click; reminders at 3/7/14 days
-6. Dashboard + audit log
-7. Eval: labelled test docs, accuracy report
+## Why this exists
+Small practices lose days every month chasing clients for bank statements, receipts and P60s. Most AI tools for accountants work in the back office (OCR, bookkeeping). Few handle the client-facing chase. This project builds that piece and measures how well it works.
+
+## What it does
+
+| # | Step | Status |
+|---|------|--------|
+| 1 | Intake client uploads (PDF, photo, CSV) | planned |
+| 2 | Classify + extract fields (type, date, amount, supplier, period) with confidence | planned |
+| 3 | **Checklist engine**: compare what arrived with what that client type needs | **built** |
+| 4 | Light reconciliation: invoice vs bank line, duplicates | planned (duplicate flag modelled in data) |
+| 5 | Draft chase email, human approves, reminders at 3/7/14 days | planned |
+| 6 | Dashboard + audit log | planned |
+| 7 | Eval: labelled docs, accuracy report | planned (ground truth exists) |
 
 ## Repo map
-- `rules/` checklist rules per client type, each rule cites a gov.uk source
-- `data/synthetic_clients/` 9 fictional clients with documents + `expected.json` ground truth
-- `scripts/generate_synthetic.py` regenerates the pack (seeded)
-- `src/checklist/engine.py` deterministic rules engine (works today)
-- `src/{intake,extract,reconcile,chase,dashboard}` Day 2+
-- `n8n/` workflow exports, `evals/` test sets and reports, `docs/` architecture
+    rules/                       checklist rules per client type (YAML), each cites a gov.uk source
+    data/synthetic_clients/      9 fictional clients: documents + profile.json + expected.json
+    scripts/generate_synthetic.py  regenerates the synthetic pack (seeded, deterministic)
+    src/checklist/engine.py      the rules engine (works today)
+    src/intake|extract|reconcile|chase|dashboard/   placeholders for later steps
+    tests/test_engine.py         tests
+    n8n/  evals/                 placeholders
+    docs/ARCHITECTURE.md         design and decisions
 
-## Try it
+## How the rules engine works
+Rules live in `rules/*.yaml`, one file per client type:
+- `sole_trader_sa` - sole trader, Self Assessment
+- `ltd_year_end` - limited company, year-end accounts
+- `vat_quarterly` - VAT-registered business, quarterly return pack
+
+Each file has:
+- `sources`: the gov.uk pages the rules come from
+- `required`: items every client of this type must provide
+- `conditional`: items needed only when a flag in the client profile is true (e.g. `has_employees: true` requires a payroll summary; `is_cis_subcontractor: true` requires CIS statements)
+
+Each rule names acceptable `doc_types`, a `severity` (blocker/warning), and optionally:
+- `coverage: monthly` - one bank statement for every month of the period; the engine reports exactly which months are missing
+- `checks` - extra validity checks, e.g. a purchase invoice with no VAT number is returned as **unclear** because VAT cannot be reclaimed on an invalid invoice
+
+The engine (`src/checklist/engine.py`) takes a client profile and a list of classified documents and returns, per rule, one of `complete`, `missing` or `unclear`, with a detail string and the rule's source. It is deliberately **plain Python with no AI**: the AI reads documents, but rules decide what is missing, so every result can be explained and audited.
+
+## How the synthetic data works
+`scripts/generate_synthetic.py` (fixed random seed) creates 9 fictional clients, 3 per type, in `data/synthetic_clients/<id>/`:
+- `bank_YYYY-MM.csv`, `sales_invoice_NN.txt`, `purchase_receipt_NN.txt`, etc.
+- `profile.json` - client type and flags that trigger conditional rules
+- `expected.json` - **ground truth**: which documents are present and which are deliberately missing
+
+Three clients are complete; six have planned gaps: missing months of bank statements, a missing P60, missing CIS statements, missing payroll and stocktake, a missing director's loan record, a missing credit note, one purchase invoice with no VAT number, and one duplicated invoice. Every file is stamped SYNTHETIC. Today the files are text/CSV. Day 2 renders them as PDFs and photo-like images to test extraction on messy input.
+
+## Run it
+Requires Python 3.10+.
+
     pip install pyyaml
-    python scripts/generate_synthetic.py
-    python src/checklist/engine.py
+    python scripts/generate_synthetic.py     # optional: regenerate the pack
+    python src/checklist/engine.py           # run rules over all 9 clients
+    python tests/test_engine.py              # run tests
+
+Example output:
+
+    vat02  vat_quarterly -> purchase_invoices:unclear (no VAT number visible on: purchase_invoice_01.txt);
+                            bank_statements:missing (months missing: 2026-03); credit_notes:missing (none received)
+
+## Data sources
+- Record requirements: public gov.uk guidance (links in each rules file and below)
+- Planned: Companies House API (free) for real company names and accounting dates
+- Client documents: synthetic only
+
+Sources used for the rules:
+- https://www.gov.uk/self-employed-records/what-records-to-keep
+- https://www.gov.uk/self-employed-records
+- https://www.gov.uk/self-assessment-tax-returns/deadlines
+- https://www.gov.uk/running-a-limited-company/company-and-accounting-records
+- https://www.gov.uk/charge-reclaim-record-vat/keeping-vat-records
+
+## Known limitations
+- The engine currently reads ground-truth document classifications. Feeding it real AI extractions is the next step, so there is **no accuracy number yet**.
+- Rules are record checklists, not tax advice, and cover common cases only. A qualified accountant must confirm what a client needs.
+- `ltd_year_end` "loans" accepts a loan agreement or a lender statement; one synthetic client expects both. Under review.
+- The SA retention-period note in `sole_trader_sa.yaml` is unverified.
+
+## Roadmap
+1. Day 2: database schema, LLM extraction with confidence scores, first accuracy score against ground truth, PDF/image rendering of test docs
+2. Companies House lookups
+3. n8n intake workflow
+4. Chase-email drafting + human approval gate + 3/7/14-day reminders
+5. Dashboard and audit log
+6. Eval report (40-60 labelled docs) and a demo video
+
+## Safety principles
+- Human approves every outgoing email
+- Synthetic data only; no real financial data in this repo
+- No tax advice, no filing
+- AI drafts and extracts; deterministic rules decide
+
+## License
+TBD
