@@ -1,0 +1,15 @@
+{
+  "provider": "regex_baseline",
+  "model": null,
+  "prompt_version": "v1",
+  "inputs": "text",
+  "docs": 69,
+  "accuracy": {
+    "doc_type": 1.0,
+    "date": 1.0,
+    "total": 1.0,
+    "counterparty": 1.0
+  },
+  "failovers": [],
+  "errors": []
+}

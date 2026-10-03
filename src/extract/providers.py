@@ -31,6 +31,13 @@ class OpenAICompat(Provider):
                   "messages": [{"role": "system", "content": system}, {"role": "user", "content": text or ""}]}, timeout=60)
         r.raise_for_status(); return r.json()["choices"][0]["message"]["content"]
 
+def load_input(path):
+    """Return (text, image_bytes, mime) for a document file. Images/PDFs go to the model as inline data."""
+    import pathlib, mimetypes
+    p = pathlib.Path(path); mime = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+    if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".pdf"): return None, p.read_bytes(), mime
+    return p.read_text(), None, None
+
 class RegexBaseline(Provider):
     """NOT an LLM. Deterministic parser for the clean synthetic text files. Used to test the eval harness offline
     and as the floor any real model must beat on messy input. Its score on clean text says nothing about LLM accuracy."""
