@@ -92,6 +92,13 @@ Sources used for the rules:
 - `n8n/missing_docs_intake.json`: importable workflow: webhook -> pipeline -> IF missing -> wait for human -> record approval. Not yet tested inside n8n.
 - Offline default extractor is the regex baseline (not AI). Live runs need API keys.
 
+## Reconciliation and the harder eval set (built locally)
+- `src/reconcile/reconcile.py` matches invoices to bank lines (same amount, counterparty in the bank description, paid within 60 days), and reports unmatched invoices (with reason: no bank line / amount differs), duplicates and bank lines with no invoice. 6 synthetic cases in `data/recon_cases/` (all paid, unpaid, short-paid, duplicate, late, mixed) with ground truth; tests pass.
+- `data/evalset/`: 53 labelled synthetic documents: clean, British text dates, numeric dates, OCR-damaged text, photo-like PNGs, documents from the wrong tax year, documents addressed to someone else, and junk (menus, personal messages). Regenerate with `scripts/generate_evalset.py`.
+- `src/validate.py` flags wrong year / wrong client / not a business document with plain rules after extraction.
+- Run: `python src/extract/run_eval.py --set evalset --provider gemini,gemini_backup,groq`, then `python src/extract/make_report.py` writes `evals/REPORT.md`. For `--set evalset`, image documents are sent as images regardless of `--inputs`.
+- Current committed reports are from the regex baseline only (not AI): 100% on the clean set but only about 55-70% field accuracy on the hard set. That gap is what a real model has to close.
+
 ## Extraction + eval (Day 2, partly built)
 `src/extract/providers.py` hides the model behind one interface. Choose with `--provider gemini|groq|openai` and set the key as an environment variable (`GEMINI_API_KEY`, etc.). Keys are never stored in the repo.
 
