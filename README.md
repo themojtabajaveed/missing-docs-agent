@@ -99,6 +99,11 @@ Sources used for the rules:
 - Run: `python src/extract/run_eval.py --set evalset --provider gemini,gemini_backup,groq`, then `python src/extract/make_report.py` writes `evals/REPORT.md`. For `--set evalset`, image documents are sent as images regardless of `--inputs`.
 - Current committed reports are from the regex baseline only (not AI): 100% on the clean set but only about 55-70% field accuracy on the hard set. That gap is what a real model has to close.
 
+## Companies House and Supabase (built, not yet run live)
+Both need keys you create yourself. Keys live only in environment variables; never commit them.
+- **Companies House** (`src/companies_house/ch.py`): looks up a company number and returns the real accounting period, accounts due date and confirmation-statement date. If a client profile has `company_number` and `CH_API_KEY` is set, the pipeline uses the real period for the monthly bank-statement check, so a company with a 30 June year end is checked for Jul-Jun, not Apr-Mar. Try: `CH_API_KEY=... python src/companies_house/ch.py <company number>`. Tested against a fixture shaped like the official API response (fictional company); no live call has been made yet.
+- **Supabase**: `python scripts/apply_schema.py` creates the tables from `db_schema.sql` (idempotent, Row Level Security on, so the public anon key can read nothing). Needs `SUPABASE_DB_URL` (Project Settings > Database > Connection string). `python src/db_sync.py` then upserts pipeline results through the REST API using `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (backend only).
+
 ## Extraction + eval (Day 2, partly built)
 `src/extract/providers.py` hides the model behind one interface. Choose with `--provider gemini|groq|openai` and set the key as an environment variable (`GEMINI_API_KEY`, etc.). Keys are never stored in the repo.
 
