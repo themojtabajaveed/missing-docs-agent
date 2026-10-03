@@ -9,7 +9,8 @@ class Provider:
 
 class Gemini(Provider):
     name = "gemini"
-    def __init__(self, model="gemini-2.5-flash"): self.model = model; self.key = os.environ["GEMINI_API_KEY"]
+    def __init__(self, model="gemini-2.5-flash", key_env="GEMINI_API_KEY", name="gemini"):
+        self.model, self.name, self.key = model, name, os.environ[key_env]
     def extract(self, system, text, image=None, mime=None):
         parts = []
         if text: parts.append({"text": text})
@@ -48,7 +49,8 @@ class RegexBaseline(Provider):
 
 def get_provider(name: str, model: str | None = None) -> Provider:
     if name == "gemini": return Gemini(model or "gemini-2.5-flash")
-    if name == "groq": return OpenAICompat("https://api.groq.com/openai/v1", "GROQ_API_KEY", model or "llama-3.3-70b-versatile", "groq")
+    if name == "gemini_backup": return Gemini(model or "gemini-2.5-flash", "GEMINI_API_KEY_BACKUP", "gemini_backup")  # second Google account = separate free quota
+    if name == "groq": return OpenAICompat("https://api.groq.com/openai/v1", "GROQ_API_KEY", model or "openai/gpt-oss-120b", "groq")
     if name == "openai": return OpenAICompat("https://api.openai.com/v1", "OPENAI_API_KEY", model or "gpt-4o-mini", "openai")
     if name == "regex_baseline": return RegexBaseline()
     raise ValueError(name)
@@ -73,11 +75,11 @@ class FallbackChain(Provider):
         raise RuntimeError(f"all providers failed: {last}")
 
 Gemini.supports_images = True
-OpenAICompat.supports_images = False   # Groq llama text model; set True only for a vision-capable model
+OpenAICompat.supports_images = False   # Groq text model; set True only for a vision-capable model
 RegexBaseline.supports_images = False
 
 def get_chain(spec: str) -> Provider:
-    """spec like 'gemini,groq' or 'gemini:gemini-2.5-flash,groq:llama-3.3-70b-versatile'"""
+    """spec like 'gemini,gemini_backup,groq' (order = priority)"""
     ps = []
     for item in spec.split(","):
         n, _, m = item.strip().partition(":"); ps.append(get_provider(n, m or None))

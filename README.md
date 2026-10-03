@@ -88,7 +88,7 @@ Sources used for the rules:
 `src/extract/providers.py` hides the model behind one interface. Choose with `--provider gemini|groq|openai` and set the key as an environment variable (`GEMINI_API_KEY`, etc.). Keys are never stored in the repo.
 
     python src/extract/run_eval.py --provider regex_baseline     # offline harness check
-    GEMINI_API_KEY=... GROQ_API_KEY=... python src/extract/run_eval.py --provider gemini,groq   # automatic failover; failovers are logged in the report
+    GEMINI_API_KEY=... GROQ_API_KEY=... python src/extract/run_eval.py --provider gemini,gemini_backup,groq   # (GEMINI_API_KEY_BACKUP = second Google account) automatic failover; failovers are logged in the report
 
 The `regex_baseline` provider is not AI. It parses the clean text files and scores 100% on them, which only proves the harness works. Real accuracy numbers come from LLM runs on the messy PDF/PNG renders. Scores are written to `evals/`.
 

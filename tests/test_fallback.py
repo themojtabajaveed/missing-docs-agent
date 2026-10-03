@@ -18,6 +18,8 @@ def test_failover_text():
 def test_image_skips_text_only():
     c = FallbackChain([Ok(), Vision()]); assert json.loads(c.extract("s", None, b"x", "image/png"))["doc_type"] == "img"
     assert c.events[0]["skipped"] == "ok"
+def test_two_gemini_then_text():
+    c = FallbackChain([Boom(), Boom(), Ok()]); assert c.extract("s", "t") and c.last_used == "ok" and len(c.events) == 2
 def test_all_fail():
     try: FallbackChain([Boom(), Boom()]).extract("s", "t")
     except RuntimeError: return
