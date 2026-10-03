@@ -52,3 +52,33 @@ def get_provider(name: str, model: str | None = None) -> Provider:
     if name == "openai": return OpenAICompat("https://api.openai.com/v1", "OPENAI_API_KEY", model or "gpt-4o-mini", "openai")
     if name == "regex_baseline": return RegexBaseline()
     raise ValueError(name)
+
+class FallbackChain(Provider):
+    """Try providers in order. On any error (rate limit/RPD cap 429, 5xx, timeout, bad JSON) log a failover event and
+    retry on the next provider. Providers that cannot read images are skipped for image inputs.
+    Every failover is appended to self.events for the audit log."""
+    supports_images = True
+    def __init__(self, providers):
+        self.providers, self.events, self.name = providers, [], "chain(" + ",".join(p.name for p in providers) + ")"
+        self.last_used = None
+    def extract(self, system, text, image=None, mime=None):
+        last = None
+        for p in self.providers:
+            if image is not None and not getattr(p, "supports_images", False):
+                self.events.append(dict(skipped=p.name, reason="no image support")); continue
+            try:
+                out = p.extract(system, text, image, mime); json.loads(out); self.last_used = p.name; return out
+            except Exception as e:
+                last = e; self.events.append(dict(failed=p.name, error=f"{type(e).__name__}: {str(e)[:200]}"))
+        raise RuntimeError(f"all providers failed: {last}")
+
+Gemini.supports_images = True
+OpenAICompat.supports_images = False   # Groq llama text model; set True only for a vision-capable model
+RegexBaseline.supports_images = False
+
+def get_chain(spec: str) -> Provider:
+    """spec like 'gemini,groq' or 'gemini:gemini-2.5-flash,groq:llama-3.3-70b-versatile'"""
+    ps = []
+    for item in spec.split(","):
+        n, _, m = item.strip().partition(":"); ps.append(get_provider(n, m or None))
+    return ps[0] if len(ps) == 1 else FallbackChain(ps)
