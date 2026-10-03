@@ -2,4 +2,5 @@ pyyaml
 httpx
 streamlit
 pillow
+psycopg2-binary
 reportlab

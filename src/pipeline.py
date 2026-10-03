@@ -5,13 +5,17 @@ Writes outputs/<client_id>.json. Never sends anything."""
 import argparse, json, pathlib, sys, hashlib, re
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 for sub in ("checklist", "chase", "extract"): sys.path.insert(0, str(ROOT / "src" / sub))
-import engine, chase
+sys.path.insert(0, str(ROOT / "src" / "companies_house"))
+import engine, chase, ch, os
 from providers import get_chain, load_input
 from prompt import SYSTEM
 
 def process(client_dir, provider="regex_baseline"):
     d = pathlib.Path(client_dir); profile = json.loads((d / "profile.json").read_text()); prov = get_chain(provider)
     docs, seen, audit = [], {}, []
+    if profile.get("company_number") and os.environ.get("CH_API_KEY"):      # optional: real accounting period from Companies House
+        try: profile = ch.apply_to_profile(profile, ch.summarise(ch.fetch_company(profile["company_number"])))
+        except ch.CompaniesHouseError as e: audit.append(dict(step="companies_house", error=str(e)))
     for f in sorted(d.iterdir()):
         if f.name in ("profile.json", "expected.json"): continue          # ground truth is never an input
         if f.name.startswith("bank_") and f.suffix == ".csv":
