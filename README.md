@@ -16,9 +16,9 @@ Small practices lose days every month chasing clients for bank statements, recei
 | 1 | Intake client uploads (PDF, photo, CSV) | planned |
 | 2 | Classify + extract fields (type, date, amount, supplier, period) with confidence | **code + eval harness built; no live LLM run yet** |
 | 3 | **Checklist engine**: compare what arrived with what that client type needs | **built** |
-| 4 | Light reconciliation: invoice vs bank line, duplicates | planned (duplicate flag modelled in data) |
-| 5 | Draft chase email, human approves, reminders at 3/7/14 days | planned |
-| 6 | Dashboard + audit log | planned |
+| 4 | Light reconciliation: invoice vs bank line, duplicates | duplicate detection built; invoice-to-bank matching planned |
+| 5 | Draft chase email, human approves, reminders at 3/7/14 days | **drafting, approval gate and reminder logic built (never sends)** |
+| 6 | Dashboard + audit log | **Streamlit board built (scaffold); audit trail per approval; database not wired** |
 | 7 | Eval: labelled docs, accuracy report | planned (ground truth exists) |
 
 ## Repo map
@@ -65,7 +65,7 @@ Requires Python 3.10+.
     pip install pyyaml
     python scripts/generate_synthetic.py     # optional: regenerate the pack
     python src/checklist/engine.py           # run rules over all 9 clients
-    python tests/test_engine.py              # run tests
+    python tests/test_engine.py              # run tests (also tests/test_*.py)
 
 Example output:
 
@@ -83,6 +83,14 @@ Sources used for the rules:
 - https://www.gov.uk/self-assessment-tax-returns/deadlines
 - https://www.gov.uk/running-a-limited-company/company-and-accounting-records
 - https://www.gov.uk/charge-reclaim-record-vat/keeping-vat-records
+
+## Pipeline, chase, dashboard, n8n (scaffolds, built locally)
+    python src/pipeline.py data/synthetic_clients/vat02        # docs -> extraction -> checklist -> chase draft -> outputs/vat02.json
+    python src/approve.py vat02 --user <name>                  # human approval -> outbox/vat02.json (READY_FOR_HUMAN_SEND, no send)
+    streamlit run src/dashboard/app.py                         # board + draft review + approve button
+- `src/chase/chase.py`: deterministic templates, approval gate (only a named human), reminders at day 3/7/14 that re-check what is still missing. Contains no send function by design.
+- `n8n/missing_docs_intake.json`: importable workflow: webhook -> pipeline -> IF missing -> wait for human -> record approval. Not yet tested inside n8n.
+- Offline default extractor is the regex baseline (not AI). Live runs need API keys.
 
 ## Extraction + eval (Day 2, partly built)
 `src/extract/providers.py` hides the model behind one interface. Choose with `--provider gemini|groq|openai` and set the key as an environment variable (`GEMINI_API_KEY`, etc.). Keys are never stored in the repo.

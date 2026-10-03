@@ -1,1 +1,5 @@
 pyyaml
+httpx
+streamlit
+pillow
+reportlab
