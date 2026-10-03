@@ -24,5 +24,5 @@ def main():
             if "regex_baseline" not in a.provider: time.sleep(4)   # free-tier rate limits
     rep = dict(provider=prov.name, model=getattr(prov, "model", None), prompt_version=PROMPT_VERSION, docs=n,
                accuracy={k: round(hit[k] / tot[k], 3) if tot[k] else None for k in hit}, failovers=getattr(prov, 'events', []), errors=errors)
-    out = ROOT / "evals" / f"report_{prov.name.replace("(","_").replace(")","").replace(",","-")}_{PROMPT_VERSION}.json"; out.write_text(json.dumps(rep, indent=2)); print(json.dumps(rep, indent=2))
+    safe = prov.name.replace("(", "_").replace(")", "").replace(",", "-"); out = ROOT / "evals" / f"report_{safe}_{PROMPT_VERSION}.json"; out.write_text(json.dumps(rep, indent=2)); print(json.dumps(rep, indent=2))
 main()
