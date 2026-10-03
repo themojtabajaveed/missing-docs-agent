@@ -65,6 +65,7 @@
     {
       "file": "sales_invoice_01.txt",
       "doc_type": "sales_invoice",
+      "date": "2025-05-23",
       "total": 1957.66,
       "supplier_or_customer": "Northgate Dental (SYN)",
       "flags": []
@@ -72,6 +73,7 @@
     {
       "file": "sales_invoice_02.txt",
       "doc_type": "sales_invoice",
+      "date": "2025-05-02",
       "total": 1240.64,
       "supplier_or_customer": "Calder & Webb (SYN)",
       "flags": []
@@ -79,6 +81,7 @@
     {
       "file": "sales_invoice_03.txt",
       "doc_type": "sales_invoice",
+      "date": "2025-07-17",
       "total": 1715.83,
       "supplier_or_customer": "Foxley Homes (SYN)",
       "flags": []
@@ -86,6 +89,7 @@
     {
       "file": "sales_invoice_04.txt",
       "doc_type": "sales_invoice",
+      "date": "2025-12-12",
       "total": 1486.94,
       "supplier_or_customer": "Northgate Dental (SYN)",
       "flags": []
@@ -93,6 +97,7 @@
     {
       "file": "purchase_invoice_01.txt",
       "doc_type": "purchase_invoice",
+      "date": "2025-08-11",
       "total": 966.55,
       "supplier_or_customer": "BT Business (SYN)",
       "flags": []
@@ -100,6 +105,7 @@
     {
       "file": "purchase_invoice_02.txt",
       "doc_type": "purchase_invoice",
+      "date": "2026-02-21",
       "total": 1459.05,
       "supplier_or_customer": "BT Business (SYN)",
       "flags": []
@@ -107,6 +113,7 @@
     {
       "file": "purchase_invoice_03.txt",
       "doc_type": "purchase_invoice",
+      "date": "2026-02-04",
       "total": 843.08,
       "supplier_or_customer": "Adobe Subscription (SYN)",
       "flags": []
@@ -114,6 +121,7 @@
     {
       "file": "purchase_invoice_04.txt",
       "doc_type": "purchase_invoice",
+      "date": "2025-12-09",
       "total": 1647.41,
       "supplier_or_customer": "Adobe Subscription (SYN)",
       "flags": []

@@ -55,6 +55,7 @@
     {
       "file": "sales_invoice_01.txt",
       "doc_type": "sales_invoice",
+      "date": "2025-07-18",
       "total": 1744.97,
       "supplier_or_customer": "Foxley Homes (SYN)",
       "flags": []
@@ -62,6 +63,7 @@
     {
       "file": "sales_invoice_02.txt",
       "doc_type": "sales_invoice",
+      "date": "2025-07-15",
       "total": 1676.03,
       "supplier_or_customer": "Foxley Homes (SYN)",
       "flags": []
@@ -69,6 +71,7 @@
     {
       "file": "sales_invoice_03.txt",
       "doc_type": "sales_invoice",
+      "date": "2025-04-13",
       "total": 277.74,
       "supplier_or_customer": "Calder & Webb (SYN)",
       "flags": []
@@ -76,6 +79,7 @@
     {
       "file": "purchase_receipt_01.txt",
       "doc_type": "purchase_receipt",
+      "date": "2026-03-19",
       "total": 629.33,
       "supplier_or_customer": "Costa Meeting (SYN)",
       "flags": []
@@ -83,6 +87,7 @@
     {
       "file": "purchase_receipt_02.txt",
       "doc_type": "purchase_receipt",
+      "date": "2025-09-12",
       "total": 1167.43,
       "supplier_or_customer": "Toolstation (SYN)",
       "flags": []
@@ -90,6 +95,7 @@
     {
       "file": "purchase_receipt_03.txt",
       "doc_type": "purchase_receipt",
+      "date": "2025-10-11",
       "total": 2392.12,
       "supplier_or_customer": "Toolstation (SYN)",
       "flags": []

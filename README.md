@@ -14,7 +14,7 @@ Small practices lose days every month chasing clients for bank statements, recei
 | # | Step | Status |
 |---|------|--------|
 | 1 | Intake client uploads (PDF, photo, CSV) | planned |
-| 2 | Classify + extract fields (type, date, amount, supplier, period) with confidence | planned |
+| 2 | Classify + extract fields (type, date, amount, supplier, period) with confidence | **code + eval harness built; no live LLM run yet** |
 | 3 | **Checklist engine**: compare what arrived with what that client type needs | **built** |
 | 4 | Light reconciliation: invoice vs bank line, duplicates | planned (duplicate flag modelled in data) |
 | 5 | Draft chase email, human approves, reminders at 3/7/14 days | planned |
@@ -26,6 +26,9 @@ Small practices lose days every month chasing clients for bank statements, recei
     data/synthetic_clients/      9 fictional clients: documents + profile.json + expected.json
     scripts/generate_synthetic.py  regenerates the synthetic pack (seeded, deterministic)
     src/checklist/engine.py      the rules engine (works today)
+    src/extract/                 provider-agnostic LLM extraction (Gemini/Groq/OpenAI via env keys), prompt, eval runner
+    scripts/render_messy.py      renders synthetic docs to PDF and photo-like PNG (rotated, blurred, noisy)
+    db_schema.sql                Postgres/Supabase schema draft
     src/intake|extract|reconcile|chase|dashboard/   placeholders for later steps
     tests/test_engine.py         tests
     n8n/  evals/                 placeholders
@@ -80,6 +83,14 @@ Sources used for the rules:
 - https://www.gov.uk/self-assessment-tax-returns/deadlines
 - https://www.gov.uk/running-a-limited-company/company-and-accounting-records
 - https://www.gov.uk/charge-reclaim-record-vat/keeping-vat-records
+
+## Extraction + eval (Day 2, partly built)
+`src/extract/providers.py` hides the model behind one interface. Choose with `--provider gemini|groq|openai` and set the key as an environment variable (`GEMINI_API_KEY`, etc.). Keys are never stored in the repo.
+
+    python src/extract/run_eval.py --provider regex_baseline     # offline harness check
+    GEMINI_API_KEY=... python src/extract/run_eval.py --provider gemini
+
+The `regex_baseline` provider is not AI. It parses the clean text files and scores 100% on them, which only proves the harness works. Real accuracy numbers come from LLM runs on the messy PDF/PNG renders. Scores are written to `evals/`.
 
 ## Known limitations
 - The engine currently reads ground-truth document classifications. Feeding it real AI extractions is the next step, so there is **no accuracy number yet**.

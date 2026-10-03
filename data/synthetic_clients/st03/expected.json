@@ -65,6 +65,7 @@
     {
       "file": "sales_invoice_01.txt",
       "doc_type": "sales_invoice",
+      "date": "2025-08-26",
       "total": 1806.95,
       "supplier_or_customer": "Northgate Dental (SYN)",
       "flags": []
@@ -72,6 +73,7 @@
     {
       "file": "sales_invoice_02.txt",
       "doc_type": "sales_invoice",
+      "date": "2025-05-05",
       "total": 1155.9,
       "supplier_or_customer": "Meridian Estates (SYN)",
       "flags": []
@@ -79,6 +81,7 @@
     {
       "file": "sales_invoice_03.txt",
       "doc_type": "sales_invoice",
+      "date": "2025-07-28",
       "total": 2072.73,
       "supplier_or_customer": "Foxley Homes (SYN)",
       "flags": []
@@ -86,6 +89,7 @@
     {
       "file": "sales_invoice_04.txt",
       "doc_type": "sales_invoice",
+      "date": "2025-12-01",
       "total": 915.91,
       "supplier_or_customer": "Foxley Homes (SYN)",
       "flags": []

@@ -86,8 +86,9 @@ def main():
                 y, m = random.choice(list(months(c["start"], c["n"])))
                 amt = round(random.uniform(60, 2400), 2)
                 cp = random.choice(CUSTS if "sales" in dtp else SUPPLIERS)
+                day = random.randint(1, 28); date_s = f"{y}-{m:02d}-{day:02d}"
                 lines = [MARK, dtp.upper().replace("_", " "), f"Number: {c['id'].upper()}-{dtp[:3].upper()}-{i:03d}",
-                         f"Date: {y}-{m:02d}-{random.randint(1,28):02d}", f"{'Customer' if 'sales' in dtp else 'Supplier'}: {cp}",
+                         f"Date: {date_s}", f"{'Customer' if 'sales' in dtp else 'Supplier'}: {cp}",
                          f"Total GBP: {amt}"]
                 bad = c.get("bad_vat_invoice") and dtp == "purchase_invoice" and i == 1
                 if vat and dtp.endswith("invoice"):
@@ -95,7 +96,7 @@ def main():
                     lines.append(f"VAT 20%: {round(amt/6, 2)}")
                 if bad: lines.append("[Photo quality: poor. Supplier VAT number not visible]")
                 fn = f"{dtp}_{i:02d}.txt"; write(d / fn, "\n".join(lines) + "\n")
-                present.append(dict(file=fn, doc_type=dtp, total=amt, supplier_or_customer=cp, flags=(["no_vat_number"] if bad else [])))
+                present.append(dict(file=fn, doc_type=dtp, date=date_s, total=amt, supplier_or_customer=cp, flags=(["no_vat_number"] if bad else [])))
                 if c.get("dup") and dtp == "sales_invoice" and i == 1:
                     write(d / f"{dtp}_01_copy.txt", "\n".join(lines) + "\n")
                     present.append(dict(file=f"{dtp}_01_copy.txt", doc_type=dtp, flags=["duplicate_of:" + fn]))
