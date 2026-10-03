@@ -17,7 +17,7 @@ def test_complete_clients():
 
 def test_gaps_detected():
     assert issues("st02") == {"bank_statements": "missing", "cis_statements": "missing"}
-    assert issues("ltd02") == {"bank_statements": "missing", "stock": "missing", "payroll": "missing"}
+    assert issues("ltd02") == {"bank_statements": "missing", "stock": "missing", "payroll": "missing", "loans": "missing"}
     assert issues("vat02") == {"purchase_invoices": "unclear", "bank_statements": "missing", "credit_notes": "missing"}
     assert issues("vat03") == {"purchase_invoices": "missing", "flat_rate": "missing"}
 
@@ -27,6 +27,11 @@ def test_all_data_synthetic():
             assert "SYNTHETIC" in p.read_text(), p
         if p.suffix == ".json":
             assert json.loads(p.read_text())["synthetic"] is True, p
+
+
+def test_loan_agreement_alone_not_enough():
+    p, e = load("ltd02"); assert "loan_agreement" in {d["doc_type"] for d in e["present"]}
+    assert issues("ltd02")["loans"] == "missing"
 
 if __name__ == "__main__":
     for n, f in list(globals().items()):

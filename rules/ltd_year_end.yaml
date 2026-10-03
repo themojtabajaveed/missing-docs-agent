@@ -37,8 +37,8 @@ required:
 conditional:
   - id: loans
     when: {has_loans: true}
-    label: Loan agreements and lender statements
-    doc_types: [loan_agreement, loan_statement]
+    label: Lender / bank statement for each loan (a formal loan agreement is requested only if one exists - many small companies have none)
+    doc_types: [loan_statement]
     source: gov_company_records
     severity: blocker
   - id: directors_loan

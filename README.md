@@ -95,7 +95,7 @@ The `regex_baseline` provider is not AI. It parses the clean text files and scor
 ## Known limitations
 - The engine currently reads ground-truth document classifications. Feeding it real AI extractions is the next step, so there is **no accuracy number yet**.
 - Rules are record checklists, not tax advice, and cover common cases only. A qualified accountant must confirm what a client needs.
-- `ltd_year_end` "loans" accepts a loan agreement or a lender statement; one synthetic client expects both. Under review.
+
 - The SA retention-period note in `sole_trader_sa.yaml` is unverified.
 
 ## Roadmap
