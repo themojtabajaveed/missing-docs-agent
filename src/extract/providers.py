@@ -1,6 +1,6 @@
 """Provider-agnostic LLM layer. Pick provider/model in config.yaml or env; code elsewhere never changes.
 API keys come from environment variables only (GEMINI_API_KEY, GROQ_API_KEY, OPENAI_API_KEY). Never hard-code or commit keys."""
-import os, json, base64, httpx
+import os, json, base64, time, httpx
 
 class Provider:
     name = "base"
@@ -9,17 +9,39 @@ class Provider:
 
 class Gemini(Provider):
     name = "gemini"
+    BASE = "https://generativelanguage.googleapis.com/v1beta"
+    PREFER = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.0-flash"]
     def __init__(self, model="gemini-2.5-flash", key_env="GEMINI_API_KEY", name="gemini"):
         self.model, self.name, self.key = model, name, os.environ[key_env]
+        self._resolved = False
+    def list_models(self):
+        r = httpx.get(f"{self.BASE}/models", headers={"x-goog-api-key": self.key}, params={"pageSize": 200}, timeout=30)
+        r.raise_for_status()
+        return [m["name"].split("/", 1)[1] for m in r.json().get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
+    def _resolve(self):
+        """Called once on a 404: switch to a model this key can actually call."""
+        self._resolved = True
+        avail = self.list_models()
+        for m in self.PREFER:
+            if m in avail: self.model = m; return True
+        flash = [m for m in avail if "flash" in m and "preview" not in m and "image" not in m and "tts" not in m]
+        if flash: self.model = flash[0]; return True
+        return False
     def extract(self, system, text, image=None, mime=None):
         parts = []
         if text: parts.append({"text": text})
         if image: parts.append({"inline_data": {"mime_type": mime, "data": base64.b64encode(image).decode()}})
-        r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
-            headers={"x-goog-api-key": self.key},
-            json={"system_instruction": {"parts": [{"text": system}]}, "contents": [{"parts": parts}],
-                  "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}, timeout=60)
-        r.raise_for_status(); return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        body = {"system_instruction": {"parts": [{"text": system}]}, "contents": [{"parts": parts}],
+                "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
+        for attempt in range(4):
+            r = httpx.post(f"{self.BASE}/models/{self.model}:generateContent", headers={"x-goog-api-key": self.key}, json=body, timeout=90)
+            if r.status_code == 404 and not self._resolved and self._resolve(): continue
+            if r.status_code in (429, 500, 502, 503, 504) and attempt < 3:
+                time.sleep(min(30, 8 * (attempt + 1))); continue   # free tier is per-minute limited: wait, then retry before failing over
+            break
+        if r.status_code >= 400:
+            raise RuntimeError(f"HTTP {r.status_code} model={self.model}: {r.text[:200]}")
+        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
 
 class OpenAICompat(Provider):
     """Works for OpenAI and Groq (OpenAI-compatible chat completions). Text only here."""
@@ -71,6 +93,7 @@ class FallbackChain(Provider):
     def __init__(self, providers):
         self.providers, self.events, self.name = providers, [], "chain(" + ",".join(p.name for p in providers) + ")"
         self.last_used = None
+        self.model = ",".join(getattr(x, "model", "?") for x in providers)
     def extract(self, system, text, image=None, mime=None):
         last = None
         for p in self.providers:
@@ -92,3 +115,14 @@ def get_chain(spec: str) -> Provider:
     for item in spec.split(","):
         n, _, m = item.strip().partition(":"); ps.append(get_provider(n, m or None))
     return ps[0] if len(ps) == 1 else FallbackChain(ps)
+
+
+if __name__ == "__main__":
+    # Preflight: python src/extract/providers.py   (prints status only, never the keys)
+    for env in ("GEMINI_API_KEY", "GEMINI_API_KEY_BACKUP"):
+        if env not in os.environ: print(env, "NOT SET"); continue
+        g = Gemini(key_env=env)
+        try:
+            ms = g.list_models(); print(env, "key ok;", len(ms), "models; flash:", [m for m in ms if "flash" in m][:8])
+            print("  test call:", json.loads(g.extract("Return JSON {\"ok\": true}", "ping"))," using", g.model)
+        except Exception as e: print(env, "FAILED:", str(e)[:300])
