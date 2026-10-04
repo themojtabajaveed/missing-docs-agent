@@ -2,6 +2,9 @@
 API keys come from environment variables only (GEMINI_API_KEY, GROQ_API_KEY, OPENAI_API_KEY). Never hard-code or commit keys."""
 import os, json, base64, time, httpx
 
+class ProviderError(RuntimeError):
+    def __init__(self, status, msg): super().__init__(msg); self.status = status
+
 class Provider:
     name = "base"
     def extract(self, system: str, text: str | None, image: bytes | None = None, mime: str | None = None) -> str:
@@ -33,14 +36,14 @@ class Gemini(Provider):
         if image: parts.append({"inline_data": {"mime_type": mime, "data": base64.b64encode(image).decode()}})
         body = {"system_instruction": {"parts": [{"text": system}]}, "contents": [{"parts": parts}],
                 "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
-        for attempt in range(4):
-            r = httpx.post(f"{self.BASE}/models/{self.model}:generateContent", headers={"x-goog-api-key": self.key}, json=body, timeout=90)
-            if r.status_code == 404 and not self._resolved and self._resolve(): continue
-            if r.status_code in (429, 500, 502, 503, 504) and attempt < 3:
-                time.sleep(min(30, 8 * (attempt + 1))); continue   # free tier is per-minute limited: wait, then retry before failing over
+        for attempt in range(2):
+            r = httpx.post(f"{self.BASE}/models/{self.model}:generateContent", headers={"x-goog-api-key": self.key}, json=body, timeout=45)
+            if r.status_code == 404 and not self._resolved and self._resolve(): continue   # one model re-resolve, then give up
+            if r.status_code in (429, 503) and attempt == 0:
+                time.sleep(3); continue   # one short retry only; the chain fails over to the next provider after that
             break
         if r.status_code >= 400:
-            raise RuntimeError(f"HTTP {r.status_code} model={self.model}: {r.text[:200]}")
+            raise ProviderError(r.status_code, f"HTTP {r.status_code} model={self.model}: {r.text[:200]}")
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
 
 class OpenAICompat(Provider):
@@ -51,7 +54,8 @@ class OpenAICompat(Provider):
         r = httpx.post(f"{self.base}/chat/completions", headers={"Authorization": f"Bearer {self.key}"},
             json={"model": self.model, "temperature": 0, "response_format": {"type": "json_object"},
                   "messages": [{"role": "system", "content": system}, {"role": "user", "content": text or ""}]}, timeout=60)
-        r.raise_for_status(); return r.json()["choices"][0]["message"]["content"]
+        if r.status_code >= 400: raise ProviderError(r.status_code, f"HTTP {r.status_code}: {r.text[:200]}")
+        return r.json()["choices"][0]["message"]["content"]
 
 def load_input(path):
     """Return (text, image_bytes, mime) for a document file. Images/PDFs go to the model as inline data."""
@@ -86,23 +90,30 @@ def get_provider(name: str, model: str | None = None) -> Provider:
     raise ValueError(name)
 
 class FallbackChain(Provider):
-    """Try providers in order. On any error (rate limit/RPD cap 429, 5xx, timeout, bad JSON) log a failover event and
-    retry on the next provider. Providers that cannot read images are skipped for image inputs.
-    Every failover is appended to self.events for the audit log."""
+    """Try providers in order; failures are logged in self.events. Providers that cannot read images are skipped.
+    Circuit breaker: a provider that fails 2 times in a row is switched off - for 65s after rate limits (429/503, per-minute quota),
+    for the rest of the run after 404/401/403 (bad model or key). A success resets the count. A 429 also costs at most one short retry inside the provider."""
     supports_images = True
-    def __init__(self, providers):
+    def __init__(self, providers, now=time.monotonic):
         self.providers, self.events, self.name = providers, [], "chain(" + ",".join(p.name for p in providers) + ")"
-        self.last_used = None
+        self.last_used, self.now = None, now
         self.model = ",".join(getattr(x, "model", "?") for x in providers)
+        self.fails, self.off_until = {}, {}
     def extract(self, system, text, image=None, mime=None):
         last = None
         for p in self.providers:
             if image is not None and not getattr(p, "supports_images", False):
                 self.events.append(dict(skipped=p.name, reason="no image support")); continue
+            if self.off_until.get(p.name, 0) > self.now():
+                self.events.append(dict(skipped=p.name, reason="circuit open")); continue
             try:
-                out = p.extract(system, text, image, mime); json.loads(out); self.last_used = p.name; return out
+                out = p.extract(system, text, image, mime); json.loads(out); self.last_used = p.name; self.fails[p.name] = 0; return out
             except Exception as e:
                 last = e; self.events.append(dict(failed=p.name, error=f"{type(e).__name__}: {str(e)[:200]}"))
+                self.fails[p.name] = self.fails.get(p.name, 0) + 1
+                st = getattr(e, "status", None)
+                if st in (404, 401, 403) and self.fails[p.name] >= 2: self.off_until[p.name] = float("inf")
+                elif self.fails[p.name] >= 2: self.off_until[p.name] = self.now() + 65
         raise RuntimeError(f"all providers failed: {last}")
 
 Gemini.supports_images = True
