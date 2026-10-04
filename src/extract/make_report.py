@@ -12,7 +12,9 @@ for r in rows:
             "| field | accuracy |", "|---|---|"] + [f"| {k} | {pct(v)} |" for k, v in r["field_accuracy"].items()]
     if r["issue_detection_accuracy"] is not None: out += ["", f"Issue detection (wrong year / wrong client / not a business doc): **{pct(r['issue_detection_accuracy'])}**"]
     out += ["", "| category | all fields correct | docs |", "|---|---|---|"] + [f"| {k} | {pct(v['accuracy'])} | {v['correct']}/{v['total']} |" for k, v in r["by_category"].items()]
+    if r.get("answered_by"): out += ["", f"Answered by: {r['answered_by']}"]
     if r["failovers"]: out += ["", f"Provider failovers during run: {len(r['failovers'])}"]
-    if r["errors"]: out += ["", f"<details><summary>{len(r['errors'])} errors / misses</summary>", ""] + [f"- {e}" for e in r["errors"][:40]] + ["", "</details>"]
+    if r["errors"]: out += ["", f"<details><summary>{len(r['errors'])} errors / misses</summary>", ""] + [f"- {e}" for e in r["errors"][:80]] + ["", "</details>"]
     out.append("")
 (ROOT / "evals" / "REPORT.md").write_text("\n".join(out)); print("wrote evals/REPORT.md", len(rows), "reports")
+
