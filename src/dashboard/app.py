@@ -29,6 +29,11 @@ for i, o in enumerate(outs):
 st.subheader("Client detail")
 sel = st.selectbox("Client", [o["client_id"] for o in outs], format_func=lambda x: next(o["name"] for o in outs if o["client_id"] == x))
 o = next(o for o in outs if o["client_id"] == sel)
+cdir = ROOT / "data" / "synthetic_clients" / sel
+if cdir.exists():
+    st.markdown("**Documents received (fake files)**")
+    st.write(", ".join(p.name for p in sorted(cdir.iterdir()) if p.suffix in (".txt", ".csv", ".pdf", ".png")) or "none")
+st.markdown("**Missing-item result**")
 st.table([dict(Status=ICON[r["status"]], Item=r["label"], Detail=r["detail"], Severity=r["severity"], Source=r["source"]) for r in o["checklist"]])
 st.subheader("Chase draft (needs human approval)")
 if not o["chase_draft"]: st.success("Nothing to chase.")
@@ -44,3 +49,11 @@ else:
     if c2.button("Reject"): st.info("Rejected. Nothing sent.")
 ob = ROOT / "outbox" / f"{sel}.json"
 if ob.exists(): st.subheader("Audit trail"); st.json(json.loads(ob.read_text())["audit"])
+
+
+st.divider()
+st.subheader("How accurate is the AI? (eval results and limits)")
+st.caption("Measured on 53 synthetic test documents, not real client data. Real scans will be harder. Treat these numbers as a first signal, not a guarantee.")
+rep = ROOT / "evals" / "REPORT.md"
+if rep.exists(): st.markdown(rep.read_text())
+else: st.info("No eval report yet. Run src/extract/run_eval.py then src/extract/make_report.py.")
