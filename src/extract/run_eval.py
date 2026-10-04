@@ -46,7 +46,7 @@ def main():
             pred = validate.issues(got, client, period); iss[(truth["issue"], pred)] += 1
         by[getattr(prov, "last_used", None) or prov.name] += 1
         if not allok: errors.append(f"{label}: wrong " + "; ".join(f"{k} got={got.get(k)!r} want={truth[k]!r}" for k, v in ok.items() if not v))
-        if "regex_baseline" not in a.provider: time.sleep(a.sleep)
+        if "regex_baseline" not in a.provider: time.sleep(a.sleep if str(getattr(prov, "last_used", "gemini")).startswith("gemini") else 2)
     rep = dict(set=a.set, inputs=a.inputs, provider=prov.name, model=getattr(prov, "model", None), prompt_version=PROMPT_VERSION, docs=n,
                is_ai=("regex_baseline" not in prov.name),
                field_accuracy={k: round(hit[k] / tot[k], 3) if tot[k] else None for k in F},
