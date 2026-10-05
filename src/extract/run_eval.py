@@ -28,13 +28,16 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--set", default="clean", choices=["clean", "evalset"]); ap.add_argument("--provider", default="regex_baseline")
     ap.add_argument("--inputs", default="text", choices=["text", "png", "pdf"]); ap.add_argument("--limit", type=int); ap.add_argument("--sleep", type=float, default=7.0, help="seconds between docs (free Gemini tier = 10 req/min)"); a = ap.parse_args()
     prov = get_chain(a.provider); F = ("doc_type", "date", "total", "counterparty")
-    hit, tot = collections.Counter(), collections.Counter(); cat = collections.defaultdict(lambda: [0, 0]); iss = collections.Counter(); errors = []; n = 0; by = collections.Counter()
+    hit, tot = collections.Counter(), collections.Counter(); cat = collections.defaultdict(lambda: [0, 0]); iss = collections.Counter(); errors = []; skipped = []; n = 0; by = collections.Counter()
     client, period = "Evalset Client (SYNTHETIC)", ("2025-04-06", "2026-04-05")
     for f, truth, label in items(a):
         if a.limit and n >= a.limit: break
         n += 1
         try:
-            text, img, mime = load_input(f); got = json.loads(prov.extract(SYSTEM, text or "Extract the fields from the attached document.", img, mime))
+            text, img, mime = load_input(f)
+            if img is not None and not getattr(prov, "supports_images", False):
+                skipped.append(f"{label}: not evaluated (provider has no image support)"); continue   # not a wrong answer: leave out of every score
+            got = json.loads(prov.extract(SYSTEM, text or "Extract the fields from the attached document.", img, mime))
         except Exception as e: errors.append(f"{label}: {type(e).__name__}: {str(e)[:300]}"); cat[truth["category"]][1] += 1; continue
         ok = {}
         for k in F:
@@ -53,8 +56,9 @@ def main():
                by_category={k: dict(correct=v[0], total=v[1], accuracy=round(v[0] / v[1], 3) if v[1] else None) for k, v in sorted(cat.items())},
                issue_confusion={f"{t}->{p}": c for (t, p), c in sorted(iss.items())},
                issue_detection_accuracy=round(sum(c for (t, p), c in iss.items() if t == p) / max(1, sum(iss.values())), 3) if iss else None,
-               failovers=getattr(prov, "events", []), answered_by=dict(by), errors=errors)
+               failovers=getattr(prov, "events", []), answered_by=dict(by), not_evaluated=skipped, errors=errors)
     safe = prov.name.replace("(", "_").replace(")", "").replace(",", "-"); out = ROOT / "evals" / f"report_{a.set}_{a.inputs}_{safe}_{PROMPT_VERSION}.json"
-    out.write_text(json.dumps(rep, indent=2)); print(json.dumps({k: rep[k] for k in ("set", "provider", "docs", "field_accuracy", "issue_detection_accuracy")}, indent=2)); print("by_category", json.dumps(rep["by_category"]))
+    out.write_text(json.dumps(rep, indent=2)); print(json.dumps({k: rep[k] for k in ("set", "provider", "docs", "field_accuracy", "issue_detection_accuracy")}, indent=2)); print("not_evaluated (no image support):", len(skipped)); print("by_category", json.dumps(rep["by_category"]))
 main()
+
 
