@@ -40,6 +40,25 @@ def test_all_fail_raises_and_images_skip_text_only():
     try: c2.extract("s", None, b"x", "image/png"); assert False
     except RuntimeError: pass
 
+def test_gemini_auto_picks_first_available_model(monkeypatch_env=None):
+    import os, providers
+    os.environ["GEMINI_API_KEY"] = "test"
+    class R:
+        def __init__(s, code, data): s.status_code, s.data, s.text = code, data, ""
+        def json(s): return s.data
+        def raise_for_status(s): pass
+    calls = []
+    def fake_get(url, **k): return R(200, {"models": [{"name": "models/gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"]},
+                                                      {"name": "models/gemini-2.5-flash", "supportedGenerationMethods": ["generateContent"]}]})
+    def fake_post(url, **k):
+        calls.append(url); return R(200, {"candidates": [{"content": {"parts": [{"text": "{}"}]}}]})
+    old = (providers.httpx.get, providers.httpx.post); providers.httpx.get, providers.httpx.post = fake_get, fake_post
+    try:
+        g = providers.Gemini(); g.extract("s", "t")
+    finally: providers.httpx.get, providers.httpx.post = old
+    assert g.model == "gemini-3.8-flash" and "gemini-3.8-flash:generateContent" in calls[0], (g.model, calls)
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"): f(); print("ok", n)
+
