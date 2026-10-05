@@ -13,10 +13,13 @@ class Provider:
 class Gemini(Provider):
     name = "gemini"
     BASE = "https://generativelanguage.googleapis.com/v1beta"
-    PREFER = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.0-flash"]
-    def __init__(self, model="gemini-2.5-flash", key_env="GEMINI_API_KEY", name="gemini"):
+    # Google limits 2.5 models to keys that already used them, so newer keys 404 there; 2.0 is shut down. Newest first.
+    PREFER = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"]
+    def __init__(self, model=None, key_env="GEMINI_API_KEY", name="gemini"):
+        """model=None: pick the first PREFER model this key can call (one models.list call, on first use)."""
         self.model, self.name, self.key = model, name, os.environ[key_env]
-        self._resolved = False
+        self._resolved = model is not None   # an explicit model is never swapped silently
+        if model is None: self.model = "auto"
     def list_models(self):
         r = httpx.get(f"{self.BASE}/models", headers={"x-goog-api-key": self.key}, params={"pageSize": 200}, timeout=30)
         r.raise_for_status()
@@ -27,7 +30,7 @@ class Gemini(Provider):
         avail = self.list_models()
         for m in self.PREFER:
             if m in avail: self.model = m; return True
-        flash = [m for m in avail if "flash" in m and "preview" not in m and "image" not in m and "tts" not in m]
+        flash = [m for m in avail if "flash" in m and not any(x in m for x in ("preview", "image", "tts", "live", "audio", "transcribe", "omni"))]
         if flash: self.model = flash[0]; return True
         return False
     def extract(self, system, text, image=None, mime=None):
@@ -36,6 +39,7 @@ class Gemini(Provider):
         if image: parts.append({"inline_data": {"mime_type": mime, "data": base64.b64encode(image).decode()}})
         body = {"system_instruction": {"parts": [{"text": system}]}, "contents": [{"parts": parts}],
                 "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
+        if self.model == "auto" and not self._resolve(): raise ProviderError(404, "no usable Gemini model for this key")
         for attempt in range(2):
             r = httpx.post(f"{self.BASE}/models/{self.model}:generateContent", headers={"x-goog-api-key": self.key}, json=body, timeout=45)
             if r.status_code == 404 and not self._resolved and self._resolve(): continue   # one model re-resolve, then give up
@@ -47,13 +51,17 @@ class Gemini(Provider):
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
 
 class OpenAICompat(Provider):
-    """Works for OpenAI and Groq (OpenAI-compatible chat completions). Text only here."""
-    def __init__(self, base_url, key_env, model, name):
-        self.base, self.model, self.name, self.key = base_url, model, name, os.environ[key_env]
+    """OpenAI and Groq (OpenAI-compatible chat completions). Images are sent as data URLs only when vision=True."""
+    def __init__(self, base_url, key_env, model, name, vision=False):
+        self.base, self.model, self.name, self.key, self.supports_images = base_url, model, name, os.environ[key_env], vision
     def extract(self, system, text, image=None, mime=None):
+        user = text or ""
+        if image is not None:
+            user = [{"type": "text", "text": text or "Extract the fields from the attached document."},
+                    {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(image).decode()}"}}]
         r = httpx.post(f"{self.base}/chat/completions", headers={"Authorization": f"Bearer {self.key}"},
             json={"model": self.model, "temperature": 0, "response_format": {"type": "json_object"},
-                  "messages": [{"role": "system", "content": system}, {"role": "user", "content": text or ""}]}, timeout=60)
+                  "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}, timeout=60)
         if r.status_code >= 400: raise ProviderError(r.status_code, f"HTTP {r.status_code}: {r.text[:200]}")
         return r.json()["choices"][0]["message"]["content"]
 
@@ -82,9 +90,10 @@ class RegexBaseline(Provider):
         return json.dumps(out)
 
 def get_provider(name: str, model: str | None = None) -> Provider:
-    if name == "gemini": return Gemini(model or "gemini-2.5-flash")
-    if name == "gemini_backup": return Gemini(model or "gemini-2.5-flash", "GEMINI_API_KEY_BACKUP", "gemini_backup")  # second Google account = separate free quota
+    if name == "gemini": return Gemini(model)
+    if name == "gemini_backup": return Gemini(model, "GEMINI_API_KEY_BACKUP", "gemini_backup")  # second Google account = separate free quota
     if name == "groq": return OpenAICompat("https://api.groq.com/openai/v1", "GROQ_API_KEY", model or "openai/gpt-oss-120b", "groq")
+    if name == "groq_vision": return OpenAICompat("https://api.groq.com/openai/v1", "GROQ_API_KEY", model or "qwen/qwen3.8-27b", "groq_vision", vision=True)  # Groq's vision model (preview); check your Groq plan covers it
     if name == "openai": return OpenAICompat("https://api.openai.com/v1", "OPENAI_API_KEY", model or "gpt-4o-mini", "openai")
     if name == "regex_baseline": return RegexBaseline()
     raise ValueError(name)
@@ -97,8 +106,9 @@ class FallbackChain(Provider):
     def __init__(self, providers, now=time.monotonic):
         self.providers, self.events, self.name = providers, [], "chain(" + ",".join(p.name for p in providers) + ")"
         self.last_used, self.now = None, now
-        self.model = ",".join(getattr(x, "model", "?") for x in providers)
         self.fails, self.off_until = {}, {}
+    @property
+    def model(self): return ",".join(f"{x.name}={getattr(x, 'model', '?')}" for x in self.providers)
     def extract(self, system, text, image=None, mime=None):
         last = None
         for p in self.providers:
@@ -117,7 +127,6 @@ class FallbackChain(Provider):
         raise RuntimeError(f"all providers failed: {last}")
 
 Gemini.supports_images = True
-OpenAICompat.supports_images = False   # Groq text model; set True only for a vision-capable model
 RegexBaseline.supports_images = False
 
 def get_chain(spec: str) -> Provider:
@@ -128,12 +137,19 @@ def get_chain(spec: str) -> Provider:
     return ps[0] if len(ps) == 1 else FallbackChain(ps)
 
 
+PNG_1PX = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
 if __name__ == "__main__":
     # Preflight: python src/extract/providers.py   (prints status only, never the keys)
     for env in ("GEMINI_API_KEY", "GEMINI_API_KEY_BACKUP"):
         if env not in os.environ: print(env, "NOT SET"); continue
         g = Gemini(key_env=env)
         try:
-            ms = g.list_models(); print(env, "key ok;", len(ms), "models; flash:", [m for m in ms if "flash" in m][:8])
-            print("  test call:", json.loads(g.extract("Return JSON {\"ok\": true}", "ping"))," using", g.model)
-        except Exception as e: print(env, "FAILED:", str(e)[:300])
+            ms = g.list_models(); print(env, "key ok;", len(ms), "models can generateContent; flash:", [m for m in ms if "flash" in m][:8])
+            print(" ", env, "TEXT  :", "OK" if json.loads(g.extract('Return JSON {"ok": true}', "ping")) else "?", "using", g.model)
+            print(" ", env, "IMAGE :", "OK" if json.loads(g.extract('Return JSON {"ok": true}', "ping", PNG_1PX, "image/png")) else "?", "using", g.model)
+        except Exception as e: print(" ", env, "FAILED:", str(e)[:300])
+    if "GROQ_API_KEY" in os.environ:
+        for nm in ("groq", "groq_vision"):
+            q = get_provider(nm)
+            try: json.loads(q.extract('Return JSON {"ok": true}', "ping", *( (PNG_1PX, "image/png") if q.supports_images else () ))); print(" ", nm, "OK using", q.model)
+            except Exception as e: print(" ", nm, "FAILED:", str(e)[:200])
