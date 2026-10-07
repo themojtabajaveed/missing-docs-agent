@@ -5,6 +5,9 @@ import os, json, base64, time, httpx
 class ProviderError(RuntimeError):
     def __init__(self, status, msg): super().__init__(msg); self.status = status
 
+class ProviderUnavailable(RuntimeError):
+    pass
+
 class Provider:
     name = "base"
     def extract(self, system: str, text: str | None, image: bytes | None = None, mime: str | None = None) -> str:
@@ -31,12 +34,36 @@ class Gemini(Provider):
     def _resolve(self):
         """Called once on a 404: switch to a model this key can actually call."""
         self._resolved = True
-        avail = self.list_models()
+        try:
+            avail = self.list_models()
+        except Exception:
+            # Model discovery can be unavailable even when generation works.
+            # Fall back to the preferred model and let generateContent validate it.
+            self.model = self.PREFER[0]
+            return True
+
         for m in self.PREFER:
             if m in avail: self.model = m; return True
         flash = [m for m in avail if "flash" in m and not any(x in m for x in ("preview", "image", "tts", "live", "audio", "transcribe", "omni"))]
         if flash: self.model = flash[0]; return True
         return False
+    @staticmethod
+    def _is_quota_exhausted(response):
+        try:
+            payload = response.json()
+        except Exception:
+            payload = {}
+        message = json.dumps(payload).lower()
+        return any(
+            marker in message
+            for marker in (
+                "current quota",
+                "daily quota",
+                "quota exceeded",
+                "resource_exhausted",
+            )
+        )
+
     def extract(self, system, text, image=None, mime=None):
         if self.unavailable_reason:
             raise ProviderUnavailable(self.unavailable_reason)
@@ -122,7 +149,7 @@ class RegexBaseline(Provider):
 
 def get_provider(name: str, model: str | None = None) -> Provider:
     if name == "gemini": return Gemini(model)
-    if name == "gemini_backup": return Gemini(model, "GEMINI_API_KEY_BACKUP", "gemini_backup")  # second Google account = separate free quota
+    if name == "gemini_backup": return Gemini(model or "gemini-3.5-flash-lite", "GEMINI_API_KEY_BACKUP", "gemini_backup")  # second Google account = separate free quota
     if name == "groq": return OpenAICompat("https://api.groq.com/openai/v1", "GROQ_API_KEY", model or "openai/gpt-oss-120b", "groq")
     if name == "groq_vision": return OpenAICompat("https://api.groq.com/openai/v1", "GROQ_API_KEY", model or "qwen/qwen3.8-27b", "groq_vision", vision=True)  # Groq's vision model (preview); check your Groq plan covers it
     if name == "openai": return OpenAICompat("https://api.openai.com/v1", "OPENAI_API_KEY", model or "gpt-4o-mini", "openai")
@@ -145,6 +172,8 @@ class FallbackChain(Provider):
         for p in self.providers:
             if image is not None and not getattr(p, "supports_images", False):
                 self.events.append(dict(skipped=p.name, reason="no image support")); continue
+            if getattr(p, "unavailable_reason", None):
+                self.events.append(dict(skipped=p.name, reason=p.unavailable_reason)); continue
             if self.off_until.get(p.name, 0) > self.now():
                 self.events.append(dict(skipped=p.name, reason="circuit open")); continue
             try:
