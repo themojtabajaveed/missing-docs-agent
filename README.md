@@ -112,6 +112,10 @@ Both need keys you create yourself. Keys live only in environment variables; nev
 
 The `regex_baseline` provider is not AI. It parses the clean text files and scores 100% on them, which only proves the harness works. Real accuracy numbers come from LLM runs on the messy PDF/PNG renders. Scores are written to `evals/`.
 
+### Gemini provider operation
+- `gemini_backup` uses `gemini-3.5-flash-lite`, verified against text and repository PNG inputs. Run `python src/extract/providers.py` to preflight the model actually configured for each available Gemini key; it prints status only and never keys.
+- An explicit Gemini quota-exhausted response disables that provider for the remainder of the process, so the fallback chain moves on without retrying it for every document. Transient Gemini 429/5xx/network failures get one short retry before normal failover. Groq remains text-only and is skipped for image inputs.
+
 ## Known limitations
 - The engine currently reads ground-truth document classifications. Feeding it real AI extractions is the next step, so there is **no accuracy number yet**.
 - Rules are record checklists, not tax advice, and cover common cases only. A qualified accountant must confirm what a client needs.

@@ -1,0 +1,72 @@
+{
+  "set": "evalset",
+  "inputs": "text",
+  "provider": "chain(gemini,gemini_backup,groq)",
+  "model": "gemini-2.5-flash,gemini-2.5-flash,openai/gpt-oss-120b",
+  "prompt_version": "v2",
+  "docs": 5,
+  "is_ai": true,
+  "field_accuracy": {
+    "doc_type": 1.0,
+    "date": 1.0,
+    "total": 1.0,
+    "counterparty": 1.0
+  },
+  "by_category": {
+    "clean": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0
+    }
+  },
+  "issue_confusion": {
+    "none->none": 5
+  },
+  "issue_detection_accuracy": 1.0,
+  "failovers": [
+    {
+      "failed": "gemini",
+      "error": "RuntimeError: HTTP 429 model=gemini-2.5-flash: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head t"
+    },
+    {
+      "failed": "gemini_backup",
+      "error": "RuntimeError: HTTP 404 model=gemini-2.5-flash: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3."
+    },
+    {
+      "failed": "gemini",
+      "error": "RuntimeError: HTTP 429 model=gemini-2.5-flash: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head t"
+    },
+    {
+      "failed": "gemini_backup",
+      "error": "RuntimeError: HTTP 404 model=gemini-2.5-flash: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3."
+    },
+    {
+      "failed": "gemini",
+      "error": "RuntimeError: HTTP 429 model=gemini-2.5-flash: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head t"
+    },
+    {
+      "failed": "gemini_backup",
+      "error": "RuntimeError: HTTP 404 model=gemini-2.5-flash: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3."
+    },
+    {
+      "failed": "gemini",
+      "error": "RuntimeError: HTTP 429 model=gemini-2.5-flash: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head t"
+    },
+    {
+      "failed": "gemini_backup",
+      "error": "RuntimeError: HTTP 404 model=gemini-2.5-flash: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3."
+    },
+    {
+      "failed": "gemini",
+      "error": "RuntimeError: HTTP 429 model=gemini-2.5-flash: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head t"
+    },
+    {
+      "failed": "gemini_backup",
+      "error": "RuntimeError: HTTP 404 model=gemini-2.5-flash: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3."
+    }
+  ],
+  "answered_by": {
+    "groq": 5
+  },
+  "errors": []
+}

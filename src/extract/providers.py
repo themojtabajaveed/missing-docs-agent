@@ -15,10 +15,14 @@ class Gemini(Provider):
     BASE = "https://generativelanguage.googleapis.com/v1beta"
     # Google limits 2.5 models to keys that already used them, so newer keys 404 there; 2.0 is shut down. Newest first.
     PREFER = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"]
+    REQUEST_TIMEOUT_SECONDS = 20
+    MAX_TRANSIENT_RETRIES = 1
+    TRANSIENT_RETRY_DELAY_SECONDS = 2
     def __init__(self, model=None, key_env="GEMINI_API_KEY", name="gemini"):
         """model=None: pick the first PREFER model this key can call (one models.list call, on first use)."""
         self.model, self.name, self.key = model, name, os.environ[key_env]
         self._resolved = model is not None   # an explicit model is never swapped silently
+        self.unavailable_reason = None
         if model is None: self.model = "auto"
     def list_models(self):
         r = httpx.get(f"{self.BASE}/models", headers={"x-goog-api-key": self.key}, params={"pageSize": 200}, timeout=30)
@@ -34,18 +38,45 @@ class Gemini(Provider):
         if flash: self.model = flash[0]; return True
         return False
     def extract(self, system, text, image=None, mime=None):
+        if self.unavailable_reason:
+            raise ProviderUnavailable(self.unavailable_reason)
+
         parts = []
         if text: parts.append({"text": text})
         if image: parts.append({"inline_data": {"mime_type": mime, "data": base64.b64encode(image).decode()}})
         body = {"system_instruction": {"parts": [{"text": system}]}, "contents": [{"parts": parts}],
                 "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
-        if self.model == "auto" and not self._resolve(): raise ProviderError(404, "no usable Gemini model for this key")
-        for attempt in range(2):
-            r = httpx.post(f"{self.BASE}/models/{self.model}:generateContent", headers={"x-goog-api-key": self.key}, json=body, timeout=45)
-            if r.status_code == 404 and not self._resolved and self._resolve(): continue   # one model re-resolve, then give up
-            if r.status_code in (429, 503) and attempt == 0:
-                time.sleep(3); continue   # one short retry only; the chain fails over to the next provider after that
+
+        if self.model == "auto" and not self._resolve():
+            raise ProviderError(404, "no usable Gemini model for this key")
+
+        for attempt in range(self.MAX_TRANSIENT_RETRIES + 1):
+            try:
+                r = httpx.post(
+                    f"{self.BASE}/models/{self.model}:generateContent",
+                    headers={"x-goog-api-key": self.key},
+                    json=body,
+                    timeout=self.REQUEST_TIMEOUT_SECONDS,
+                )
+            except httpx.HTTPError as e:
+                if attempt < self.MAX_TRANSIENT_RETRIES:
+                    time.sleep(self.TRANSIENT_RETRY_DELAY_SECONDS)
+                    continue
+                raise RuntimeError(f"{type(e).__name__} while calling model={self.model}") from e
+
+            if r.status_code == 404 and not self._resolved and self._resolve():
+                continue
+
+            if r.status_code == 429 and self._is_quota_exhausted(r):
+                self.unavailable_reason = "quota exhausted"
+                raise ProviderUnavailable(self.unavailable_reason)
+
+            if r.status_code in (429, 500, 502, 503, 504) and attempt < self.MAX_TRANSIENT_RETRIES:
+                time.sleep(self.TRANSIENT_RETRY_DELAY_SECONDS)
+                continue
+
             break
+
         if r.status_code >= 400:
             raise ProviderError(r.status_code, f"HTTP {r.status_code} model={self.model}: {r.text[:200]}")
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
