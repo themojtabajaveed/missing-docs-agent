@@ -17,59 +17,60 @@ All documents are synthetic. 'Baseline' = a regex parser, not AI; it is the floo
 | clean | 100% | 69/69 |
 
 ## evalset set, inputs=text: chain(gemini,gemini_backup,groq) [AI]
-- model: n/a, prompt v2, 53 documents
+- model: gemini-2.5-flash,gemini-2.5-flash,openai/gpt-oss-120b, prompt v2, 5 documents
 
 | field | accuracy |
 |---|---|
 | doc_type | 100% |
 | date | 100% |
 | total | 100% |
-| counterparty | 51% |
+| counterparty | 100% |
 
 Issue detection (wrong year / wrong client / not a business doc): **100%**
 
 | category | all fields correct | docs |
 |---|---|---|
-| british_text_date | 43% | 3/7 |
-| clean | 55% | 11/20 |
+| clean | 100% | 5/5 |
+
+Answered by: {'groq': 5}
+
+Provider failovers during run: 10
+
+## evalset set, inputs=text: groq [AI]
+- model: openai/gpt-oss-120b, prompt v2, 53 documents
+
+| field | accuracy |
+|---|---|
+| doc_type | 85% |
+| date | 84% |
+| total | 84% |
+| counterparty | 82% |
+
+Issue detection (wrong year / wrong client / not a business doc): **85%**
+
+| category | all fields correct | docs |
+|---|---|---|
+| british_text_date | 100% | 7/7 |
+| clean | 100% | 20/20 |
 | clean_img | 0% | 0/4 |
 | junk | 100% | 4/4 |
-| numeric_date | 57% | 4/7 |
-| ocr_noise | 43% | 3/7 |
+| numeric_date | 100% | 7/7 |
+| ocr_noise | 86% | 6/7 |
 | ocr_noise_img | 0% | 0/4 |
 
-Provider failovers during run: 82
+Answered by: {'groq': 53}
 
-<details><summary>28 errors / misses</summary>
+<details><summary>9 errors / misses</summary>
 
-- doc03_purchase_receipt_clean.txt: wrong ['counterparty']
-- doc05_purchase_invoice_clean.txt: wrong ['counterparty']
-- doc06_purchase_receipt_clean.txt: wrong ['counterparty']
-- doc09_sales_invoice_british_text_date.txt: wrong ['counterparty']
-- doc10_purchase_invoice_british_text_date.txt: wrong ['counterparty']
-- doc11_purchase_receipt_british_text_date.txt: wrong ['counterparty']
-- doc15_sales_invoice_british_text_date.txt: wrong ['counterparty']
-- doc16_sales_invoice_numeric_date.txt: wrong ['counterparty']
-- doc19_sales_invoice_numeric_date.txt: wrong ['counterparty']
-- doc21_purchase_receipt_numeric_date.txt: wrong ['counterparty']
-- doc23_sales_invoice_ocr_noise.txt: wrong ['counterparty']
-- doc24_purchase_invoice_ocr_noise.txt: wrong ['counterparty']
-- doc26_sales_invoice_ocr_noise.txt: wrong ['counterparty']
-- doc29_sales_invoice_ocr_noise.txt: wrong ['counterparty']
-- doc30_sales_invoice_clean_img.png: RuntimeError: all providers failed: Client error '404 Not Found' for url 'https://generativelanguage.googleapis.com/v1beta/models/gemi
-- doc31_purchase_invoice_clean_img.png: RuntimeError: all providers failed: Client error '404 Not Found' for url 'https://generativelanguage.googleapis.com/v1beta/models/gemi
-- doc32_purchase_receipt_ocr_noise_img.png: RuntimeError: all providers failed: Client error '404 Not Found' for url 'https://generativelanguage.googleapis.com/v1beta/models/gemi
-- doc33_sales_invoice_ocr_noise_img.png: RuntimeError: all providers failed: Client error '404 Not Found' for url 'https://generativelanguage.googleapis.com/v1beta/models/gemi
-- doc34_purchase_invoice_ocr_noise_img.png: RuntimeError: all providers failed: Client error '404 Not Found' for url 'https://generativelanguage.googleapis.com/v1beta/models/gemi
-- doc35_purchase_receipt_ocr_noise_img.png: RuntimeError: all providers failed: Client error '404 Not Found' for url 'https://generativelanguage.googleapis.com/v1beta/models/gemi
-- doc36_sales_invoice_clean_img.png: RuntimeError: all providers failed: Client error '404 Not Found' for url 'https://generativelanguage.googleapis.com/v1beta/models/gemi
-- doc37_purchase_invoice_clean_img.png: RuntimeError: all providers failed: Client error '404 Not Found' for url 'https://generativelanguage.googleapis.com/v1beta/models/gemi
-- doc38_sales_invoice_clean.txt: wrong ['counterparty']
-- doc41_sales_invoice_clean.txt: wrong ['counterparty']
-- doc43_purchase_receipt_clean.txt: wrong ['counterparty']
-- doc44_sales_invoice_clean.txt: wrong ['counterparty']
-- doc46_purchase_receipt_clean.txt: wrong ['counterparty']
-- doc47_sales_invoice_clean.txt: wrong ['counterparty']
+- doc26_sales_invoice_ocr_noise.txt: wrong counterparty got='Northgate Denta1 (SYN)' want='Northgate Dental (SYN)'
+- doc30_sales_invoice_clean_img.png: wrong doc_type got='other' want='sales_invoice'; date got=None want='2026-02-21'; total got=None want=181.12; counterparty got=None want='Northgate Dental (SYN)'
+- doc31_purchase_invoice_clean_img.png: wrong doc_type got='other' want='purchase_invoice'; date got=None want='2026-01-14'; total got=None want=744.45; counterparty got=None want='Toolstation (SYN)'
+- doc32_purchase_receipt_ocr_noise_img.png: wrong doc_type got='other' want='purchase_receipt'; date got=None want='2025-10-26'; total got=None want=2593.26; counterparty got=None want='Toolstation (SYN)'
+- doc33_sales_invoice_ocr_noise_img.png: wrong doc_type got='other' want='sales_invoice'; date got=None want='2026-01-27'; total got=None want=1994.8; counterparty got=None want='Calder & Webb (SYN)'
+- doc34_purchase_invoice_ocr_noise_img.png: wrong doc_type got='other' want='purchase_invoice'; date got=None want='2025-04-20'; total got=None want=448.08; counterparty got=None want='Toolstation (SYN)'
+- doc35_purchase_receipt_ocr_noise_img.png: wrong doc_type got='other' want='purchase_receipt'; date got=None want='2025-09-04'; total got=None want=1517.93; counterparty got=None want='Adobe Subscription (SYN)'
+- doc36_sales_invoice_clean_img.png: wrong doc_type got='other' want='sales_invoice'; date got=None want='2025-10-07'; total got=None want=1815.93; counterparty got=None want='Calder & Webb (SYN)'
+- doc37_purchase_invoice_clean_img.png: wrong doc_type got='other' want='purchase_invoice'; date got=None want='2025-08-23'; total got=None want=344.72; counterparty got=None want='Shell Fuel (SYN)'
 
 </details>
 
