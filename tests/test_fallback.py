@@ -46,7 +46,7 @@ def test_quota_exhaustion_disables_gemini_for_rest_of_chain_run():
     old = os.environ.get("GEMINI_API_KEY"); os.environ["GEMINI_API_KEY"] = "test"; calls = []
     real = providers.httpx.post
     def fake_post(*args, **kwargs):
-        calls.append((args, kwargs)); return Response(429, {"error": {"message": "You exceeded your current quota"}})
+        calls.append((args, kwargs)); return Response(429, {"error": {"message": "You exceeded your current quota, please check your plan and billing details.", "status": "RESOURCE_EXHAUSTED", "details": [{"violations": [{"quotaMetric": "generativelanguage.googleapis.com/generate_requests_per_model_per_day"}]}]}})
     providers.httpx.post = fake_post
     try:
         chain = FallbackChain([Gemini(), Ok()])
@@ -73,3 +73,4 @@ def test_transient_5xx_retries_once_then_succeeds():
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"): f(); print("ok", n)
+
