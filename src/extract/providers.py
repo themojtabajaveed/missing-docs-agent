@@ -49,20 +49,16 @@ class Gemini(Provider):
         return False
     @staticmethod
     def _is_quota_exhausted(response):
+        """True only for daily/lifetime quota (the key is done for the run).
+        Per-minute 429s say 'quota exceeded' too but mention 'per_minute' or 'retry in'; those stay transient."""
         try:
             payload = response.json()
         except Exception:
             payload = {}
         message = json.dumps(payload).lower()
-        return any(
-            marker in message
-            for marker in (
-                "current quota",
-                "daily quota",
-                "quota exceeded",
-                "resource_exhausted",
-            )
-        )
+        if "per_minute" in message or "retry in" in message:
+            return False
+        return "per_day" in message or "daily" in message
 
     def extract(self, system, text, image=None, mime=None):
         if self.unavailable_reason:
@@ -213,3 +209,4 @@ if __name__ == "__main__":
             q = get_provider(nm)
             try: json.loads(q.extract('Return JSON {"ok": true}', "ping", *( (PNG_1PX, "image/png") if q.supports_images else () ))); print(" ", nm, "OK using", q.model)
             except Exception as e: print(" ", nm, "FAILED:", str(e)[:200])
+
