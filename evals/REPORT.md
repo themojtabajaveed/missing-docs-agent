@@ -17,24 +17,68 @@ All documents are synthetic. 'Baseline' = a regex parser, not AI; it is the floo
 | clean | 100% | 69/69 |
 
 ## evalset set, inputs=text: chain(gemini,gemini_backup,groq) [AI]
-- model: gemini-2.5-flash,gemini-2.5-flash,openai/gpt-oss-120b, prompt v2, 5 documents
+- model: gemini=gemini-3.5-flash-lite,gemini_backup=gemini-3.5-flash-lite,groq=openai/gpt-oss-120b, prompt v2, 53 documents
 
 | field | accuracy |
 |---|---|
 | doc_type | 100% |
 | date | 100% |
 | total | 100% |
-| counterparty | 100% |
+| counterparty | 94% |
 
 Issue detection (wrong year / wrong client / not a business doc): **100%**
 
 | category | all fields correct | docs |
 |---|---|---|
-| clean | 100% | 5/5 |
+| british_text_date | 100% | 7/7 |
+| clean | 100% | 20/20 |
+| clean_img | 100% | 4/4 |
+| junk | 100% | 4/4 |
+| numeric_date | 100% | 7/7 |
+| ocr_noise | 57% | 4/7 |
+| ocr_noise_img | 100% | 4/4 |
 
-Answered by: {'groq': 5}
+Answered by: {'gemini': 53}
 
-Provider failovers during run: 10
+<details><summary>3 errors / misses</summary>
+
+- doc23_sales_invoice_ocr_noise.txt: wrong counterparty got='Calder & Webb (5YN)' want='Calder & Webb (SYN)'
+- doc26_sales_invoice_ocr_noise.txt: wrong counterparty got='Northgate Denta1 (SYN)' want='Northgate Dental (SYN)'
+- doc29_sales_invoice_ocr_noise.txt: wrong counterparty got='Meridian Estates (5YN)' want='Meridian Estates (SYN)'
+
+</details>
+
+## evalset set, inputs=text: gemini [AI]
+- model: gemini-3.5-flash-lite, prompt v2, 53 documents
+
+| field | accuracy |
+|---|---|
+| doc_type | 100% |
+| date | 100% |
+| total | 100% |
+| counterparty | 94% |
+
+Issue detection (wrong year / wrong client / not a business doc): **100%**
+
+| category | all fields correct | docs |
+|---|---|---|
+| british_text_date | 100% | 7/7 |
+| clean | 100% | 20/20 |
+| clean_img | 100% | 4/4 |
+| junk | 100% | 4/4 |
+| numeric_date | 100% | 7/7 |
+| ocr_noise | 57% | 4/7 |
+| ocr_noise_img | 100% | 4/4 |
+
+Answered by: {'gemini': 53}
+
+<details><summary>3 errors / misses</summary>
+
+- doc23_sales_invoice_ocr_noise.txt: wrong counterparty got='Calder & Webb (5YN)' want='Calder & Webb (SYN)'
+- doc26_sales_invoice_ocr_noise.txt: wrong counterparty got='Northgate Denta1 (SYN)' want='Northgate Dental (SYN)'
+- doc29_sales_invoice_ocr_noise.txt: wrong counterparty got='Meridian Estates (5YN)' want='Meridian Estates (SYN)'
+
+</details>
 
 ## evalset set, inputs=text: groq [AI]
 - model: openai/gpt-oss-120b, prompt v2, 53 documents
