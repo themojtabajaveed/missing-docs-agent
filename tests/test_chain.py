@@ -1,7 +1,7 @@
 """Offline tests for FallbackChain fail-fast and circuit breaker (no API keys, no network). Run: python tests/test_chain.py"""
 import sys, pathlib, json
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src" / "extract"))
-from providers import FallbackChain, ProviderError, Provider
+from providers import FallbackChain, ProviderError, Provider, Gemini
 
 class Fake(Provider):
     supports_images = True
@@ -58,7 +58,20 @@ def test_gemini_auto_picks_first_available_model(monkeypatch_env=None):
     finally: providers.httpx.get, providers.httpx.post = old
     assert g.model == "gemini-3.8-flash" and "gemini-3.8-flash:generateContent" in calls[0], (g.model, calls)
 
+def test_quota_classifier():
+    class R:
+        def __init__(self, body): self.body = body
+        def json(self): return self.body
+    per_min = R({"error": {"code": 429, "status": "RESOURCE_EXHAUSTED",
+                 "message": "Quota exceeded for metric: generate_requests_per_model_per_minute. Please retry in 32s"}})
+    per_day = R({"error": {"code": 429, "status": "RESOURCE_EXHAUSTED",
+                 "message": "Quota exceeded for metric: generate_requests_per_model_per_day, limit: 250"}})
+    assert Gemini._is_quota_exhausted(per_min) is False
+    assert Gemini._is_quota_exhausted(per_day) is True
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"): f(); print("ok", n)
+
 
