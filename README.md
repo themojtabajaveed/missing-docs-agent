@@ -2,7 +2,7 @@
 
 An AI agent for small UK accountancy practices. It works out which documents a client has **not** sent for their bookkeeping or tax job, then drafts a specific, polite chase email that a human approves before anything is sent.
 
-> **Status: Day 1 of a build-in-public project.** Rules, synthetic test data and a working checklist engine exist. The AI extraction, chase emails, dashboard and evals do not exist yet (see [Roadmap](#roadmap)). Everything is labelled honestly below as *built* or *planned*.
+> **Status: build-in-public, working prototype.** Rules, synthetic test data, the checklist engine, LLM extraction with provider fallback, chase drafting with human approval, a dashboard scaffold and a 53-document live eval all exist. Everything is labelled honestly below as *built* or *planned*.
 >
 > **All data in this repo is synthetic.** No real client data. The tool gives no tax advice and files nothing with HMRC.
 
@@ -14,12 +14,12 @@ Small practices lose days every month chasing clients for bank statements, recei
 | # | Step | Status |
 |---|------|--------|
 | 1 | Intake client uploads (PDF, photo, CSV) | planned |
-| 2 | Classify + extract fields (type, date, amount, supplier, period) with confidence | **code + eval harness built; no live LLM run yet** |
+| 2 | Classify + extract fields (type, date, amount, supplier, period) with confidence | **built, live-evaluated Oct 10: doc_type/date/total 100%, counterparty 93.9% on 53 synthetic docs** |
 | 3 | **Checklist engine**: compare what arrived with what that client type needs | **built** |
 | 4 | Light reconciliation: invoice vs bank line, duplicates | duplicate detection built; invoice-to-bank matching planned |
 | 5 | Draft chase email, human approves, reminders at 3/7/14 days | **drafting, approval gate and reminder logic built (never sends)** |
 | 6 | Dashboard + audit log | **Streamlit board built (scaffold); audit trail per approval; database not wired** |
-| 7 | Eval: labelled docs, accuracy report | planned (ground truth exists) |
+| 7 | Eval: labelled docs, accuracy report | **built** - full 53-doc results in `evals/REPORT.md` |
 
 ## Repo map
     rules/                       checklist rules per client type (YAML), each cites a gov.uk source
@@ -97,14 +97,14 @@ Sources used for the rules:
 - `data/evalset/`: 53 labelled synthetic documents: clean, British text dates, numeric dates, OCR-damaged text, photo-like PNGs, documents from the wrong tax year, documents addressed to someone else, and junk (menus, personal messages). Regenerate with `scripts/generate_evalset.py`.
 - `src/validate.py` flags wrong year / wrong client / not a business document with plain rules after extraction.
 - Run: `python src/extract/run_eval.py --set evalset --provider gemini,gemini_backup,groq`, then `python src/extract/make_report.py` writes `evals/REPORT.md`. For `--set evalset`, image documents are sent as images regardless of `--inputs`.
-- Current committed reports are from the regex baseline only (not AI): 100% on the clean set but only about 55-70% field accuracy on the hard set. That gap is what a real model has to close.
+- Current committed reports: the Gemini chain scores doc_type/date/total 100%, counterparty 93.9% and issue detection 100% on the hard 53-doc set (Oct 10, 2026). The regex baseline (not AI) stays in the report as the floor: 100% on the clean set, about 55-70% field accuracy on the hard set.
 
 ## Companies House and Supabase (built, not yet run live)
 Both need keys you create yourself. Keys live only in environment variables; never commit them.
 - **Companies House** (`src/companies_house/ch.py`): looks up a company number and returns the real accounting period, accounts due date and confirmation-statement date. If a client profile has `company_number` and `CH_API_KEY` is set, the pipeline uses the real period for the monthly bank-statement check, so a company with a 30 June year end is checked for Jul-Jun, not Apr-Mar. Try: `CH_API_KEY=... python src/companies_house/ch.py <company number>`. Tested against a fixture shaped like the official API response (fictional company); no live call has been made yet.
 - **Supabase**: `python scripts/apply_schema.py` creates the tables from `db_schema.sql` (idempotent, Row Level Security on, so the public anon key can read nothing). Needs `SUPABASE_DB_URL` (Project Settings > Database > Connection string). `python src/db_sync.py` then upserts pipeline results through the REST API using `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (backend only).
 
-## Extraction + eval (Day 2, partly built)
+## Extraction + eval (built)
 `src/extract/providers.py` hides the model behind one interface. Choose with `--provider gemini|groq|openai` and set the key as an environment variable (`GEMINI_API_KEY`, etc.). Keys are never stored in the repo.
 
     python src/extract/run_eval.py --provider regex_baseline     # offline harness check
@@ -117,7 +117,7 @@ The `regex_baseline` provider is not AI. It parses the clean text files and scor
 - An explicit Gemini quota-exhausted response disables that provider for the remainder of the process, so the fallback chain moves on without retrying it for every document. Transient Gemini 429/5xx/network failures get one short retry before normal failover. Groq remains text-only and is skipped for image inputs.
 
 ## Known limitations
-- The engine currently reads ground-truth document classifications. Feeding it real AI extractions is the next step, so there is **no accuracy number yet**.
+- The pipeline feeds AI extractions into the checklist engine, and extraction accuracy is measured against ground truth on 53 labelled synthetic documents (see `evals/REPORT.md`). These are test-set results, not a real-client study or a production guarantee.
 - Rules are record checklists, not tax advice, and cover common cases only. A qualified accountant must confirm what a client needs.
 
 - The SA retention-period note in `sole_trader_sa.yaml` is unverified.
@@ -140,3 +140,4 @@ The `regex_baseline` provider is not AI. It parses the clean text files and scor
 TBD
 
 The 53-document evaluation achieved 100% document-type, date, total, and issue-detection accuracy, with 93.9% counterparty accuracy; deliberately OCR-noisy text remains the main weakness at 4/7 correct (57.1%).
+
