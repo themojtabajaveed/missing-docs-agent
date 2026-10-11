@@ -2,7 +2,7 @@ $ unshare -rn /home/claude/missing-docs-agent/.venv/bin/python -m pytest tests -
 (exit 0)
 
 --- stdout ---
-...............................xxxxxxx....                               [100%]
-35 passed, 7 xfailed in 1.74s
+...............................xxxxxxx.................                  [100%]
+48 passed, 7 xfailed in 3.57s
 
 --- stderr ---

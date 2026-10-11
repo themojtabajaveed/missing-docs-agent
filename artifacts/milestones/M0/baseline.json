@@ -1,6 +1,7 @@
 {
   "env_vars_scrubbed_count": 24,
-  "finished_utc": "2026-10-11T16:43:27+00:00",
+  "failed_steps": [],
+  "finished_utc": "2026-10-11T17:00:44+00:00",
   "milestone": "M0",
   "network_isolated": true,
   "ok": true,
@@ -9,11 +10,11 @@
   "python": "3.12.3",
   "repo": {
     "branch": "m0-audit",
-    "commit": "ada25f25ab5bad28af4c389d27ea3faba7067946",
+    "commit": "2a02b332e4307d3bcf350390f93749493e219f82",
     "dirty": false,
     "dirty_paths": []
   },
-  "started_utc": "2026-10-11T16:43:24+00:00",
+  "started_utc": "2026-10-11T17:00:39+00:00",
   "steps": [
     {
       "command": "unshare -rn /home/claude/missing-docs-agent/.venv/bin/python src/extract/make_report.py",
@@ -25,33 +26,33 @@
       "command": "unshare -rn /home/claude/missing-docs-agent/.venv/bin/python -m pytest tests -q -p no:cacheprovider --junitxml=/home/claude/missing-docs-agent/artifacts/milestones/M0/baseline_junit.xml",
       "exit_code": 0,
       "log": "baseline_pytest.txt",
-      "seconds": 2.37
+      "seconds": 4.23
     },
     {
       "command": "unshare -rn /home/claude/missing-docs-agent/.venv/bin/python src/extract/run_eval.py --set clean --provider regex_baseline",
       "exit_code": 0,
       "log": "baseline_eval_clean.txt",
-      "seconds": 0.14
+      "seconds": 0.17
     },
     {
       "command": "unshare -rn /home/claude/missing-docs-agent/.venv/bin/python src/extract/run_eval.py --set evalset --provider regex_baseline",
       "exit_code": 0,
       "log": "baseline_eval_evalset.txt",
-      "seconds": 0.14
+      "seconds": 0.2
     },
     {
       "command": "unshare -rn /home/claude/missing-docs-agent/.venv/bin/python src/checklist/engine.py",
       "exit_code": 0,
       "log": "baseline_engine_cli.txt",
-      "seconds": 0.09
+      "seconds": 0.12
     }
   ],
   "tests": {
     "errors": 0,
     "failed": 0,
-    "passed": 35,
+    "passed": 48,
     "skipped": 0,
-    "tests": 42,
+    "tests": 55,
     "xfailed": 7
   },
   "working_copy": "throwaway copy of the working tree (artifacts/ excluded)"
