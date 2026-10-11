@@ -13,6 +13,9 @@ Evidence of record is in `artifacts/milestones/M0/` (regenerate with `make verif
 |---|---|---|
 | Existing offline suite (35 tests, unchanged) | 35 passed, 0 failed, run in a throwaway copy with keys scrubbed and the network namespace isolated | `artifacts/milestones/M0/baseline_pytest.txt`, `artifacts/milestones/M0/baseline_junit.xml` |
 | Known-gap tests added by M0 (7) | 7 expected failures (strict xfail), each tied to a risk | `tests/test_known_gaps.py`, `docs/RISK_REGISTER.md` |
+| Baseline-runner failure-path tests added by M0 (13) | Pass. Each of the five baseline steps (including report generation) is forced to fail in turn and must turn the baseline red; a missing or stale junit file cannot pass | `tests/test_m0_audit.py` |
+| Verifier negative check | Planted bad test ID, bad path, test-less `tested` row and failed baseline are all detected; `verify` exits 1 | `artifacts/milestones/M0/negative_check.json` |
+| `make setup` on Python 3.12 from the hashed lock | Transcript saved, `pip check` clean | `artifacts/milestones/M0/setup_transcript.txt` |
 | Engine CLI over 9 clients | Runs; output recorded. The gaps it prints are the ones asserted in `tests/test_engine.py` (the CLI reads `expected.json`, so this is a consistency check, not an independent one) | `artifacts/milestones/M0/baseline_engine_cli.txt` |
 | Offline regex evals (clean 69 docs, evalset 53 docs) | Run. Clean 69/69. Evalset numbers differ from the committed report (see section 3) | `artifacts/milestones/M0/baseline_eval_drift.json` |
 | Live provider runs | **Not run.** No keys. Groq/Gemini availability is unverified here | none |
@@ -54,7 +57,7 @@ Mocked-provider tests prove control flow, not live behaviour.
 | Authentication, roles, tenant isolation | planned | | | No auth code. |
 | Live email dispatch and delivery reconciliation | planned | | | Absent by design: `chase.py` has no send function (`tests/test_chase.py::test_no_send_function`). |
 | Backup/restore, observability, retention, runbooks | planned | | | Nothing exists. |
-| Reproducible environment (this PR) | implemented | `Makefile`, `requirements-dev.lock`, `.python-version`, `scripts/m0_audit.py` | | Lock was generated for Python 3.12. No CI yet (needs a workflow file and decision on runner). |
+| Reproducible environment and M0 evidence tooling (this PR) | tested | `Makefile`, `requirements-dev.lock`, `.python-version`, `scripts/m0_audit.py` | `tests/test_m0_audit.py::test_all_steps_green_is_ok`, `tests/test_m0_audit.py::test_any_single_failing_step_fails_the_baseline`, `tests/test_m0_audit.py::test_missing_junit_cannot_pass_even_if_every_exit_code_is_zero`, `tests/test_m0_audit.py::test_baseline_ok_truth_table` | Failure paths of the baseline runner are tested with a fake step runner; the audit and verify subcommands are exercised by `make verify-m0` and its negative check, not by unit tests. Lock was generated for Python 3.12. No CI yet (needs a workflow file and a runner decision). |
 
 ## 3. Evaluation truth
 
@@ -78,7 +81,7 @@ Mocked-provider tests prove control flow, not live behaviour.
 |---|---|
 | Inspect tree, branch, commit, manifests, rules, provider loader, tests, raw eval JSON, schema | Done (this document, `artifacts/milestones/M0/audit.json`) |
 | Existing offline tests run; failures recorded | Done: 35/35 pass; one fragility and the environment issues recorded |
-| `make setup`, `make test-baseline`, `make verify-m0` exist and fail loudly | Done (`Makefile`); `verify-m0` also checks that this file cites real paths and test IDs |
+| `make setup`, `make test-baseline`, `make verify-m0` exist and fail loudly | Done (`Makefile`). Any failing baseline step turns the baseline red (tested). `verify-m0` checks that this file cites real paths and test IDs, and its negative check proves it can fail |
 | Clean checkout reproduces offline results with no network or secrets | Done on this host with the network namespace isolated; `network_isolated` is recorded in the baseline JSON |
 | README and architecture reconciled | Done |
 | STATUS, DECISIONS, RISK_REGISTER, PILOT_DISCOVERY | Done |

@@ -55,7 +55,8 @@ Keep the proven domain code and wrap it; add only what the scope forces.
 Status: **Accepted** (founder confirmed Python 3.12 and the defaults).
 
 - `.python-version` pins 3.12. `requirements.txt` keeps loose runtime ranges; `requirements-dev.txt` adds pytest; `requirements-dev.lock` is generated with `uv pip compile --python-version 3.12 --generate-hashes` and installed with `pip --require-hashes`.
-- Targets `make setup`, `make test-baseline`, `make verify-m0` run real checks, exit non-zero on failure and write evidence to `artifacts/milestones/M0/`.
+- Targets `make setup`, `make test-baseline`, `make verify-m0` run real checks, exit non-zero on failure and write evidence to `artifacts/milestones/M0/`. `make setup` saves its full transcript (install, `pip check`, package list) as `setup_transcript.txt`; `make verify-m0` also runs a negative check that corrupts a throwaway copy and requires the verifier to catch each planted error.
+- The baseline is green only if every step exits 0: report generation, pytest, both offline evals and the engine CLI, with a junit file that shows tests ran (`tests/test_m0_audit.py`).
 - To update dependencies, edit `requirements*.txt`, regenerate the lock, and rerun `make verify-m0`.
 - Not done: CI. A workflow file needs a runner decision and workflow-write permission on the repo token.
 

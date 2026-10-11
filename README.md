@@ -2,14 +2,14 @@
 
 An AI agent for small UK accountancy practices. It works out which documents a client has **not** sent for their bookkeeping or tax job, then drafts a specific, polite chase email that a human approves before anything is sent.
 
-> **Status: build-in-public, working prototype.** Rules, synthetic test data, the checklist engine, LLM extraction with provider fallback, chase drafting with human approval, a dashboard scaffold and a 53-document live eval all exist. Everything is labelled honestly below as *built* or *planned*.
+> **Status: build-in-public, working prototype.** Rules, synthetic test data, the checklist engine, LLM extraction with provider fallback, chase drafting with human approval, a dashboard scaffold and a one-off 53-document synthetic eval all exist. The status column below is a summary; `docs/STATUS.md` has the evidence and the gaps.
 >
 > **All data in this repo is synthetic.** No real client data. The tool gives no tax advice and files nothing with HMRC.
 >
 > What exists, what is tested and what is not: see [`docs/STATUS.md`](docs/STATUS.md) (gap matrix with test IDs), [`docs/RISK_REGISTER.md`](docs/RISK_REGISTER.md) and [`docs/DECISIONS.md`](docs/DECISIONS.md). The status column below is a summary; those files win if they disagree.
 
 ## Why this exists
-Small practices lose days every month chasing clients for bank statements, receipts and P60s. Most AI tools for accountants work in the back office (OCR, bookkeeping). Few handle the client-facing chase. This project builds that piece and measures how well it works.
+Chasing clients for bank statements, receipts and P60s is a recurring time sink for small practices (how much time is not measured in this repo). Several existing products already handle document requests and reminders. This project is a prototype of a narrower, supervised version: check what arrived, show why it may be wrong, draft a precise chase that a person approves, and measure how well each step works on synthetic data. It makes no claim to be better than existing tools; see `docs/PILOT_DISCOVERY.md`.
 
 ## What it does
 
@@ -34,7 +34,7 @@ Small practices lose days every month chasing clients for bank statements, recei
     src/pipeline.py, approve.py, validate.py, db_sync.py   pipeline, human approval step, rule-based issue checks, Supabase sync
     src/chase|reconcile|dashboard|companies_house/          chase drafting + approval, invoice-to-bank matching, Streamlit board, Companies House lookup
     src/intake/                  empty placeholder (no upload handling yet)
-    tests/                       35 offline tests + tests/test_known_gaps.py (strict expected failures for confirmed defects)
+    tests/                       35 original offline tests, tests/test_known_gaps.py (7 strict expected failures for confirmed defects), tests/test_m0_audit.py (failure paths of the baseline runner)
     n8n/                         intake workflow draft (never run in n8n; do not import: see docs/RISK_REGISTER.md R6)
     evals/                       committed eval reports (raw JSON + REPORT.md)
     docs/                        STATUS, ARCHITECTURE, DECISIONS, RISK_REGISTER, PILOT_DISCOVERY
@@ -53,7 +53,7 @@ Each file has:
 
 Each rule names acceptable `doc_types`, a `severity` (blocker/warning), and optionally:
 - `coverage: monthly` - one bank statement for every month of the period; the engine reports exactly which months are missing
-- `checks` - extra validity checks, e.g. a purchase invoice with no VAT number is returned as **unclear** because VAT cannot be reclaimed on an invalid invoice
+- `checks` - extra review flags, e.g. a purchase invoice with no visible VAT number is returned as **unclear** so a person looks at it. This is an informational review flag, not a conclusion about whether VAT can be reclaimed; that is the practitioner's decision. (The `not_proforma` check named in the VAT rules file is declared but not yet enforced: `docs/RISK_REGISTER.md` R10.)
 
 The engine (`src/checklist/engine.py`) takes a client profile and a list of classified documents and returns, per rule, one of `complete`, `missing` or `unclear`, with a detail string and the rule's source. It is deliberately **plain Python with no AI**: the AI reads documents, but rules decide what is missing, so every result can be explained and audited.
 
@@ -63,7 +63,7 @@ The engine (`src/checklist/engine.py`) takes a client profile and a list of clas
 - `profile.json` - client type and flags that trigger conditional rules
 - `expected.json` - **ground truth**: which documents are present and which are deliberately missing
 
-Three clients are complete; six have planned gaps: missing months of bank statements, a missing P60, missing CIS statements, missing payroll and stocktake, a missing director's loan record, a missing credit note, one purchase invoice with no VAT number, and one duplicated invoice. Every file is stamped SYNTHETIC. Today the files are text/CSV. Day 2 renders them as PDFs and photo-like images to test extraction on messy input.
+Three clients are complete; six have planned gaps: missing months of bank statements, a missing P60, missing CIS statements, missing payroll and stocktake, a missing director's loan record, a missing credit note, one purchase invoice with no VAT number, and one duplicated invoice. Every file is stamped SYNTHETIC. The committed files are text/CSV (the eval set adds 8 PNGs). `scripts/render_messy.py` can render PDFs and photo-like PNGs, but its output is git-ignored and was not part of any recorded evaluation, so the PDF path has never been evaluated.
 
 ## Run it
 Requires Python 3.12 (pinned in `.python-version`).
@@ -97,7 +97,7 @@ Sources used for the rules:
     python src/approve.py vat02 --user <name>                  # human approval -> outbox/vat02.json (READY_FOR_HUMAN_SEND, no send)
     streamlit run src/dashboard/app.py                         # board + draft review + approve button
 - `src/chase/chase.py`: deterministic templates, approval gate (only a named human), reminders at day 3/7/14 that re-check what is still missing. Contains no send function by design.
-- `n8n/missing_docs_intake.json`: importable workflow: webhook -> pipeline -> IF missing -> wait for human -> record approval. Not yet tested inside n8n.
+- `n8n/missing_docs_intake.json`: draft workflow (webhook -> pipeline -> IF missing -> wait for human -> record approval). **Do not import or run it.** It pastes webhook and query-string fields into shell commands and takes the approver name from an unauthenticated query string (`docs/RISK_REGISTER.md` R6), and it has never been run inside n8n.
 - Offline default extractor is the regex baseline (not AI). Live runs need API keys.
 
 ## Reconciliation and the harder eval set (built locally)
@@ -105,7 +105,8 @@ Sources used for the rules:
 - `data/evalset/`: 53 labelled synthetic documents: clean, British text dates, numeric dates, OCR-damaged text, photo-like PNGs, documents from the wrong tax year, documents addressed to someone else, and junk (menus, personal messages). Regenerate with `scripts/generate_evalset.py`.
 - `src/validate.py` flags wrong year / wrong client / not a business document with plain rules after extraction.
 - Run: `python src/extract/run_eval.py --set evalset --provider gemini,gemini_backup,groq`, then `python src/extract/make_report.py` writes `evals/REPORT.md`. For `--set evalset`, image documents are sent as images regardless of `--inputs`.
-- Current committed reports: the Gemini chain scores doc_type/date/total 100%, counterparty 93.9% and issue detection 100% on the hard 53-doc set (Oct 10, 2026). The regex baseline (not AI) stays in the report as the floor: 100% on the clean set, about 55-70% field accuracy on the hard set.
+- Recorded live result: `evals/report_evalset_text_gemini_v2.json` (Oct 10, 2026) is a **primary-Gemini-only** run (`gemini-3.5-flash-lite`, prompt v2) on the 53-doc evalset: 45 text files and 8 PNGs, **no PDFs**. All 53 documents were answered by primary Gemini with no failovers: doc_type 53/53, date 49/49, total 49/49, counterparty 46/49 (93.9%), planted-issue labels 53/53. `evals/REPORT.md` also has a `chain(gemini,gemini_backup,groq)` section with identical numbers, but **no raw chain JSON exists in the repo**, so it is not evidence about the backup providers. Synthetic data, one run.
+- The regex baseline (not AI) stays in the report as the floor. Its committed reports (clean set 100%; hard set 66% doc_type, 55% date/total, 74% counterparty) predate the current scorer, and regenerating from current code gives different hard-set numbers (`artifacts/milestones/M0/baseline_eval_drift.json`).
 
 ## Companies House and Supabase (built, not yet run live)
 Both need keys you create yourself. Keys live only in environment variables; never commit them.
@@ -118,10 +119,10 @@ Both need keys you create yourself. Keys live only in environment variables; nev
     python src/extract/run_eval.py --provider regex_baseline     # offline harness check
     GEMINI_API_KEY=... GROQ_API_KEY=... python src/extract/run_eval.py --provider gemini,gemini_backup,groq   # (GEMINI_API_KEY_BACKUP = second Google account) automatic failover; failovers are logged in the report
 
-The `regex_baseline` provider is not AI. It parses the clean text files and scores 100% on them, which only proves the harness works. Real accuracy numbers come from LLM runs on the messy PDF/PNG renders. Scores are written to `evals/`.
+The `regex_baseline` provider is not AI. It parses the clean text files and scores 100% on them, which only proves the harness works. Real accuracy numbers come from LLM runs; so far that is the one primary-Gemini run on the 53-document evalset described above (text plus 8 PNGs, no PDFs). Scores are written to `evals/`.
 
 ### Gemini provider operation
-- `gemini_backup` uses `gemini-3.5-flash-lite`, verified against text and repository PNG inputs. Run `python src/extract/providers.py` to preflight the model actually configured for each available Gemini key; it prints status only and never keys.
+- `gemini_backup` defaults to `gemini-3.5-flash-lite`. **Unverified in this repo:** that the backup key works for text or PNG input. The only test (`tests/test_fallback.py::test_backup_uses_proven_default_model`) checks the default model string with no network, no preflight output is recorded, and the recorded eval was answered entirely by primary Gemini. To check your own keys, run `python src/extract/providers.py`; it prints status only and never keys.
 - An explicit Gemini quota-exhausted response disables that provider for the remainder of the process, so the fallback chain moves on without retrying it for every document. Transient Gemini 429/5xx/network failures get one short retry before normal failover. Groq remains text-only and is skipped for image inputs.
 
 ## Known limitations
