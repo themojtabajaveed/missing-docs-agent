@@ -3,7 +3,7 @@
   "failing": [],
   "name": "control: unmutated copy passes the same test selection",
   "ok": true,
-  "tests_run": 120
+  "tests_run": 121
  },
  "mutations": [
   {
@@ -753,9 +753,20 @@
    "file": "src/mdb/roles.py",
    "name": "Roles: let the table owner log in",
    "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_migrations::test_provisioning_keeps_the_owner_nologin_even_when_an_owner_password_is_supplied"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/roles.py",
+   "name": "Roles: restore the MDA_OWNER_PASSWORD owner-login escape hatch",
+   "tests_run": 1
   }
  ],
- "n_mutations": 65,
+ "n_mutations": 66,
  "ok": true,
  "problems": []
 }

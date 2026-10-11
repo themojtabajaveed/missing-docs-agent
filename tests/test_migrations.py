@@ -223,6 +223,21 @@ def test_provisioning_is_idempotent_and_rotates_passwords(cluster, bare):
     roles.provision(c, bare, cluster.passwords)             # restore for the shared cluster
 
 
+def test_provisioning_keeps_the_owner_nologin_even_when_an_owner_password_is_supplied(cluster, bare):
+    """There is no owner login, by design: a password offered for mda_owner, directly or through MDA_OWNER_PASSWORD, is ignored."""
+    strong = "owner-" + "q7w8e9r0" * 4
+    env = {"MDA_AUTHENTICATOR_PASSWORD": cluster.passwords["mda_authenticator"], "MDA_SERVICE_PASSWORD": cluster.passwords["mda_service"], "MDA_OWNER_PASSWORD": strong}
+    c = admin(cluster, bare)
+    for offered in ({**cluster.passwords, "mda_owner": strong}, roles.passwords_from_env(env)):
+        roles.provision(c, bare, offered)
+        sup = cluster.connect()
+        with sup.cursor() as cur:
+            cur.execute("SELECT rolcanlogin, rolpassword IS NULL FROM pg_authid WHERE rolname = 'mda_owner'"); assert cur.fetchone() == (False, True)
+        sup.close()
+        with pytest.raises(psycopg2.OperationalError): cluster.connect(bare, "mda_owner", strong)
+    c.close()
+
+
 def test_runner_refuses_a_connection_with_an_open_transaction(cluster, bare):
     c = admin(cluster, bare)
     with c.cursor() as cur: cur.execute("SELECT 1")

@@ -12,7 +12,10 @@ REQUIRED_CELLS = {                      # actor -> {layer: operations that MUST 
     "cross_tenant_reviewer": {"api": OPS, "db": OPS}, "cross_tenant_admin": {"api": OPS, "db": OPS},
     "service": {"db": OPS, "api": ["list"]}, "read_only": {"api": ["write", "list"], "db": ["write", "list"]},
 }
-JUNIT = {"migrate_test_junit.xml": 24, "isolation_junit.xml": 98, "api_persistence_junit.xml": 88}
+# Floors, not inventories: each equals the count in the committed evidence when it was last raised (the actual counts live in the junit
+# artifacts and negative_check.json). A floor below the current count would let tests or planted defects silently disappear; raise it with them.
+JUNIT = {"migrate_test_junit.xml": 25, "isolation_junit.xml": 111, "api_persistence_junit.xml": 89}
+MIN_MUTATIONS = 66
 MIN_MATRIX_ATTEMPTS = 250
 MIN_CONTROLS = 85
 
@@ -170,7 +173,8 @@ MUT = [
     M("Audit chain: verification stops checking the hashes", "db/migrations/0002_audit.up.sql", "WHEN e.row_hash IS DISTINCT FROM mda.audit_hash(e) THEN 'event content does not match its hash' END AS why", "END AS why", ["tests/test_db_security.py"], ["tampering_with_the_audit_log"]),
     M("Audit chain: no lock between concurrent writers", "db/migrations/0002_audit.up.sql", "  PERFORM pg_advisory_xact_lock(hashtextextended('mda.audit:' || k, 0));\n", "", ["tests/test_db_security.py"], ["concurrent_writers"]),
     M("Audit chain: any tenant admin may verify any chain", "db/migrations/0002_audit.up.sql", "IF p_chain IS NOT NULL AND p_chain <> tid::text THEN RAISE EXCEPTION 'audit verification rejected: another chain' USING ERRCODE = '42501'; END IF;\n    target := tid::text;", "target := p_chain;", ["tests/test_db_security.py"], ["only_tenant_admins_and_the_service_can_verify"]),
-    M("Roles: let the table owner log in", "src/mdb/roles.py", "login = r in LOGIN_ROLES or (r == OWNER and bool(passwords.get(OWNER)))", "login = r in LOGIN_ROLES or r == OWNER", ["tests/test_db_security.py"], ["owner_and_the_definer_roles_cannot_log_in", "no_role_is_privileged"]),
+    M("Roles: let the table owner log in", "src/mdb/roles.py", '(" LOGIN" if login else " NOLOGIN")', '(" LOGIN" if login or r == OWNER else " NOLOGIN")', ["tests/test_db_security.py"], ["owner_and_the_definer_roles_cannot_log_in", "no_role_is_privileged"]),
+    M("Roles: restore the MDA_OWNER_PASSWORD owner-login escape hatch", "src/mdb/roles.py", "login = r in LOGIN_ROLES ", "login = r in LOGIN_ROLES or (r == OWNER and bool(passwords.get(OWNER))) ", ["tests/test_migrations.py"], ["owner_nologin_even_when_an_owner_password"]),
 ]
 
 
@@ -245,7 +249,7 @@ def cmd_verify(a):
         j = json.loads((EVID / n).read_text())
         if not j["ok"]: problems.append(f"{n} records a failure: {j['problems']}")
     nc = json.loads((EVID / "negative_check.json").read_text())
-    if nc["n_mutations"] < 20 or not nc["control"]["ok"] or any(not m["detected"] for m in nc["mutations"]): problems.append("negative check is incomplete or has an undetected defect")
+    if nc["n_mutations"] < MIN_MUTATIONS or not nc["control"]["ok"] or any(not m["detected"] for m in nc["mutations"]): problems.append(f"negative check is incomplete ({nc['n_mutations']} mutations, expected at least {MIN_MUTATIONS}) or has an undetected defect")
     names = set()
     for fn, minimum in JUNIT.items():
         root = ET.parse(EVID / fn).getroot(); cases = list(root.iter("testcase"))

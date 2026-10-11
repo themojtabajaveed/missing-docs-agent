@@ -1,8 +1,9 @@
 """Database role provisioning. Run by a database administrator BEFORE migrations; never by the application.
 Roles are cluster-wide, so provisioning is idempotent: re-running re-asserts attributes and rotates passwords.
-Passwords come from the environment (MDA_AUTHENTICATOR_PASSWORD, MDA_SERVICE_PASSWORD, optional MDA_OWNER_PASSWORD) and are never printed.
+Passwords come from the environment (MDA_AUTHENTICATOR_PASSWORD, MDA_SERVICE_PASSWORD) and are never printed.
 
-  mda_owner          owns schema/tables, runs migrations (SET ROLE), never used by the running application
+  mda_owner          NOLOGIN, unconditionally; owns schema/tables; migrations assume it (SET ROLE) from an administrator connection;
+                     never used by the running application. MDA_OWNER_PASSWORD is ignored (there is no owner login, by design)
   mda_authenticator  the API's only login; NOINHERIT with no privileges of its own; per transaction it SETs ROLE to
                      mda_authenticated (signed-in staff) or mda_anon (no access)
   mda_authenticated  signed-in staff; row-level security decides everything
@@ -20,7 +21,8 @@ NOLOGIN_ROLES = ("mda_authenticated", "mda_anon", "mda_policy", "mda_audit")
 OWNER = "mda_owner"
 ALL_ROLES = (OWNER,) + LOGIN_ROLES + NOLOGIN_ROLES
 MIN_PASSWORD = 24
-ENV_VARS = {"mda_authenticator": "MDA_AUTHENTICATOR_PASSWORD", "mda_service": "MDA_SERVICE_PASSWORD", "mda_owner": "MDA_OWNER_PASSWORD"}
+ENV_VARS = {"mda_authenticator": "MDA_AUTHENTICATOR_PASSWORD", "mda_service": "MDA_SERVICE_PASSWORD"}
+IGNORED_ENV = ("MDA_OWNER_PASSWORD",)          # an owner login was once optional; it no longer exists, so the variable is reported and ignored
 CREATE_ROLE, ALTER_ROLE = sql.SQL("CREATE ROLE {}"), sql.SQL("ALTER ROLE {}")
 ATTRIBUTES = " NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"
 ROLE_SETTINGS = {"statement_timeout": "15s", "idle_in_transaction_session_timeout": "30s", "lock_timeout": "5s"}
@@ -42,14 +44,13 @@ def provision(conn, dbname: str, passwords: dict[str, str]) -> None:
     """`conn` must be a superuser (or CREATEROLE + database owner) connection to `dbname`. Commits on success."""
     probs = []
     for r in LOGIN_ROLES: probs += password_problems(passwords.get(r), r)
-    if passwords.get(OWNER): probs += password_problems(passwords[OWNER], OWNER)
     if probs: raise ProvisionError("; ".join(probs))
     conn.autocommit = False
     with conn.cursor() as cur:
         cur.execute("show server_version_num")
         if int(cur.fetchone()[0]) < 160000: raise ProvisionError("PostgreSQL 16+ is required")
         for r in ALL_ROLES:
-            login = r in LOGIN_ROLES or (r == OWNER and bool(passwords.get(OWNER)))
+            login = r in LOGIN_ROLES                                    # the owner never logs in, whatever `passwords` holds
             cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (r,))
             head = ALTER_ROLE if cur.fetchone() else CREATE_ROLE
             q = head.format(sql.Identifier(r)) + sql.SQL(ATTRIBUTES + (" LOGIN" if login else " NOLOGIN") + (" NOINHERIT" if r == "mda_authenticator" else " INHERIT"))
@@ -78,6 +79,8 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv != ["provision"]: print(main.__doc__, file=sys.stderr); return 2
     from .conn import admin_connection_from_env
+    for v in IGNORED_ENV:
+        if os.environ.get(v): print(f"WARNING: {v} is set and ignored; mda_owner is always NOLOGIN", file=sys.stderr)
     conn, dbname = admin_connection_from_env()
     try: provision(conn, dbname, passwords_from_env())
     except ProvisionError as e: print(f"REFUSED: {e}", file=sys.stderr); return 1
