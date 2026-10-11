@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""M0 evidence tooling. Subcommands:
+
+  baseline  Run the existing offline pytest suite, the offline (regex) evals and the engine CLI inside a throwaway copy of the
+            working tree, so the checkout is never polluted. Secrets are scrubbed from the environment and the run is wrapped in
+            a network namespace (`unshare -rn`) when the host allows it. Failures are recorded, never hidden. Exit 1 if anything failed.
+  audit     Read-only facts: eval manifest (sha256, size, detected vs declared type, what the loader actually sends), denominators
+            recomputed from the labels, committed-report consistency, rule doc_types the extractor cannot emit, test inventory.
+  verify    Check the M0 deliverables exist and are internally consistent (STATUS.md must cite real paths and real test IDs).
+
+Everything is written to artifacts/milestones/M0/. This script never calls a model provider and never touches the network.
+"""
+import argparse, datetime as dt, hashlib, json, mimetypes, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time
+import xml.etree.ElementTree as ET
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+OUT = ROOT / "artifacts" / "milestones" / "M0"
+FIELDS = ("doc_type", "date", "total", "counterparty")
+SECRET_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|_PROXY$|^SUPABASE_)", re.I)
+
+
+def now():
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
+
+
+def repo_state():
+    porcelain = [l for l in git("status", "--porcelain").stdout.splitlines() if not l[3:].startswith("artifacts/")]
+    return dict(commit=git("rev-parse", "HEAD").stdout.strip(), branch=git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip(),
+                dirty=bool(porcelain), dirty_paths=[l[3:] for l in porcelain][:50])
+
+
+def write_json(name, obj):
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / name).write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n")
+
+
+def scrubbed_env():
+    return {k: v for k, v in os.environ.items() if not SECRET_NAME.search(k)}
+
+
+def can_isolate_network():
+    try:
+        return subprocess.run(["unshare", "-rn", "true"], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def stage_copy():
+    """Copy tracked + untracked-not-ignored files (not artifacts/) to a temp dir. Tests run there, so they cannot dirty the checkout."""
+    names = git("ls-files", "--cached", "--others", "--exclude-standard", "-z").stdout.split("\0")
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="m0_baseline_"))
+    for n in filter(None, names):
+        src = ROOT / n
+        if n.startswith("artifacts/") or not src.is_file():
+            continue
+        dst = tmp / n
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+    return tmp
+
+
+def run(cmd, cwd, env, isolate, log_name):
+    full = (["unshare", "-rn"] if isolate else []) + cmd
+    t0 = time.monotonic()
+    p = subprocess.run(full, cwd=cwd, env=env, capture_output=True, text=True)
+    (OUT / log_name).write_text(f"$ {' '.join(full)}\n(exit {p.returncode})\n\n--- stdout ---\n{p.stdout}\n--- stderr ---\n{p.stderr}")
+    return dict(command=" ".join(full), exit_code=p.returncode, seconds=round(time.monotonic() - t0, 2), log=log_name), p
+
+
+def junit_counts(path):
+    root = ET.parse(path).getroot()
+    c = dict(tests=0, passed=0, failed=0, errors=0, skipped=0, xfailed=0)
+    for tc in root.iter("testcase"):
+        c["tests"] += 1
+        kinds = {ch.tag: ch for ch in tc if ch.tag in ("failure", "error", "skipped")}
+        if "failure" in kinds: c["failed"] += 1
+        elif "error" in kinds: c["errors"] += 1
+        elif "skipped" in kinds:
+            if "xfail" in (kinds["skipped"].get("type", "") + kinds["skipped"].get("message", "")).lower(): c["xfailed"] += 1
+            else: c["skipped"] += 1
+        else: c["passed"] += 1
+    return c
+
+
+def eval_summary(d):
+    return dict(docs=d.get("docs"), field_accuracy=d.get("field_accuracy"), issue_detection_accuracy=d.get("issue_detection_accuracy"),
+                by_category={k: [v["correct"], v["total"]] for k, v in d.get("by_category", {}).items()},
+                not_evaluated=len(d["not_evaluated"]) if "not_evaluated" in d else "key absent (older report schema)",
+                answered_by=d.get("answered_by", "key absent (older report schema)"))
+
+
+def cmd_baseline(_):
+    OUT.mkdir(parents=True, exist_ok=True)
+    state, started = repo_state(), now()
+    isolate, env = can_isolate_network(), scrubbed_env()
+    tmp = stage_copy()
+    py = sys.executable
+    steps, ok = [], True
+    try:
+        # Does evals/REPORT.md reproduce from the committed raw JSON? (done before the evals below overwrite anything)
+        committed = {p.name: json.loads(p.read_text()) for p in sorted((tmp / "evals").glob("report_*.json"))}
+        before_md = (tmp / "evals" / "REPORT.md").read_text()
+        s, _p = run([py, "src/extract/make_report.py"], tmp, env, isolate, "baseline_make_report.txt"); steps.append(s)
+        report_md_reproducible = (tmp / "evals" / "REPORT.md").read_text() == before_md
+        # Existing offline pytest suite, unchanged.
+        s, p = run([py, "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider", f"--junitxml={OUT / 'baseline_junit.xml'}"], tmp, env, isolate, "baseline_pytest.txt")
+        steps.append(s); ok &= p.returncode == 0
+        ver = subprocess.run([py, "-m", "pytest", "--version"], capture_output=True, text=True)
+        # Offline evals and engine CLI, using the commands documented in the README.
+        for name, cmd, log in (("clean", ["--set", "clean"], "baseline_eval_clean.txt"), ("evalset", ["--set", "evalset"], "baseline_eval_evalset.txt")):
+            s, p = run([py, "src/extract/run_eval.py", *cmd, "--provider", "regex_baseline"], tmp, env, isolate, log); steps.append(s); ok &= p.returncode == 0
+        s, p = run([py, "src/checklist/engine.py"], tmp, env, isolate, "baseline_engine_cli.txt"); steps.append(s); ok &= p.returncode == 0
+        drift = {}
+        for name, d in committed.items():
+            if "regex_baseline" not in name:
+                continue
+            fresh = json.loads((tmp / "evals" / name).read_text())
+            drift[name] = dict(committed=eval_summary(d), regenerated_from_current_code=eval_summary(fresh), identical_summary=eval_summary(d) == eval_summary(fresh))
+        counts = junit_counts(OUT / "baseline_junit.xml")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    write_json("baseline_eval_drift.json", dict(
+        note="Offline regex evals regenerated from current code vs the committed report JSON. Differences are recorded, not edited away. "
+             "Committed evals/*.json were NOT modified (this ran in a throwaway copy).",
+        report_md_reproducible_from_committed_json=report_md_reproducible, reports=drift))
+    result = dict(milestone="M0", started_utc=started, finished_utc=now(), repo=state, python=platform.python_version(), platform=platform.platform(),
+                  pytest=ver.stdout.strip() or ver.stderr.strip(), network_isolated=isolate, secrets_scrubbed=sorted(set(os.environ) - set(env)),
+                  working_copy="throwaway copy of the working tree (artifacts/ excluded)", steps=steps, tests=counts,
+                  ok=bool(ok and counts["failed"] == 0 and counts["errors"] == 0))
+    write_json("baseline.json", result)
+    print(json.dumps({k: result[k] for k in ("ok", "tests", "network_isolated", "python")}, indent=2))
+    if not result["ok"]:
+        print("BASELINE FAILED: see artifacts/milestones/M0/baseline_*.txt", file=sys.stderr); sys.exit(1)
+
+
+def sniff(data):
+    if data.startswith(b"\x89PNG\r\n\x1a\n"): return "image/png"
+    if data.startswith(b"%PDF-"): return "application/pdf"
+    if data.startswith(b"\xff\xd8\xff"): return "image/jpeg"
+    try: data.decode("utf-8"); return "text/plain"
+    except UnicodeDecodeError: return "application/octet-stream"
+
+
+def collect_tests():
+    p = subprocess.run([sys.executable, "-m", "pytest", "tests", "--collect-only", "-q", "-p", "no:cacheprovider"], cwd=ROOT, capture_output=True, text=True,
+                       env={**scrubbed_env(), "PYTHONDONTWRITEBYTECODE": "1"})
+    return [l.strip() for l in p.stdout.splitlines() if "::" in l], p.returncode
+
+
+def cmd_audit(_):
+    OUT.mkdir(parents=True, exist_ok=True)
+    sys.path.insert(0, str(ROOT / "src" / "extract"))
+    import providers, prompt                      # imports only; no provider is instantiated, no network
+    ev = ROOT / "data" / "evalset"
+    labels = json.loads((ev / "labels.json").read_text()); docs = labels["docs"]
+    manifest, mismatches = [], []
+    for d in docs:
+        raw = (ev / d["file"]).read_bytes(); sniffed = sniff(raw); declared = mimetypes.guess_type(d["file"])[0] or "none"
+        text, img, mime = providers.load_input(ev / d["file"])
+        modality = "image-bytes" if img is not None else "text"
+        if sniffed != (mime if img is not None else "text/plain"): mismatches.append(d["file"])
+        manifest.append(dict(file=d["file"], sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw), category=d["category"], issue=d["issue"],
+                             declared_mime=declared, sniffed_mime=sniffed, loader_sends=modality, loader_mime=mime,
+                             labelled_fields={k: d.get(k) is not None for k in FIELDS}))
+    write_json("eval_manifest.json", dict(dataset="data/evalset", labels_sha256=hashlib.sha256((ev / "labels.json").read_bytes()).hexdigest(),
+                                         client=labels["client"], period=labels["period"], docs=manifest))
+    per_field = {k: sum(d.get(k) is not None for d in docs) for k in FIELDS}
+    clean_docs = sum(1 for c in (ROOT / "data" / "synthetic_clients").iterdir() for d in json.loads((c / "expected.json").read_text())["present"] if "total" in d)
+    reports = []
+    for p in sorted((ROOT / "evals").glob("report_*.json")):
+        r = json.loads(p.read_text()); den = per_field if r["set"] == "evalset" else {k: clean_docs for k in FIELDS}
+        implied = {k: (round(v * den[k]) if v is not None else None) for k, v in r["field_accuracy"].items()}
+        consistent = all(v is None or abs(v * den[k] - implied[k]) < 0.03 for k, v in r["field_accuracy"].items())
+        exceptions = [e for e in r.get("errors", []) if ": wrong " not in e]
+        reports.append(dict(file=p.name, provider=r["provider"], model=r.get("model"), set=r["set"], docs_recorded=r["docs"], denominators_from_labels=den,
+                            implied_correct_per_field=implied, accuracy_matches_integer_counts=consistent, answered_by=r.get("answered_by", "absent"),
+                            image_docs_unsupported_listed=len(r["not_evaluated"]) if "not_evaluated" in r else "absent (older report schema; no unsupported-input accounting)",
+                            exception_errors=len(exceptions), miss_errors=len(r.get("errors", [])) - len(exceptions),
+                            category_total=sum(v["total"] for v in r["by_category"].values())))
+    md = (ROOT / "evals" / "REPORT.md").read_text()
+    sections = re.findall(r"^## (\w+) set, inputs=(\w+): (.+?) \[(.+?)\]$", md, re.M)
+    json_providers = {(r["set"], r["provider"]) for r in reports}
+    unbacked = [f"{s}/{p}" for s, _i, p, _t in sections if (s, p) not in json_providers]
+    rule_gaps = {}
+    import yaml
+    for f in sorted((ROOT / "rules").glob("*.yaml")):
+        y = yaml.safe_load(f.read_text())
+        bad = sorted({t for r in y["required"] + y.get("conditional", []) for t in r["doc_types"] if t not in prompt.DOC_TYPES})
+        rule_gaps[f.name] = bad
+    tests, rc = collect_tests()
+    (OUT / "tests_collected.txt").write_text("\n".join(tests) + "\n")
+    suffixes = sorted({pathlib.Path(m["file"]).suffix for m in manifest})
+    write_json("audit.json", dict(
+        generated_utc=now(), repo=repo_state(),
+        evalset=dict(attempted=len(docs), per_field_label_denominators=per_field, null_label_docs=[d["file"] for d in docs if d.get("total") is None],
+                     by_category={c: sum(d["category"] == c for d in docs) for c in sorted({d["category"] for d in docs})},
+                     by_issue={c: sum(d["issue"] == c for d in docs) for c in sorted({d["issue"] for d in docs})},
+                     extensions=suffixes, image_files=sum(m["loader_sends"] == "image-bytes" for m in manifest),
+                     pdf_files=sum(m["sniffed_mime"] == "application/pdf" for m in manifest),
+                     sniffed_vs_loader_mismatches=mismatches),
+        clean_pack=dict(documents_with_totals=clean_docs),
+        committed_reports=reports,
+        report_md_sections_without_raw_json=unbacked,
+        rule_doc_types_outside_extractor_vocabulary=rule_gaps,
+        loader_policy="providers.load_input sends bytes for .png/.jpg/.jpeg/.pdf by file suffix and ignores the --inputs flag; the evalset branch of run_eval reads labelled files directly",
+        tests_collected=len(tests), collect_exit_code=rc))
+    print(f"audit written: {len(docs)} docs, {sum(m['loader_sends'] == 'image-bytes' for m in manifest)} sent as image bytes, "
+          f"{len(tests)} tests collected, unbacked REPORT.md sections: {unbacked}")
+
+
+STATUS_VALUES = {"tested", "implemented", "planned", "unknown"}
+PATH_TOKEN = re.compile(r"`((?:src|rules|scripts|tests|data|docs|evals|n8n|artifacts)/[^`\s]*|README\.md|Makefile|db_schema\.sql|requirements[\w.-]*)`")
+TEST_TOKEN = re.compile(r"(tests/[\w/]+\.py::\w+)")
+
+
+def cmd_verify(_):
+    problems, notes = [], []
+    need = ["docs/STATUS.md", "docs/DECISIONS.md", "docs/RISK_REGISTER.md", "docs/PILOT_DISCOVERY.md", "Makefile", "requirements-dev.lock", ".python-version",
+            *[f"artifacts/milestones/M0/{n}" for n in ("baseline.json", "baseline_junit.xml", "audit.json", "eval_manifest.json", "tests_collected.txt")]]
+    for n in need:
+        if not (ROOT / n).is_file(): problems.append(f"missing deliverable: {n}")
+    if problems:
+        return finish(problems, notes)
+    base = json.loads((OUT / "baseline.json").read_text())
+    if not base["ok"]: problems.append("baseline.json says the baseline failed")
+    if base["tests"]["tests"] < 30: problems.append(f"baseline ran only {base['tests']['tests']} tests")
+    if not base["network_isolated"]: notes.append("network isolation was NOT available on this host; secrets were scrubbed but the network was not blocked")
+    collected = set((OUT / "tests_collected.txt").read_text().split())
+    status = (ROOT / "docs" / "STATUS.md").read_text()
+    for t in sorted(set(TEST_TOKEN.findall(status))):
+        if t not in collected: problems.append(f"STATUS.md cites a test ID that does not exist: {t}")
+    for tok in sorted(set(PATH_TOKEN.findall(status))):
+        if "::" in tok: continue                      # test IDs are checked above
+        exists = bool(list(ROOT.glob(tok))) if "*" in tok else (ROOT / tok.rstrip("/")).exists()
+        if not exists: problems.append(f"STATUS.md cites a path that does not exist: {tok}")
+    m = re.search(r"^## (?:\d+\. )?Gap matrix\n(.*?)(?=^## |\Z)", status, re.M | re.S)
+    rows = [l for l in (m.group(1).splitlines() if m else []) if l.startswith("|") and not re.match(r"^\|[\s:-]+\|", l)][1:]
+    if len(rows) < 15: problems.append(f"gap matrix has only {len(rows)} rows")
+    for l in rows:
+        cells = [c.strip() for c in l.strip().strip("|").split("|")]
+        if len(cells) != 5: problems.append(f"gap matrix row does not have 5 columns: {l[:60]}"); continue
+        comp, st, paths, tests, _n = cells
+        if st not in STATUS_VALUES: problems.append(f"gap matrix status '{st}' not in {sorted(STATUS_VALUES)} for {comp}")
+        if st == "tested" and not TEST_TOKEN.search(tests): problems.append(f"'{comp}' is marked tested but cites no test ID")
+        if st != "planned" and not PATH_TOKEN.search(paths): problems.append(f"'{comp}' cites no repository path")
+    risks = (ROOT / "docs" / "RISK_REGISTER.md").read_text()
+    if len(re.findall(r"^\| R\d+ ", risks, re.M)) < 10: problems.append("RISK_REGISTER.md has fewer than 10 risks")
+    if len(re.findall(r"^## ADR-\d+", (ROOT / "docs" / "DECISIONS.md").read_text(), re.M)) < 2: problems.append("DECISIONS.md has fewer than 2 ADRs")
+    pd = (ROOT / "docs" / "PILOT_DISCOVERY.md").read_text()
+    for h in ("Interview guide", "Existing-tool comparison", "Evidence log"):
+        if h not in pd: problems.append(f"PILOT_DISCOVERY.md lacks section: {h}")
+    if "validated" in pd.lower() and "not validated" not in pd.lower(): notes.append("PILOT_DISCOVERY.md mentions 'validated': check it does not claim demand is validated")
+    audit = json.loads((OUT / "audit.json").read_text())
+    if audit["collect_exit_code"] != 0: problems.append("pytest collection failed during audit")
+    if audit["evalset"]["attempted"] != sum(audit["evalset"]["by_category"].values()): problems.append("evalset category counts do not sum to attempted")
+    anc = git("merge-base", "--is-ancestor", base["repo"]["commit"], "HEAD")
+    if anc.returncode != 0: problems.append("baseline commit is not an ancestor of HEAD")
+    finish(problems, notes, base, audit)
+
+
+def finish(problems, notes, base=None, audit=None):
+    ok = not problems
+    write_json("verify.json", dict(generated_utc=now(), ok=ok, problems=problems, notes=notes))
+    lines = ["# M0 verification summary", "", f"Result: **{'PASS' if ok else 'FAIL'}** (generated {now()})", ""]
+    if base:
+        t = base["tests"]
+        lines += [f"- Baseline commit `{base['repo']['commit'][:10]}` on `{base['repo']['branch']}` (dirty: {base['repo']['dirty']}), Python {base['python']}, {base['pytest']}",
+                  f"- Offline pytest: {t['passed']} passed, {t['failed']} failed, {t['errors']} errors, {t['xfailed']} expected-failures (known gaps), {t['skipped']} skipped",
+                  f"- Network isolated: {base['network_isolated']}; environment variables scrubbed: {len(base['secrets_scrubbed'])}"]
+    if audit:
+        e = audit["evalset"]
+        lines += [f"- Evalset: {e['attempted']} attempted; label denominators {e['per_field_label_denominators']}; {e['image_files']} image files sent as bytes; {e['pdf_files']} PDFs",
+                  f"- REPORT.md sections with no raw JSON behind them: {audit['report_md_sections_without_raw_json'] or 'none'}",
+                  f"- Rule doc_types the extractor cannot emit: {json.dumps(audit['rule_doc_types_outside_extractor_vocabulary'])}"]
+    lines += ["", "## Problems", *(f"- {p}" for p in problems or ["none"]), "", "## Notes", *(f"- {n}" for n in notes or ["none"])]
+    (OUT / "summary.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name, fn in (("baseline", cmd_baseline), ("audit", cmd_audit), ("verify", cmd_verify)):
+        sub.add_parser(name).set_defaults(fn=fn)
+    a = ap.parse_args(); a.fn(a)
