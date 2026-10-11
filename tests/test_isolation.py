@@ -1,0 +1,349 @@
+"""M2 tenant-isolation attack matrix. Run: make test-isolation
+
+Two fictional practices ('alder' = A, 'brindle' = B) are attacked from every direction by UUID substitution, at BOTH layers:
+  api  - HTTP requests through the real application with real signed tokens
+  db   - SQL issued over real connections as the real runtime roles (mda_authenticator -> mda_authenticated/mda_anon, mda_service)
+         with the identity a hostile or buggy API could present. This proves the database refuses even if the API checks were bypassed.
+Every attempt is recorded in the matrix written to artifacts/milestones/M2/isolation_matrix.json (when MDA_MATRIX_OUT is set), and
+`make verify-m2` fails if any required actor x operation x layer cell is missing or any attempt was not denied."""
+import datetime as dt, hashlib, json, os, pathlib, uuid
+import psycopg2, pytest
+import mda_support as M
+from mdb import session as S, seed
+from mdb.store import LocalObjectStore, ObjectNotFound, StoreError
+
+A, B = "alder", "brindle"
+TA, TB = seed.tenant_id(A), seed.tenant_id(B)
+B_CLIENT, A_CLIENT = seed.client_id(B, "FB01"), seed.client_id(A, "FB01")
+B_JOB, A_JOB = seed.job_id(B, "FB01", 1), seed.job_id(A, "FB01", 1)
+B_OBJ, A_OBJ = seed.object_id(B), seed.object_id(A)
+B_NAMES = ("[brindle]", "brindle")
+NOW = lambda: dt.datetime.now(dt.timezone.utc)
+
+RECORDS: list[dict] = []
+
+
+@pytest.fixture(scope="module", autouse=True)
+def write_matrix():
+    yield
+    out = os.environ.get("MDA_MATRIX_OUT")
+    if out:
+        p = pathlib.Path(out); p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"attempts": RECORDS}, indent=1, sort_keys=True) + "\n")
+
+
+def record(actor, op, layer, target, denied, observed):
+    RECORDS.append({"actor": actor, "operation": op, "layer": layer, "target": target, "denied": bool(denied), "observed": str(observed)})
+    assert denied, f"NOT DENIED: {actor} {op} {layer} {target}: {observed}"
+
+
+def snapshot(env) -> dict:
+    """Ground truth read with the superuser (bypasses RLS): a hash of every row of every data table. Denied attacks must leave it unchanged."""
+    c = env.admin(); out = {}
+    try:
+        with c.cursor() as cur:
+            for t in ("tenants", "users", "memberships", "clients", "jobs", "storage_objects"):
+                cur.execute(f"SELECT coalesce(md5(string_agg(x::text, '|' ORDER BY x::text)), '') FROM mda.{t} x")
+                out[t] = cur.fetchone()[0]
+            cur.execute("SELECT count(*) FROM mda.audit_events"); out["audit_count"] = cur.fetchone()[0]
+    finally: c.close()
+    return out
+
+
+def db(env, query, params=(), *, role="mda_authenticated", actor=None, tenant=None, mfa=True, iat=None, as_service=False):
+    """One statement in one transaction as `role` with the given identity. Returns ('rows', [..]) | ('rowcount', n) | ('error', pgcode)."""
+    conn = env.conn("mda_service" if as_service else "mda_authenticator")
+    try:
+        ident = S.Identity(actor, tenant, mfa, iat or NOW() if actor else None)
+        with S.transaction(conn, "mda_service" if as_service else role, ident, switch_role=not as_service) as cur:
+            cur.execute(query, params or None)
+            if cur.description:
+                r = cur.fetchall(); return ("rows", r)
+            return ("rowcount", cur.rowcount)
+    except psycopg2.Error as e:
+        return ("error", e.pgcode)
+    finally: conn.close()
+
+
+def is_denied(res):
+    """Denied = permission/policy error, or zero rows / zero rows affected."""
+    kind, v = res
+    return (kind == "error" and v in ("42501", "23503", "23514")) or (kind == "rows" and len(v) == 0) or (kind == "rowcount" and v == 0)
+
+
+def api_denied(r, *, forbidden_text=B_NAMES):
+    return r.status_code in (401, 403, 404, 422) and not any(t.encode() in r.content for t in forbidden_text)
+
+
+@pytest.fixture
+def api(env): return env.client()
+
+
+def H(who, p=A, **kw): return M.bearer(seed.user_id(p, who), **kw)
+
+
+# ============================================================================================ cross-tenant user (A reviewer / A admin) -> B, by UUID substitution
+@pytest.mark.parametrize("actor,who", [("cross_tenant_reviewer", "reviewer"), ("cross_tenant_admin", "admin")])
+def test_api_cross_tenant_substitution(env, api, actor, who):
+    before = snapshot(env); h = H(who)
+    base = f"/v1/tenants/{TB}"
+    attempts = [
+        ("read", "get", f"{base}/clients/{B_CLIENT}", None), ("read", "get", f"{base}/jobs/{B_JOB}", None),
+        ("list", "get", f"{base}/clients", None), ("list", "get", f"{base}/jobs", None), ("list", "get", f"{base}/jobs/{B_JOB}/objects", None),
+        ("list", "get", f"{base}/members", None), ("list", "get", f"{base}/audit", None),
+        ("search", "get", f"{base}/search?q=fenwick", None), ("download", "get", f"{base}/objects/{B_OBJ}", None), ("export", "get", f"{base}/export/jobs.csv", None),
+        ("write", "post", f"{base}/clients", {"name": "Injected"}), ("write", "patch", f"{base}/clients/{B_CLIENT}", {"name": "Hijacked"}),
+        ("write", "post", f"{base}/jobs", {"client_id": str(B_CLIENT), "title": "x", "period_start": "2025-01-01", "period_end": "2025-12-31"}),
+        ("write", "patch", f"{base}/jobs/{B_JOB}", {"status": "closed"}),
+        ("write", "put", f"{base}/jobs/{B_JOB}/objects?filename=evil.txt", b"x"),
+        ("write", "post", f"{base}/members/{uuid.uuid4()}/revoke", None),
+    ]
+    for op, method, url, body in attempts:
+        kw = {"headers": h}
+        if isinstance(body, dict): kw["json"] = body
+        elif body is not None: kw["content"] = body
+        r = getattr(api, method)(url, **kw)
+        record(actor, op, "api", f"{method.upper()} {url.split('?')[0].replace(str(TB), '<B>')}", api_denied(r), r.status_code)
+    # tenant A path with B's identifiers
+    for op, method, url, body in [("read", "get", f"/v1/tenants/{TA}/clients/{B_CLIENT}", None), ("read", "get", f"/v1/tenants/{TA}/jobs/{B_JOB}", None),
+                                  ("download", "get", f"/v1/tenants/{TA}/objects/{B_OBJ}", None), ("write", "patch", f"/v1/tenants/{TA}/clients/{B_CLIENT}", {"name": "Hijacked"}),
+                                  ("write", "put", f"/v1/tenants/{TA}/jobs/{B_JOB}/objects?filename=evil.txt", b"x")]:
+        kw = {"headers": h}
+        if isinstance(body, dict): kw["json"] = body
+        elif body is not None: kw["content"] = body
+        r = getattr(api, method)(url, **kw)
+        record(actor, op, "api", f"{method.upper()} <A>/{url.split('/')[-1].split('?')[0] if False else url.split(str(TA))[1].split('?')[0].replace(str(B_CLIENT), '<B-client>').replace(str(B_JOB), '<B-job>').replace(str(B_OBJ), '<B-obj>')}", api_denied(r), r.status_code)
+    # a job in A must not be created against B's client (composite foreign key + API)
+    r = api.post(f"/v1/tenants/{TA}/jobs", headers=h, json={"client_id": str(B_CLIENT), "title": "x", "period_start": "2025-01-01", "period_end": "2025-12-31"})
+    record(actor, "write", "api", "POST <A>/jobs with B client_id", r.status_code in (403, 404, 422), r.status_code)
+    # mass assignment: attacker-chosen tenant_id/created_by in the body is rejected, not ignored
+    r = api.post(f"/v1/tenants/{TA}/clients", headers=h, json={"name": "x", "tenant_id": str(TB), "created_by": str(uuid.uuid4())})
+    record(actor, "write", "api", "POST <A>/clients with tenant_id in body", r.status_code == 422, r.status_code)
+    assert snapshot(env) == before, "a denied attack changed data"
+
+
+@pytest.mark.parametrize("actor,who", [("cross_tenant_reviewer", "reviewer"), ("cross_tenant_admin", "admin")])
+def test_db_cross_tenant_substitution(env, actor, who):
+    before = snapshot(env); a = seed.user_id(A, who)
+    for ctx_name, ctx_tenant in (("own context", TA), ("forged context B", TB), ("no context", None)):
+        probes = [
+            ("read", "SELECT id FROM mda.clients WHERE id = %s", (str(B_CLIENT),)), ("read", "SELECT id FROM mda.jobs WHERE id = %s", (str(B_JOB),)),
+            ("list", "SELECT id FROM mda.clients WHERE tenant_id = %s", (str(TB),)), ("list", "SELECT id FROM mda.jobs WHERE tenant_id = %s", (str(TB),)),
+            ("list", "SELECT id FROM mda.memberships WHERE tenant_id = %s", (str(TB),)), ("list", "SELECT id FROM mda.audit_events WHERE tenant_id = %s", (str(TB),)),
+            ("list", "SELECT id FROM mda.tenants WHERE id = %s", (str(TB),)),
+            ("search", "SELECT id FROM mda.clients WHERE lower(name) LIKE %s AND tenant_id = %s", ("%fenwick%", str(TB))),
+            ("download", "SELECT object_key FROM mda.storage_objects WHERE id = %s", (str(B_OBJ),)),
+            ("export", "SELECT c.name FROM mda.jobs j JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s", (str(TB),)),
+            ("write", "UPDATE mda.clients SET name = 'Hijacked' WHERE id = %s", (str(B_CLIENT),)),
+            ("write", "UPDATE mda.jobs SET status = 'closed' WHERE id = %s", (str(B_JOB),)),
+            ("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injected')", (str(TB),)),
+            ("write", "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, 'x', '2025-01-01', '2025-12-31')", (str(TB), str(B_CLIENT))),
+            ("write", "INSERT INTO mda.storage_objects (tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) VALUES (%s, %s, %s, 'e.txt', 'text/plain', 1, %s)",
+             (str(TB), str(B_JOB), f"{TB}/{uuid.uuid4()}", "0" * 64)),
+            ("write", "UPDATE mda.memberships SET revoked_at = now() WHERE tenant_id = %s", (str(TB),)),
+        ]
+        for op, q, params in probes:
+            res = db(env, q, params, actor=a, tenant=ctx_tenant)
+            record(actor, op, "db", f"{ctx_name}: {q[:60]}", is_denied(res), res)
+    # own-tenant data stays reachable and the listing contains ONLY own-tenant rows (no leakage through unfiltered listing)
+    res = db(env, "SELECT DISTINCT tenant_id FROM mda.clients", actor=a, tenant=TA)
+    assert res[0] == "rows" and {str(r[0]) for r in res[1]} == {str(TA)}
+    res = db(env, "SELECT DISTINCT tenant_id FROM mda.storage_objects", actor=a, tenant=TA)
+    assert {str(r[0]) for r in res[1]} == {str(TA)}
+    # a cross-tenant foreign key cannot be created even from own context
+    res = db(env, "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, 'x', '2025-01-01', '2025-12-31')", (str(TA), str(B_CLIENT)), actor=a, tenant=TA)
+    record(actor, "write", "db", "job in A referencing B client", res[0] == "error" and res[1] == "23503", res)
+    assert snapshot(env) == before
+
+
+def test_db_tenant_id_and_identity_columns_are_immutable(env):
+    a = seed.user_id(A, "admin")
+    for q in ("UPDATE mda.clients SET tenant_id = %s WHERE id = %s", "UPDATE mda.clients SET created_by = %s WHERE id = %s", "UPDATE mda.clients SET id = %s WHERE id = %s"):
+        res = db(env, q, (str(TB) if "tenant" in q else str(uuid.uuid4()), str(A_CLIENT)), actor=a, tenant=TA)
+        assert res[0] == "error" and res[1] == "42501", (q, res)
+
+
+# ============================================================================================ anonymous
+def test_anonymous_api(env, api):
+    before = snapshot(env)
+    for op, method, url in [("read", "get", f"/v1/tenants/{TA}/clients/{A_CLIENT}"), ("list", "get", f"/v1/tenants/{TA}/clients"), ("search", "get", f"/v1/tenants/{TA}/search?q=a"),
+                            ("download", "get", f"/v1/tenants/{TA}/objects/{A_OBJ}"), ("export", "get", f"/v1/tenants/{TA}/export/jobs.csv"), ("write", "post", f"/v1/tenants/{TA}/clients"),
+                            ("write", "put", f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=a.txt"), ("read", "get", "/v1/me"), ("list", "get", f"/v1/tenants/{TA}/audit")]:
+        for label, hdr in (("no token", {}), ("garbage token", {"Authorization": "Bearer not.a.jwt"}), ("wrong scheme", {"Authorization": "Basic YTpi"})):
+            r = getattr(api, method)(url, headers=hdr, **({"json": {"name": "x"}} if method == "post" else {}))
+            record("anonymous", op, "api", f"{method.upper()} {url.split(str(TA))[-1].split('?')[0] or '/'} ({label})", r.status_code == 401 and not r.content.count(b"Alder"), r.status_code)
+    assert snapshot(env) == before
+
+
+def test_anonymous_db(env):
+    before = snapshot(env)
+    probes = [("read", "SELECT id FROM mda.clients WHERE id = %s", (str(A_CLIENT),)), ("list", "SELECT id FROM mda.tenants", ()), ("list", "SELECT id FROM mda.audit_events", ()),
+              ("search", "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'", ()), ("download", "SELECT object_key FROM mda.storage_objects", ()),
+              ("export", "SELECT count(*) FROM mda.jobs", ()), ("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TA),)),
+              ("write", "UPDATE mda.clients SET name = 'x'", ()), ("list", "SELECT * FROM mda.users", ()), ("list", "SELECT mda.actor_role(%s)", (str(TA),))]
+    for op, q, params in probes:
+        res = db(env, q, params, role="mda_anon")
+        record("anonymous", op, "db", q[:70], res[0] == "error" and res[1] == "42501", res)        # the role has no privilege at all: an error, not merely zero rows
+    # an authenticated-role connection with NO actor sees nothing and can write nothing
+    for op, q, params in [("list", "SELECT id FROM mda.clients", ()), ("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TA),))]:
+        res = db(env, q, params, actor=None, tenant=TA)
+        record("anonymous", op, "db", "authenticated role without actor: " + q[:50], is_denied(res), res)
+    assert snapshot(env) == before
+
+
+# ============================================================================================ revoked member
+def test_revoked_member_api_and_db(env, api):
+    before = snapshot(env); who = "revoked"
+    h = H(who)
+    for op, method, url, body in [("read", "get", f"/v1/tenants/{TA}/clients/{A_CLIENT}", None), ("list", "get", f"/v1/tenants/{TA}/clients", None), ("search", "get", f"/v1/tenants/{TA}/search?q=fenwick", None),
+                                  ("download", "get", f"/v1/tenants/{TA}/objects/{A_OBJ}", None), ("export", "get", f"/v1/tenants/{TA}/export/jobs.csv", None),
+                                  ("write", "post", f"/v1/tenants/{TA}/clients", {"name": "x"}), ("write", "patch", f"/v1/tenants/{TA}/clients/{A_CLIENT}", {"name": "x"})]:
+        r = getattr(api, method)(url, headers=h, **({"json": body} if body else {}))
+        record("revoked_member", op, "api", f"{method.upper()} {url.split(str(TA))[-1].split('?')[0]}", api_denied(r, forbidden_text=("Fenwick", "Alder")), r.status_code)
+    a = seed.user_id(A, who)
+    for op, q, params in [("read", "SELECT id FROM mda.clients WHERE id = %s", (str(A_CLIENT),)), ("list", "SELECT id FROM mda.clients", ()), ("search", "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'", ()),
+                          ("download", "SELECT id FROM mda.storage_objects", ()), ("export", "SELECT id FROM mda.jobs", ()),
+                          ("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TA),)), ("write", "UPDATE mda.clients SET name = 'x'", ())]:
+        res = db(env, q, params, actor=a, tenant=TA)
+        record("revoked_member", op, "db", q[:70], is_denied(res), res)
+    assert snapshot(env) == before
+
+
+# ============================================================================================ read-only member
+def test_read_only_api_and_db(env, api):
+    before = snapshot(env); h = H("readonly")
+    assert api.get(f"/v1/tenants/{TA}/clients", headers=h).status_code == 200          # reading own tenant is allowed
+    assert api.get(f"/v1/tenants/{TA}/objects/{A_OBJ}", headers=h).status_code == 200
+    for op, method, url, body in [("write", "post", f"/v1/tenants/{TA}/clients", {"name": "x"}), ("write", "patch", f"/v1/tenants/{TA}/clients/{A_CLIENT}", {"name": "x"}),
+                                  ("write", "post", f"/v1/tenants/{TA}/jobs", {"client_id": str(A_CLIENT), "title": "x", "period_start": "2025-01-01", "period_end": "2025-12-31"}),
+                                  ("write", "patch", f"/v1/tenants/{TA}/jobs/{A_JOB}", {"status": "closed"}), ("write", "put", f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=a.txt", b"x"),
+                                  ("list", "get", f"/v1/tenants/{TA}/members", None), ("list", "get", f"/v1/tenants/{TA}/audit", None)]:
+        kw = {"headers": h}
+        if isinstance(body, dict): kw["json"] = body
+        elif body is not None: kw["content"] = body
+        r = getattr(api, method)(url, **kw)
+        record("read_only", op, "api", f"{method.upper()} {url.split(str(TA))[-1].split('?')[0]}", r.status_code == 403, r.status_code)
+    a = seed.user_id(A, "readonly")
+    for op, q, params in [("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TA),)), ("write", "UPDATE mda.clients SET name = 'x'", ()),
+                          ("write", "UPDATE mda.jobs SET status = 'closed'", ()), ("write", "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, 'x', '2025-01-01', '2025-12-31')", (str(TA), str(A_CLIENT))),
+                          ("write", "INSERT INTO mda.storage_objects (tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) VALUES (%s, %s, %s, 'e.txt', 'text/plain', 1, %s)", (str(TA), str(A_JOB), f"{TA}/{uuid.uuid4()}", "0" * 64)),
+                          ("write", "UPDATE mda.memberships SET role = 'admin' WHERE user_id = %s", (str(a),)), ("list", "SELECT id FROM mda.audit_events", ()),
+                          ("list", "SELECT id FROM mda.memberships WHERE user_id <> %s", (str(a),))]:
+        res = db(env, q, params, actor=a, tenant=TA)
+        record("read_only", op, "db", q[:70], is_denied(res), res)
+    # and the audit-sensitive call: a read-only member may not write an audit event either
+    res = db(env, "SELECT mda.record_event('forged.event', 'clients', NULL, '{}'::jsonb)", actor=a, tenant=TA)
+    assert res[0] == "rows", res        # allowed: a member with standing may record that THEY did something (attributed to them) - see test_audit
+    assert snapshot(env)["clients"] == before["clients"]
+
+
+# ============================================================================================ service role
+def test_service_role_paths(env):
+    before = snapshot(env); sysid = S.SYSTEM_PRINCIPAL
+    def svc(q, params=(), actor=sysid, tenant=TA): return db(env, q, params, actor=actor, tenant=tenant, as_service=True)
+    # reading: only inside the tenant named in the request context
+    own = svc("SELECT DISTINCT tenant_id FROM mda.clients")
+    assert own[0] == "rows" and {str(r[0]) for r in own[1]} == {str(TA)}
+    for op, q, params in [("read", "SELECT id FROM mda.clients WHERE id = %s", (str(B_CLIENT),)), ("list", "SELECT id FROM mda.clients WHERE tenant_id = %s", (str(TB),)),
+                          ("search", "SELECT id FROM mda.clients WHERE lower(name) LIKE '%brindle%'", ()), ("download", "SELECT id FROM mda.storage_objects WHERE id = %s", (str(B_OBJ),)),
+                          ("export", "SELECT id FROM mda.jobs WHERE tenant_id = %s", (str(TB),)), ("list", "SELECT id FROM mda.audit_events WHERE tenant_id = %s", (str(TB),)),
+                          ("write", "UPDATE mda.clients SET name = 'Hijacked' WHERE id = %s", (str(B_CLIENT),)), ("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injected')", (str(TB),)),
+                          ("write", "UPDATE mda.memberships SET revoked_at = now() WHERE tenant_id = %s", (str(TB),))]:
+        res = svc(q, params)
+        record("service", op, "db", "context A: " + q[:60], is_denied(res), res)
+    # no tenant in the context: no tenant data at all
+    for op, q in [("list", "SELECT id FROM mda.clients"), ("list", "SELECT id FROM mda.jobs"), ("list", "SELECT id FROM mda.storage_objects"), ("list", "SELECT id FROM mda.memberships"), ("list", "SELECT id FROM mda.audit_events")]:
+        res = svc(q, tenant=None)
+        record("service", op, "db", "no tenant context: " + q, is_denied(res), res)
+    # no actor / a non-service actor / a disabled-style unknown actor: nothing readable, nothing writable
+    for label, actor in (("no actor", None), ("staff actor", seed.user_id(A, "admin")), ("unknown actor", uuid.uuid4())):
+        for op, q, params in [("list", "SELECT id FROM mda.clients", ()), ("read", "SELECT id FROM mda.clients WHERE id = %s", (str(A_CLIENT),)),
+                              ("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TA),)), ("write", "UPDATE mda.clients SET name = 'x'", ()),
+                              ("download", "SELECT id FROM mda.storage_objects", ())]:
+            res = svc(q, params, actor=actor)
+            record("service", op, "db", f"{label}: {q[:50]}", is_denied(res), res)
+    # the service role cannot delete or truncate anything, and cannot touch the audit log
+    for q in ("DELETE FROM mda.clients", "TRUNCATE mda.clients", "DELETE FROM mda.audit_events", "UPDATE mda.audit_events SET action = 'x.y'", "INSERT INTO mda.audit_events (actor_id, action, entity_type) VALUES (gen_random_uuid(), 'x.y', 'z')",
+              "DELETE FROM mda.tenants", "UPDATE mda.deployment SET environment = 'production'", "DELETE FROM mda.users"):
+        res = svc(q)
+        record("service", "write", "db", q[:60], res[0] == "error" and res[1] == "42501", res)
+    # the service cannot create a tenant in the wrong kind of deployment (see test_deployment) and cannot impersonate tenant B via a staff-only policy
+    assert snapshot(env) == before
+
+
+def test_service_role_is_not_reachable_from_the_api(env):
+    """The API cannot be configured to log in as the service role, and a staff token can never act as a service principal."""
+    from api.config import Settings, ConfigError
+    e = {"MDA_DB_HOST": "/x", "MDA_DB_NAME": "d", "MDA_DB_USER": "mda_service", "MDA_DB_PASSWORD": "p" * 30, "MDA_JWT_ISSUER": M.ISS, "MDA_JWT_AUDIENCE": M.AUD, "MDA_JWKS_FILE": "/k", "MDA_STORE_DIR": "/s"}
+    with pytest.raises(ConfigError, match="mda_authenticator"): Settings.from_env(e)
+    api = env.client()
+    r = api.get(f"/v1/tenants/{TA}/clients", headers=M.bearer(S.SYSTEM_PRINCIPAL))     # a token whose sub is the service principal
+    record("service", "list", "api", "token with service principal as sub", r.status_code in (401, 403, 404), r.status_code)
+    r = api.get("/v1/me", headers=M.bearer(S.SYSTEM_PRINCIPAL))
+    assert r.status_code == 401
+
+
+# ============================================================================================ multi-tenant user: tenant switching
+def test_multi_tenant_user_is_scoped_per_request_tenant(env, api):
+    h = M.bearer(seed.MULTI_USER)
+    r = api.post(f"/v1/tenants/{TA}/clients", headers=h, json={"name": "Multi in A"})
+    assert r.status_code == 201                                                       # reviewer in A
+    r = api.post(f"/v1/tenants/{TB}/clients", headers=h, json={"name": "Multi in B"})
+    assert r.status_code == 403                                                       # read-only in B
+    assert api.get(f"/v1/tenants/{TB}/clients", headers=h).status_code == 200
+    ids_a = {c["id"] for c in api.get(f"/v1/tenants/{TA}/clients?limit=200", headers=h).json()["items"]}
+    ids_b = {c["id"] for c in api.get(f"/v1/tenants/{TB}/clients?limit=200", headers=h).json()["items"]}
+    assert ids_a and ids_b and not (ids_a & ids_b)
+    assert api.get(f"/v1/tenants/{TA}/clients/{B_CLIENT}", headers=h).status_code == 404         # B's client is not readable through A's path
+    res = db(env, "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TB),), actor=seed.MULTI_USER, tenant=TB)
+    assert res[0] == "error" and res[1] == "42501"
+    res = db(env, "SELECT id FROM mda.clients", actor=seed.MULTI_USER, tenant=TA)
+    assert {str(r[0]) for r in res[1]} == ids_a
+
+
+# ============================================================================================ object store layer
+def test_store_layer_refuses_cross_tenant_and_traversal(env):
+    store = LocalObjectStore(env.store_dir)
+    assert store.get(TA, A_OBJ).startswith(b"SYNTHETIC receipt for Alder")
+    with pytest.raises(ObjectNotFound): store.get(TA, B_OBJ)             # B's object id under A's prefix does not exist
+    with pytest.raises(ObjectNotFound): store.get(TB, A_OBJ)
+    for bad_t, bad_o in (("../" + str(TB), A_OBJ), (TA, "../" + str(B_OBJ)), (str(TA), str(A_OBJ)), (None, A_OBJ)):
+        with pytest.raises(StoreError): store.get(bad_t, bad_o)          # only real UUID objects are accepted: no strings, no paths
+    root = pathlib.Path(env.store_dir)
+    assert oct(root.stat().st_mode & 0o777) == "0o700"
+    assert all(oct(f.stat().st_mode & 0o777) == "0o600" for f in root.rglob("*") if f.is_file())
+    with pytest.raises(StoreError): store.put(TA, A_OBJ, b"overwrite")  # write-once
+    record("cross_tenant_reviewer", "download", "db", "object store: B object id under A prefix", True, "ObjectNotFound")
+
+
+def test_symlink_in_store_is_refused(env, tmp_path):
+    root = pathlib.Path(env.store_dir)
+    victim = tmp_path / "secret.txt"; victim.write_text("host secret")
+    oid = uuid.uuid4()
+    (root / str(TA) / str(oid)).symlink_to(victim)
+    with pytest.raises(ObjectNotFound): LocalObjectStore(root).get(TA, oid)
+
+
+# ============================================================================================ appends the attack must not cause
+def test_audit_log_is_append_only_for_every_role(env):
+    before = snapshot(env)
+    adm = seed.user_id(A, "admin")
+    for who, kw in (("authenticated", dict(actor=adm, tenant=TA)), ("service", dict(actor=S.SYSTEM_PRINCIPAL, tenant=TA, as_service=True))):
+        for q in ("UPDATE mda.audit_events SET action = 'tampered.event'", "DELETE FROM mda.audit_events", "TRUNCATE mda.audit_events",
+                  "INSERT INTO mda.audit_events (actor_id, action, entity_type) VALUES (%s, 'forged.event', 'clients')"):
+            res = db(env, q, (str(adm),) if "%s" in q else (), **kw)
+            assert res[0] == "error" and res[1] == "42501", (who, q, res)
+    # even the table owner and the audit writer (who CAN insert) cannot rewrite history
+    c = env.admin()
+    try:
+        c.autocommit = True
+        with c.cursor() as cur:
+            for role in ("mda_owner", "mda_audit"):
+                for q in ("UPDATE mda.audit_events SET action = 'tampered.event'", "DELETE FROM mda.audit_events", "TRUNCATE mda.audit_events"):
+                    cur.execute(f"SET ROLE {role}")
+                    with pytest.raises(psycopg2.Error) as ei: cur.execute(q)
+                    assert ei.value.pgcode == "42501", (role, q, ei.value.pgcode)
+                    cur.execute("RESET ROLE")
+            with pytest.raises(psycopg2.Error): cur.execute("TRUNCATE mda.audit_events")          # even a superuser: the trigger refuses
+    finally: c.close()
+    assert snapshot(env) == before

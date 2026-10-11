@@ -30,7 +30,9 @@ Chasing clients for bank statements, receipts and P60s is a recurring time sink 
     src/checklist/engine.py      the rules engine (works today)
     src/extract/                 provider-agnostic LLM extraction (Gemini/Groq/OpenAI via env keys), prompt, eval runner
     scripts/render_messy.py      renders synthetic docs to PDF and photo-like PNG (rotated, blurred, noisy)  (output data/rendered/ is git-ignored; run it to regenerate)
-    db_schema.sql                Postgres/Supabase schema draft
+    db_schema.sql                legacy Postgres/Supabase schema draft (superseded by db/migrations; do not deploy)
+    db/migrations/               M2: plain-SQL up/down migrations (tenants, memberships, clients, jobs, storage, audit) with forced row-level security
+    src/mdb/, src/api/           M2: migration runner, role provisioning, seeds, object store; FastAPI app with JWT verification and tenant-scoped endpoints
     src/pipeline.py, approve.py, validate.py, db_sync.py   pipeline, human approval step, rule-based issue checks, Supabase sync
     src/chase|reconcile|dashboard|companies_house/          chase drafting + approval, invoice-to-bank matching, Streamlit board, Companies House lookup
     src/intake/                  empty placeholder (no upload handling yet)
@@ -74,6 +76,9 @@ Requires Python 3.12 (pinned in `.python-version`).
     make eval-metrics-test                   # M1: metric maths, injected faults, bytes-to-adapter, guards (offline)
     make eval-regression-offline             # M1: manifests valid and frozen; regex baseline on the frozen 53 equals its snapshot
     make verify-m1                           # M1: all of the above plus rescoring, live-guard transcript and a deliverables check
+    make migrate-test                        # M2: migrations on a real throwaway PostgreSQL (needs PostgreSQL 16 server binaries): upgrade, drift, concurrency, rollback + forward recovery
+    make test-isolation                      # M2: two fictional practices attacked by UUID substitution at the API AND database layer, as the real runtime roles
+    make verify-m2                           # M2: all M2 tests, restart/crash survival, lifecycle transcript, 21-defect negative check and a deliverables check
     make eval-live PROVIDER=gemini:<pinned-model-id> DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1   # LIVE, frozen manifests only, synthetic only; needs GEMINI_API_KEY in the environment
     .venv/bin/python -m pytest tests -q      # run the tests directly (several write into outputs/)
     .venv/bin/python scripts/generate_synthetic.py   # optional: regenerate the pack
@@ -117,6 +122,11 @@ Sources used for the rules:
 - Every document ends as processed, failed or unsupported with a reason, and the counts reconcile to the manifest total; failures count against end-to-end rates. A report shows per-field outcomes (correct, wrong, hallucinated, missed, correct null), issue-detection confusion with precision/recall, review rate, silent errors, latency and tokens. Cost is reported only if you supply prices.
 - Labels are written by the generators and **have not been independently reviewed**; see `docs/EVAL_LABELLING.md`. No live model has been scored on these sets yet. Offline runs use the regex baseline (not AI) and an oracle that tests the harness.
 - Reports are written to `evals/m1/runs/<run>/` (`raw.jsonl`, `report.json`, `report.md`); `PYTHONPATH=src python -m evalkit rescore evals/m1/runs/<run>` recomputes a report from the raw record.
+
+## Identity and tenant isolation (M2)
+- PostgreSQL 16 with schema `mda`; staff authenticate with JWTs from an external identity provider (not chosen yet; the tests mint their own tokens). Authorization is in the database: forced row-level security, a revocable membership table, MFA required for admin, an append-only audit log, and an immutable demo/staging/production declaration that stops real and synthetic tenants sharing a database. Design and limits: `docs/DECISIONS.md` ADR-007, `docs/RISK_REGISTER.md` R26 to R30.
+- Local use (synthetic data only): provision roles (`python -m mdb.roles provision`), `python -m mdb.migrate up`, `python -m mdb.migrate declare-environment demo`, `python -m mdb.seed --environment demo --store-dir <dir>`. `artifacts/milestones/M2/lifecycle_transcript.txt` shows the exact commands, outputs and exit statuses. Passwords come from `MDA_*_PASSWORD` environment variables only.
+- The upload route exists to test file isolation; it is disabled on a production deployment and there is no intake validation yet (M3).
 
 ## Companies House and Supabase (built, not yet run live)
 Both need keys you create yourself. Keys live only in environment variables; never commit them.

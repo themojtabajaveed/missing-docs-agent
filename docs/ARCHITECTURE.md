@@ -3,7 +3,7 @@
 Reconciled with the code at M0 (base commit `3ca70a0`). Status labels follow `docs/STATUS.md`, which lists test IDs and known gaps for each row:
 **[built]** = exists and has offline tests; **[scaffold]** = exists locally but is not a safe or complete implementation; **[planned]** = not in the repo.
 
-This describes what the repo contains today. The target pilot architecture (API, worker, Postgres, private storage, authenticated UI) is proposed in `docs/DECISIONS.md` ADR-001; it is not built.
+This describes what the repo contains today. The target pilot architecture (API, worker, Postgres, private storage, authenticated UI) is proposed in `docs/DECISIONS.md` ADR-001. Since M2 the **identity, tenancy, storage-policy and audit foundation** of it is built (below, ADR-007); the worker, intake validation, UI and the product tables are not.
 
     Client upload (email / web form / shared folder)                      [planned]  src/intake/ is an empty placeholder
             |
@@ -51,6 +51,8 @@ This describes what the repo contains today. The target pilot architecture (API,
 **Audit** [scaffold]. Approval entries with timestamps in `outbox/<client>.json`; naive local time, overwritten per client (R12). The schema draft has an `audit_log` table that nothing populates beyond one sync row.
 
 **Dashboard (`src/dashboard/app.py`)** [scaffold]. Streamlit; shows the checklist, the draft and the eval report. A local demo tool and not a security boundary.
+
+**Identity, tenancy and audit foundation (`src/mdb/`, `src/api/`, `db/migrations/`)** [built, M2; throwaway-PostgreSQL tests; no identity provider or hosting chosen]. PostgreSQL schema `mda` with tenants, users, memberships (admin/reviewer/read_only, revocable), clients, jobs, storage-object metadata and an append-only audit log; row-level security is forced on every table and driven by transaction-local identity settings written by the API (ADR-007, R26). FastAPI app (`src/api/app.py`) verifies RS256/ES256 JWTs, opens each request as `mda_authenticated` inside one tenant, and exposes tenant-scoped clients, jobs, search, CSV export, files, members and audit. Seven database roles, none privileged. Files sit behind an `ObjectStore` interface (local directory backend, R27). `make verify-m2` runs the proof. Not built: intake validation (M3), the worker, the UI, the product tables (checklist, extraction, chase) in the new schema (R19).
 
 ## Design decisions
 1. **Rules decide, AI reads.** Compliance-adjacent output must be explainable. LLMs read documents and (optionally, later) polish drafts; they never decide what is required.

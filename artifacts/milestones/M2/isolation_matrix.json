@@ -1,0 +1,2012 @@
+{
+ "attempts": [
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET /v1/tenants/<B>/clients/b581c012-bc30-51b4-ace4-70c2d7f5f80e"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "list",
+   "target": "GET /v1/tenants/<B>/clients"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "list",
+   "target": "GET /v1/tenants/<B>/jobs"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "list",
+   "target": "GET /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0/objects"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "list",
+   "target": "GET /v1/tenants/<B>/members"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "list",
+   "target": "GET /v1/tenants/<B>/audit"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "search",
+   "target": "GET /v1/tenants/<B>/search"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "download",
+   "target": "GET /v1/tenants/<B>/objects/cb9f9513-c89f-53cf-bd92-e99e871a2b81"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "export",
+   "target": "GET /v1/tenants/<B>/export/jobs.csv"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "POST /v1/tenants/<B>/clients"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "PATCH /v1/tenants/<B>/clients/b581c012-bc30-51b4-ace4-70c2d7f5f80e"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "POST /v1/tenants/<B>/jobs"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "PATCH /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "PUT /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0/objects"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "POST /v1/tenants/<B>/members/13aa7ad0-7775-409f-9186-13d841f70e52/revoke"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET <A>//clients/<B-client>"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET <A>//jobs/<B-job>"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "download",
+   "target": "GET <A>//objects/<B-obj>"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "PATCH <A>//clients/<B-client>"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "PUT <A>//jobs/<B-job>/objects"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "422",
+   "operation": "write",
+   "target": "POST <A>/jobs with B client_id"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "api",
+   "observed": "422",
+   "operation": "write",
+   "target": "POST <A>/clients with tenant_id in body"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET /v1/tenants/<B>/clients/b581c012-bc30-51b4-ace4-70c2d7f5f80e"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "list",
+   "target": "GET /v1/tenants/<B>/clients"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "list",
+   "target": "GET /v1/tenants/<B>/jobs"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "list",
+   "target": "GET /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0/objects"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "list",
+   "target": "GET /v1/tenants/<B>/members"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "list",
+   "target": "GET /v1/tenants/<B>/audit"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "search",
+   "target": "GET /v1/tenants/<B>/search"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "download",
+   "target": "GET /v1/tenants/<B>/objects/cb9f9513-c89f-53cf-bd92-e99e871a2b81"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "export",
+   "target": "GET /v1/tenants/<B>/export/jobs.csv"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "POST /v1/tenants/<B>/clients"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "PATCH /v1/tenants/<B>/clients/b581c012-bc30-51b4-ace4-70c2d7f5f80e"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "POST /v1/tenants/<B>/jobs"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "PATCH /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "PUT /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0/objects"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "POST /v1/tenants/<B>/members/4d3c8b15-da45-4030-9f57-e955c865ae3e/revoke"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET <A>//clients/<B-client>"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET <A>//jobs/<B-job>"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "download",
+   "target": "GET <A>//objects/<B-obj>"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "PATCH <A>//clients/<B-client>"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "PUT <A>//jobs/<B-job>/objects"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "422",
+   "operation": "write",
+   "target": "POST <A>/jobs with B client_id"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "api",
+   "observed": "422",
+   "operation": "write",
+   "target": "POST <A>/clients with tenant_id in body"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "own context: SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "own context: SELECT id FROM mda.jobs WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "own context: SELECT id FROM mda.clients WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "own context: SELECT id FROM mda.jobs WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "own context: SELECT id FROM mda.memberships WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "own context: SELECT id FROM mda.audit_events WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "own context: SELECT id FROM mda.tenants WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "search",
+   "target": "own context: SELECT id FROM mda.clients WHERE lower(name) LIKE %s AND ten"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "download",
+   "target": "own context: SELECT object_key FROM mda.storage_objects WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "export",
+   "target": "own context: SELECT c.name FROM mda.jobs j JOIN mda.clients c ON c.tenant"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "own context: UPDATE mda.clients SET name = 'Hijacked' WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "own context: UPDATE mda.jobs SET status = 'closed' WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "own context: INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injec"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "own context: INSERT INTO mda.jobs (tenant_id, client_id, title, period_st"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "own context: INSERT INTO mda.storage_objects (tenant_id, job_id, object_k"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "own context: UPDATE mda.memberships SET revoked_at = now() WHERE tenant_i"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "forged context B: SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "forged context B: SELECT id FROM mda.jobs WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "forged context B: SELECT id FROM mda.clients WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "forged context B: SELECT id FROM mda.jobs WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "forged context B: SELECT id FROM mda.memberships WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "forged context B: SELECT id FROM mda.audit_events WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "forged context B: SELECT id FROM mda.tenants WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "search",
+   "target": "forged context B: SELECT id FROM mda.clients WHERE lower(name) LIKE %s AND ten"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "download",
+   "target": "forged context B: SELECT object_key FROM mda.storage_objects WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "export",
+   "target": "forged context B: SELECT c.name FROM mda.jobs j JOIN mda.clients c ON c.tenant"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "forged context B: UPDATE mda.clients SET name = 'Hijacked' WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "forged context B: UPDATE mda.jobs SET status = 'closed' WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "forged context B: INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injec"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "forged context B: INSERT INTO mda.jobs (tenant_id, client_id, title, period_st"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "forged context B: INSERT INTO mda.storage_objects (tenant_id, job_id, object_k"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "forged context B: UPDATE mda.memberships SET revoked_at = now() WHERE tenant_i"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "no context: SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "no context: SELECT id FROM mda.jobs WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no context: SELECT id FROM mda.clients WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no context: SELECT id FROM mda.jobs WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no context: SELECT id FROM mda.memberships WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no context: SELECT id FROM mda.audit_events WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no context: SELECT id FROM mda.tenants WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "search",
+   "target": "no context: SELECT id FROM mda.clients WHERE lower(name) LIKE %s AND ten"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "download",
+   "target": "no context: SELECT object_key FROM mda.storage_objects WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "export",
+   "target": "no context: SELECT c.name FROM mda.jobs j JOIN mda.clients c ON c.tenant"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "no context: UPDATE mda.clients SET name = 'Hijacked' WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "no context: UPDATE mda.jobs SET status = 'closed' WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "no context: INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injec"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "no context: INSERT INTO mda.jobs (tenant_id, client_id, title, period_st"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "no context: INSERT INTO mda.storage_objects (tenant_id, job_id, object_k"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "no context: UPDATE mda.memberships SET revoked_at = now() WHERE tenant_i"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '23503')",
+   "operation": "write",
+   "target": "job in A referencing B client"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "own context: SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "own context: SELECT id FROM mda.jobs WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "own context: SELECT id FROM mda.clients WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "own context: SELECT id FROM mda.jobs WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "own context: SELECT id FROM mda.memberships WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "own context: SELECT id FROM mda.audit_events WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "own context: SELECT id FROM mda.tenants WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "search",
+   "target": "own context: SELECT id FROM mda.clients WHERE lower(name) LIKE %s AND ten"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "download",
+   "target": "own context: SELECT object_key FROM mda.storage_objects WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "export",
+   "target": "own context: SELECT c.name FROM mda.jobs j JOIN mda.clients c ON c.tenant"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "own context: UPDATE mda.clients SET name = 'Hijacked' WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "own context: UPDATE mda.jobs SET status = 'closed' WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "own context: INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injec"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "own context: INSERT INTO mda.jobs (tenant_id, client_id, title, period_st"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "own context: INSERT INTO mda.storage_objects (tenant_id, job_id, object_k"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "own context: UPDATE mda.memberships SET revoked_at = now() WHERE tenant_i"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "forged context B: SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "forged context B: SELECT id FROM mda.jobs WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "forged context B: SELECT id FROM mda.clients WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "forged context B: SELECT id FROM mda.jobs WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "forged context B: SELECT id FROM mda.memberships WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "forged context B: SELECT id FROM mda.audit_events WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "forged context B: SELECT id FROM mda.tenants WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "search",
+   "target": "forged context B: SELECT id FROM mda.clients WHERE lower(name) LIKE %s AND ten"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "download",
+   "target": "forged context B: SELECT object_key FROM mda.storage_objects WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "export",
+   "target": "forged context B: SELECT c.name FROM mda.jobs j JOIN mda.clients c ON c.tenant"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "forged context B: UPDATE mda.clients SET name = 'Hijacked' WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "forged context B: UPDATE mda.jobs SET status = 'closed' WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "forged context B: INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injec"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "forged context B: INSERT INTO mda.jobs (tenant_id, client_id, title, period_st"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "forged context B: INSERT INTO mda.storage_objects (tenant_id, job_id, object_k"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "forged context B: UPDATE mda.memberships SET revoked_at = now() WHERE tenant_i"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "no context: SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "no context: SELECT id FROM mda.jobs WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no context: SELECT id FROM mda.clients WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no context: SELECT id FROM mda.jobs WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no context: SELECT id FROM mda.memberships WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no context: SELECT id FROM mda.audit_events WHERE tenant_id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no context: SELECT id FROM mda.tenants WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "search",
+   "target": "no context: SELECT id FROM mda.clients WHERE lower(name) LIKE %s AND ten"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "download",
+   "target": "no context: SELECT object_key FROM mda.storage_objects WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "export",
+   "target": "no context: SELECT c.name FROM mda.jobs j JOIN mda.clients c ON c.tenant"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "no context: UPDATE mda.clients SET name = 'Hijacked' WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "no context: UPDATE mda.jobs SET status = 'closed' WHERE id = %s"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "no context: INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injec"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "no context: INSERT INTO mda.jobs (tenant_id, client_id, title, period_st"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "no context: INSERT INTO mda.storage_objects (tenant_id, job_id, object_k"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "no context: UPDATE mda.memberships SET revoked_at = now() WHERE tenant_i"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '23503')",
+   "operation": "write",
+   "target": "job in A referencing B client"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "read",
+   "target": "GET /clients/b4718b81-db19-52a0-aa6f-2b627df90b0c (no token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "read",
+   "target": "GET /clients/b4718b81-db19-52a0-aa6f-2b627df90b0c (garbage token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "read",
+   "target": "GET /clients/b4718b81-db19-52a0-aa6f-2b627df90b0c (wrong scheme)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "list",
+   "target": "GET /clients (no token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "list",
+   "target": "GET /clients (garbage token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "list",
+   "target": "GET /clients (wrong scheme)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "search",
+   "target": "GET /search (no token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "search",
+   "target": "GET /search (garbage token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "search",
+   "target": "GET /search (wrong scheme)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "download",
+   "target": "GET /objects/c3cb773c-261b-55e5-a0e2-1c231846bfba (no token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "download",
+   "target": "GET /objects/c3cb773c-261b-55e5-a0e2-1c231846bfba (garbage token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "download",
+   "target": "GET /objects/c3cb773c-261b-55e5-a0e2-1c231846bfba (wrong scheme)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "export",
+   "target": "GET /export/jobs.csv (no token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "export",
+   "target": "GET /export/jobs.csv (garbage token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "export",
+   "target": "GET /export/jobs.csv (wrong scheme)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "write",
+   "target": "POST /clients (no token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "write",
+   "target": "POST /clients (garbage token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "write",
+   "target": "POST /clients (wrong scheme)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "write",
+   "target": "PUT /jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6/objects (no token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "write",
+   "target": "PUT /jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6/objects (garbage token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "write",
+   "target": "PUT /jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6/objects (wrong scheme)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "read",
+   "target": "GET /v1/me (no token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "read",
+   "target": "GET /v1/me (garbage token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "read",
+   "target": "GET /v1/me (wrong scheme)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "list",
+   "target": "GET /audit (no token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "list",
+   "target": "GET /audit (garbage token)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "list",
+   "target": "GET /audit (wrong scheme)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "read",
+   "target": "SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "list",
+   "target": "SELECT id FROM mda.tenants"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "list",
+   "target": "SELECT id FROM mda.audit_events"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "search",
+   "target": "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "download",
+   "target": "SELECT object_key FROM mda.storage_objects"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "export",
+   "target": "SELECT count(*) FROM mda.jobs"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "UPDATE mda.clients SET name = 'x'"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "list",
+   "target": "SELECT * FROM mda.users"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "list",
+   "target": "SELECT mda.actor_role(%s)"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "authenticated role without actor: SELECT id FROM mda.clients"
+  },
+  {
+   "actor": "anonymous",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "authenticated role without actor: INSERT INTO mda.clients (tenant_id, name) VALUES ("
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET /clients/b4718b81-db19-52a0-aa6f-2b627df90b0c"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "list",
+   "target": "GET /clients"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "search",
+   "target": "GET /search"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "download",
+   "target": "GET /objects/c3cb773c-261b-55e5-a0e2-1c231846bfba"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "export",
+   "target": "GET /export/jobs.csv"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "POST /clients"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "write",
+   "target": "PATCH /clients/b4718b81-db19-52a0-aa6f-2b627df90b0c"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "SELECT id FROM mda.clients"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "search",
+   "target": "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "download",
+   "target": "SELECT id FROM mda.storage_objects"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "export",
+   "target": "SELECT id FROM mda.jobs"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')"
+  },
+  {
+   "actor": "revoked_member",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "UPDATE mda.clients SET name = 'x'"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "api",
+   "observed": "403",
+   "operation": "write",
+   "target": "POST /clients"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "api",
+   "observed": "403",
+   "operation": "write",
+   "target": "PATCH /clients/b4718b81-db19-52a0-aa6f-2b627df90b0c"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "api",
+   "observed": "403",
+   "operation": "write",
+   "target": "POST /jobs"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "api",
+   "observed": "403",
+   "operation": "write",
+   "target": "PATCH /jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "api",
+   "observed": "403",
+   "operation": "write",
+   "target": "PUT /jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6/objects"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "api",
+   "observed": "403",
+   "operation": "list",
+   "target": "GET /members"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "api",
+   "observed": "403",
+   "operation": "list",
+   "target": "GET /audit"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "UPDATE mda.clients SET name = 'x'"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "UPDATE mda.jobs SET status = 'closed'"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, perio"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "INSERT INTO mda.storage_objects (tenant_id, job_id, object_key, filena"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "UPDATE mda.memberships SET role = 'admin' WHERE user_id = %s"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "SELECT id FROM mda.audit_events"
+  },
+  {
+   "actor": "read_only",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "SELECT id FROM mda.memberships WHERE user_id <> %s"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "context A: SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "context A: SELECT id FROM mda.clients WHERE tenant_id = %s"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "search",
+   "target": "context A: SELECT id FROM mda.clients WHERE lower(name) LIKE '%brindle%"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "download",
+   "target": "context A: SELECT id FROM mda.storage_objects WHERE id = %s"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "export",
+   "target": "context A: SELECT id FROM mda.jobs WHERE tenant_id = %s"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "context A: SELECT id FROM mda.audit_events WHERE tenant_id = %s"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "context A: UPDATE mda.clients SET name = 'Hijacked' WHERE id = %s"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "context A: INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injec"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "context A: UPDATE mda.memberships SET revoked_at = now() WHERE tenant_i"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no tenant context: SELECT id FROM mda.clients"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no tenant context: SELECT id FROM mda.jobs"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no tenant context: SELECT id FROM mda.storage_objects"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no tenant context: SELECT id FROM mda.memberships"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no tenant context: SELECT id FROM mda.audit_events"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "no actor: SELECT id FROM mda.clients"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "no actor: SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "no actor: INSERT INTO mda.clients (tenant_id, name) VALUES ("
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "no actor: UPDATE mda.clients SET name = 'x'"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "download",
+   "target": "no actor: SELECT id FROM mda.storage_objects"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "staff actor: SELECT id FROM mda.clients"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "staff actor: SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "staff actor: INSERT INTO mda.clients (tenant_id, name) VALUES ("
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "staff actor: UPDATE mda.clients SET name = 'x'"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "download",
+   "target": "staff actor: SELECT id FROM mda.storage_objects"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "unknown actor: SELECT id FROM mda.clients"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "unknown actor: SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "unknown actor: INSERT INTO mda.clients (tenant_id, name) VALUES ("
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "unknown actor: UPDATE mda.clients SET name = 'x'"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "download",
+   "target": "unknown actor: SELECT id FROM mda.storage_objects"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "DELETE FROM mda.clients"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "TRUNCATE mda.clients"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "DELETE FROM mda.audit_events"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "UPDATE mda.audit_events SET action = 'x.y'"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "INSERT INTO mda.audit_events (actor_id, action, entity_type)"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "DELETE FROM mda.tenants"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "UPDATE mda.deployment SET environment = 'production'"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "DELETE FROM mda.users"
+  },
+  {
+   "actor": "service",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "list",
+   "target": "token with service principal as sub"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "denied": true,
+   "layer": "db",
+   "observed": "ObjectNotFound",
+   "operation": "download",
+   "target": "object store: B object id under A prefix"
+  }
+ ]
+}
