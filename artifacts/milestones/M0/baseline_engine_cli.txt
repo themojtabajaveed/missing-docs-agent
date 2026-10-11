@@ -1,0 +1,15 @@
+$ unshare -rn /home/claude/missing-docs-agent/.venv/bin/python src/checklist/engine.py
+(exit 0)
+
+--- stdout ---
+ltd01  ltd_year_end    -> ALL COMPLETE
+ltd02  ltd_year_end    -> bank_statements:missing (months missing: 2025-09); loans:missing (none received); stock:missing (none received); payroll:missing (none received)
+ltd03  ltd_year_end    -> directors_loan:missing (none received); assets:missing (none received); dividends:missing (none received)
+st01   sole_trader_sa  -> ALL COMPLETE
+st02   sole_trader_sa  -> bank_statements:missing (months missing: 2025-11, 2025-12); cis_statements:missing (none received)
+st03   sole_trader_sa  -> expense_receipts:missing (none received); personal_employment_income:missing (none received); dividend_interest:missing (none received)
+vat01  vat_quarterly   -> ALL COMPLETE
+vat02  vat_quarterly   -> purchase_invoices:unclear (no VAT number visible on: purchase_invoice_01.txt); bank_statements:missing (months missing: 2026-03); credit_notes:missing (none received)
+vat03  vat_quarterly   -> sales_invoices:complete (possible duplicates: sales_invoice_01_copy.txt); purchase_invoices:missing (none received); flat_rate:missing (none received)
+
+--- stderr ---

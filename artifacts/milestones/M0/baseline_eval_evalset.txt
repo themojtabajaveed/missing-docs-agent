@@ -1,0 +1,20 @@
+$ unshare -rn /home/claude/missing-docs-agent/.venv/bin/python src/extract/run_eval.py --set evalset --provider regex_baseline
+(exit 0)
+
+--- stdout ---
+{
+  "set": "evalset",
+  "provider": "regex_baseline",
+  "docs": 53,
+  "field_accuracy": {
+    "doc_type": 0.778,
+    "date": 0.659,
+    "total": 0.659,
+    "counterparty": 0.878
+  },
+  "issue_detection_accuracy": 0.911
+}
+not_evaluated (no image support): 8
+by_category {"british_text_date": {"correct": 0, "total": 7, "accuracy": 0.0}, "clean": {"correct": 20, "total": 20, "accuracy": 1.0}, "junk": {"correct": 0, "total": 4, "accuracy": 0.0}, "numeric_date": {"correct": 0, "total": 7, "accuracy": 0.0}, "ocr_noise": {"correct": 0, "total": 7, "accuracy": 0.0}}
+
+--- stderr ---

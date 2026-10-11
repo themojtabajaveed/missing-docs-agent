@@ -1,0 +1,128 @@
+{
+  "note": "Offline regex evals regenerated from current code vs the committed report JSON. Differences are recorded, not edited away. Committed evals/*.json were NOT modified (this ran in a throwaway copy).",
+  "report_md_reproducible_from_committed_json": false,
+  "reports": {
+    "report_clean_text_regex_baseline_v2.json": {
+      "committed": {
+        "answered_by": "key absent (older report schema)",
+        "by_category": {
+          "clean": [
+            69,
+            69
+          ]
+        },
+        "docs": 69,
+        "field_accuracy": {
+          "counterparty": 1.0,
+          "date": 1.0,
+          "doc_type": 1.0,
+          "total": 1.0
+        },
+        "issue_detection_accuracy": null,
+        "not_evaluated": "key absent (older report schema)"
+      },
+      "identical_summary": false,
+      "regenerated_from_current_code": {
+        "answered_by": {
+          "regex_baseline": 69
+        },
+        "by_category": {
+          "clean": [
+            69,
+            69
+          ]
+        },
+        "docs": 69,
+        "field_accuracy": {
+          "counterparty": 1.0,
+          "date": 1.0,
+          "doc_type": 1.0,
+          "total": 1.0
+        },
+        "issue_detection_accuracy": null,
+        "not_evaluated": 0
+      }
+    },
+    "report_evalset_text_regex_baseline_v2.json": {
+      "committed": {
+        "answered_by": "key absent (older report schema)",
+        "by_category": {
+          "british_text_date": [
+            0,
+            7
+          ],
+          "clean": [
+            20,
+            20
+          ],
+          "clean_img": [
+            0,
+            4
+          ],
+          "junk": [
+            0,
+            4
+          ],
+          "numeric_date": [
+            0,
+            7
+          ],
+          "ocr_noise": [
+            0,
+            7
+          ],
+          "ocr_noise_img": [
+            0,
+            4
+          ]
+        },
+        "docs": 53,
+        "field_accuracy": {
+          "counterparty": 0.735,
+          "date": 0.551,
+          "doc_type": 0.66,
+          "total": 0.551
+        },
+        "issue_detection_accuracy": 0.774,
+        "not_evaluated": "key absent (older report schema)"
+      },
+      "identical_summary": false,
+      "regenerated_from_current_code": {
+        "answered_by": {
+          "regex_baseline": 45
+        },
+        "by_category": {
+          "british_text_date": [
+            0,
+            7
+          ],
+          "clean": [
+            20,
+            20
+          ],
+          "junk": [
+            0,
+            4
+          ],
+          "numeric_date": [
+            0,
+            7
+          ],
+          "ocr_noise": [
+            0,
+            7
+          ]
+        },
+        "docs": 53,
+        "field_accuracy": {
+          "counterparty": 0.878,
+          "date": 0.659,
+          "doc_type": 0.778,
+          "total": 0.659
+        },
+        "issue_detection_accuracy": 0.911,
+        "not_evaluated": 8
+      }
+    }
+  }
+}

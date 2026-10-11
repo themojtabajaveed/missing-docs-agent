@@ -1,0 +1,7 @@
+$ unshare -rn /home/claude/missing-docs-agent/.venv/bin/python src/extract/make_report.py
+(exit 0)
+
+--- stdout ---
+wrote evals/REPORT.md 4 reports
+
+--- stderr ---

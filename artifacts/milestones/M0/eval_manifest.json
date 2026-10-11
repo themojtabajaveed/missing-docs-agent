@@ -1,0 +1,912 @@
+{
+  "client": "Evalset Client (SYNTHETIC)",
+  "dataset": "data/evalset",
+  "docs": [
+    {
+      "bytes": 160,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc01_sales_invoice_clean.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "eda205c613a78331f57960db2446e7ce9eaa4d9bc52397bf429ce25e55022c42",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 158,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc02_purchase_invoice_clean.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "cce0736675f8b161c2a8c4e7143f387d86fb97845153d5e9a2ce6a96cd2130f2",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 158,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc03_purchase_receipt_clean.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "046a51a5d7b34db931040cecfec9b7ae138f9721407b5f85cb04f2a3446212eb",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 156,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc04_sales_invoice_clean.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "1b1ff9931b937f8bc2c52ff6d96bb01a6db88334c353ff4954cc90261f862d1b",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 162,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc05_purchase_invoice_clean.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "8898d5db246fcdfa3db83947afd343039a5c8e372adb3f331344e7a1a0da9ce6",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 164,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc06_purchase_receipt_clean.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "35c3cf73bea773cbe4205c8a19beae1699a85c01e111243cf985ad3c63cc176c",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 156,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc07_sales_invoice_clean.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "c8cf7686d9eeac872c61fc9c71acee95428823437978df94d27d1ec49ac5dfd3",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 164,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc08_purchase_invoice_clean.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "1978c7a739807d7267e5d32c8eb62fd3c012a4f404f398c6b0a70e85d46dde46",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 170,
+      "category": "british_text_date",
+      "declared_mime": "text/plain",
+      "file": "doc09_sales_invoice_british_text_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "642d9067c9d54b0991131873aa7d398baa8d0f28e929a2b1a56c069b50ef5092",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 169,
+      "category": "british_text_date",
+      "declared_mime": "text/plain",
+      "file": "doc10_purchase_invoice_british_text_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "62d300cc2eba048506dac725715af23a2cd674dd24221b0fb15ffec843488b01",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 171,
+      "category": "british_text_date",
+      "declared_mime": "text/plain",
+      "file": "doc11_purchase_receipt_british_text_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "f4c07239987d126885a4b9d6cd5abb3a21ec3124ad4b4a56f72df48003d17604",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 167,
+      "category": "british_text_date",
+      "declared_mime": "text/plain",
+      "file": "doc12_sales_invoice_british_text_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "7980a3c93d5b8e30b0094dd41de92d255bc17aef01b90bdec0f97d8c09c2c285",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 170,
+      "category": "british_text_date",
+      "declared_mime": "text/plain",
+      "file": "doc13_purchase_invoice_british_text_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "fb71be43184ecc3cf6c6f3efe83c680e2b4b34796504f9d8a97c50e8cf724681",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 169,
+      "category": "british_text_date",
+      "declared_mime": "text/plain",
+      "file": "doc14_purchase_receipt_british_text_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "6fe1e92c60c3ec05267b2e5045be8ab206f53b5f9cc8aaf11057715fb5f65409",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 167,
+      "category": "british_text_date",
+      "declared_mime": "text/plain",
+      "file": "doc15_sales_invoice_british_text_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "13ed5c545bdf5f1085be712d3de0c124e995a65da23beeff40ed8bcc7bf83e6a",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 158,
+      "category": "numeric_date",
+      "declared_mime": "text/plain",
+      "file": "doc16_sales_invoice_numeric_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "c3796a22ece3b9c5d9bc49ddb50d577de5b1eff3c0ef9ff0c398207a07eb3896",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 159,
+      "category": "numeric_date",
+      "declared_mime": "text/plain",
+      "file": "doc17_purchase_invoice_numeric_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "6cc3adef454c3b26d4d010fcbdcbec771be811b2174006f7c28143dcfc49abe7",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 160,
+      "category": "numeric_date",
+      "declared_mime": "text/plain",
+      "file": "doc18_purchase_receipt_numeric_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "05a9858f2163b83d9c8e991134e7a0640e789aa27d980feac8490b8af5ce2e6d",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 158,
+      "category": "numeric_date",
+      "declared_mime": "text/plain",
+      "file": "doc19_sales_invoice_numeric_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "77c3256b682a8ca5d6a95bd9777d0a04592e1ce8b2371da8bc7e34162264d1ee",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 164,
+      "category": "numeric_date",
+      "declared_mime": "text/plain",
+      "file": "doc20_purchase_invoice_numeric_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "c897c559219ec6d1e27a0aed49f42c0fbd22ed935f92d2740d15e950ab930057",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 161,
+      "category": "numeric_date",
+      "declared_mime": "text/plain",
+      "file": "doc21_purchase_receipt_numeric_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "420fae0365b1e65364607c46c91e48b7f361aff82bf192955360f415ad85328d",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 162,
+      "category": "numeric_date",
+      "declared_mime": "text/plain",
+      "file": "doc22_sales_invoice_numeric_date.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "16890f2c23b6bb09c62da42158849e74cfd68fb84d92b378b747658de1606670",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 157,
+      "category": "ocr_noise",
+      "declared_mime": "text/plain",
+      "file": "doc23_sales_invoice_ocr_noise.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "8641b53e35d01eaefa168836993162ba151c0aba12f9682f1a74973b6199cdfe",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 156,
+      "category": "ocr_noise",
+      "declared_mime": "text/plain",
+      "file": "doc24_purchase_invoice_ocr_noise.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "3f821e55cf3ca7c44fada0dc332d627babdfe2a28f4e1e16402fc0bfa6b4831d",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 163,
+      "category": "ocr_noise",
+      "declared_mime": "text/plain",
+      "file": "doc25_purchase_receipt_ocr_noise.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "57155cc5778d5b7637ab9f67a665c798937276330fcbc40403fcae10b4e8468a",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 160,
+      "category": "ocr_noise",
+      "declared_mime": "text/plain",
+      "file": "doc26_sales_invoice_ocr_noise.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "d7aa7d3c7cc54e863a3f9528aeb88e420bb6fd2386054ea32abbbcd5a2382675",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 165,
+      "category": "ocr_noise",
+      "declared_mime": "text/plain",
+      "file": "doc27_purchase_invoice_ocr_noise.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "5314d1239316bd5b107b0755295f5b58dfc8d02f85fcddc3f1bf0d724a179a4e",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 158,
+      "category": "ocr_noise",
+      "declared_mime": "text/plain",
+      "file": "doc28_purchase_receipt_ocr_noise.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "2639c1a0de89e972fb25a2e2878116b5da175ca89518496fe6e736b0525df497",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 159,
+      "category": "ocr_noise",
+      "declared_mime": "text/plain",
+      "file": "doc29_sales_invoice_ocr_noise.txt",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "00f5dd4e84052e8545bda16dde8fb6e16b8def51aa6cdfc2997eb20135906d3a",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 50501,
+      "category": "clean_img",
+      "declared_mime": "image/png",
+      "file": "doc30_sales_invoice_clean_img.png",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": "image/png",
+      "loader_sends": "image-bytes",
+      "sha256": "2a70fedaab1b7790f665ff62d1d7494de2f9291452421fdb495a0d790aee486e",
+      "sniffed_mime": "image/png"
+    },
+    {
+      "bytes": 72246,
+      "category": "clean_img",
+      "declared_mime": "image/png",
+      "file": "doc31_purchase_invoice_clean_img.png",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": "image/png",
+      "loader_sends": "image-bytes",
+      "sha256": "fcbb664bd36d257eadaa8a053d2685443bbacd29d7ad1fc1ed7a006c72c9a0c5",
+      "sniffed_mime": "image/png"
+    },
+    {
+      "bytes": 73694,
+      "category": "ocr_noise_img",
+      "declared_mime": "image/png",
+      "file": "doc32_purchase_receipt_ocr_noise_img.png",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": "image/png",
+      "loader_sends": "image-bytes",
+      "sha256": "f8653cfe9147af81e2f3894059cb2ee5a4eacd7eec77f15af85de9c97192fcb3",
+      "sniffed_mime": "image/png"
+    },
+    {
+      "bytes": 71539,
+      "category": "ocr_noise_img",
+      "declared_mime": "image/png",
+      "file": "doc33_sales_invoice_ocr_noise_img.png",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": "image/png",
+      "loader_sends": "image-bytes",
+      "sha256": "ffb53409fb4a558e3a2ebdfd0372a15058a3033db792e7db544eca3e0cf5f825",
+      "sniffed_mime": "image/png"
+    },
+    {
+      "bytes": 49729,
+      "category": "ocr_noise_img",
+      "declared_mime": "image/png",
+      "file": "doc34_purchase_invoice_ocr_noise_img.png",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": "image/png",
+      "loader_sends": "image-bytes",
+      "sha256": "b167840f7d6b857911ca9af5d32027c6d097f1c4f44ebcfe15b186d157b04d02",
+      "sniffed_mime": "image/png"
+    },
+    {
+      "bytes": 77735,
+      "category": "ocr_noise_img",
+      "declared_mime": "image/png",
+      "file": "doc35_purchase_receipt_ocr_noise_img.png",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": "image/png",
+      "loader_sends": "image-bytes",
+      "sha256": "2b6ff24868def13a89af65caed68c77d4398760715e95ed9f93bfdbb936d113b",
+      "sniffed_mime": "image/png"
+    },
+    {
+      "bytes": 66851,
+      "category": "clean_img",
+      "declared_mime": "image/png",
+      "file": "doc36_sales_invoice_clean_img.png",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": "image/png",
+      "loader_sends": "image-bytes",
+      "sha256": "7c36c7f2a9f09ce19ec4a0a7fde19584ae19603a8b7f23107c7b455fe1f3d473",
+      "sniffed_mime": "image/png"
+    },
+    {
+      "bytes": 47644,
+      "category": "clean_img",
+      "declared_mime": "image/png",
+      "file": "doc37_purchase_invoice_clean_img.png",
+      "issue": "none",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": "image/png",
+      "loader_sends": "image-bytes",
+      "sha256": "6ca414369955b86c0d4ea41ca333d7b46eeab55cb6e8c65f147d14839660cc3e",
+      "sniffed_mime": "image/png"
+    },
+    {
+      "bytes": 159,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc38_sales_invoice_clean.txt",
+      "issue": "wrong_year",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "d71e48c6be90c1c41c21b3bcd1ab945c5908fce284b29d91093370a58f0b1c45",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 161,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc39_purchase_invoice_clean.txt",
+      "issue": "wrong_year",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "7f5acfc19405440ae8a333f30d39ec7bc1e9fe5333b01688647fc9e4476e6769",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 165,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc40_purchase_receipt_clean.txt",
+      "issue": "wrong_year",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "44dde499a8b0de1bb68da5260d2ed0f5aa60edcf87f84a2dec59eea981fed9f4",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 160,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc41_sales_invoice_clean.txt",
+      "issue": "wrong_year",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "c59cee3355e56d358304049f5a39dbfadac55dce2ae6299d3a9007a966aeca78",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 164,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc42_purchase_invoice_clean.txt",
+      "issue": "wrong_year",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "2cd1808f1440178c10f00c2df3477756d8819258dad9ce808dba08bde5bf0bde",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 157,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc43_purchase_receipt_clean.txt",
+      "issue": "wrong_year",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "f3494c27aaa5e52d47c96aa33bb3625ae2f58dacf68da9ac5e3cf22b93533bc8",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 162,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc44_sales_invoice_clean.txt",
+      "issue": "wrong_client",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "2ab25a2e8fd23867d9ef13444001c535d011497a22db92b569f920bfb4ca9566",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 160,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc45_purchase_invoice_clean.txt",
+      "issue": "wrong_client",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "10250b02d8c7943277a38a29e587ebfd9600b0c88e6ba3f023df9b7174af1401",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 160,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc46_purchase_receipt_clean.txt",
+      "issue": "wrong_client",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "bc9e0069190cdaa862d64735ab6a573bc9039415804cf4663026cb2c8c0128db",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 162,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc47_sales_invoice_clean.txt",
+      "issue": "wrong_client",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "ee2fe4c2c1740cde2ee9a98b57f0116c88641d2d660dc52f91ba514aa4615869",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 158,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc48_purchase_invoice_clean.txt",
+      "issue": "wrong_client",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "cdbfd4d23c5300ea9f6140dd7843510e6050fffa88d9f08205e837436a6f2a62",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 164,
+      "category": "clean",
+      "declared_mime": "text/plain",
+      "file": "doc49_purchase_receipt_clean.txt",
+      "issue": "wrong_client",
+      "labelled_fields": {
+        "counterparty": true,
+        "date": true,
+        "doc_type": true,
+        "total": true
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "42965e25ce063c9bf561e143088a679a2a14048d8ea2e727cdae1c103eb65788",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 109,
+      "category": "junk",
+      "declared_mime": "text/plain",
+      "file": "doc50_other_junk.txt",
+      "issue": "not_a_business_doc",
+      "labelled_fields": {
+        "counterparty": false,
+        "date": false,
+        "doc_type": true,
+        "total": false
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "801a998c1665f20549fdb54e35adfcd42f921f185e545591b92cf81d16a798e8",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 105,
+      "category": "junk",
+      "declared_mime": "text/plain",
+      "file": "doc51_other_junk.txt",
+      "issue": "not_a_business_doc",
+      "labelled_fields": {
+        "counterparty": false,
+        "date": false,
+        "doc_type": true,
+        "total": false
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "9229adadda5b7cdb466866a11972ef02fbbf3a5394355fbfb0e5466f825b8c25",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 113,
+      "category": "junk",
+      "declared_mime": "text/plain",
+      "file": "doc52_other_junk.txt",
+      "issue": "not_a_business_doc",
+      "labelled_fields": {
+        "counterparty": false,
+        "date": false,
+        "doc_type": true,
+        "total": false
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "24c8564332269bff99b2042534264c985ae8f8106ab6b2bfeb2de77eacd16433",
+      "sniffed_mime": "text/plain"
+    },
+    {
+      "bytes": 80,
+      "category": "junk",
+      "declared_mime": "text/plain",
+      "file": "doc53_other_junk.txt",
+      "issue": "not_a_business_doc",
+      "labelled_fields": {
+        "counterparty": false,
+        "date": false,
+        "doc_type": true,
+        "total": false
+      },
+      "loader_mime": null,
+      "loader_sends": "text",
+      "sha256": "948dc32a6d5d9a30dcad780d8dc3533edfb6d9465965bf52a13572c685b0b976",
+      "sniffed_mime": "text/plain"
+    }
+  ],
+  "labels_sha256": "57f1122afb14b67b803e5819fe2f3ce401ead3aceb03d016c7f7ac611b4f3def",
+  "period": [
+    "2025-04-06",
+    "2026-04-05"
+  ]
+}
