@@ -8,6 +8,7 @@ Applies to every manifest in `data/eval/manifests/` (regression_v1, dev_v1, held
 |---|---|
 | Who wrote the labels | `scripts/generate_eval_sets.py` and `scripts/generate_evalset.py`: the labels are the values the generator put into each file ("by construction"). |
 | Independently reviewed by a person | **No. Zero documents.** Every `review.status` is `generator_by_construction`, `legacy_by_construction`, `needs_visual_check` or `needs_double_review`; none is `double_reviewed`. |
+| Who reviews | Founder reviews the queues; a sample is spot-checked by a second person (founder decision, 12 Oct). Not started. |
 | Review queues | `data/eval/review/*_review_queue.csv` list every document a generator cannot vouch for: ambiguous dates (dd/mm vs mm/dd) and every photo or scanned page (legibility after blur and rotation was never checked by a person). All rows say `unreviewed`. |
 | Consequence | The brief's release gate "independently labelled held-out set" is **not met**. Scores on these sets are engineering signals on synthetic text, not accuracy claims. |
 
@@ -31,7 +32,7 @@ A null label is a claim: "the file does not show this". A model that answers wit
 1. Two reviewers each open only the file (never the manifest label, never the generator) and write their label for every queued row in `reviewer1_label` and `reviewer2_label` (JSON of the fields above).
 2. Rows where both agree on every field become `agreed_label`, status `double_reviewed`.
 3. Rows where they differ go to a third decision-maker (the founder or a practising accountant), who writes `agreed_label` and a one-line reason. Record the number of disagreements per field and report agreement alongside any score.
-4. A reviewer who finds the file itself ambiguous marks the field `ambiguous`; the document then stays in the set with `flags.ambiguous_fields` and the rule "model may answer null or either reading without penalty" is **not** applied automatically: that is a scoring decision for the founder, recorded in a new ADR.
+4. A reviewer who finds the file itself ambiguous marks the field `ambiguous`; the document stays in the set with `flags.ambiguous_fields`. **Founder rule (12 Oct 2026):** such a document is "unclear" (the same tri-state as the product) and must never be auto-completed. The scorer enforces it without changing any label: auto-accepting a flagged document counts as a silent error even if the model's reading matches the reference label; routing it to a person is the correct outcome.
 5. Changing any label is a **new manifest version** (`dev_v2`, `heldout_v2`), a new entry in `data/eval/manifests/FROZEN.json` and a note in the milestone doc. Editing a frozen manifest in place is detected by `make eval-regression-offline` and `python -m evalkit check`.
 6. Reviewers sign off in the PR description with their role (not their client names). Reviewer notes must not contain client identifiers.
 

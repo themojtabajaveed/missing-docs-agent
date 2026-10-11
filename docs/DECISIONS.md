@@ -78,7 +78,7 @@ Status: **Accepted**.
 
 ## ADR-005 Evaluation architecture: manifests, one status per document, rescoring from raw output
 
-Status: **Proposed with the M1 PR** (accepted when the founder approves it).
+Status: **Accepted** (founder confirmed on 12 Oct 2026 during M1 review).
 
 - A **manifest** (`data/eval/manifests/*.json`) is the unit of reproducibility: per document sha256, bytes, sniffed MIME, modality, labels, flags, review status, plus the period and client. `FROZEN.json` pins each manifest's content hash; changing a frozen set means a new version, not an edit.
 - Three splits: `regression_v1` (the original 53, unchanged), `dev_v1` (126, for choosing prompts and thresholds), `heldout_v1` (248, scored once per provider and prompt; the ledger records every look and every repeat reason).
@@ -90,10 +90,12 @@ Status: **Proposed with the M1 PR** (accepted when the founder approves it).
 
 ## ADR-006 Live evaluation is allowlisted, pinned and synthetic-only
 
-Status: **Default applied; founder to confirm.**
+Status: **Accepted** (free-tier Gemini approved by the founder for a first dev-set run, 12 Oct 2026, with a pinned model ID and the key from the environment only).
 
 - `make eval-live` refuses unless `CONFIRM_SYNTHETIC=1`, the provider is `name:model` with an explicit model ID (no auto-selection), the name is in `evals/m1/approved_providers.json`, and the dataset is a manifest. Held-out sets also need `FINAL=1`; a held-out run cannot override the threshold.
 - The committed allowlist is `gemini` and `gemini_backup` (free tier, synthetic data only, as the founder stated). Groq and OpenAI are **not** listed; adding a name there is a founder decision.
+- A live provider is given **only frozen manifests**: the file must sit in `data/eval/manifests`, be listed in `FROZEN.json` with a matching content hash, and every document path must stay under `data/`. A manifest that declares `synthetic: true` is not enough. This is checked before any credential is read.
+- Live runs ignore `--out` and `--ledger` and always write to `evals/m1/runs` and the committed ledger. The first live run is on `dev_v1` only; held-out is not scored until prompts and the threshold are frozen.
 - Missing credentials are reported by variable name only. Nothing in this repository stores or prints a key.
 
 ## Open decisions for the founder
@@ -107,7 +109,11 @@ Status: **Default applied; founder to confirm.**
 | Review-only vs separately authorised live sending, sending account | M7 | Review-only (copy/export) |
 | Product name and spelling | any customer-facing copy | Keep "Missing-Docs Agent" as a provisional name |
 | Data-processing terms, transfer assessment, retention | before any real document | Real uploads stay disabled |
-| Approve a first live dev-set evaluation on free-tier Gemini, and name the pinned model ID | After M1 review | No live run; offline evidence only |
-| Model prices for cost reporting (input and output USD per million tokens), or confirmation that cost stays unreported | First live run | Cost reported as "not computed" |
-| Who double-reviews the queued labels (two people, one tie-breaker) | Before claiming independently labelled sets | Labels stay marked as generator-written |
-| Scoring rule for genuinely ambiguous dates (accept either reading, or require the UK reading) | After double review | UK reading required (current labels) |
+| Pinned Gemini model ID for the first live dev-set run | Before that run | Founder names it; no run until then |
+
+## Decided at M1 review (12 Oct 2026)
+
+- First live evaluation: free-tier Gemini, dev set only, never held-out, key from the environment only.
+- Cost stays "not computed" for now; no prices are assumed.
+- Label review: the founder reviews, a second person spot-checks a sample. Ambiguous dates are "unclear" and are never auto-completed (same tri-state as the product).
+- The 0.6 auto-accept floor stays provisional, may be tuned on dev only, and held-out runs cannot override it.

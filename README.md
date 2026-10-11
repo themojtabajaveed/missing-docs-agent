@@ -74,7 +74,7 @@ Requires Python 3.12 (pinned in `.python-version`).
     make eval-metrics-test                   # M1: metric maths, injected faults, bytes-to-adapter, guards (offline)
     make eval-regression-offline             # M1: manifests valid and frozen; regex baseline on the frozen 53 equals its snapshot
     make verify-m1                           # M1: all of the above plus rescoring, live-guard transcript and a deliverables check
-    make eval-live PROVIDER=gemini:<pinned-model-id> DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1   # LIVE, synthetic only; needs GEMINI_API_KEY in the environment
+    make eval-live PROVIDER=gemini:<pinned-model-id> DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1   # LIVE, frozen manifests only, synthetic only; needs GEMINI_API_KEY in the environment
     .venv/bin/python -m pytest tests -q      # run the tests directly (several write into outputs/)
     .venv/bin/python scripts/generate_synthetic.py   # optional: regenerate the pack
     .venv/bin/python src/checklist/engine.py         # run rules over all 9 clients
