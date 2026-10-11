@@ -238,6 +238,8 @@ def cmd_negative_check(_):
             if a not in text: raise SystemExit(f"negative-check cannot run: STATUS.md no longer contains the text used for '{name}'; update the mutation")
             text = text.replace(a, b, 1)
         st.write_text(text)
+        # This file is the very thing being produced, so the copy needs a stand-in or verify would stop at "missing deliverable" before reaching the planted errors.
+        (tmp / "artifacts" / "milestones" / "M0" / "negative_check.json").write_text(json.dumps(dict(ok=True, stand_in_for_the_copy=True)))
         bj = tmp / "artifacts" / "milestones" / "M0" / "baseline.json"; b = json.loads(bj.read_text()); b["ok"] = False; bj.write_text(json.dumps(b))
         p = subprocess.run([sys.executable, "scripts/m0_audit.py", "verify"], cwd=tmp, env=scrubbed_env(), capture_output=True, text=True)
         problems = json.loads((tmp / "artifacts" / "milestones" / "M0" / "verify.json").read_text())["problems"]
