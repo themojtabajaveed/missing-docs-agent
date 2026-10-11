@@ -4,3 +4,4 @@ streamlit
 pillow
 psycopg2-binary
 reportlab
+pypdf

@@ -10,8 +10,17 @@ class ProviderUnavailable(RuntimeError):
 
 class Provider:
     name = "base"
+    supports_images = False          # PNG/JPEG bytes
+    supports_pdf = False             # application/pdf bytes
+    last_usage = None                # {"input_tokens": int|None, "output_tokens": int|None} from the last successful call, if the API reported it
     def extract(self, system: str, text: str | None, image: bytes | None = None, mime: str | None = None) -> str:
         raise NotImplementedError
+    def supports_mime(self, mime):
+        """Can this provider be given a document of this MIME type? Text-only input (no mime) is always allowed."""
+        if not mime: return True
+        if mime == "application/pdf": return bool(getattr(self, "supports_pdf", False))
+        if mime.startswith("image/"): return bool(getattr(self, "supports_images", False))
+        return False
 
 class Gemini(Provider):
     name = "gemini"
@@ -102,13 +111,18 @@ class Gemini(Provider):
 
         if r.status_code >= 400:
             raise ProviderError(r.status_code, f"HTTP {r.status_code} model={self.model}: {r.text[:200]}")
-        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        data = r.json()
+        u = data.get("usageMetadata") or {}
+        self.last_usage = dict(input_tokens=u.get("promptTokenCount"), output_tokens=u.get("candidatesTokenCount")) if u else None
+        return data["candidates"][0]["content"]["parts"][0]["text"]
 
 class OpenAICompat(Provider):
     """OpenAI and Groq (OpenAI-compatible chat completions). Images are sent as data URLs only when vision=True."""
     def __init__(self, base_url, key_env, model, name, vision=False):
         self.base, self.model, self.name, self.key, self.supports_images = base_url, model, name, os.environ[key_env], vision
     def extract(self, system, text, image=None, mime=None):
+        if image is not None and not self.supports_mime(mime):
+            raise ProviderUnavailable(f"{self.name} cannot read {mime}")
         user = text or ""
         if image is not None:
             user = [{"type": "text", "text": text or "Extract the fields from the attached document."},
@@ -117,7 +131,10 @@ class OpenAICompat(Provider):
             json={"model": self.model, "temperature": 0, "response_format": {"type": "json_object"},
                   "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}, timeout=60)
         if r.status_code >= 400: raise ProviderError(r.status_code, f"HTTP {r.status_code}: {r.text[:200]}")
-        return r.json()["choices"][0]["message"]["content"]
+        data = r.json()
+        u = data.get("usage") or {}
+        self.last_usage = dict(input_tokens=u.get("prompt_tokens"), output_tokens=u.get("completion_tokens")) if u else None
+        return data["choices"][0]["message"]["content"]
 
 def load_input(path):
     """Return (text, image_bytes, mime) for a document file. Images/PDFs go to the model as inline data."""
@@ -157,32 +174,39 @@ class FallbackChain(Provider):
     Circuit breaker: a provider that fails 2 times in a row is switched off - for 65s after rate limits (429/503, per-minute quota),
     for the rest of the run after 404/401/403 (bad model or key). A success resets the count. A 429 also costs at most one short retry inside the provider."""
     supports_images = True
+    supports_pdf = True
     def __init__(self, providers, now=time.monotonic):
         self.providers, self.events, self.name = providers, [], "chain(" + ",".join(p.name for p in providers) + ")"
-        self.last_used, self.now = None, now
+        self.last_used, self.now, self._last_provider = None, now, None
         self.fails, self.off_until = {}, {}
     @property
     def model(self): return ",".join(f"{x.name}={getattr(x, 'model', '?')}" for x in self.providers)
+    @property
+    def last_usage(self): return getattr(self._last_provider, "last_usage", None)
+    def supports_mime(self, mime): return any(p.supports_mime(mime) for p in self.providers)
     def extract(self, system, text, image=None, mime=None):
         last = None
         for p in self.providers:
-            if image is not None and not getattr(p, "supports_images", False):
-                self.events.append(dict(skipped=p.name, reason="no image support")); continue
+            if image is not None and not p.supports_mime(mime):
+                self.events.append(dict(skipped=p.name, reason=f"no support for {mime}")); continue
             if getattr(p, "unavailable_reason", None):
                 self.events.append(dict(skipped=p.name, reason=p.unavailable_reason)); continue
             if self.off_until.get(p.name, 0) > self.now():
                 self.events.append(dict(skipped=p.name, reason="circuit open")); continue
             try:
-                out = p.extract(system, text, image, mime); json.loads(out); self.last_used = p.name; self.fails[p.name] = 0; return out
+                out = p.extract(system, text, image, mime); json.loads(out); self.last_used, self._last_provider = p.name, p; self.fails[p.name] = 0; return out
             except Exception as e:
                 last = e; self.events.append(dict(failed=p.name, error=f"{type(e).__name__}: {str(e)[:200]}"))
                 self.fails[p.name] = self.fails.get(p.name, 0) + 1
                 st = getattr(e, "status", None)
                 if st in (404, 401, 403) and self.fails[p.name] >= 2: self.off_until[p.name] = float("inf")
                 elif self.fails[p.name] >= 2: self.off_until[p.name] = self.now() + 65
+        if last is None:           # every provider was skipped (unsupported input, open circuit or exhausted quota): nothing was even tried
+            raise ProviderUnavailable("no provider could take this input; skipped: " + "; ".join(f"{e['skipped']} ({e['reason']})" for e in self.events[-len(self.providers):] if "skipped" in e))
         raise RuntimeError(f"all providers failed: {last}")
 
 Gemini.supports_images = True
+Gemini.supports_pdf = True          # Gemini accepts application/pdf as inline data
 RegexBaseline.supports_images = False
 
 def get_chain(spec: str) -> Provider:
