@@ -1,0 +1,60 @@
+{
+ "cases": [
+  {
+   "case": "untouched copy passes the manifest check",
+   "detected": true,
+   "exit": 0,
+   "expected_text": ""
+  },
+  {
+   "case": "untouched copy passes verify",
+   "detected": true,
+   "exit": 0,
+   "expected_text": ""
+  },
+  {
+   "case": "a committed raw row is edited",
+   "detected": true,
+   "exit": 1,
+   "expected_text": "rescore"
+  },
+  {
+   "case": "a frozen label is edited",
+   "detected": true,
+   "exit": 1,
+   "expected_text": "content_sha256"
+  },
+  {
+   "case": "an evaluation file's bytes are changed",
+   "detected": true,
+   "exit": 1,
+   "expected_text": "sha256 mismatch"
+  },
+  {
+   "case": "a frozen hash is edited",
+   "detected": true,
+   "exit": 1,
+   "expected_text": "FROZEN"
+  },
+  {
+   "case": "a legacy evals/*.json file is modified",
+   "detected": true,
+   "exit": 1,
+   "expected_text": "legacy evidence file was modified"
+  },
+  {
+   "case": "a held-out ledger entry is deleted",
+   "detected": true,
+   "exit": 1,
+   "expected_text": "ledger"
+  },
+  {
+   "case": "a threshold is 'chosen' on the held-out set",
+   "detected": true,
+   "exit": 2,
+   "expected_text": "dev_v1"
+  }
+ ],
+ "ok": true,
+ "problems": []
+}
