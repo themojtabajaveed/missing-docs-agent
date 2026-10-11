@@ -5,6 +5,8 @@ An AI agent for small UK accountancy practices. It works out which documents a c
 > **Status: build-in-public, working prototype.** Rules, synthetic test data, the checklist engine, LLM extraction with provider fallback, chase drafting with human approval, a dashboard scaffold and a 53-document live eval all exist. Everything is labelled honestly below as *built* or *planned*.
 >
 > **All data in this repo is synthetic.** No real client data. The tool gives no tax advice and files nothing with HMRC.
+>
+> What exists, what is tested and what is not: see [`docs/STATUS.md`](docs/STATUS.md) (gap matrix with test IDs), [`docs/RISK_REGISTER.md`](docs/RISK_REGISTER.md) and [`docs/DECISIONS.md`](docs/DECISIONS.md). The status column below is a summary; those files win if they disagree.
 
 ## Why this exists
 Small practices lose days every month chasing clients for bank statements, receipts and P60s. Most AI tools for accountants work in the back office (OCR, bookkeeping). Few handle the client-facing chase. This project builds that piece and measures how well it works.
@@ -14,11 +16,11 @@ Small practices lose days every month chasing clients for bank statements, recei
 | # | Step | Status |
 |---|------|--------|
 | 1 | Intake client uploads (PDF, photo, CSV) | planned |
-| 2 | Classify + extract fields (type, date, amount, supplier, period) with confidence | **built, live-evaluated Oct 10: doc_type/date/total 100%, counterparty 93.9% on 53 synthetic docs** |
+| 2 | Classify + extract fields (type, date, amount, supplier, period) with confidence | **built; one recorded live run on 53 synthetic docs, answered entirely by primary Gemini: doc_type/date/total 53/53 and 49/49, counterparty 46/49 (93.9%). Synthetic, single run, not a real-client result.** |
 | 3 | **Checklist engine**: compare what arrived with what that client type needs | **built** |
-| 4 | Light reconciliation: invoice vs bank line, duplicates | duplicate detection built; invoice-to-bank matching planned |
-| 5 | Draft chase email, human approves, reminders at 3/7/14 days | **drafting, approval gate and reminder logic built (never sends)** |
-| 6 | Dashboard + audit log | **Streamlit board built (scaffold); audit trail per approval; database not wired** |
+| 4 | Light reconciliation: invoice vs bank line, duplicates | **modules built and tested on 6 synthetic cases (`src/reconcile/`); not wired into the pipeline.** Pipeline duplicate detection covers text files only |
+| 5 | Draft chase email, human approves, reminders at 3/7/14 days | **drafting, approval state machine and reminder due-date logic built (never sends). Approver is a typed name, not an authenticated identity; no scheduler runs the reminders** |
+| 6 | Dashboard + audit log | **Streamlit board built (local scaffold); audit entries per approval in a local file; database not wired** |
 | 7 | Eval: labelled docs, accuracy report | **built** - full 53-doc results in `evals/REPORT.md` |
 
 ## Repo map
@@ -29,10 +31,14 @@ Small practices lose days every month chasing clients for bank statements, recei
     src/extract/                 provider-agnostic LLM extraction (Gemini/Groq/OpenAI via env keys), prompt, eval runner
     scripts/render_messy.py      renders synthetic docs to PDF and photo-like PNG (rotated, blurred, noisy)  (output data/rendered/ is git-ignored; run it to regenerate)
     db_schema.sql                Postgres/Supabase schema draft
-    src/intake|extract|reconcile|chase|dashboard/   placeholders for later steps
-    tests/test_engine.py         tests
-    n8n/  evals/                 placeholders
-    docs/ARCHITECTURE.md         design and decisions
+    src/pipeline.py, approve.py, validate.py, db_sync.py   pipeline, human approval step, rule-based issue checks, Supabase sync
+    src/chase|reconcile|dashboard|companies_house/          chase drafting + approval, invoice-to-bank matching, Streamlit board, Companies House lookup
+    src/intake/                  empty placeholder (no upload handling yet)
+    tests/                       35 offline tests + tests/test_known_gaps.py (strict expected failures for confirmed defects)
+    n8n/                         intake workflow draft (never run in n8n; do not import: see docs/RISK_REGISTER.md R6)
+    evals/                       committed eval reports (raw JSON + REPORT.md)
+    docs/                        STATUS, ARCHITECTURE, DECISIONS, RISK_REGISTER, PILOT_DISCOVERY
+    Makefile, scripts/m0_audit.py   reproducible setup, baseline run and verification (artifacts/milestones/M0/)
 
 ## How the rules engine works
 Rules live in `rules/*.yaml`, one file per client type:
@@ -60,12 +66,14 @@ The engine (`src/checklist/engine.py`) takes a client profile and a list of clas
 Three clients are complete; six have planned gaps: missing months of bank statements, a missing P60, missing CIS statements, missing payroll and stocktake, a missing director's loan record, a missing credit note, one purchase invoice with no VAT number, and one duplicated invoice. Every file is stamped SYNTHETIC. Today the files are text/CSV. Day 2 renders them as PDFs and photo-like images to test extraction on messy input.
 
 ## Run it
-Requires Python 3.10+.
+Requires Python 3.12 (pinned in `.python-version`).
 
-    pip install pyyaml
-    python scripts/generate_synthetic.py     # optional: regenerate the pack
-    python src/checklist/engine.py           # run rules over all 9 clients
-    python tests/test_engine.py              # run tests (also tests/test_*.py)
+    make setup                               # virtualenv + hashed lockfile
+    make test-baseline                       # offline suite in a throwaway copy, keys scrubbed, network isolated if the host allows
+    make verify-m0                           # fresh baseline + audit + checks that docs/STATUS.md cites real paths and test IDs
+    .venv/bin/python -m pytest tests -q      # run the tests directly (several write into outputs/)
+    .venv/bin/python scripts/generate_synthetic.py   # optional: regenerate the pack
+    .venv/bin/python src/checklist/engine.py         # run rules over all 9 clients
 
 Example output:
 
@@ -121,14 +129,11 @@ The `regex_baseline` provider is not AI. It parses the clean text files and scor
 - Rules are record checklists, not tax advice, and cover common cases only. A qualified accountant must confirm what a client needs.
 
 - The SA retention-period note in `sole_trader_sa.yaml` is unverified.
+- Requirement completeness is limited to the configured rules and period labels. Document dates are not yet checked against the job period in the pipeline, so an out-of-period document can currently satisfy a requirement (`docs/RISK_REGISTER.md` R1).
+- Do not send real client documents through any provider here; the free-tier model chain is for synthetic data only.
 
 ## Roadmap
-1. Day 2: database schema, LLM extraction with confidence scores, first accuracy score against ground truth, PDF/image rendering of test docs
-2. Companies House lookups
-3. n8n intake workflow
-4. Chase-email drafting + human approval gate + 3/7/14-day reminders
-5. Dashboard and audit log
-6. Eval report (40-60 labelled docs) and a demo video
+The early day-by-day roadmap is complete or superseded. Current gaps, risks and the proposed next steps are in `docs/STATUS.md` (section 6), `docs/RISK_REGISTER.md` and `docs/DECISIONS.md`.
 
 ## Safety principles
 - Human approves every outgoing email
@@ -139,5 +144,5 @@ The `regex_baseline` provider is not AI. It parses the clean text files and scor
 ## License
 TBD
 
-The 53-document evaluation achieved 100% document-type, date, total, and issue-detection accuracy, with 93.9% counterparty accuracy; deliberately OCR-noisy text remains the main weakness at 4/7 correct (57.1%).
+Recorded evaluation (one run, 53 synthetic documents, primary Gemini only): document type 53/53, date 49/49, total 49/49, counterparty 46/49 (93.9%), planted-issue labels 53/53; OCR-noisy text is the weak spot at 4/7 fully correct. These are synthetic results, not real-client accuracy, and the backup providers were not exercised. Details and caveats: `docs/STATUS.md` section 3.
 

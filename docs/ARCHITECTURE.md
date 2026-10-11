@@ -1,54 +1,67 @@
 # Architecture
 
-Target design. Status of each component is marked **[built]** or **[planned]**.
+Reconciled with the code at M0 (base commit `3ca70a0`). Status labels follow `docs/STATUS.md`, which lists test IDs and known gaps for each row:
+**[built]** = exists and has offline tests; **[scaffold]** = exists locally but is not a safe or complete implementation; **[planned]** = not in the repo.
 
-    Client upload (email / web form / shared folder)                      [planned]
+This describes what the repo contains today. The target pilot architecture (API, worker, Postgres, private storage, authenticated UI) is proposed in `docs/DECISIONS.md` ADR-001; it is not built.
+
+    Client upload (email / web form / shared folder)                      [planned]  src/intake/ is an empty placeholder
             |
-      n8n intake workflow  --> file storage (Supabase Storage)            [planned]
-            |
-      Extractor: Claude/GPT API -> structured JSON + per-field confidence [planned]
-            |   low confidence -> status "unclear" -> human review queue
+      n8n intake workflow  --> file storage                               [scaffold] n8n/missing_docs_intake.json, never run in n8n,
+            |                                                                         shell-injection risk (R6): do not import
+      Extractor: provider adapters (Gemini, Groq, OpenAI-compatible)
+        -> structured JSON + per-field confidence                         [built, mocked-provider tests; live runs recorded for Gemini only]
+            |   no strict schema validation, no review state yet (R3)
             v
-      Postgres (Supabase): clients, documents, extractions,
-                           checklist_results, chases, audit_log           [planned]
+      Local JSON state: outputs/<client>.json, outbox/<client>.json       [scaffold]  git-ignored, overwritten per client
+      Postgres (Supabase) schema draft + REST sync                        [scaffold]  db_schema.sql, src/db_sync.py; deployed state unknown
             |
       Checklist engine: rules/*.yaml + src/checklist/engine.py            [built]
             |
-      Reconciler: invoices vs bank lines, duplicates                      [planned]
+      Rule-based validator (wrong year / wrong client / not a business
+      doc): src/validate.py                                               [built, used by the eval runner only; NOT in the pipeline (R1)]
             |
-      Chase drafter: LLM writes email from the missing-items list only    [planned]
+      Reconciler: invoices vs bank lines, duplicates                      [built as a module with 6 cases; NOT wired into the pipeline]
             |
-      Human approval gate (dashboard button)                              [planned]
+      Chase drafter: deterministic templates from the missing-items list  [built]  no LLM in the draft path
+            |
+      Human approval gate (typed name; local outbox file)                 [scaffold] not authenticated; not bound to body/version (R5)
             |  approved
-      Gmail sandbox send  -> reminders at day 3 / 7 / 14, stop on arrival [planned]
+      Email send                                                          [planned]  chase.py has no send function by design
+      Reminders at day 3 / 7 / 14                                         [partial]  due-date logic only; no scheduler process
             |
-      Streamlit dashboard + audit log of every decision                   [planned]
+      Streamlit dashboard + audit of approvals                            [scaffold] local only; Reject records nothing (R20)
 
 ## Components
 
-**Rules (`rules/`)** [built]. YAML per client type. Declarative so an accountant can read and change them without touching code. Each rule links to its public source.
+**Rules (`rules/`)** [built]. YAML per client type (sole trader SA, limited-company year end, quarterly VAT). Declarative so an accountant can read them. Each rule links to a public source. Not versioned; five rule doc_types cannot be produced by the extractor (R2).
 
-**Checklist engine (`src/checklist/engine.py`)** [built]. Inputs: profile (type, flags, period) and classified documents. Output per rule: `complete | missing | unclear` plus detail. Handles monthly coverage, conditional rules, validity checks (VAT number), duplicate flags.
+**Checklist engine (`src/checklist/engine.py`)** [built]. Inputs: profile (type, flags, period) and classified documents. Output per rule: `complete | missing | unclear` plus detail. Handles monthly coverage by `YYYY-MM` label, conditional rules and the VAT-number check. It does not look at document dates against the period, and the declared `not_proforma` check is not enforced.
 
-**Extractor** [planned]. Prompt + JSON schema returning doc type, date, amount, supplier, tax year/period and a confidence per field. Below threshold means `unclear`, which goes to a human, not a guess.
+**Extractor (`src/extract/`)** [built, partly verified]. One prompt (v2) and a provider-agnostic layer with retry, failover and a circuit breaker, tested with fake providers. The only recorded live result is a 53-document synthetic run answered entirely by primary Gemini. Model output is parsed as JSON but not schema-validated. Providers are not allowlisted per data purpose (R13). The regex baseline is not AI and exists as a floor and an offline harness.
 
-**Reconciler** [planned]. Match invoice totals/dates to bank lines; flag unmatched items and duplicates. Informational only.
+**Validator (`src/validate.py`)** [built, not wired]. Plain rules that flag wrong year, wrong client and non-business documents after extraction. The eval runner scores it; the pipeline does not use it.
 
-**Chase drafter** [planned]. Receives only the structured missing-items list and client first name. Cannot invent requirements. Output is a draft; a person approves.
+**Reconciler (`src/reconcile/reconcile.py`)** [built, not wired]. Matches invoice totals/dates to bank lines and reports unmatched items and duplicates. Informational only. Uses binary floats for money (R15).
 
-**Scheduler** [planned]. Reminders at 3, 7, 14 days; cancels when the item arrives.
+**Chase drafter and approval (`src/chase/chase.py`, `src/approve.py`)** [built / scaffold]. Drafts come from the structured missing-items list only; the template cannot invent requirements. Approval is a state machine in a local file; the approver is a typed name. The module has no send function.
 
-**Audit log** [planned]. Every extraction, rule result, draft, approval and send with timestamp and actor.
+**Scheduler** [partial]. `due_reminders()` computes which reminders are due and re-checks what is still missing. Nothing runs it.
+
+**Audit** [scaffold]. Approval entries with timestamps in `outbox/<client>.json`; naive local time, overwritten per client (R12). The schema draft has an `audit_log` table that nothing populates beyond one sync row.
+
+**Dashboard (`src/dashboard/app.py`)** [scaffold]. Streamlit; shows the checklist, the draft and the eval report. A local demo tool and not a security boundary.
 
 ## Design decisions
-1. **Rules decide, AI reads.** Compliance-adjacent output must be explainable. LLMs are used where fuzzy input needs reading (documents) and writing (emails), never to decide what is required.
-2. **Human approval before any send.** Protects the accountant's client relationships.
+1. **Rules decide, AI reads.** Compliance-adjacent output must be explainable. LLMs read documents and (optionally, later) polish drafts; they never decide what is required.
+2. **Human approval before any send.** Protects the accountant's client relationships. The approval must become authenticated and bound to the exact message and checklist version (R5, R18).
 3. **Declarative YAML rules.** Add a client type by adding a file.
-4. **Synthetic data with ground truth.** Lets us measure accuracy honestly and share the repo publicly.
-5. **Unclear is a first-class result.** Better to ask a human than to guess.
+4. **Synthetic data with ground truth.** Lets accuracy be measured honestly. Synthetic results are not real-client accuracy.
+5. **Unclear is a first-class result.** Better to ask a human than to guess. Today `unclear` is produced only for a missing VAT number; extraction uncertainty, wrong period and wrong client should also route here (R1, R3).
+6. **Evidence over labels.** Status claims in documents must point to code paths and test IDs (`docs/STATUS.md`, checked by `make verify-m0`).
 
 ## Out of scope
-Tax advice, calculations, HMRC filing, real client data, payments.
+Tax advice, calculations, HMRC filing, real client data in this repo, payments, autonomous sending.
 
-## Evaluation plan
-40-60 labelled documents (clean, photographed, rotated, handwritten-style, duplicates). Report per-field extraction accuracy, document-type accuracy, missing-item precision/recall, and the share routed to human review. Results published in `evals/`.
+## Evaluation
+`data/evalset/` holds 53 labelled synthetic documents (45 text, 8 PNG, no PDF) and `data/synthetic_clients/` a 69-document clean baseline. The runner reports per-field accuracy, category results and planted-issue detection. Known accounting gaps (denominators, silent skips) and the plan to fix them are in `docs/STATUS.md` section 3 and `docs/RISK_REGISTER.md` (R9, R16). No missing-item precision/recall is reported yet.
