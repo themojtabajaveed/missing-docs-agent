@@ -99,7 +99,7 @@ def cmd_floor_check(a):
     return 1 if problems else 0
 
 
-EXPECT = {'make eval-live without CONFIRM_SYNTHETIC': 'CONFIRM_SYNTHETIC=1', 'make eval-live without PROVIDER': 'no default provider', 'make eval-live without DATASET': 'DATASET=', 'unpinned model (auto-select)': 'pin an explicit model', 'provider not approved by the founder': 'not in evals/m1/approved_providers.json', 'approved + pinned + confirmed, but no credential in the environment': 'GEMINI_API_KEY is not set', 'held-out set without FINAL=1': 'only with --final', 'dev set with FINAL=1': 'only for the held-out', 'tau override on the held-out set': '--tau cannot be set'}
+EXPECT = {'make eval-live without CONFIRM_SYNTHETIC': 'CONFIRM_SYNTHETIC=1', 'make eval-live without PROVIDER': 'no default provider', 'make eval-live without DATASET': 'DATASET=', 'unpinned model (auto-select)': 'pin an explicit model', 'provider not approved by the founder': 'not in evals/m1/approved_providers.json', 'approved + pinned + confirmed, but no credential in the environment': 'GEMINI_API_KEY is not set', 'held-out set without FINAL=1': 'only with --final', 'dev set with FINAL=1': 'only for the held-out', 'tau override on the held-out set': '--tau cannot be set', 'live run on a manifest outside data/eval/manifests that merely declares synthetic:true': 'accept only manifests under'}
 
 
 def cmd_guards(a):
