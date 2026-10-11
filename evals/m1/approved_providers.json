@@ -1,0 +1,4 @@
+{
+  "approved_for_synthetic_eval": ["gemini", "gemini_backup"],
+  "note": "Providers the founder has allowed for SYNTHETIC evaluation only (free-tier Gemini). Adding a name here is a founder decision; no real client document may go through any provider on this list."
+}

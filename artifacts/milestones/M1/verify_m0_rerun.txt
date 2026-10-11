@@ -1,0 +1,8 @@
+# make verify-m0 re-run on the M1 branch (code commit 5f739c3), exit status 0
+# Its regenerated M0 artifacts were discarded so artifacts/milestones/M0 stays as approved and merged.
+- Baseline commit `5f739c3f8a` on `m1-eval` (dirty: True), Python 3.12.3, pytest 9.1.1
+- Offline pytest: 115 passed, 0 failed, 0 errors, 7 expected-failures (known gaps), 0 skipped
+- Network isolated: True; secret-like environment variables scrubbed: 24
+## Problems
+- none
+- none

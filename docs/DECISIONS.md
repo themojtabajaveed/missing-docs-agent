@@ -76,6 +76,28 @@ Status: **Accepted**.
 - Committed `evals/*.json` are never overwritten by M0. Differences between them and a fresh offline run are written to `artifacts/milestones/M0/baseline_eval_drift.json`.
 - Committing generated evidence means it records the commit it ran on (`baseline.json` has `repo.commit` and `repo.dirty`); `make verify-m0` regenerates it.
 
+## ADR-005 Evaluation architecture: manifests, one status per document, rescoring from raw output
+
+Status: **Accepted** (founder confirmed on 12 Oct 2026 during M1 review).
+
+- A **manifest** (`data/eval/manifests/*.json`) is the unit of reproducibility: per document sha256, bytes, sniffed MIME, modality, labels, flags, review status, plus the period and client. `FROZEN.json` pins each manifest's content hash; changing a frozen set means a new version, not an edit.
+- Three splits: `regression_v1` (the original 53, unchanged), `dev_v1` (126, for choosing prompts and thresholds), `heldout_v1` (248, scored once per provider and prompt; the ledger records every look and every repeat reason).
+- **Every document ends as exactly one of processed, failed or unsupported**, with a reason. End-to-end rates divide by everything expected to be extractable (a failure counts against the system); conditional rates are shown beside them, never alone. Unsupported files are refused by a content-based pre-flight before any provider call, and the planted reason is checked.
+- The runner writes the raw per-document record (`raw.jsonl`: reply or error, sha256 and MIME actually sent, latency, usage, provider events) and the **status and scores are recomputed from that file** (`rescore`), so a report cannot drift from its evidence. Error text is scrubbed of credentials before it touches disk.
+- Field outcomes are five-way (correct value, wrong value, hallucinated, missed, correct null) plus no_prediction. Issue detection reports the full confusion matrix, per-class precision and recall, and "real problem called fine" as the safety number. Review rate and silent-error rate use a stated auto-accept definition with a provisional confidence floor of 0.6 that is **not tuned** and may only be set from dev results.
+- Cost is computed only from prices the founder supplies; none are assumed. Latency is p50/p95 over real provider calls.
+- Alternatives rejected: patching the legacy runner (its accounting is wrong in shape, not just in a line) and a shared "skip" bucket (the thing M1 exists to remove).
+
+## ADR-006 Live evaluation is allowlisted, pinned and synthetic-only
+
+Status: **Accepted** (free-tier Gemini approved by the founder for a first dev-set run, 12 Oct 2026, with a pinned model ID and the key from the environment only).
+
+- `make eval-live` refuses unless `CONFIRM_SYNTHETIC=1`, the provider is `name:model` with an explicit model ID (no auto-selection), the name is in `evals/m1/approved_providers.json`, and the dataset is a manifest. Held-out sets also need `FINAL=1`; a held-out run cannot override the threshold.
+- The committed allowlist is `gemini` and `gemini_backup` (free tier, synthetic data only, as the founder stated). Groq and OpenAI are **not** listed; adding a name there is a founder decision.
+- A live provider is given **only frozen manifests**: the file must sit in `data/eval/manifests`, be listed in `FROZEN.json` with a matching content hash, and every document path must stay under `data/`. A manifest that declares `synthetic: true` is not enough. This is checked before any credential is read.
+- Live runs ignore `--out` and `--ledger` and always write to `evals/m1/runs` and the committed ledger. The first live run is on `dev_v1` only; held-out is not scored until prompts and the threshold are frozen.
+- Missing credentials are reported by variable name only. Nothing in this repository stores or prints a key.
+
 ## Open decisions for the founder
 
 | Decision | Needed by | Default if unanswered |
@@ -87,3 +109,11 @@ Status: **Accepted**.
 | Review-only vs separately authorised live sending, sending account | M7 | Review-only (copy/export) |
 | Product name and spelling | any customer-facing copy | Keep "Missing-Docs Agent" as a provisional name |
 | Data-processing terms, transfer assessment, retention | before any real document | Real uploads stay disabled |
+| Pinned Gemini model ID for the first live dev-set run | Before that run | Founder names it; no run until then |
+
+## Decided at M1 review (12 Oct 2026)
+
+- First live evaluation: free-tier Gemini, dev set only, never held-out, key from the environment only.
+- Cost stays "not computed" for now; no prices are assumed.
+- Label review: the founder reviews, a second person spot-checks a sample. Ambiguous dates are "unclear" and are never auto-completed (same tri-state as the product).
+- The 0.6 auto-accept floor stays provisional, may be tuned on dev only, and held-out runs cannot override it.

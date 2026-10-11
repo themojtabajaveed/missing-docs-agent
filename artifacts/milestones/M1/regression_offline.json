@@ -1,0 +1,17 @@
+{
+ "kinds": {
+  "oracle": {
+   "all_fields_end_to_end": 1.0,
+   "coverage": 1.0,
+   "reconciled": true
+  },
+  "regex_baseline": {
+   "all_fields_end_to_end": 0.3774,
+   "coverage": 0.6604,
+   "reconciled": true
+  }
+ },
+ "note": "offline evidence: regex baseline (not AI) and oracle (harness self-test). No live provider was called",
+ "ok": true,
+ "problems": []
+}
