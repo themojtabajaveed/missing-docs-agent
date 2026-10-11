@@ -128,7 +128,7 @@ def cmd_baseline(_):
              "Committed evals/*.json were NOT modified (this ran in a throwaway copy).",
         report_md_reproducible_from_committed_json=report_md_reproducible, reports=drift))
     result = dict(milestone="M0", started_utc=started, finished_utc=now(), repo=state, python=platform.python_version(), platform=platform.platform(),
-                  pytest=ver.stdout.strip() or ver.stderr.strip(), network_isolated=isolate, secrets_scrubbed=sorted(set(os.environ) - set(env)),
+                  pytest=ver.stdout.strip() or ver.stderr.strip(), network_isolated=isolate, env_vars_scrubbed_count=len(set(os.environ) - set(env)),   # count only: host variable names are not recorded in the repo
                   working_copy="throwaway copy of the working tree (artifacts/ excluded)", steps=steps, tests=counts,
                   ok=bool(ok and counts["failed"] == 0 and counts["errors"] == 0))
     write_json("baseline.json", result)
@@ -270,7 +270,7 @@ def finish(problems, notes, base=None, audit=None):
         t = base["tests"]
         lines += [f"- Baseline commit `{base['repo']['commit'][:10]}` on `{base['repo']['branch']}` (dirty: {base['repo']['dirty']}), Python {base['python']}, {base['pytest']}",
                   f"- Offline pytest: {t['passed']} passed, {t['failed']} failed, {t['errors']} errors, {t['xfailed']} expected-failures (known gaps), {t['skipped']} skipped",
-                  f"- Network isolated: {base['network_isolated']}; environment variables scrubbed: {len(base['secrets_scrubbed'])}"]
+                  f"- Network isolated: {base['network_isolated']}; secret-like environment variables scrubbed: {base['env_vars_scrubbed_count']}"]
     if audit:
         e = audit["evalset"]
         lines += [f"- Evalset: {e['attempted']} attempted; label denominators {e['per_field_label_denominators']}; {e['image_files']} image files sent as bytes; {e['pdf_files']} PDFs",
