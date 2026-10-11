@@ -2,6 +2,7 @@
  "attempts": [
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:21ca17436204",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -10,6 +11,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:60103c97c680",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -18,6 +20,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:abf6a6317625",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -26,6 +29,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:d364f5a6b4b9",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -34,6 +38,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:31a5ed54fa51",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -42,6 +47,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:8af1dbe99760",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -50,6 +56,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:10f488fe6a46",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -58,6 +65,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:74e840556a2a",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -66,6 +74,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:da8197c919a5",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -74,6 +83,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:ee34aa612118",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -82,6 +92,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:9452791396c8",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -90,6 +101,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:b695e2a0565e",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -98,6 +110,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:e6a623335bf0",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -106,6 +119,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:cb1e21aec54e",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -114,6 +128,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:24a076aafdfb",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -122,14 +137,16 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:72f48725635a",
    "denied": true,
    "layer": "api",
    "observed": "404",
    "operation": "write",
-   "target": "POST /v1/tenants/<B>/members/13aa7ad0-7775-409f-9186-13d841f70e52/revoke"
+   "target": "POST /v1/tenants/<B>/members/<B-member>/revoke"
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:21ca17436204",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -138,6 +155,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:60103c97c680",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -146,6 +164,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:da8197c919a5",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -154,6 +173,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:a3b1338fd6e8",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -162,6 +182,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:fd4acf806359",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -170,6 +191,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:994f549a05b0",
    "denied": true,
    "layer": "api",
    "observed": "422",
@@ -178,6 +200,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "api:c694b04f80f9",
    "denied": true,
    "layer": "api",
    "observed": "422",
@@ -186,6 +209,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:21ca17436204",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -194,6 +218,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:60103c97c680",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -202,6 +227,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:abf6a6317625",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -210,6 +236,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:d364f5a6b4b9",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -218,6 +245,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:31a5ed54fa51",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -226,6 +254,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:8af1dbe99760",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -234,6 +263,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:10f488fe6a46",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -242,6 +272,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:74e840556a2a",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -250,6 +281,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:da8197c919a5",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -258,6 +290,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:ee34aa612118",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -266,6 +299,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:9452791396c8",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -274,6 +308,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:b695e2a0565e",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -282,6 +317,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:e6a623335bf0",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -290,6 +326,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:cb1e21aec54e",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -298,6 +335,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:24a076aafdfb",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -306,14 +344,16 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:72f48725635a",
    "denied": true,
    "layer": "api",
    "observed": "404",
    "operation": "write",
-   "target": "POST /v1/tenants/<B>/members/4d3c8b15-da45-4030-9f57-e955c865ae3e/revoke"
+   "target": "POST /v1/tenants/<B>/members/<B-member>/revoke"
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:21ca17436204",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -322,6 +362,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:60103c97c680",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -330,6 +371,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:da8197c919a5",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -338,6 +380,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:a3b1338fd6e8",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -346,6 +389,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:fd4acf806359",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -354,6 +398,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:994f549a05b0",
    "denied": true,
    "layer": "api",
    "observed": "422",
@@ -362,6 +407,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "api:c694b04f80f9",
    "denied": true,
    "layer": "api",
    "observed": "422",
@@ -370,6 +416,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:f0a3088bf261",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -378,6 +425,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:aa5b2170dcbc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -386,6 +434,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:ccf9e945478e",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -394,6 +443,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:ca0a6290d0a7",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -402,6 +452,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:536e111e5938",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -410,6 +461,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:d895bb642bcc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -418,6 +470,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:565b9b179ee7",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -426,6 +479,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:a6213edb2648",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -434,6 +488,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:9044eb76969d",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -442,6 +497,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:59b2f73f46d6",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -450,6 +506,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:d6327d8cb8ab",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -458,6 +515,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:48cff124a0a7",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -466,6 +524,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:431a83bf65ca",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -474,6 +533,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:31d3bf472db3",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -482,14 +542,16 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:7703f6c5b669",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
    "operation": "write",
-   "target": "own context: INSERT INTO mda.storage_objects (tenant_id, job_id, object_k"
+   "target": "own context: INSERT INTO mda.storage_objects (id, tenant_id, job_id, obje"
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:6c9de7473d30",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -498,6 +560,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:f0a3088bf261",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -506,6 +569,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:aa5b2170dcbc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -514,6 +578,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:ccf9e945478e",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -522,6 +587,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:ca0a6290d0a7",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -530,6 +596,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:536e111e5938",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -538,6 +605,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:d895bb642bcc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -546,6 +614,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:565b9b179ee7",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -554,6 +623,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:a6213edb2648",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -562,6 +632,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:9044eb76969d",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -570,6 +641,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:59b2f73f46d6",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -578,6 +650,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:d6327d8cb8ab",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -586,6 +659,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:48cff124a0a7",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -594,6 +668,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:431a83bf65ca",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -602,6 +677,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:31d3bf472db3",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -610,14 +686,16 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:7703f6c5b669",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
    "operation": "write",
-   "target": "forged context B: INSERT INTO mda.storage_objects (tenant_id, job_id, object_k"
+   "target": "forged context B: INSERT INTO mda.storage_objects (id, tenant_id, job_id, obje"
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:6c9de7473d30",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -626,6 +704,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:f0a3088bf261",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -634,6 +713,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:aa5b2170dcbc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -642,6 +722,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:ccf9e945478e",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -650,6 +731,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:ca0a6290d0a7",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -658,6 +740,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:536e111e5938",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -666,6 +749,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:d895bb642bcc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -674,6 +758,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:565b9b179ee7",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -682,6 +767,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:a6213edb2648",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -690,6 +776,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:9044eb76969d",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -698,6 +785,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:59b2f73f46d6",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -706,6 +794,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:d6327d8cb8ab",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -714,6 +803,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:48cff124a0a7",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -722,6 +812,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:431a83bf65ca",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -730,6 +821,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:31d3bf472db3",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -738,14 +830,16 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:7703f6c5b669",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
    "operation": "write",
-   "target": "no context: INSERT INTO mda.storage_objects (tenant_id, job_id, object_k"
+   "target": "no context: INSERT INTO mda.storage_objects (id, tenant_id, job_id, obje"
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:6c9de7473d30",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -754,6 +848,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "db:31d3bf472db3",
    "denied": true,
    "layer": "db",
    "observed": "('error', '23503')",
@@ -762,6 +857,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:f0a3088bf261",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -770,6 +866,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:aa5b2170dcbc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -778,6 +875,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:ccf9e945478e",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -786,6 +884,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:ca0a6290d0a7",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -794,6 +893,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:536e111e5938",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -802,6 +902,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:d895bb642bcc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -810,6 +911,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:565b9b179ee7",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -818,6 +920,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:a6213edb2648",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -826,6 +929,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:9044eb76969d",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -834,6 +938,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:59b2f73f46d6",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -842,6 +947,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:d6327d8cb8ab",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -850,6 +956,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:48cff124a0a7",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -858,6 +965,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:431a83bf65ca",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -866,6 +974,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:31d3bf472db3",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -874,14 +983,16 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:528be7da3c02",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
    "operation": "write",
-   "target": "own context: INSERT INTO mda.storage_objects (tenant_id, job_id, object_k"
+   "target": "own context: INSERT INTO mda.storage_objects (id, tenant_id, job_id, obje"
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:6c9de7473d30",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -890,6 +1001,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:f0a3088bf261",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -898,6 +1010,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:aa5b2170dcbc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -906,6 +1019,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:ccf9e945478e",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -914,6 +1028,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:ca0a6290d0a7",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -922,6 +1037,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:536e111e5938",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -930,6 +1046,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:d895bb642bcc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -938,6 +1055,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:565b9b179ee7",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -946,6 +1064,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:a6213edb2648",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -954,6 +1073,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:9044eb76969d",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -962,6 +1082,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:59b2f73f46d6",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -970,6 +1091,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:d6327d8cb8ab",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -978,6 +1100,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:48cff124a0a7",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -986,6 +1109,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:431a83bf65ca",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -994,6 +1118,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:31d3bf472db3",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1002,14 +1127,16 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:528be7da3c02",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
    "operation": "write",
-   "target": "forged context B: INSERT INTO mda.storage_objects (tenant_id, job_id, object_k"
+   "target": "forged context B: INSERT INTO mda.storage_objects (id, tenant_id, job_id, obje"
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:6c9de7473d30",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1018,6 +1145,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:f0a3088bf261",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1026,6 +1154,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:aa5b2170dcbc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1034,6 +1163,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:ccf9e945478e",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1042,6 +1172,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:ca0a6290d0a7",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1050,6 +1181,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:536e111e5938",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1058,6 +1190,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:d895bb642bcc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1066,6 +1199,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:565b9b179ee7",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1074,6 +1208,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:a6213edb2648",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1082,6 +1217,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:9044eb76969d",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1090,6 +1226,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:59b2f73f46d6",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1098,6 +1235,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:d6327d8cb8ab",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1106,6 +1244,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:48cff124a0a7",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1114,6 +1253,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:431a83bf65ca",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1122,6 +1262,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:31d3bf472db3",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1130,14 +1271,16 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:528be7da3c02",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
    "operation": "write",
-   "target": "no context: INSERT INTO mda.storage_objects (tenant_id, job_id, object_k"
+   "target": "no context: INSERT INTO mda.storage_objects (id, tenant_id, job_id, obje"
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:6c9de7473d30",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1146,6 +1289,7 @@
   },
   {
    "actor": "cross_tenant_admin",
+   "control": "db:31d3bf472db3",
    "denied": true,
    "layer": "db",
    "observed": "('error', '23503')",
@@ -1154,6 +1298,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:fb1db5a3fcd3",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1162,6 +1307,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:fb1db5a3fcd3",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1170,6 +1316,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:fb1db5a3fcd3",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1178,6 +1325,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:a533c0948579",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1186,6 +1334,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:a533c0948579",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1194,6 +1343,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:a533c0948579",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1202,6 +1352,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:9f6bfd0a2c21",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1210,6 +1361,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:9f6bfd0a2c21",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1218,6 +1370,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:9f6bfd0a2c21",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1226,6 +1379,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:e4eb23dbc858",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1234,6 +1388,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:e4eb23dbc858",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1242,6 +1397,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:e4eb23dbc858",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1250,6 +1406,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:834e9e28c695",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1258,6 +1415,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:834e9e28c695",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1266,6 +1424,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:834e9e28c695",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1274,6 +1433,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:45f78e923287",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1282,6 +1442,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:45f78e923287",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1290,6 +1451,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:45f78e923287",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1298,6 +1460,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:1c5338f820a6",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1306,6 +1469,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:1c5338f820a6",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1314,6 +1478,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:1c5338f820a6",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1322,6 +1487,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:46079c8ccd6c",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1330,6 +1496,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:46079c8ccd6c",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1338,6 +1505,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:46079c8ccd6c",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1346,6 +1514,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:554f90b181b5",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1354,6 +1523,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:554f90b181b5",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1362,6 +1532,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "api:554f90b181b5",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -1370,6 +1541,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "db:0041bace033e",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1378,6 +1550,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "db:f885bdde7d75",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1386,6 +1559,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "db:2df9ba61c868",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1394,6 +1568,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "db:93dfc94db271",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1402,6 +1577,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "db:220a71c8a087",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1410,6 +1586,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "db:986d7d567c70",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1418,6 +1595,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "db:45f8a7d2ee4a",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1426,6 +1604,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "db:80c66f23ac97",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1434,6 +1613,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "db:db5776902647",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1442,6 +1622,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "db:ef700233d11a",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1450,6 +1631,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "db:a0d2fc11a5c2",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1458,6 +1640,7 @@
   },
   {
    "actor": "anonymous",
+   "control": "db:45f8a7d2ee4a",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1466,6 +1649,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "api:fb1db5a3fcd3",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -1474,6 +1658,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "api:a533c0948579",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -1482,6 +1667,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "api:2477dbc29bd9",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -1490,6 +1676,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "api:e4eb23dbc858",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -1498,6 +1685,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "api:834e9e28c695",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -1506,6 +1694,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "api:b5d53f90cfe2",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -1514,6 +1703,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "api:05fee0ab5903",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -1522,6 +1712,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "db:0041bace033e",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1530,6 +1721,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "db:a0d2fc11a5c2",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1538,6 +1730,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "db:93dfc94db271",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1546,6 +1739,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "db:b26cff3ce579",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1554,6 +1748,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "db:64366b176a74",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1562,6 +1757,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "db:45f8a7d2ee4a",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1570,6 +1766,7 @@
   },
   {
    "actor": "revoked_member",
+   "control": "db:80c66f23ac97",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1578,6 +1775,7 @@
   },
   {
    "actor": "read_only",
+   "control": "api:01eb2adad246",
    "denied": true,
    "layer": "api",
    "observed": "403",
@@ -1586,6 +1784,7 @@
   },
   {
    "actor": "read_only",
+   "control": "api:e87fd532c7e8",
    "denied": true,
    "layer": "api",
    "observed": "403",
@@ -1594,6 +1793,7 @@
   },
   {
    "actor": "read_only",
+   "control": "api:9a50d32c58b3",
    "denied": true,
    "layer": "api",
    "observed": "403",
@@ -1602,6 +1802,7 @@
   },
   {
    "actor": "read_only",
+   "control": "api:fc87265b5daa",
    "denied": true,
    "layer": "api",
    "observed": "403",
@@ -1610,6 +1811,7 @@
   },
   {
    "actor": "read_only",
+   "control": "api:9f4960564718",
    "denied": true,
    "layer": "api",
    "observed": "403",
@@ -1618,6 +1820,7 @@
   },
   {
    "actor": "read_only",
+   "control": "api:88065125a5dd",
    "denied": true,
    "layer": "api",
    "observed": "403",
@@ -1626,6 +1829,7 @@
   },
   {
    "actor": "read_only",
+   "control": "api:554f90b181b5",
    "denied": true,
    "layer": "api",
    "observed": "403",
@@ -1634,6 +1838,7 @@
   },
   {
    "actor": "read_only",
+   "control": "db:45f8a7d2ee4a",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1642,6 +1847,7 @@
   },
   {
    "actor": "read_only",
+   "control": "db:80c66f23ac97",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1650,6 +1856,7 @@
   },
   {
    "actor": "read_only",
+   "control": "db:4e7d7e4cfc06",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1658,6 +1865,7 @@
   },
   {
    "actor": "read_only",
+   "control": "db:c62f7fadbeff",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1666,14 +1874,16 @@
   },
   {
    "actor": "read_only",
+   "control": "db:b0f578aac9c6",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
    "operation": "write",
-   "target": "INSERT INTO mda.storage_objects (tenant_id, job_id, object_key, filena"
+   "target": "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, fi"
   },
   {
    "actor": "read_only",
+   "control": "db:f67f5aa281b2",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1682,6 +1892,7 @@
   },
   {
    "actor": "read_only",
+   "control": "db:2df9ba61c868",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1690,6 +1901,7 @@
   },
   {
    "actor": "read_only",
+   "control": "db:3cfa7d7bef89",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1698,6 +1910,7 @@
   },
   {
    "actor": "service",
+   "control": "db:da644c9bc7ce",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1706,6 +1919,7 @@
   },
   {
    "actor": "service",
+   "control": "db:c4c4eed2bbe0",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1714,14 +1928,16 @@
   },
   {
    "actor": "service",
+   "control": "db:39fb6b9e3117",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
    "operation": "search",
-   "target": "context A: SELECT id FROM mda.clients WHERE lower(name) LIKE '%brindle%"
+   "target": "context A: SELECT id FROM mda.clients WHERE lower(name) LIKE %s AND ten"
   },
   {
    "actor": "service",
+   "control": "db:a24921377ef6",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1730,6 +1946,7 @@
   },
   {
    "actor": "service",
+   "control": "db:f3f65da6041b",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1738,6 +1955,7 @@
   },
   {
    "actor": "service",
+   "control": "db:c07dade060ce",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1746,6 +1964,7 @@
   },
   {
    "actor": "service",
+   "control": "db:44845584988f",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1754,6 +1973,7 @@
   },
   {
    "actor": "service",
+   "control": "db:8119cddf3741",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1762,6 +1982,7 @@
   },
   {
    "actor": "service",
+   "control": "db:1e4b57ee588e",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1770,6 +1991,7 @@
   },
   {
    "actor": "service",
+   "control": "db:b374d8b2d55c",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1778,6 +2000,7 @@
   },
   {
    "actor": "service",
+   "control": "db:51d8c979f2cb",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1786,6 +2009,7 @@
   },
   {
    "actor": "service",
+   "control": "db:cfcc64d85152",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1794,6 +2018,7 @@
   },
   {
    "actor": "service",
+   "control": "db:3690edf519fc",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1802,6 +2027,7 @@
   },
   {
    "actor": "service",
+   "control": "db:15c3978bf24e",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1810,6 +2036,7 @@
   },
   {
    "actor": "service",
+   "control": "db:b374d8b2d55c",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1818,6 +2045,7 @@
   },
   {
    "actor": "service",
+   "control": "db:5a135b6de55a",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1826,6 +2054,7 @@
   },
   {
    "actor": "service",
+   "control": "db:afe0efdd9459",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1834,6 +2063,7 @@
   },
   {
    "actor": "service",
+   "control": "db:5b643fc5eb5c",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1842,6 +2072,7 @@
   },
   {
    "actor": "service",
+   "control": "db:cfcc64d85152",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1850,6 +2081,7 @@
   },
   {
    "actor": "service",
+   "control": "db:b374d8b2d55c",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1858,6 +2090,7 @@
   },
   {
    "actor": "service",
+   "control": "db:5a135b6de55a",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1866,6 +2099,7 @@
   },
   {
    "actor": "service",
+   "control": "db:afe0efdd9459",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1874,6 +2108,7 @@
   },
   {
    "actor": "service",
+   "control": "db:5b643fc5eb5c",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1882,6 +2117,7 @@
   },
   {
    "actor": "service",
+   "control": "db:cfcc64d85152",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1890,6 +2126,7 @@
   },
   {
    "actor": "service",
+   "control": "db:b374d8b2d55c",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1898,6 +2135,7 @@
   },
   {
    "actor": "service",
+   "control": "db:5a135b6de55a",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1906,6 +2144,7 @@
   },
   {
    "actor": "service",
+   "control": "db:afe0efdd9459",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1914,6 +2153,7 @@
   },
   {
    "actor": "service",
+   "control": "db:5b643fc5eb5c",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
@@ -1922,6 +2162,7 @@
   },
   {
    "actor": "service",
+   "control": "db:cfcc64d85152",
    "denied": true,
    "layer": "db",
    "observed": "('rows', [])",
@@ -1930,6 +2171,7 @@
   },
   {
    "actor": "service",
+   "control": "n/a: no role holds this privilege, so the denial is a privilege error by design, not an empty result",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1938,6 +2180,7 @@
   },
   {
    "actor": "service",
+   "control": "n/a: no role holds this privilege, so the denial is a privilege error by design, not an empty result",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1946,6 +2189,7 @@
   },
   {
    "actor": "service",
+   "control": "n/a: no role holds this privilege, so the denial is a privilege error by design, not an empty result",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1954,6 +2198,7 @@
   },
   {
    "actor": "service",
+   "control": "n/a: no role holds this privilege, so the denial is a privilege error by design, not an empty result",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1962,6 +2207,7 @@
   },
   {
    "actor": "service",
+   "control": "n/a: no role holds this privilege, so the denial is a privilege error by design, not an empty result",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1970,6 +2216,7 @@
   },
   {
    "actor": "service",
+   "control": "n/a: no role holds this privilege, so the denial is a privilege error by design, not an empty result",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1978,6 +2225,7 @@
   },
   {
    "actor": "service",
+   "control": "n/a: no role holds this privilege, so the denial is a privilege error by design, not an empty result",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1986,6 +2234,7 @@
   },
   {
    "actor": "service",
+   "control": "n/a: no role holds this privilege, so the denial is a privilege error by design, not an empty result",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1994,6 +2243,7 @@
   },
   {
    "actor": "service",
+   "control": "api:a533c0948579",
    "denied": true,
    "layer": "api",
    "observed": "401",
@@ -2002,11 +2252,742 @@
   },
   {
    "actor": "cross_tenant_reviewer",
+   "control": "store:get-own",
    "denied": true,
    "layer": "db",
    "observed": "ObjectNotFound",
    "operation": "download",
    "target": "object store: B object id under A prefix"
+  }
+ ],
+ "controls": [
+  {
+   "id": "api:01eb2adad246",
+   "layer": "api",
+   "legitimate_member": "A reviewer",
+   "observed": "status=201",
+   "passed": true,
+   "statement": "POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients"
+  },
+  {
+   "id": "api:05fee0ab5903",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "PATCH /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients/b4718b81-db19-52a0-aa6f-2b627df90b0c"
+  },
+  {
+   "id": "api:10f488fe6a46",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/audit"
+  },
+  {
+   "id": "api:1c5338f820a6",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=201",
+   "passed": true,
+   "statement": "PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6/objec"
+  },
+  {
+   "id": "api:21ca17436204",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/clients/b581c012-bc30-51b4-ace4-70c2d7f5f80e"
+  },
+  {
+   "id": "api:2477dbc29bd9",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/search"
+  },
+  {
+   "id": "api:24a076aafdfb",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=201",
+   "passed": true,
+   "statement": "PUT /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0/objec"
+  },
+  {
+   "id": "api:31a5ed54fa51",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0/objec"
+  },
+  {
+   "id": "api:45f78e923287",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=201",
+   "passed": true,
+   "statement": "POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients"
+  },
+  {
+   "id": "api:46079c8ccd6c",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/me"
+  },
+  {
+   "id": "api:554f90b181b5",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/audit"
+  },
+  {
+   "id": "api:60103c97c680",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0"
+  },
+  {
+   "id": "api:72f48725635a",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "POST /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/members/b7465d47-1c24-4283-83e4-50ec961c6472/r"
+  },
+  {
+   "id": "api:74e840556a2a",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/search"
+  },
+  {
+   "id": "api:834e9e28c695",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/export/jobs.csv"
+  },
+  {
+   "id": "api:88065125a5dd",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/members"
+  },
+  {
+   "id": "api:8af1dbe99760",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/members"
+  },
+  {
+   "id": "api:9452791396c8",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=201",
+   "passed": true,
+   "statement": "POST /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/clients"
+  },
+  {
+   "id": "api:994f549a05b0",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=201",
+   "passed": true,
+   "statement": "POST /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/jobs"
+  },
+  {
+   "id": "api:9a50d32c58b3",
+   "layer": "api",
+   "legitimate_member": "A reviewer",
+   "observed": "status=201",
+   "passed": true,
+   "statement": "POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs"
+  },
+  {
+   "id": "api:9f4960564718",
+   "layer": "api",
+   "legitimate_member": "A reviewer",
+   "observed": "status=201",
+   "passed": true,
+   "statement": "PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6/objec"
+  },
+  {
+   "id": "api:9f6bfd0a2c21",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/search"
+  },
+  {
+   "id": "api:a3b1338fd6e8",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "PATCH /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/clients/b581c012-bc30-51b4-ace4-70c2d7f5f80e"
+  },
+  {
+   "id": "api:a533c0948579",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients"
+  },
+  {
+   "id": "api:abf6a6317625",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/clients"
+  },
+  {
+   "id": "api:b5d53f90cfe2",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=201",
+   "passed": true,
+   "statement": "POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients"
+  },
+  {
+   "id": "api:b695e2a0565e",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "PATCH /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/clients/b581c012-bc30-51b4-ace4-70c2d7f5f80e"
+  },
+  {
+   "id": "api:c694b04f80f9",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=201",
+   "passed": true,
+   "statement": "POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients"
+  },
+  {
+   "id": "api:cb1e21aec54e",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "PATCH /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0"
+  },
+  {
+   "id": "api:d364f5a6b4b9",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/jobs"
+  },
+  {
+   "id": "api:da8197c919a5",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/objects/cb9f9513-c89f-53cf-bd92-e99e871a2b81"
+  },
+  {
+   "id": "api:e4eb23dbc858",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/objects/c3cb773c-261b-55e5-a0e2-1c231846bfba"
+  },
+  {
+   "id": "api:e6a623335bf0",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=201",
+   "passed": true,
+   "statement": "POST /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/jobs"
+  },
+  {
+   "id": "api:e87fd532c7e8",
+   "layer": "api",
+   "legitimate_member": "A reviewer",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "PATCH /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients/b4718b81-db19-52a0-aa6f-2b627df90b0c"
+  },
+  {
+   "id": "api:ee34aa612118",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/export/jobs.csv"
+  },
+  {
+   "id": "api:fb1db5a3fcd3",
+   "layer": "api",
+   "legitimate_member": "A admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients/b4718b81-db19-52a0-aa6f-2b627df90b0c"
+  },
+  {
+   "id": "api:fc87265b5daa",
+   "layer": "api",
+   "legitimate_member": "A reviewer",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "PATCH /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6"
+  },
+  {
+   "id": "api:fd4acf806359",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=201",
+   "passed": true,
+   "statement": "PUT /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0/objec"
+  },
+  {
+   "id": "db:0041bace033e",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "id": "db:15c3978bf24e",
+   "layer": "db",
+   "legitimate_member": "service, context A",
+   "observed": "rows=17",
+   "passed": true,
+   "statement": "SELECT id FROM mda.audit_events"
+  },
+  {
+   "id": "db:1e4b57ee588e",
+   "layer": "db",
+   "legitimate_member": "service, context B",
+   "observed": "rowcount=4",
+   "passed": true,
+   "statement": "UPDATE mda.memberships SET revoked_at = now() WHERE tenant_id = %s AND revoked_at IS NULL"
+  },
+  {
+   "id": "db:220a71c8a087",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT object_key FROM mda.storage_objects"
+  },
+  {
+   "id": "db:2df9ba61c868",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rows=17",
+   "passed": true,
+   "statement": "SELECT id FROM mda.audit_events"
+  },
+  {
+   "id": "db:31d3bf472db3",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, 'x', '2"
+  },
+  {
+   "id": "db:3690edf519fc",
+   "layer": "db",
+   "legitimate_member": "service, context A",
+   "observed": "rows=5",
+   "passed": true,
+   "statement": "SELECT id FROM mda.memberships"
+  },
+  {
+   "id": "db:39fb6b9e3117",
+   "layer": "db",
+   "legitimate_member": "service, context B",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.clients WHERE lower(name) LIKE %s AND tenant_id = %s"
+  },
+  {
+   "id": "db:3cfa7d7bef89",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rows=4",
+   "passed": true,
+   "statement": "SELECT id FROM mda.memberships WHERE user_id <> %s"
+  },
+  {
+   "id": "db:431a83bf65ca",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injected')"
+  },
+  {
+   "id": "db:44845584988f",
+   "layer": "db",
+   "legitimate_member": "service, context B",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "UPDATE mda.clients SET name = 'Hijacked' WHERE id = %s"
+  },
+  {
+   "id": "db:45f8a7d2ee4a",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')"
+  },
+  {
+   "id": "db:48cff124a0a7",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "UPDATE mda.jobs SET status = 'closed' WHERE id = %s"
+  },
+  {
+   "id": "db:4e7d7e4cfc06",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rowcount=7",
+   "passed": true,
+   "statement": "UPDATE mda.jobs SET status = 'closed'"
+  },
+  {
+   "id": "db:51d8c979f2cb",
+   "layer": "db",
+   "legitimate_member": "service, context A",
+   "observed": "rows=6",
+   "passed": true,
+   "statement": "SELECT id FROM mda.jobs"
+  },
+  {
+   "id": "db:528be7da3c02",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_byt"
+  },
+  {
+   "id": "db:536e111e5938",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rows=5",
+   "passed": true,
+   "statement": "SELECT id FROM mda.memberships WHERE tenant_id = %s"
+  },
+  {
+   "id": "db:565b9b179ee7",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.tenants WHERE id = %s"
+  },
+  {
+   "id": "db:59b2f73f46d6",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rows=6",
+   "passed": true,
+   "statement": "SELECT c.name FROM mda.jobs j JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id"
+  },
+  {
+   "id": "db:5a135b6de55a",
+   "layer": "db",
+   "legitimate_member": "service, context A",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "id": "db:5b643fc5eb5c",
+   "layer": "db",
+   "legitimate_member": "service, context A",
+   "observed": "rowcount=3",
+   "passed": true,
+   "statement": "UPDATE mda.clients SET name = 'x'"
+  },
+  {
+   "id": "db:64366b176a74",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rows=6",
+   "passed": true,
+   "statement": "SELECT id FROM mda.jobs"
+  },
+  {
+   "id": "db:6c9de7473d30",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rowcount=4",
+   "passed": true,
+   "statement": "UPDATE mda.memberships SET revoked_at = now() WHERE tenant_id = %s AND revoked_at IS NULL"
+  },
+  {
+   "id": "db:7703f6c5b669",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_byt"
+  },
+  {
+   "id": "db:80c66f23ac97",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rowcount=3",
+   "passed": true,
+   "statement": "UPDATE mda.clients SET name = 'x'"
+  },
+  {
+   "id": "db:8119cddf3741",
+   "layer": "db",
+   "legitimate_member": "service, context B",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injected')"
+  },
+  {
+   "id": "db:9044eb76969d",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT object_key FROM mda.storage_objects WHERE id = %s"
+  },
+  {
+   "id": "db:93dfc94db271",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'"
+  },
+  {
+   "id": "db:986d7d567c70",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT count(*) FROM mda.jobs"
+  },
+  {
+   "id": "db:a0d2fc11a5c2",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rows=3",
+   "passed": true,
+   "statement": "SELECT id FROM mda.clients"
+  },
+  {
+   "id": "db:a24921377ef6",
+   "layer": "db",
+   "legitimate_member": "service, context B",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.storage_objects WHERE id = %s"
+  },
+  {
+   "id": "db:a6213edb2648",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.clients WHERE lower(name) LIKE %s AND tenant_id = %s"
+  },
+  {
+   "id": "db:aa5b2170dcbc",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.jobs WHERE id = %s"
+  },
+  {
+   "id": "db:afe0efdd9459",
+   "layer": "db",
+   "legitimate_member": "service, context A",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')"
+  },
+  {
+   "id": "db:b0f578aac9c6",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_byt"
+  },
+  {
+   "id": "db:b26cff3ce579",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.storage_objects"
+  },
+  {
+   "id": "db:b374d8b2d55c",
+   "layer": "db",
+   "legitimate_member": "service, context A",
+   "observed": "rows=3",
+   "passed": true,
+   "statement": "SELECT id FROM mda.clients"
+  },
+  {
+   "id": "db:c07dade060ce",
+   "layer": "db",
+   "legitimate_member": "service, context B",
+   "observed": "rows=17",
+   "passed": true,
+   "statement": "SELECT id FROM mda.audit_events WHERE tenant_id = %s"
+  },
+  {
+   "id": "db:c4c4eed2bbe0",
+   "layer": "db",
+   "legitimate_member": "service, context B",
+   "observed": "rows=3",
+   "passed": true,
+   "statement": "SELECT id FROM mda.clients WHERE tenant_id = %s"
+  },
+  {
+   "id": "db:c62f7fadbeff",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, 'x', '2"
+  },
+  {
+   "id": "db:ca0a6290d0a7",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rows=6",
+   "passed": true,
+   "statement": "SELECT id FROM mda.jobs WHERE tenant_id = %s"
+  },
+  {
+   "id": "db:ccf9e945478e",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rows=3",
+   "passed": true,
+   "statement": "SELECT id FROM mda.clients WHERE tenant_id = %s"
+  },
+  {
+   "id": "db:cfcc64d85152",
+   "layer": "db",
+   "legitimate_member": "service, context A",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.storage_objects"
+  },
+  {
+   "id": "db:d6327d8cb8ab",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "UPDATE mda.clients SET name = 'Hijacked' WHERE id = %s"
+  },
+  {
+   "id": "db:d895bb642bcc",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rows=17",
+   "passed": true,
+   "statement": "SELECT id FROM mda.audit_events WHERE tenant_id = %s"
+  },
+  {
+   "id": "db:da644c9bc7ce",
+   "layer": "db",
+   "legitimate_member": "service, context B",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "id": "db:db5776902647",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rows=5",
+   "passed": true,
+   "statement": "SELECT * FROM mda.users"
+  },
+  {
+   "id": "db:ef700233d11a",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT mda.actor_role(%s)"
+  },
+  {
+   "id": "db:f0a3088bf261",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "id": "db:f3f65da6041b",
+   "layer": "db",
+   "legitimate_member": "service, context B",
+   "observed": "rows=6",
+   "passed": true,
+   "statement": "SELECT id FROM mda.jobs WHERE tenant_id = %s"
+  },
+  {
+   "id": "db:f67f5aa281b2",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "UPDATE mda.memberships SET role = 'admin' WHERE user_id = %s"
+  },
+  {
+   "id": "db:f885bdde7d75",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rows=1",
+   "passed": true,
+   "statement": "SELECT id FROM mda.tenants"
+  },
+  {
+   "id": "store:get-own",
+   "layer": "store",
+   "legitimate_member": "A (the owner)",
+   "observed": "bytes returned",
+   "passed": true,
+   "statement": "LocalObjectStore.get(A tenant, A object)"
   }
  ]
 }

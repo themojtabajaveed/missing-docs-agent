@@ -1,10 +1,10 @@
 """Token verification, MFA, session expiry/revocation and configuration. Part of: make test-isolation"""
-import base64, datetime as dt, json, uuid
+import base64, datetime as dt, json, time, uuid
 import httpx, jwt, pytest
 import mda_support as M
 from api.auth import AuthError, HttpJwks, StaticJwks, TokenVerifier, MAX_LIFETIME_SECONDS
 from api.config import ConfigError, Settings
-from mdb import seed, session as S
+from mdb import seed, session as S, users as U
 from test_isolation import TA, TB, A_CLIENT
 
 UTC = dt.timezone.utc
@@ -42,6 +42,13 @@ def test_mfa_is_recognised_only_from_the_amr_claim():
 ])
 def test_bad_tokens_are_rejected(kw, expect):
     assert reason(M.KEYS.mint(SUB, **kw)) == expect
+
+
+def test_a_token_without_a_usable_kid_is_refused_before_any_key_lookup():
+    assert reason(M.KEYS.mint(SUB, kid="")) == "kid_missing"
+    now = int(dt.datetime.now(UTC).timestamp()) - 1
+    claims = {"iss": M.ISS, "aud": M.AUD, "sub": str(SUB), "iat": now, "exp": now + 600}
+    assert reason(jwt.encode(claims, M.KEYS.rsa, algorithm="RS256")) == "kid_missing"                          # no kid header at all
 
 
 def test_sub_must_be_a_canonical_uuid():
@@ -109,9 +116,59 @@ def test_http_jwks_caches_rotates_and_fails_closed():
     # key rotation: the new key appears at the provider
     new = M.Keys(); state["jwks"] = {"keys": [{**new.jwks()["keys"][0], "kid": "rotated"}]}; t[0] = 200.0
     assert v.verify(new.mint(SUB, kid="rotated")).user_id == SUB
-    # provider outage after the cache expires: fail closed, never accept stale-or-unknown
-    state["fail"] = True; t[0] = 1000.0
+    # provider outage after the cache expires: the cached keys keep working for the bounded grace period only, then it fails closed
+    state["fail"] = True; t[0] = 1000.0                                  # cache is 800 s old (ttl 300): stale but inside the 3600 s grace
+    assert v.verify(new.mint(SUB, kid="rotated")).user_id == SUB
+    with pytest.raises(AuthError, match="unknown_kid"): v.verify(M.KEYS.mint(SUB, kid="rsa1"))      # a stale set never answers for a key it does not hold
+    t[0] = 200.0 + 300 + 3600 + 1                                          # beyond ttl + grace
     with pytest.raises(AuthError, match="jwks_fetch_failed"): v.verify(new.mint(SUB, kid="rotated"))
+
+
+def test_http_jwks_refresh_runs_outside_the_lock_and_cached_keys_keep_serving():
+    import threading
+    t = [0.0]; gate, started = threading.Event(), threading.Event(); state = {"block": False}
+    def handler(req):
+        if state["block"]: started.set(); gate.wait(10)
+        return httpx.Response(200, json=M.KEYS.jwks())
+    j = _http(handler, lambda: t[0]); v = TokenVerifier(j, M.ISS, M.AUD)
+    v.verify(M.KEYS.mint(SUB))
+    t[0] = 400.0; state["block"] = True                                   # cache is now stale: the next caller starts a (hanging) refresh
+    first = threading.Thread(target=lambda: v.verify(M.KEYS.mint(SUB))); first.start()
+    assert started.wait(5), "refresh did not start"
+    done = []
+    second = threading.Thread(target=lambda: done.append(v.verify(M.KEYS.mint(SUB)).user_id)); second.start()
+    second.join(3)
+    assert done == [SUB], "a request was blocked behind another request's slow JWKS fetch"
+    gate.set(); first.join(5)
+
+
+def test_http_jwks_failed_refreshes_are_spaced_not_hammered():
+    t = [0.0]; calls = []; state = {"fail": False}
+    def handler(req):
+        calls.append(1)
+        return httpx.Response(500 if state["fail"] else 200, json=M.KEYS.jwks())
+    j = _http(handler, lambda: t[0]); v = TokenVerifier(j, M.ISS, M.AUD)
+    v.verify(M.KEYS.mint(SUB)); state["fail"] = True; t[0] = 400.0
+    for _ in range(5): v.verify(M.KEYS.mint(SUB))                          # stale-but-in-grace: served from cache
+    assert len(calls) == 2, "only one retry inside the min_refresh window"
+    t[0] = 440.0; v.verify(M.KEYS.mint(SUB)); assert len(calls) == 3
+
+
+def test_http_jwks_cold_start_with_the_provider_down_is_a_503():
+    j = _http(lambda req: httpx.Response(500), lambda: 0.0)
+    with pytest.raises(AuthError, match="jwks_fetch_failed"): TokenVerifier(j, M.ISS, M.AUD).verify(M.KEYS.mint(SUB))
+
+
+def test_jwks_refuses_weak_rsa_and_non_p256_keys():
+    from cryptography.hazmat.primitives.asymmetric import ec, rsa
+    weak = rsa.generate_private_key(public_exponent=65537, key_size=1024).public_key().public_numbers()
+    with pytest.raises(AuthError, match="rsa_key_too_small"):
+        StaticJwks({"keys": [{"kty": "RSA", "kid": "weak", "n": M._b64(weak.n), "e": M._b64(weak.e)}]})
+    p384 = ec.generate_private_key(ec.SECP384R1()).public_key().public_numbers()
+    with pytest.raises(AuthError, match="ec_curve_not_p256"):
+        StaticJwks({"keys": [{"kty": "EC", "kid": "p384", "crv": "P-384", "x": M._b64(p384.x), "y": M._b64(p384.y)}]})
+    with pytest.raises(AuthError, match="unparseable"): StaticJwks({"keys": [{"kty": "RSA", "kid": "junk", "n": "!!", "e": "AQAB"}]})
+    StaticJwks(M.KEYS.jwks())                                                # the 2048-bit RSA + P-256 test keys still load
 
 
 def test_http_jwks_must_be_https():
@@ -176,6 +233,51 @@ def test_session_revocation_watermark_and_disabled_user_return_401(env):
             cur.execute("UPDATE mda.users SET disabled_at = now() WHERE id = %s", (str(sub),))
         assert api.get("/v1/me", headers=M.bearer(sub, iat=dt.datetime.now(UTC) + dt.timedelta(seconds=2))).status_code == 401
     finally: svc.close()
+
+
+def test_operator_cli_disables_enables_and_revokes_sessions_end_to_end(env, monkeypatch, capsys):
+    api = env.client(); sub = seed.user_id("alder", "reviewer"); other = seed.user_id("alder", "readonly")
+    def cli(*args):
+        monkeypatch.setenv("MDA_DB_HOST", str(env.cluster.sock)); monkeypatch.setenv("MDA_DB_PORT", str(env.cluster.port))
+        monkeypatch.setenv("MDA_DB_NAME", env.dbname); monkeypatch.setenv("MDA_SERVICE_PASSWORD", env.cluster.passwords["mda_service"])
+        rc = U.main(list(args)); return rc, capsys.readouterr()
+    before = M.bearer(sub, iat=dt.datetime.now(UTC) - dt.timedelta(minutes=5))
+    assert api.get("/v1/me", headers=before).status_code == 200
+    # revoke-sessions: the same still-valid token stops working at once; another user is untouched; a later login works
+    rc, out = cli("revoke-sessions", "--user", str(sub)); assert rc == 0 and "tokens_valid_after" in out.out
+    assert api.get("/v1/me", headers=before).status_code == 401
+    assert api.get("/v1/me", headers=M.bearer(other)).status_code == 200
+    fresh = M.bearer(sub, iat=dt.datetime.now(UTC) + dt.timedelta(seconds=3)); assert api.get("/v1/me", headers=fresh).status_code == 200
+    # disable: even a brand-new token is refused, and nothing in the database changes for the other user
+    time.sleep(1.5)                                                                        # token issue times have whole-second precision: get clearly past the revoke-sessions watermark
+    pre_disable = M.bearer(sub, iat=dt.datetime.now(UTC))                                  # valid right now, issued before the disable, so it must never work again
+    assert api.get("/v1/me", headers=pre_disable).status_code == 200
+    rc, out = cli("disable", "--user", str(sub)); assert rc == 0
+    assert api.get("/v1/me", headers=fresh).status_code == 401
+    assert api.get("/v1/me", headers=M.bearer(other)).status_code == 200
+    # enable: old tokens do NOT come back (disable raised the watermark); a new login does
+    rc, _ = cli("enable", "--user", str(sub)); assert rc == 0
+    assert api.get("/v1/me", headers=pre_disable).status_code == 401, "re-enabling must not resurrect tokens from before the disable"
+    assert api.get("/v1/me", headers=M.bearer(sub, iat=dt.datetime.now(UTC) + dt.timedelta(seconds=3))).status_code == 200
+    # every action is in the audit trail, signed by the system principal (the human operator is not recorded: R29)
+    adm = env.admin()
+    try:
+        adm.autocommit = True; c = adm.cursor()
+        c.execute("SELECT count(*) FROM mda.audit_events WHERE entity_id = %s AND actor_id = %s AND action = 'users.update'", (str(sub), str(S.SYSTEM_PRINCIPAL)))
+        assert c.fetchone()[0] >= 3
+    finally: adm.close()
+
+
+def test_operator_cli_refuses_bad_targets_and_missing_configuration(env, monkeypatch, capsys):
+    monkeypatch.setenv("MDA_DB_HOST", str(env.cluster.sock)); monkeypatch.setenv("MDA_DB_PORT", str(env.cluster.port))
+    monkeypatch.setenv("MDA_DB_NAME", env.dbname); monkeypatch.setenv("MDA_SERVICE_PASSWORD", env.cluster.passwords["mda_service"])
+    for bad in ("not-a-uuid", str(uuid.uuid4()).upper(), str(S.SYSTEM_PRINCIPAL)):
+        assert U.main(["disable", "--user", bad]) == 2, bad
+    assert U.main(["disable", "--user", str(uuid.uuid4())]) == 1, "an unknown id is a loud failure, not a silent success"
+    assert "no staff user" in capsys.readouterr().err
+    monkeypatch.delenv("MDA_SERVICE_PASSWORD")
+    assert U.main(["disable", "--user", str(seed.user_id("alder", "reviewer"))]) == 2
+    assert "MDA_SERVICE_PASSWORD" in capsys.readouterr().err
 
 
 def test_unknown_user_with_a_valid_token_is_unauthorized(env):

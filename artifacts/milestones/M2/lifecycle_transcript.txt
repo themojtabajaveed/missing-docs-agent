@@ -1,4 +1,4 @@
-# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), 2026-10-11 19:37 UTC
+# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), 2026-10-11 20:19 UTC
 
 $ python -m mdb.roles provision   # provisioning refuses when a password is missing
 REFUSED: MDA_SERVICE_PASSWORD is not set
@@ -211,6 +211,7 @@ declare_environment | mda_owner | False | {mda_owner=X/mda_owner}
 forbid_change | mda_owner | False | {mda_owner=X/mda_owner}
 membership_revocation | mda_owner | False | {mda_owner=X/mda_owner}
 record_event | mda_audit | True | {mda_audit=X/mda_audit,mda_authenticated=X/mda_audit,mda_service=X/mda_audit}
+refuse_upload_in_production | mda_owner | False | {mda_owner=X/mda_owner}
 stamp_actor | mda_owner | False | {mda_owner=X/mda_owner}
 tenant_environment_guard | mda_owner | False | {mda_owner=X/mda_owner}
 
@@ -223,4 +224,4 @@ version | name | up_sha | applied_by
 1 | identity | e521d0500484 | postgres
 2 | audit | 8cfe8905b665 | postgres
 3 | clients_jobs | cc74f2842b63 | postgres
-4 | storage_objects | 780ca5aa3730 | postgres
+4 | storage_objects | 2e89a70aa3b0 | postgres

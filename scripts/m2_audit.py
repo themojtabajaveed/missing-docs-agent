@@ -12,8 +12,9 @@ REQUIRED_CELLS = {                      # actor -> {layer: operations that MUST 
     "cross_tenant_reviewer": {"api": OPS, "db": OPS}, "cross_tenant_admin": {"api": OPS, "db": OPS},
     "service": {"db": OPS, "api": ["list"]}, "read_only": {"api": ["write", "list"], "db": ["write", "list"]},
 }
-JUNIT = {"migrate_test_junit.xml": 24, "isolation_junit.xml": 84, "api_persistence_junit.xml": 54}
+JUNIT = {"migrate_test_junit.xml": 24, "isolation_junit.xml": 98, "api_persistence_junit.xml": 88}
 MIN_MATRIX_ATTEMPTS = 250
+MIN_CONTROLS = 85
 
 
 def write(name, text):
@@ -108,11 +109,11 @@ MUT = [
     M("Authorization: ignore the session revocation watermark", "db/migrations/0001_identity.up.sql", " AND mda.current_token_iat() >= u.tokens_valid_after", "", ["tests/test_db_security.py"], ["old_sessions", "no_issue_time"]),
     M("Audit: make the log mutable (remove the append-only trigger)", "db/migrations/0002_audit.up.sql", "CREATE TRIGGER audit_events_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON mda.audit_events FOR EACH STATEMENT EXECUTE FUNCTION mda.forbid_change();\n", "", ["tests/test_isolation.py"], ["audit_log_is_append_only"]),
     M("Privilege: leave EXECUTE on new functions open to PUBLIC", "db/migrations/0001_identity.up.sql", "ALTER DEFAULT PRIVILEGES FOR ROLE mda_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;\n", "", ["tests/test_db_security.py"], ["public_has_nothing"]),
-    M("Privilege: give the service role BYPASSRLS", "src/mdb/roles.py", 'ATTRIBUTES = " NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"', 'ATTRIBUTES = " NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION BYPASSRLS"', ["tests/test_db_security.py", "tests/test_isolation.py"], []),
+    M("Privilege: provision every runtime role with BYPASSRLS", "src/mdb/roles.py", 'ATTRIBUTES = " NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"', 'ATTRIBUTES = " NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION BYPASSRLS"', ["tests/test_db_security.py"], ["no_role_is_privileged"]),
     M("Actor: allow writes with no actor in the request context", "db/migrations/0001_identity.up.sql", "  IF a IS NULL THEN\n    RAISE EXCEPTION 'write to %.% rejected: no actor in the request context', TG_TABLE_SCHEMA, TG_TABLE_NAME USING ERRCODE = '42501';\n  END IF;\n", "", ["tests/test_db_security.py"], ["write_without_actor"]),
     M("Deployment: let a demo database accept real tenants", "db/migrations/0001_identity.up.sql", "IF env IN ('demo','staging') AND NOT NEW.is_synthetic THEN", "IF false THEN", ["tests/test_db_security.py"], ["demo_deployment_accepts_only_synthetic"]),
     M("API: remove the tenant membership gate", "src/api/app.py", '            if m is None: raise err(404, "not_found")\n', "", ["tests/test_isolation.py"], ["test_api_cross_tenant_substitution", "revoked_member"]),
-    M("API: stop neutralising spreadsheet formulas", "src/api/export.py", "    if probe[:1] in _TRIGGERS or s[:1] in _TRIGGERS: return \"'\" + s\n", "", ["tests/test_api_functional.py"], ["csv_export_neutralises", "safe_cell"]),
+    M("API: stop neutralising spreadsheet formulas", "src/api/export.py", "    if probe[i:i + 1] in _TRIGGERS or s[:1] in _TRIGGERS: return \"'\" + s\n", "", ["tests/test_api_functional.py"], ["csv_export_neutralises", "safe_cell"]),
     M("API: keep path components in uploaded filenames", "src/api/export.py", 'name = re.split(r"[\\\\/]", name)[-1]', "name = name", ["tests/test_api_functional.py"], ["filenames_are_reduced"]),
     M("Auth: accept any signing algorithm", "src/api/auth.py", 'if header.get("alg") not in ALGORITHMS: raise AuthError("alg_not_allowed")', "pass", ["tests/test_api_auth.py"], ["algorithm_confusion"]),
     M("Auth: treat every session as MFA-verified", "src/api/auth.py", 'mfa = isinstance(amr, list) and "mfa" in amr', "mfa = True", ["tests/test_api_auth.py"], ["mfa"]),
@@ -120,6 +121,41 @@ MUT = [
     M("Session: tell the database every request used MFA", "src/mdb/session.py", '"true" if ident.mfa else "false"', '"true"', ["tests/test_db_security.py"], ["requires_mfa_for_admin"]),
     M("Code: build SQL by string interpolation in the API", "src/api/app.py", 'cur.execute("SELECT mda.actor_role(%s)", (str(tid),))', "cur.execute(f\"SELECT mda.actor_role('{tid}')\")", ["tests/test_static_guards.py"], ["no_sql_is_built"]),
     M("Storage: serve stored files with their own content type", "src/api/app.py", 'media_type="application/octet-stream", headers={"Content-Disposition": attachment_header(row["filename"])}', 'media_type="text/html", headers={"Content-Disposition": attachment_header(row["filename"])}', ["tests/test_api_functional.py"], ["roundtrip_serves_safely", "content_type_is_only_metadata"]),
+
+    # ---- added after review: object store, hashes, foreign keys, immutable columns, role grants, definer functions, JWT claims, FORCE RLS, audit events ----
+    M("Store: follow symlinks when opening directories", "src/mdb/store.py", "_DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC", "_DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC", ["tests/test_isolation.py"], ["symlink_anywhere_on_the_path"]),
+    M("Store: follow a symlink when opening the object file", "src/mdb/store.py", "os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=t_fd)", "os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=t_fd)", ["tests/test_isolation.py"], ["symlink_in_store_is_refused"]),
+    M("Store: accept files with extra hard links", "src/mdb/store.py", "if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1: raise ObjectNotFound(key)", "if not stat.S_ISREG(st.st_mode): raise ObjectNotFound(key)", ["tests/test_isolation.py"], ["regular_single_link_files"]),
+    M("Store: do not notice a root that was swapped after startup", "src/mdb/store.py", 'if getattr(self, "_root_id", None) not in (None, (st.st_dev, st.st_ino)):', "if False:", ["tests/test_isolation.py"], ["symlink_anywhere_on_the_path"]),
+    M("Download: skip the SHA-256 check of the stored bytes", "src/api/app.py", 'if hashlib.sha256(data).hexdigest() != row["sha256"]:', "if False:", ["tests/test_api_functional.py"], ["roundtrip", "tamper", "corrupt"]),
+    M("Schema: jobs -> clients foreign key without the tenant column", "db/migrations/0003_clients_jobs.up.sql", "FOREIGN KEY (tenant_id, client_id) REFERENCES mda.clients (tenant_id, id)", "FOREIGN KEY (client_id) REFERENCES mda.clients (id)", ["tests/test_db_security.py", "tests/test_isolation.py"], ["composite_foreign_keys", "test_db_cross_tenant_substitution"]),
+    M("Schema: storage_objects -> jobs foreign key without the tenant column", "db/migrations/0004_storage_objects.up.sql", "FOREIGN KEY (tenant_id, job_id) REFERENCES mda.jobs (tenant_id, id)", "FOREIGN KEY (job_id) REFERENCES mda.jobs (id)", ["tests/test_db_security.py"], ["composite_foreign_keys"]),
+    M("Actor: let id, created_* and tenant_id be rewritten on update", "db/migrations/0001_identity.up.sql", "FOREACH c IN ARRAY ARRAY['id','created_at','created_by'] || TG_ARGV LOOP", "FOREACH c IN ARRAY ARRAY[]::text[] LOOP", ["tests/test_db_security.py"], ["triggers_refuse_identity_column_changes"]),
+    M("Privilege: let the API login inherit the runtime roles' privileges", "src/mdb/roles.py", "GRANT mda_authenticated, mda_anon TO mda_authenticator WITH INHERIT FALSE, SET TRUE", "GRANT mda_authenticated, mda_anon TO mda_authenticator WITH INHERIT TRUE, SET TRUE", ["tests/test_db_security.py"], ["api_login_has_no_privileges"]),
+    M("Privilege: drop NOINHERIT from the API login", "src/mdb/roles.py", '(" NOINHERIT" if r == "mda_authenticator" else " INHERIT")', '" INHERIT"', ["tests/test_db_security.py"], ["api_login_has_no_privileges", "no_role_is_privileged"]),
+    M("Definer: policy function without a pinned search_path", "db/migrations/0001_identity.up.sql", "CREATE FUNCTION mda.actor_role(p_tenant uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, mda AS $$", "CREATE FUNCTION mda.actor_role(p_tenant uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER AS $$", ["tests/test_db_security.py"], ["definer_functions_pin_search_path"]),
+    M("Definer: audit function without a pinned search_path", "db/migrations/0002_audit.up.sql", "CREATE FUNCTION mda.audit_row() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, mda AS $$", "CREATE FUNCTION mda.audit_row() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$", ["tests/test_db_security.py"], ["definer_functions_pin_search_path"]),
+    M("JWT: do not check the issuer", "src/api/auth.py", "audience=self.audience, issuer=self.issuer, leeway", "audience=self.audience, leeway", ["tests/test_api_auth.py"], ["bad_tokens_are_rejected"]),
+    M("JWT: do not check the audience", "src/api/auth.py", '"verify_aud": True', '"verify_aud": False', ["tests/test_api_auth.py"], ["bad_tokens_are_rejected"]),
+    M("JWT: do not check expiry", "src/api/auth.py", '"verify_exp": True', '"verify_exp": False', ["tests/test_api_auth.py"], ["bad_tokens_are_rejected"]),
+    M("JWT: allow any token lifetime", "src/api/auth.py", 'if exp - iat > MAX_LIFETIME_SECONDS or exp <= iat: raise AuthError("lifetime_not_allowed")', "pass", ["tests/test_api_auth.py"], ["bad_tokens_are_rejected"]),
+    M("JWT: do not require a kid", "src/api/auth.py", 'if not isinstance(kid, str) or not kid: raise AuthError("kid_missing")', "pass", ["tests/test_api_auth.py"], ["without_a_usable_kid"]),
+    M("JWT: do not match the key type to the algorithm", "src/api/auth.py", 'if KEY_TYPE[header["alg"]] != jwk.key_type: raise AuthError("key_type_mismatch")', "pass", ["tests/test_api_auth.py"], ["algorithm_confusion"]),
+    M("JWT: accept a non-canonical subject", "src/api/auth.py", 'if str(user_id) != claims["sub"]:', "if False:", ["tests/test_api_auth.py"], ["sub_must_be_a_canonical_uuid"]),
+    M("JWKS: accept RSA keys of any size", "src/api/auth.py", 'if k["kty"] == "RSA" and jwk.key.key_size < MIN_RSA_BITS:', "if False:", ["tests/test_api_auth.py"], ["weak_rsa"]),
+    M("JWKS: serve stale keys forever when the provider is down", "src/api/auth.py", "if age > self.ttl + self.stale_grace: raise AuthError(\"jwks_fetch_failed\")", "pass", ["tests/test_api_auth.py"], ["http_jwks_caches_rotates"]),
+    M("FORCE RLS removed: deployment", "db/migrations/0001_identity.up.sql", "ALTER TABLE mda.deployment ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.deployment FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.deployment ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
+    M("FORCE RLS removed: users", "db/migrations/0001_identity.up.sql", "ALTER TABLE mda.users ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.users FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.users ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
+    M("FORCE RLS removed: tenants", "db/migrations/0001_identity.up.sql", "ALTER TABLE mda.tenants ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.tenants FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.tenants ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
+    M("FORCE RLS removed: memberships", "db/migrations/0001_identity.up.sql", "ALTER TABLE mda.memberships ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.memberships FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.memberships ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
+    M("FORCE RLS removed: audit_events", "db/migrations/0002_audit.up.sql", "ALTER TABLE mda.audit_events ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.audit_events FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.audit_events ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
+    M("FORCE RLS removed: storage_objects", "db/migrations/0004_storage_objects.up.sql", "ALTER TABLE mda.storage_objects ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.storage_objects FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.storage_objects ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
+    M("record_event: accept an actor with no standing in the tenant", "db/migrations/0002_audit.up.sql", "IF NOT (mda.actor_is_service() OR (tid IS NOT NULL AND mda.actor_role(tid) IS NOT NULL)) THEN", "IF false THEN", ["tests/test_db_security.py", "tests/test_isolation.py"], ["audit_events_cannot_be_forged", "test_anonymous_db"]),
+    M("record_event: accept a missing actor", "db/migrations/0002_audit.up.sql", "IF mda.current_actor_id() IS NULL THEN RAISE EXCEPTION 'audit event rejected: no actor' USING ERRCODE = '42501'; END IF;", "", ["tests/test_db_security.py"], ["record_event_names_the_missing_actor"]),
+    M("Uploads: remove the database rule that refuses uploads in production", "db/migrations/0004_storage_objects.up.sql", "CREATE TRIGGER storage_objects_0_no_upload_in_production BEFORE INSERT ON mda.storage_objects FOR EACH ROW EXECUTE FUNCTION mda.refuse_upload_in_production();\n", "", ["tests/test_api_functional.py"], ["uploads_are_disabled_on_a_production"]),
+    M("Operator tool: disabling a user leaves old tokens alive for after re-enabling", "src/mdb/users.py", "coalesce(disabled_at, clock_timestamp()), tokens_valid_after = clock_timestamp() WHERE", "coalesce(disabled_at, clock_timestamp()) WHERE", ["tests/test_api_auth.py"], ["operator_cli"]),
+    M("CSV: look only past ASCII spaces and not through NBSP, BOM or full-width forms", "src/api/export.py", 'probe = unicodedata.normalize("NFKC", s)', 'probe = s.lstrip(" ")', ["tests/test_api_functional.py"], ["invisible_prefix", "round_trip"]),
+    M("CSV: no row cap on exports", "src/api/app.py", 'if len(data) > export.MAX_EXPORT_ROWS: raise err(413, "export_too_large")', "pass", ["tests/test_api_functional.py"], ["row_cap"]),
 ]
 
 
@@ -170,10 +206,12 @@ def cmd_negative_check(a):
         rc, n, bad = _pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
     control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
-    with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M2_NEG_WORKERS", "4"))) as ex: results = list(ex.map(_run_mutation, MUT))
+    only = os.environ.get("M2_NEG_ONLY")           # development aid: run only mutations whose name contains this text; never writes the committed evidence
+    todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
+    with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M2_NEG_WORKERS", "4"))) as ex: results = list(ex.map(_run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
     print(f"negative-check-m2: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -202,7 +240,14 @@ def cmd_verify(a):
         if bad: problems.append(f"{fn}: {len(bad)} failed/errored tests")
         if skipped: problems.append(f"{fn}: {len(skipped)} skipped tests (a skipped isolation test is not evidence)")
         names |= {c.get("name", "").split("[")[0] for c in cases}
-    mx = json.loads((EVID / "isolation_matrix.json").read_text())["attempts"]
+    matrix = json.loads((EVID / "isolation_matrix.json").read_text()); mx = matrix["attempts"]; controls = {c["id"]: c for c in matrix.get("controls", [])}
+    if len(controls) < MIN_CONTROLS: problems.append(f"isolation matrix has {len(controls)} positive controls (expected at least {MIN_CONTROLS})")
+    failed_controls = [c["id"] for c in controls.values() if not c["passed"]]
+    if failed_controls: problems.append(f"{len(failed_controls)} positive controls did not return a row, e.g. {failed_controls[0]}")
+    uncontrolled = [x["target"] for x in mx if not ((x.get("control") in controls and controls[x["control"]]["passed"]) or str(x.get("control", "")).startswith("n/a: "))]
+    if uncontrolled: problems.append(f"{len(uncontrolled)} attempts have no passed positive control, e.g. {uncontrolled[0]}")
+    na = [x for x in mx if str(x.get("control", "")).startswith("n/a: ")]
+    if any(not (x["layer"] == "db" and x["operation"] == "write" and x["actor"] == "service") for x in na): problems.append("n/a positive control used outside the service-role privilege-error cases")
     if len(mx) < MIN_MATRIX_ATTEMPTS: problems.append(f"isolation matrix has {len(mx)} attempts (expected at least {MIN_MATRIX_ATTEMPTS})")
     undenied = [x for x in mx if not x["denied"]]
     if undenied: problems.append(f"{len(undenied)} attack attempts were NOT denied, e.g. {undenied[0]}")

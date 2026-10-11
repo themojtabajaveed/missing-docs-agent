@@ -30,6 +30,9 @@ class Principal:
     expires_at: dt.datetime
 
 
+MIN_RSA_BITS = 2048
+
+
 class StaticJwks:
     def __init__(self, jwks: dict):
         keys = jwks.get("keys") if isinstance(jwks, dict) else None
@@ -39,7 +42,11 @@ class StaticJwks:
             if not isinstance(k, dict) or "kid" not in k: raise AuthError("jwks_key_without_kid")
             if k.get("kty") not in ("RSA", "EC"): continue
             if "d" in k or "p" in k or "q" in k: raise AuthError("jwks_contains_private_key")      # a private key in the JWKS is a configuration disaster
-            self._keys[k["kid"]] = PyJWK.from_dict(k)
+            try: jwk = PyJWK.from_dict(k)
+            except Exception: raise AuthError("jwks_key_unparseable")
+            if k["kty"] == "RSA" and jwk.key.key_size < MIN_RSA_BITS: raise AuthError("jwks_rsa_key_too_small")     # a weak key must not be loadable at all
+            if k["kty"] == "EC" and jwk.key.curve.name != "secp256r1": raise AuthError("jwks_ec_curve_not_p256")    # ES256 is P-256 only
+            self._keys[k["kid"]] = jwk
         if not self._keys: raise AuthError("jwks_no_usable_keys")
 
     @classmethod
@@ -53,30 +60,55 @@ class StaticJwks:
 
 
 class HttpJwks:
-    """JWKS fetched over HTTPS and cached. Unknown kid triggers at most one refetch per `min_refresh` seconds. Fetch failure fails closed."""
-    def __init__(self, url: str, client, ttl: int = 300, min_refresh: int = 30, clock=time.monotonic):
+    """JWKS fetched over HTTPS and cached.
+    - The network call runs OUTSIDE the lock: one slow identity provider cannot stall every request. At most one fetch is in flight; other callers use the cache.
+    - Fresh for `ttl` seconds. After that a failed refresh keeps serving the cached keys for at most `stale_grace` more seconds (a short IdP outage does not log
+      everyone out), then fails closed (503). Attempts are spaced `min_refresh` seconds apart, whether they succeed or fail.
+    - An unknown kid triggers at most one refetch per `min_refresh`; it is never answered from a stale set."""
+    def __init__(self, url: str, client, ttl: int = 300, min_refresh: int = 30, stale_grace: int = 3600, clock=time.monotonic):
         if not url.startswith("https://"): raise AuthError("jwks_url_not_https")
-        self.url, self.client, self.ttl, self.min_refresh, self.clock = url, client, ttl, min_refresh, clock
-        self._set, self._at, self._lock = None, -1e9, threading.Lock()
+        if min(ttl, min_refresh) <= 0 or stale_grace < 0: raise AuthError("jwks_bad_timing")
+        self.url, self.client, self.ttl, self.min_refresh, self.stale_grace, self.clock = url, client, ttl, min_refresh, stale_grace, clock
+        self._set, self._at, self._attempt, self._inflight, self._lock = None, -1e9, -1e9, False, threading.Lock()
 
-    def _refresh(self):
+    def _claim(self, now) -> bool:
+        with self._lock:
+            if self._inflight or now - self._attempt < self.min_refresh: return False
+            self._inflight, self._attempt = True, now
+            return True
+
+    def _fetch(self) -> bool:
+        """Network call, no lock held. Returns True on success; a failure leaves the previous set untouched."""
         try:
             r = self.client.get(self.url, timeout=5.0)
             r.raise_for_status()
-            self._set = StaticJwks(r.json())
-            self._at = self.clock()
-        except AuthError: raise
-        except Exception: raise AuthError("jwks_fetch_failed")
+            new = StaticJwks(r.json())
+        except Exception:
+            new = None
+        with self._lock:
+            self._inflight = False
+            if new is not None: self._set, self._at = new, self.clock()
+        return new is not None
 
     def key_for(self, kid: str):
-        with self._lock:
-            age = self.clock() - self._at
-            if self._set is None or age > self.ttl: self._refresh()
-            try: return self._set.key_for(kid)
-            except AuthError as e:
-                if e.reason != "unknown_kid" or self.clock() - self._at < self.min_refresh: raise
-                self._refresh()
-                return self._set.key_for(kid)
+        now = self.clock()
+        with self._lock: cur, age = self._set, now - self._at
+        if cur is None:                                                  # cold start: nothing to serve; one caller fetches, concurrent ones get a 503 instead of piling up
+            if self._claim(now) and self._fetch(): return self._set.key_for(kid)
+            with self._lock: cur = self._set
+            if cur is None: raise AuthError("jwks_fetch_failed")
+            return cur.key_for(kid)
+        if age > self.ttl:
+            if self._claim(now): self._fetch()
+            with self._lock: cur, age = self._set, self.clock() - self._at
+            if age > self.ttl + self.stale_grace: raise AuthError("jwks_fetch_failed")
+        try: return cur.key_for(kid)
+        except AuthError as e:
+            if e.reason != "unknown_kid": raise
+            if age > self.ttl or not self._claim(now): raise            # stale sets never answer for a kid they lack
+            if not self._fetch(): raise AuthError("jwks_fetch_failed")
+            with self._lock: cur = self._set
+            return cur.key_for(kid)
 
 
 class TokenVerifier:

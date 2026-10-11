@@ -1,9 +1,10 @@
 """API behaviour for authorised users: validation, search, CSV export, files, error hygiene. Part of: make test-isolation"""
-import csv, hashlib, io, uuid
+import csv, datetime as dt, hashlib, io, uuid
+import psycopg2
 import pytest
 import mda_support as M
 from api.export import safe_cell, to_csv, clean_filename, clean_content_type, attachment_header
-from mdb import seed
+from mdb import seed, session as S
 from mdb.store import LocalObjectStore
 from test_isolation import TA, TB, A_CLIENT, A_JOB, A_OBJ, B_CLIENT
 
@@ -100,6 +101,46 @@ def test_csv_export_neutralises_formula_injection(api):
 def test_safe_cell(v, out): assert safe_cell(v) == out
 
 
+@pytest.mark.parametrize("v", [
+    "\u00a0=1+1",                      # NBSP before a formula
+    "\ufeff=1+1", "\ufeff+1", "\ufeff-1", "\ufeff@SUM(A1)",      # BOM / zero-width no-break space
+    "\u200b=1", "\u200e@x", "\u202e=x",    # zero-width space, bidi marks
+    " \u00a0 \ufeff =x",              # a mix
+    "\uff1d1+1", "\uff0bcmd", "\uff20SUM(A1)",    # full-width = + @ (NFKC compatibility forms)
+    "=cmd|' /C calc'!A0", "+cmd|' /C calc'!A0", "@cmd|' /C calc'!A0", "-2+3+cmd|' /C calc'!A0",     # DDE-style payloads
+    "\u00a0=cmd|' /C calc'!A0", "\ufeff=cmd|' /C calc'!A0",
+    "\x01=1", "\x1f+1",                 # control characters before the trigger
+    "\n=1", "\r\n=1",
+])
+def test_safe_cell_neutralises_invisible_prefix_and_dde_payloads(v):
+    out = safe_cell(v)
+    assert out == "'" + v.replace("\x00", ""), repr(out)
+    assert out[:1] == "'", "an apostrophe must be the first character so the spreadsheet shows text"
+
+
+@pytest.mark.parametrize("v", ["\u00a0plain", "\ufeffplain", "a\u00a0=b", "x=1", "(=1)", "5 - 3", "email@example.com", "\u00e9=1", "", "   "])
+def test_safe_cell_leaves_ordinary_text_alone(v): assert safe_cell(v) == v
+
+
+def test_csv_export_of_hostile_cells_stays_neutral_after_a_csv_round_trip():
+    hostile = ["\u00a0=1+1", "\ufeff@SUM(A1)", "=cmd|' /C calc'!A0", "\uff1d1", "ok"]
+    rows = list(csv.reader(io.StringIO(to_csv(["h"], [[c] for c in hostile]).decode())))
+    cells = [r[0] for r in rows[1:]]
+    assert cells[:4] == ["'" + c for c in hostile[:4]] and cells[4] == "ok"
+
+
+def test_export_over_the_row_cap_is_refused_not_truncated(api, monkeypatch):
+    from api import export as E
+    base = api.get(f"/v1/tenants/{TA}/export/jobs.csv", headers=H())
+    n = len(list(csv.reader(io.StringIO(base.text)))) - 1
+    assert n >= 2
+    monkeypatch.setattr(E, "MAX_EXPORT_ROWS", n)
+    assert api.get(f"/v1/tenants/{TA}/export/jobs.csv", headers=H()).status_code == 200, "exactly at the cap is allowed"
+    monkeypatch.setattr(E, "MAX_EXPORT_ROWS", n - 1)
+    r = api.get(f"/v1/tenants/{TA}/export/jobs.csv", headers=H())
+    assert r.status_code == 413 and r.json() == {"error": "export_too_large"} and "text/csv" not in r.headers["content-type"]
+
+
 def test_csv_quoting_survives_commas_quotes_and_newlines():
     data = to_csv(["a", "b"], [["x,y", 'he said "hi"'], ["line1\nline2", "=bad"]])
     back = list(csv.reader(io.StringIO(data.decode())))
@@ -169,7 +210,6 @@ def test_download_detects_missing_and_tampered_bytes(api, env):
 
 def test_uploads_are_disabled_on_a_production_deployment(cluster, workdir):
     p = M.build_database(cluster, "produpl", workdir / "produpl", environment="production", do_seed=False)
-    from mdb import session as S
     tid, cid, jid = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     svc = p.conn("mda_service")
     try:
@@ -183,6 +223,23 @@ def test_uploads_are_disabled_on_a_production_deployment(cluster, workdir):
     api = p.client()
     r = api.put(f"/v1/tenants/{tid}/jobs/{jid}/objects?filename=a.txt", headers=H(), content=b"x")
     assert r.status_code == 403 and r.json() == {"error": "uploads_disabled"}
+    # the same rule holds in the database itself, for staff roles and for the service role, with the API out of the picture
+    oid = uuid.uuid4()
+    ins = ("INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) "
+           "VALUES (%s, %s, %s, %s, 'a.txt', 'text/plain', 1, %s)")
+    args = (str(oid), str(tid), str(jid), f"{tid}/{oid}", "0" * 64)
+    for role, as_service, actor in (("mda_authenticated", False, REV), ("mda_service", True, S.SYSTEM_PRINCIPAL)):
+        conn = p.conn("mda_service" if as_service else "mda_authenticator")
+        try:
+            with pytest.raises(psycopg2.Error) as ei:
+                with S.transaction(conn, role, S.Identity(actor, tid, True, dt.datetime.now(dt.timezone.utc)), switch_role=not as_service) as cur:
+                    cur.execute(ins, args)
+            assert ei.value.pgcode == "42501" and "uploads are disabled" in str(ei.value), (role, ei.value)
+        finally: conn.close()
+    c = p.admin()
+    try:
+        c.autocommit = True; cur = c.cursor(); cur.execute("SELECT count(*) FROM mda.storage_objects"); assert cur.fetchone()[0] == 0
+    finally: c.close()
     assert api.get(f"/v1/tenants/{tid}/clients", headers=H()).status_code == 200
 
 

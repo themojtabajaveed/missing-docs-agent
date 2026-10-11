@@ -153,6 +153,8 @@ Evidence: `artifacts/milestones/M2/` (junit for three test groups, `isolation_ma
 
 Findings during the work (all fixed, each now covered by a test): functions were executable by PUBLIC because the default-privilege revoke must not be schema-scoped; ownership transfer drops the old owner's grants, which broke later `CREATE TRIGGER`s until the grant order was fixed; an ES256 token naming an RSA key raised an internal error instead of a rejection; an upper-case `sub` was accepted; a database restart made the first request on a pooled connection fail; re-seeding after a rollback hit a file that had survived its dropped table, and now accepts it only if the bytes are identical.
 
+Review fixes of 12 Oct (JWKS refresh and grace, operator disable/revoke CLI, positive controls in the isolation matrix, 54-defect sample in the negative check, fd-based object store, CSV and export cap, database-level production upload rule) are described in `docs/milestones/M2.md`; tests: `tests/test_api_auth.py::test_operator_cli_disables_enables_and_revokes_sessions_end_to_end`, `tests/test_isolation.py::test_store_refuses_a_symlink_anywhere_on_the_path`, `tests/test_api_functional.py::test_export_over_the_row_cap_is_refused_not_truncated`.
+
 ## 11. Next five tasks after M2
 
 1. **Founder decisions:** identity provider (issuer of the tokens), hosting region and subprocessors. Until then no real staff account or real document exists (R28, R13).

@@ -1,5 +1,6 @@
 -- 0004 storage objects: metadata rows for files kept in PRIVATE object storage. The object key is derived from tenant and row id and
 -- enforced by a CHECK, so a row can never point at another tenant's key. Rows are immutable once written (no UPDATE privilege).
+-- Uploads are refused by the database itself on a production deployment (real intake validation arrives in M3), whoever the caller is.
 CREATE TABLE mda.storage_objects (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id    uuid NOT NULL REFERENCES mda.tenants(id),
@@ -16,6 +17,14 @@ CREATE TABLE mda.storage_objects (
   FOREIGN KEY (tenant_id, job_id) REFERENCES mda.jobs (tenant_id, id)
 );
 CREATE INDEX storage_objects_job_idx ON mda.storage_objects (tenant_id, job_id);
+CREATE FUNCTION mda.refuse_upload_in_production() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF mda.current_environment() IS DISTINCT FROM 'demo' AND mda.current_environment() IS DISTINCT FROM 'staging' THEN
+    RAISE EXCEPTION 'uploads are disabled on this deployment (environment: %)', coalesce(mda.current_environment(), 'undeclared') USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER storage_objects_0_no_upload_in_production BEFORE INSERT ON mda.storage_objects FOR EACH ROW EXECUTE FUNCTION mda.refuse_upload_in_production();
 CREATE TRIGGER storage_objects_stamp BEFORE INSERT OR UPDATE ON mda.storage_objects FOR EACH ROW EXECUTE FUNCTION mda.stamp_actor('tenant_id','job_id','object_key');
 CREATE TRIGGER storage_objects_no_delete BEFORE DELETE OR TRUNCATE ON mda.storage_objects FOR EACH STATEMENT EXECUTE FUNCTION mda.forbid_change();
 CREATE TRIGGER storage_objects_audit AFTER INSERT OR UPDATE ON mda.storage_objects FOR EACH ROW EXECUTE FUNCTION mda.audit_row();

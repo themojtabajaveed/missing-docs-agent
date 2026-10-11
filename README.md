@@ -125,7 +125,7 @@ Sources used for the rules:
 
 ## Identity and tenant isolation (M2)
 - PostgreSQL 16 with schema `mda`; staff authenticate with JWTs from an external identity provider (not chosen yet; the tests mint their own tokens). Authorization is in the database: forced row-level security, a revocable membership table, MFA required for admin, an append-only audit log, and an immutable demo/staging/production declaration that stops real and synthetic tenants sharing a database. Design and limits: `docs/DECISIONS.md` ADR-007, `docs/RISK_REGISTER.md` R26 to R30.
-- Local use (synthetic data only): provision roles (`python -m mdb.roles provision`), `python -m mdb.migrate up`, `python -m mdb.migrate declare-environment demo`, `python -m mdb.seed --environment demo --store-dir <dir>`. `artifacts/milestones/M2/lifecycle_transcript.txt` shows the exact commands, outputs and exit statuses. Passwords come from `MDA_*_PASSWORD` environment variables only.
+- Local use (synthetic data only): provision roles (`python -m mdb.roles provision`), `python -m mdb.migrate up`, `python -m mdb.migrate declare-environment demo`, `python -m mdb.seed --environment demo --store-dir <dir>`. `artifacts/milestones/M2/lifecycle_transcript.txt` shows the exact commands, outputs and exit statuses. Passwords come from `MDA_*_PASSWORD` environment variables only. Operator kill switch for one staff user across all practices: `python -m mdb.users disable|enable|revoke-sessions --user <uuid>` (service role; audited as the system principal).
 - The upload route exists to test file isolation; it is disabled on a production deployment and there is no intake validation yet (M3).
 
 ## Companies House and Supabase (built, not yet run live)

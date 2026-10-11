@@ -71,6 +71,57 @@ def test_every_table_in_the_schema_forces_row_level_security_and_has_policies(en
     assert tenant_tables == ["audit_events", "clients", "jobs", "memberships", "storage_objects"]
 
 
+def test_security_definer_functions_pin_search_path_and_belong_to_the_narrow_definer_roles(env):
+    """A SECURITY DEFINER function without a pinned search_path can be hijacked by a schema or operator the caller controls."""
+    rows = q(env, """SELECT p.proname, pg_get_userbyid(p.proowner), p.proconfig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                     WHERE n.nspname = 'mda' AND p.prosecdef ORDER BY 1""")
+    names = {r[0]: r for r in rows}
+    assert set(names) == {"actor_role", "actor_is_service", "audit_row", "record_event"}, sorted(names)
+    for name, (_, owner, config) in names.items():
+        assert config and any(c.startswith("search_path=pg_catalog, mda") or c.startswith("search_path=pg_catalog,mda") for c in config), f"{name} does not pin search_path: {config}"
+        assert owner == ("mda_policy" if name in ("actor_role", "actor_is_service") else "mda_audit"), (name, owner)
+    invoker = q(env, "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'mda' AND NOT p.prosecdef AND p.proname IN ('actor_role','actor_is_service','audit_row','record_event')")
+    assert invoker == [(0,)]
+
+
+def test_triggers_refuse_identity_column_changes_even_when_column_grants_would_allow_them(env):
+    """The column grants already block these updates for the runtime roles; the trigger is the second barrier and must hold on its own (checked as the superuser,
+    who ignores grants, with a session actor set)."""
+    a = seed.user_id(A, "admin")
+    for col, val in (("tenant_id", str(TB)), ("created_by", str(a)), ("created_at", "2000-01-01"), ("id", str(uuid.uuid4()))):
+        c = env.admin()
+        try:
+            c.autocommit = False; cur = c.cursor()
+            cur.execute("SELECT set_config('app.actor_id', %s, true)", (str(a),))
+            cur.execute("SAVEPOINT s")
+            with pytest.raises(psycopg2.Error) as ei: cur.execute(f"UPDATE mda.clients SET {col} = %s::{'uuid' if col != 'created_at' else 'timestamptz'} WHERE id = %s", (val, str(A_CLIENT)))
+            assert ei.value.pgcode == "42501" and "immutable" in str(ei.value), (col, ei.value)
+        finally: c.rollback(); c.close()
+
+
+def test_record_event_names_the_missing_actor(env):
+    c = env.conn("mda_service")
+    try:
+        with pytest.raises(psycopg2.Error) as ei:
+            with S.transaction(c, "mda_service", S.Identity(None, TA), switch_role=False) as cur:
+                cur.execute("SELECT mda.record_event('x.y', 'clients', NULL, '{}'::jsonb)")
+        assert ei.value.pgcode == "42501" and "no actor" in str(ei.value), ei.value
+    finally: c.close()
+
+
+def test_composite_foreign_keys_reject_cross_tenant_references_on_every_child_table(env):
+    """The row-level policy checks the new row's own tenant; only the composite (tenant_id, id) foreign keys stop a row of tenant A from pointing at tenant B."""
+    admin = seed.user_id(A, "admin"); oid, oid2 = uuid.uuid4(), uuid.uuid4()
+    job = "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, 'x', '2025-01-01', '2025-12-31')"
+    obj = ("INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) VALUES (%s, %s, %s, %s, 'e.txt', 'text/plain', 1, %s)")
+    for label, statement, own, cross, who in (("jobs -> clients", job, (str(TA), str(A_CLIENT)), (str(TA), str(B_CLIENT)), admin),
+                                              ("storage_objects -> jobs", obj, (str(oid), str(TA), str(A_JOB), f"{TA}/{oid}", "0" * 64), (str(oid2), str(TA), str(seed.job_id(B, "FB01", 1)), f"{TA}/{oid2}", "0" * 64), admin)):
+        ok = db(env, statement, own, actor=who, tenant=TA, iat=NOW(), mfa=True)
+        assert ok[0] == "rows" or ok == ("rowcount", 1), (label, "the legitimate reference must work, or this test proves nothing", ok)
+        res = db(env, statement, cross, actor=who, tenant=TA)
+        assert res == ("error", "23503"), (label, res)
+
+
 def test_the_table_owner_cannot_read_data_even_though_it_owns_the_tables(env):
     c = env.admin()
     try:

@@ -3,7 +3,7 @@
   "failing": [],
   "name": "control: unmutated copy passes the same test selection",
   "ok": true,
-  "tests_run": 42
+  "tests_run": 109
  },
  "mutations": [
   {
@@ -114,19 +114,12 @@
    "applied": true,
    "detected": true,
    "failing": [
-    "tests.test_db_security::test_a_session_with_no_issue_time_is_treated_as_revoked",
-    "tests.test_db_security::test_audit_events_cannot_be_forged_for_another_actor_or_tenant",
-    "tests.test_db_security::test_database_denies_a_revoked_membership_immediately",
-    "tests.test_db_security::test_database_denies_disabled_users_and_old_sessions",
-    "tests.test_db_security::test_database_requires_mfa_for_admin_but_not_for_other_roles",
-    "tests.test_db_security::test_demo_deployment_accepts_only_synthetic_tenants",
-    "tests.test_db_security::test_deployment_environment_is_immutable_even_for_the_owner_and_a_superuser",
-    "tests.test_db_security::test_every_api_write_records_the_authenticated_actor_in_the_row_and_the_audit_log"
+    "tests.test_db_security::test_no_role_is_privileged"
    ],
-   "failing_total": 35,
+   "failing_total": 1,
    "file": "src/mdb/roles.py",
-   "name": "Privilege: give the service role BYPASSRLS",
-   "tests_run": 35
+   "name": "Privilege: provision every runtime role with BYPASSRLS",
+   "tests_run": 1
   },
   {
    "applied": true,
@@ -173,12 +166,13 @@
     "tests.test_api_functional::test_safe_cell[-1-'-1]",
     "tests.test_api_functional::test_safe_cell[=1+1-'=1+1]",
     "tests.test_api_functional::test_safe_cell[@x-'@x]",
-    "tests.test_api_functional::test_safe_cell[\\t=x-'\\t=x]"
+    "tests.test_api_functional::test_safe_cell[\\t=x-'\\t=x]",
+    "tests.test_api_functional::test_safe_cell_neutralises_invisible_prefix_and_dde_payloads[ \\xa0 \\ufeff =x]"
    ],
-   "failing_total": 7,
+   "failing_total": 29,
    "file": "src/api/export.py",
    "name": "API: stop neutralising spreadsheet formulas",
-   "tests_run": 12
+   "tests_run": 44
   },
   {
    "applied": true,
@@ -259,9 +253,378 @@
    "file": "src/api/app.py",
    "name": "Storage: serve stored files with their own content type",
    "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_store_refuses_a_symlink_anywhere_on_the_path"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/store.py",
+   "name": "Store: follow symlinks when opening directories",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_symlink_in_store_is_refused"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/store.py",
+   "name": "Store: follow a symlink when opening the object file",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_store_reads_only_regular_single_link_files"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/store.py",
+   "name": "Store: accept files with extra hard links",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_store_refuses_a_symlink_anywhere_on_the_path"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/store.py",
+   "name": "Store: do not notice a root that was swapped after startup",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_download_detects_missing_and_tampered_bytes"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "Download: skip the SHA-256 check of the stored bytes",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_composite_foreign_keys_reject_cross_tenant_references_on_every_child_table",
+    "tests.test_isolation::test_db_cross_tenant_substitution[cross_tenant_admin-admin]",
+    "tests.test_isolation::test_db_cross_tenant_substitution[cross_tenant_reviewer-reviewer]"
+   ],
+   "failing_total": 3,
+   "file": "db/migrations/0003_clients_jobs.up.sql",
+   "name": "Schema: jobs -> clients foreign key without the tenant column",
+   "tests_run": 3
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_composite_foreign_keys_reject_cross_tenant_references_on_every_child_table"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0004_storage_objects.up.sql",
+   "name": "Schema: storage_objects -> jobs foreign key without the tenant column",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_triggers_refuse_identity_column_changes_even_when_column_grants_would_allow_them"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "Actor: let id, created_* and tenant_id be rewritten on update",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_the_api_login_has_no_privileges_of_its_own"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/roles.py",
+   "name": "Privilege: let the API login inherit the runtime roles' privileges",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_no_role_is_privileged"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/roles.py",
+   "name": "Privilege: drop NOINHERIT from the API login",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_security_definer_functions_pin_search_path_and_belong_to_the_narrow_definer_roles"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "Definer: policy function without a pinned search_path",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_security_definer_functions_pin_search_path_and_belong_to_the_narrow_definer_roles"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Definer: audit function without a pinned search_path",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_bad_tokens_are_rejected[kw0-bad_issuer]"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWT: do not check the issuer",
+   "tests_run": 13
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_bad_tokens_are_rejected[kw1-bad_audience]"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWT: do not check the audience",
+   "tests_run": 13
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_bad_tokens_are_rejected[kw2-expired]"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWT: do not check expiry",
+   "tests_run": 13
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_bad_tokens_are_rejected[kw3-lifetime_not_allowed]",
+    "tests.test_api_auth::test_bad_tokens_are_rejected[kw4-lifetime_not_allowed]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/auth.py",
+   "name": "JWT: allow any token lifetime",
+   "tests_run": 13
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_a_token_without_a_usable_kid_is_refused_before_any_key_lookup"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWT: do not require a kid",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_algorithm_confusion_and_none_are_refused"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWT: do not match the key type to the algorithm",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_sub_must_be_a_canonical_uuid"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWT: accept a non-canonical subject",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_jwks_refuses_weak_rsa_and_non_p256_keys"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWKS: accept RSA keys of any size",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_http_jwks_caches_rotates_and_fails_closed"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWKS: serve stale keys forever when the provider is down",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "FORCE RLS removed: deployment",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "FORCE RLS removed: users",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "FORCE RLS removed: tenants",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "FORCE RLS removed: memberships",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "FORCE RLS removed: audit_events",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0004_storage_objects.up.sql",
+   "name": "FORCE RLS removed: storage_objects",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_audit_events_cannot_be_forged_for_another_actor_or_tenant"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "record_event: accept an actor with no standing in the tenant",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_record_event_names_the_missing_actor"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "record_event: accept a missing actor",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_uploads_are_disabled_on_a_production_deployment"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0004_storage_objects.up.sql",
+   "name": "Uploads: remove the database rule that refuses uploads in production",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_operator_cli_disables_enables_and_revokes_sessions_end_to_end"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/users.py",
+   "name": "Operator tool: disabling a user leaves old tokens alive for after re-enabling",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_csv_export_of_hostile_cells_stays_neutral_after_a_csv_round_trip",
+    "tests.test_api_functional::test_safe_cell_neutralises_invisible_prefix_and_dde_payloads[\\uff0bcmd]",
+    "tests.test_api_functional::test_safe_cell_neutralises_invisible_prefix_and_dde_payloads[\\uff1d1+1]",
+    "tests.test_api_functional::test_safe_cell_neutralises_invisible_prefix_and_dde_payloads[\\uff20SUM(A1)]"
+   ],
+   "failing_total": 4,
+   "file": "src/api/export.py",
+   "name": "CSV: look only past ASCII spaces and not through NBSP, BOM or full-width forms",
+   "tests_run": 23
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_export_over_the_row_cap_is_refused_not_truncated"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "CSV: no row cap on exports",
+   "tests_run": 1
   }
  ],
- "n_mutations": 21,
+ "n_mutations": 54,
  "ok": true,
  "problems": []
 }

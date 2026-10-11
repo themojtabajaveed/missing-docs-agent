@@ -3,15 +3,21 @@ import csv, io, re, unicodedata
 from urllib.parse import quote
 
 _TRIGGERS = ("=", "+", "-", "@", "\t", "\r", "\n")
+MAX_EXPORT_ROWS = 50_000          # an export larger than this is refused (413), never silently truncated
 
 
 def safe_cell(v) -> str:
-    """A cell that starts with = + - @ (or a control char Excel/Sheets may treat as formula start) is prefixed with an apostrophe so it is read as text.
-    Leading whitespace is skipped when looking for the trigger because some spreadsheet apps trim it first."""
+    """A cell whose first meaningful character is = + - @ (or a tab/CR/LF) is prefixed with an apostrophe so spreadsheets read it as text. That covers
+    formulas and DDE-style payloads such as `=cmd|' /C calc'!A0` and `@SUM(...)`.
+    'First meaningful' skips every leading space-like or invisible character (space, NBSP U+00A0, BOM/ZWNBSP U+FEFF, zero-width and bidi marks, other
+    control characters) because some spreadsheet apps drop them before deciding whether a cell is a formula, and it looks through compatibility forms
+    (full-width '＝' is '=' after NFKC)."""
     if v is None: return ""
     s = str(v).replace("\x00", "")
-    probe = s.lstrip(" ")
-    if probe[:1] in _TRIGGERS or s[:1] in _TRIGGERS: return "'" + s
+    probe = unicodedata.normalize("NFKC", s)
+    i = 0
+    while i < len(probe) and (probe[i].isspace() or unicodedata.category(probe[i]) in ("Cc", "Cf", "Zs", "Zl", "Zp")) and probe[i] not in _TRIGGERS: i += 1
+    if probe[i:i + 1] in _TRIGGERS or s[:1] in _TRIGGERS: return "'" + s
     return s
 
 

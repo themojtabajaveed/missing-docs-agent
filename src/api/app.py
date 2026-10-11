@@ -12,6 +12,7 @@ from mdb.store import ObjectNotFound, ObjectStore
 from .auth import AuthError, Principal, TokenVerifier
 from .config import Settings
 from .db import Database, SessionRejected
+from . import export
 from .export import attachment_header, clean_content_type, clean_filename, to_csv
 from .schemas import ClientCreate, ClientPatch, JobCreate, JobPatch
 
@@ -216,8 +217,9 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     def export_jobs(tid: uuid.UUID, p: Principal = Depends(auth)):
         with tenant(p, tid, "read", readonly=False) as cur:
             cur.execute("""SELECT c.name, c.reference, j.title, j.period_start, j.period_end, j.status FROM mda.jobs j
-                           JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s ORDER BY lower(c.name), j.period_start""", (str(tid),))
+                           JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s ORDER BY lower(c.name), j.period_start LIMIT %s""", (str(tid), export.MAX_EXPORT_ROWS + 1))
             data = cur.fetchall()
+            if len(data) > export.MAX_EXPORT_ROWS: raise err(413, "export_too_large")
             cur.execute("SELECT mda.record_event('export.csv', 'jobs', NULL, %s::jsonb)", (json.dumps({"rows": len(data)}),))
         body = to_csv(["client_name", "client_reference", "job_title", "period_start", "period_end", "status"], data)
         return Response(body, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="jobs-export.csv"'})
