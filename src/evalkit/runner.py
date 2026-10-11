@@ -107,7 +107,8 @@ def run_one(d, provider, root, live_sleep=0.0):
 def _git():
     try:
         sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
-        dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip())
+        ignore = [f":(exclude){x}" for x in ("artifacts", "evals/m1/runs", "evals/m1/snapshots", "evals/m1/heldout_ledger.json", "evals/m1/legacy_eval_hashes.json")]   # generated evidence is not code
+        dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", ".", *ignore], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip())
         return dict(commit=sha, dirty=dirty)
     except Exception: return dict(commit=None, dirty=None)
 
