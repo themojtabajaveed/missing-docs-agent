@@ -1,0 +1,8 @@
+{
+ "content_sha256": {
+  "regression_v1": "caa3da41b0ee426c6c86785f837e819fe21f4ab952b9b37662e25b4a98e864d0",
+  "dev_v1": "7a159017f7ddee2c1e7e8a764a0c2f67482fe60458191db43400785cb40ec9e2",
+  "heldout_v1": "fd7b2c7ad7232c78a265beb52edc08e87284cf5603c225285fecd82596333b52"
+ },
+ "note": "Changing a hash here is a reviewed, deliberate act: it redefines the benchmark."
+}
