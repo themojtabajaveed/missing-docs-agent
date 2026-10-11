@@ -55,5 +55,5 @@ st.divider()
 st.subheader("How accurate is the AI? (eval results and limits)")
 st.caption("Measured on 53 synthetic test documents, not real client data. Real scans will be harder. Treat these numbers as a first signal, not a guarantee.")
 rep = ROOT / "evals" / "REPORT.md"
-if rep.exists(): st.markdown(rep.read_text())
+if rep.exists(): st.markdown(rep.read_text(), unsafe_allow_html=True)
 else: st.info("No eval report yet. Run src/extract/run_eval.py then src/extract/make_report.py.")
