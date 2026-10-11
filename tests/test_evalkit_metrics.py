@@ -105,7 +105,9 @@ def test_reconciliation_catches_missing_duplicate_unknown_rows_and_wrong_bytes()
     r = metrics.score(m, [x for x in rows if x["id"] != "d4"])
     assert not r["reconciliation"]["ok"] and any("no result row for d4" in p for p in r["reconciliation"]["problems"])
     assert r["counts"]["failed"] == 5 and r["counts"]["manifest_total"] == 14 and r["counts"]["reasons"]["failed"]["no_result_row"] == 1       # still reconciles: the gap is a visible failure
-    assert any("duplicate" in p for p in metrics.score(m, rows + [rows[0]])["reconciliation"]["problems"])
+    dup = metrics.score(m, rows + [rows[0]], prices=dict(input_per_mtok_usd=1.0, output_per_mtok_usd=2.0)); base = metrics.score(m, rows, prices=dict(input_per_mtok_usd=1.0, output_per_mtok_usd=2.0))
+    assert any("duplicate" in p for p in dup["reconciliation"]["problems"])
+    assert dup["latency"] == base["latency"] and dup["tokens_and_cost"] == base["tokens_and_cost"]                  # a duplicate row (d1: 100 ms, 15 tokens) adds no latency sample, tokens or cost
     assert any("not in the manifest" in p for p in metrics.score(m, rows + [dict(id="zzz", call="ok", raw_reply="{}")])["reconciliation"]["problems"])
     bad = [dict(x, sent_sha256="f" * 64) if x["id"] == "d1" else x for x in rows]
     assert any("bytes handed to the provider" in p for p in metrics.score(m, bad)["reconciliation"]["problems"])
@@ -235,7 +237,6 @@ def test_heldout_runs_need_final_and_are_ledgered_once(tmp_path):
     go("f1"); e = ledger.load(led); assert len(e) == 1 and e[0]["content_sha256"] == m["content_sha256"] and e[0]["repeat_of"] == []
     go("f2")                                                                                                  # deterministic offline repeats are allowed and still recorded
     assert len(ledger.load(led)) == 2 and ledger.load(led)[1]["repeat_of"] == ["f1"]
-    with pytest.raises(SystemExit, match="already scored"): go("live1", kind="live")                        # a live provider cannot be quietly re-scored on the release set...
     live = ledger.entry("L1", m["content_sha256"], "gemini:x", "x", runner.PROMPT_SHA256, "live", None, [], {}); ledger.record(led, live)
     with pytest.raises(SystemExit, match="already scored"): ledger.check(led, m["content_sha256"], "gemini:x", runner.PROMPT_SHA256, None, False)
     assert ledger.check(led, m["content_sha256"], "gemini:x", runner.PROMPT_SHA256, "network error mid-run", False)[0]["run_id"] == "L1"
@@ -280,3 +281,75 @@ def test_rescore_reproduces_the_report_and_detects_tampering(tmp_path):
     row = json.loads(lines[0]); row["raw_reply"] = row["raw_reply"].replace("sales_invoice", "purchase_invoice"); lines[0] = json.dumps(row, sort_keys=True, ensure_ascii=False)
     raw.write_text("\n".join(lines) + "\n"); ok, msg = runner.rescore(tmp_path / "runs" / "rr")
     assert not ok and "DIFFERENT" in msg
+
+
+# ---------------------------------------------------------------- live runs: frozen manifests only, committed locations only
+@pytest.fixture
+def frozen_dir(tmp_path, monkeypatch):
+    """A stand-in data/eval/manifests with the real dev manifest and a FROZEN.json that pins it."""
+    d = tmp_path / "manifests"; d.mkdir()
+    real = runner.ROOT / "data/eval/manifests"
+    for f in ("dev_v1.json", "FROZEN.json"): (d / f).write_text((real / f).read_text())
+    monkeypatch.setattr(manifest, "MANIFEST_DIR", d)
+    return d
+
+
+def test_live_check_accepts_only_frozen_manifests(frozen_dir, tmp_path):
+    m = manifest.load(frozen_dir / "dev_v1.json")
+    runner.check_live_dataset(m, frozen_dir / "dev_v1.json")                                                  # the genuine frozen manifest passes
+    with pytest.raises(SystemExit, match="accept only manifests under"): runner.check_live_dataset(m, tmp_path / "dev_v1.json")        # right content, wrong place
+    other = S.mini_manifest(tmp_path / "x"); (frozen_dir / "mini_dev.json").write_text(json.dumps(other))
+    with pytest.raises(SystemExit, match="not a frozen manifest"): runner.check_live_dataset(other, frozen_dir / "mini_dev.json")   # "synthetic": true is not enough
+    edited = json.loads(json.dumps(m)); edited["docs"][0]["labels"]["total"] += 1; (frozen_dir / "dev_v1.json").write_text(json.dumps(edited))
+    with pytest.raises(SystemExit, match="does not match its frozen content hash"): runner.check_live_dataset(edited, frozen_dir / "dev_v1.json")   # edited labels, stale hash
+    edited["content_sha256"] = manifest.content_sha256(edited["docs"])
+    with pytest.raises(SystemExit, match="does not match its frozen content hash"): runner.check_live_dataset(edited, frozen_dir / "dev_v1.json")   # edited and re-hashed
+    renamed = json.loads(json.dumps(m)); renamed["name"] = "dev_v2"
+    with pytest.raises(SystemExit, match="not a frozen manifest"): runner.check_live_dataset(renamed, frozen_dir / "dev_v1.json")
+    (frozen_dir / "dev_v1.json").write_text(json.dumps(m)); esc = json.loads(json.dumps(m)); esc["docs"][0]["path"] = "../../etc/hostname"
+    esc["content_sha256"] = manifest.content_sha256(esc["docs"]); (frozen_dir / "FROZEN.json").write_text(json.dumps({"content_sha256": {"dev_v1": esc["content_sha256"]}}))
+    with pytest.raises(SystemExit, match="leaves data/"): runner.check_live_dataset(esc, frozen_dir / "dev_v1.json")             # even a pinned manifest cannot point outside data/
+
+
+def test_cli_refuses_an_unfrozen_manifest_before_touching_any_provider(tmp_path, monkeypatch, capsys):
+    from evalkit import cli
+    m = S.mini_manifest(tmp_path); path = tmp_path / "mine.json"; path.write_text(json.dumps(m))
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(providers, "get_chain", lambda spec: (_ for _ in ()).throw(AssertionError("a provider was constructed for an unfrozen manifest")))
+    rc = cli.main(["run", "--dataset", str(path), "--provider", "gemini:pinned-model", "--confirm-synthetic"])
+    assert rc == 2 and "accept only manifests under" in capsys.readouterr().err
+
+
+def test_live_runs_ignore_out_dir_and_ledger_overrides(tmp_path, monkeypatch, capsys):
+    root = tmp_path / "d"; root.mkdir(); m = S.mini_manifest(root, "heldout")
+    real_runs, real_led = tmp_path / "real_runs", tmp_path / "real_ledger.json"
+    monkeypatch.setattr(runner, "ROOT", root); monkeypatch.setattr(runner, "RUNS", real_runs); monkeypatch.setattr(ledger, "LEDGER", real_led)
+    monkeypatch.setattr(runner, "check_live_dataset", lambda m, p: None)                                      # the frozen check has its own tests above
+    rep = runner.run(m, "m.json", Oracle(m), "gemini:fake", "live", "L1", out_dir=tmp_path / "elsewhere", ledger_path=tmp_path / "elsewhere.json", final=True)
+    assert (real_runs / "L1" / "raw.jsonl").exists() and not (tmp_path / "elsewhere").exists() and not (tmp_path / "elsewhere.json").exists()
+    assert [e["run_id"] for e in ledger.load(real_led)] == ["L1"]                                             # the held-out look is in the committed ledger
+    err = capsys.readouterr().err; assert "out_dir is ignored for live runs" in err and "ledger_path is ignored for live runs" in err
+    with pytest.raises(SystemExit, match="already scored"): runner.run(m, "m.json", Oracle(m), "gemini:fake", "live", "L2", final=True)       # and a second look is refused without a reason
+    assert not (real_runs / "L2").exists()
+
+
+def test_run_ids_must_be_plain_file_names(tmp_path):
+    root = tmp_path / "d"; root.mkdir(); m = S.mini_manifest(root)
+    for bad in ("../x", "a/b", ".hidden", "", "x" * 200):
+        with pytest.raises(SystemExit, match="plain file name"): runner.run(m, "m.json", Oracle(m), "oracle", "harness_selftest_oracle", bad, out_dir=tmp_path / "o", root=root, tau=0.6, tau_source="t")
+
+
+def test_ambiguous_documents_are_unclear_and_never_auto_completed():
+    m, rows = hand_case()
+    base = metrics.score(m, rows)["review"]
+    assert base["ambiguous_unclear"]["docs"] == 0 and base["silent_errors"] == 4
+    m["docs"][0]["flags"] = {"ambiguous_fields": ["date"]}                                                    # d1: perfect answer, auto-accepted, but the document itself is ambiguous
+    r = metrics.score(m, rows)
+    assert r["review"]["ambiguous_unclear"]["docs"] == 1 and r["review"]["ambiguous_unclear"]["auto_accepted"] == 1
+    assert r["review"]["silent_errors"] == 5 and "d1" in r["silent_error_ids"]
+    assert r["fields"]["date"]["counts"] == base_counts(metrics.score(*hand_case()), "date")                  # accuracy counts are untouched: only the routing rule changed
+    low = [dict(x, raw_reply=json.dumps(S.reply(S.lab(), conf=0.3))) if x["id"] == "d1" else x for x in rows]
+    assert "d1" not in metrics.score(m, low)["silent_error_ids"]                                              # routed to a person (low confidence): that is the correct handling
+
+
+def base_counts(rep, field): return rep["fields"][field]["counts"]

@@ -108,9 +108,11 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
             issue_pred = validate.issues(pred, client, period) if answered else None
             confusion[truth_issue][issue_pred or "no_prediction"] += 1
             rec.update(issue_truth=truth_issue, issue_pred=issue_pred, all_fields_correct=all(o in CORRECT for o in rec["outcomes"].values()))
+            rec["ambiguous"] = bool(d.get("flags", {}).get("ambiguous_fields"))
             if answered and auto_accept(pred, issue_pred, tau):
                 rec["auto_accepted"] = True
-                rec["silent_error"] = (not rec["all_fields_correct"]) or issue_pred != truth_issue
+                # founder rule (M1 review): a document whose own content is ambiguous is "unclear" and must never be auto-completed, even if the model's reading happens to match the label
+                rec["silent_error"] = (not rec["all_fields_correct"]) or issue_pred != truth_issue or rec["ambiguous"]
             rec["field_errors"] = [dict(field=f, outcome=o, truth=lab[f], predicted=(pred or {}).get(f)) for f, o in rec["outcomes"].items() if o in ("wrong_value", "hallucinated", "missed")]
         else:
             rec["unsupported_reason_expected"] = d.get("unsupported_reason")
@@ -153,11 +155,12 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
                          false_alarm=dict(count=false_alarm, of=good_proc, rate=rate(false_alarm, good_proc)))
 
     acc_n = sum(r["auto_accepted"] for r in per); silent = sum(r["silent_error"] for r in per)
-    review = dict(tau=tau, auto_accepted=acc_n, needs_review=n_total - acc_n, review_rate=rate(n_total - acc_n, n_total), silent_errors=silent,
+    amb = [r for r in per if r.get("ambiguous")]
+    review = dict(tau=tau, auto_accepted=acc_n, ambiguous_unclear=dict(docs=len(amb), auto_accepted=sum(r["auto_accepted"] for r in amb), rule="documents flagged ambiguous in the manifest are 'unclear': auto-accepting one counts as a silent error even if the value matches"), needs_review=n_total - acc_n, review_rate=rate(n_total - acc_n, n_total), silent_errors=silent,
                   silent_error_rate_of_auto_accepted=rate(silent, acc_n), silent_error_rate_of_all=rate(silent, n_total),
                   definition="auto-accepted = processed, doc_type not 'other', date/total/counterparty all non-null, issue check says none, min confidence >= tau; everything else (incl. failures and refusals) goes to a person. silent error = auto-accepted but any field wrong or issue wrong")
 
-    called = [r for r in rows if r.get("id") in ids and r.get("latency_ms") is not None]
+    called = [by_id[d["id"]] for d in docs if d["id"] in by_id and by_id[d["id"]].get("latency_ms") is not None]      # one row per document: a duplicate row never adds latency, tokens or cost
     lat = sorted(r["latency_ms"] for r in called)
     latency = dict(n=len(lat), p50_ms=percentile(lat, 50), p95_ms=percentile(lat, 95), max_ms=lat[-1] if lat else None, mean_ms=round(sum(lat) / len(lat), 1) if lat else None)
     used = [r["usage"] for r in called if r.get("usage")]

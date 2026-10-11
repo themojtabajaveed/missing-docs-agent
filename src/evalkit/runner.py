@@ -1,7 +1,7 @@
 """Runner: hand every manifest document to a provider, record exactly what happened to each one, then score from that record.
 Nothing is skipped silently: unsupported inputs, provider limits, timeouts, HTTP errors, malformed JSON and schema violations each become a row with a reason.
 A run directory is written once and never overwritten: raw.jsonl (per-document record), run.json (what was run), report.json / report.md (scores)."""
-import datetime as dt, hashlib, json, os, pathlib, platform, re, subprocess, time
+import datetime as dt, hashlib, json, os, pathlib, platform, re, subprocess, sys, time
 from . import ROOT, inputs, ledger, manifest, metrics
 import prompt, providers
 
@@ -123,10 +123,39 @@ def make_meta(m, dataset_path, spec, kind, provider, run_id, tau, tau_source, fi
                 code=_git(), python=platform.python_version())
 
 
-def run(m, dataset_path, provider, spec, kind, run_id, out_dir=RUNS, root=ROOT, tau=None, tau_source=None, final=False, repeat_reason=None, sleep=0.0, prices=None,
-        ledger_path=ledger.LEDGER, log=print):
-    """Execute and score one run. Returns the report. Raises SystemExit before any call if the manifest is invalid or a guard refuses the run."""
+def check_live_dataset(m, dataset_path):
+    """A live provider may only be given a frozen manifest from data/eval/manifests: the file must live there, be listed in FROZEN.json and match its pinned
+    content hash, and every document path must stay inside data/. A manifest that merely declares "synthetic": true is not enough."""
+    mdir = manifest.MANIFEST_DIR.resolve()
+    path = pathlib.Path(dataset_path); path = (path if path.is_absolute() else ROOT / path).resolve()
+    if path.parent != mdir: raise SystemExit(f"live runs accept only manifests under {mdir}; got {dataset_path}")
+    frozen = json.loads((mdir / "FROZEN.json").read_text())["content_sha256"] if (mdir / "FROZEN.json").exists() else {}
+    if m["name"] not in frozen or path.stem != m["name"]: raise SystemExit(f"manifest '{m['name']}' ({path.name}) is not a frozen manifest listed in FROZEN.json; live runs are refused")
+    if frozen[m["name"]] != m["content_sha256"] or manifest.content_sha256(m["docs"]) != m["content_sha256"]:
+        raise SystemExit(f"manifest '{m['name']}' does not match its frozen content hash in FROZEN.json; live runs are refused")
+    data_root = (ROOT / "data").resolve()
+    for d in m["docs"]:
+        if not (ROOT / d["path"]).resolve().is_relative_to(data_root): raise SystemExit(f"{d['id']}: path {d['path']} leaves data/; live runs are refused")
+
+
+_RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,150}$")
+
+
+def run(m, dataset_path, provider, spec, kind, run_id, out_dir=None, root=ROOT, tau=None, tau_source=None, final=False, repeat_reason=None, sleep=0.0, prices=None,
+        ledger_path=None, log=print):
+    """Execute and score one run. Returns the report. Raises SystemExit before any call if the manifest is invalid or a guard refuses the run.
+    Live runs always write to the committed runs directory and held-out ledger: out_dir and ledger_path are ignored for them (module globals RUNS and
+    ledger.LEDGER are the only way to relocate them, which tests do with monkeypatch), so a live held-out look cannot be hidden by pointing elsewhere."""
     from . import report as report_mod
+    if not _RUN_ID.match(run_id): raise SystemExit(f"run id {run_id!r} is not a plain file name")
+    if kind == "live":
+        for name, val in (("out_dir", out_dir), ("ledger_path", ledger_path)):
+            if val is not None: print(f"NOTE: {name} is ignored for live runs; results go to the committed evals/m1 locations", file=sys.stderr)
+        out_dir, ledger_path = RUNS, ledger.LEDGER
+        check_live_dataset(m, dataset_path)
+        root = ROOT
+    else:
+        out_dir = RUNS if out_dir is None else out_dir; ledger_path = ledger.LEDGER if ledger_path is None else ledger_path
     probs = manifest.validate(m, root=root)
     if probs: raise SystemExit("manifest invalid, nothing was run:\n  " + "\n  ".join(probs[:15]))
     if (m["split"] == "heldout") != final: raise SystemExit(f"split '{m['split']}': held-out sets run only with --final, and --final is only for the held-out set")

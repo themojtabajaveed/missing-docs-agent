@@ -112,9 +112,13 @@ def cmd_guards(a):
              ("approved + pinned + confirmed, but no credential in the environment", ["make", "-s", "eval-live", "PROVIDER=gemini:pinned-model", "DATASET=data/eval/manifests/dev_v1.json", "CONFIRM_SYNTHETIC=1"]),
              ("held-out set without FINAL=1", ["make", "-s", "eval-live", "PROVIDER=gemini:pinned-model", "DATASET=data/eval/manifests/heldout_v1.json", "CONFIRM_SYNTHETIC=1"]),
              ("dev set with FINAL=1", ["make", "-s", "eval-live", "PROVIDER=gemini:pinned-model", "DATASET=data/eval/manifests/dev_v1.json", "CONFIRM_SYNTHETIC=1", "FINAL=1"]),
+             ("live run on a manifest outside data/eval/manifests that merely declares synthetic:true", ["make", "-s", "eval-live", "PROVIDER=gemini:pinned-model", "DATASET={UNFROZEN}", "CONFIRM_SYNTHETIC=1"]),
              ("tau override on the held-out set", [sys.executable, "-m", "evalkit", "run", "--dataset", "data/eval/manifests/heldout_v1.json", "--provider", "regex_baseline", "--final", "--tau", "0.4", "--out", "/nonexistent-guard-test"])]
     lines, problems = ["Every case below must be REFUSED (non-zero exit) before any document is read or any provider is called.", "Credential-like environment variables were removed from the child environment.", ""], []
+    tmp = tempfile.TemporaryDirectory(); unfrozen = pathlib.Path(tmp.name) / "my_manifest.json"
+    unfrozen.write_text((MAN / "dev_v1.json").read_text())                      # same content as dev_v1, "synthetic": true, wrong location
     for label, cmd in cases:
+        cmd = [c.replace("{UNFROZEN}", str(unfrozen)) for c in cmd]
         r = subprocess.run(cmd, cwd=ROOT, env=clean, capture_output=True, text=True); txt = (r.stdout + r.stderr).strip()
         lines += [f"## {label}", f"$ {' '.join(cmd)}", f"exit status: {r.returncode}", txt[-500:], ""]
         if r.returncode == 0: problems.append(f"NOT refused: {label}")
@@ -158,7 +162,7 @@ def cmd_negative_check(a):
 REQUIRED_TESTS = ["test_hand_calculated_field_outcomes_and_accounting", "test_hand_calculated_issue_confusion_precision_recall", "test_hand_calculated_review_silent_errors_latency_cost",
                   "test_every_injected_fault_becomes_a_counted_failure_never_a_skip", "test_unsupported_formats_are_refused_before_any_provider_call_with_the_planted_reason",
                   "test_exact_bytes_reach_the_adapter_for_text_png_jpeg_and_pdf", "test_gemini_adapter_puts_the_pdf_and_png_bytes_on_the_wire", "test_oracle_scores_100_percent_only_if_every_byte_arrived",
-                  "test_heldout_runs_need_final_and_are_ledgered_once", "test_live_runs_need_confirmation_pinned_model_and_an_approved_provider", "test_rescore_reproduces_the_report_and_detects_tampering",
+                  "test_heldout_runs_need_final_and_are_ledgered_once", "test_live_runs_need_confirmation_pinned_model_and_an_approved_provider", "test_rescore_reproduces_the_report_and_detects_tampering", "test_live_check_accepts_only_frozen_manifests", "test_cli_refuses_an_unfrozen_manifest_before_touching_any_provider", "test_live_runs_ignore_out_dir_and_ledger_overrides", "test_ambiguous_documents_are_unclear_and_never_auto_completed",
                   "test_splits_are_disjoint_and_frozen", "test_sizes_the_brief_requires", "test_preflight_classifies_by_content_not_extension", "test_generator_reproduces_labels_text_and_pdf_bytes"]
 
 
@@ -175,7 +179,7 @@ def cmd_verify(a):
     j = ET.parse(EVID / "eval_metrics_junit.xml").getroot(); suites = [j] if j.tag == "testsuite" else list(j)
     tests = sum(int(s.get("tests", 0)) for s in suites); bad = sum(int(s.get("failures", 0)) + int(s.get("errors", 0)) for s in suites)
     names = {c.get("name", "").split("[")[0] for c in j.iter("testcase")}
-    if tests < 62 or bad: problems.append(f"eval-metrics-test junit: {tests} tests, {bad} failed/errored")
+    if tests < 67 or bad: problems.append(f"eval-metrics-test junit: {tests} tests, {bad} failed/errored")
     for t in REQUIRED_TESTS:
         if t not in names: problems.append(f"required test not in the junit evidence: {t}")
     g = (EVID / "live_guard_transcript.txt").read_text()
