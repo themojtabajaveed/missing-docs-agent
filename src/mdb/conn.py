@@ -19,3 +19,11 @@ def admin_connection_from_env(env=os.environ):
               password=env.get("MDA_ADMIN_PASSWORD") or None, connect_timeout=10)
     if not host.startswith("/"): kw["sslmode"] = env.get("MDA_DB_SSLMODE", "verify-full")
     return psycopg2.connect(**kw), name
+
+
+def service_connection_from_env(env=os.environ):
+    """Login as the internal service role (operator tools and workers). MDA_DB_HOST / MDA_DB_NAME / MDA_SERVICE_PASSWORD; the host must be set, never defaulted."""
+    host, name, pw = _req(env, "MDA_DB_HOST"), _req(env, "MDA_DB_NAME"), _req(env, "MDA_SERVICE_PASSWORD")
+    kw = dict(host=host, port=int(env.get("MDA_DB_PORT", "5432")), dbname=name, user="mda_service", password=pw, connect_timeout=10)
+    if not host.startswith("/"): kw["sslmode"] = env.get("MDA_DB_SSLMODE", "verify-full")
+    return psycopg2.connect(**kw)

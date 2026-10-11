@@ -3,7 +3,7 @@
   "failing": [],
   "name": "control: unmutated copy passes the same test selection",
   "ok": true,
-  "tests_run": 109
+  "tests_run": 120
  },
  "mutations": [
   {
@@ -558,17 +558,6 @@
    "applied": true,
    "detected": true,
    "failing": [
-    "tests.test_db_security::test_audit_events_cannot_be_forged_for_another_actor_or_tenant"
-   ],
-   "failing_total": 1,
-   "file": "db/migrations/0002_audit.up.sql",
-   "name": "record_event: accept an actor with no standing in the tenant",
-   "tests_run": 2
-  },
-  {
-   "applied": true,
-   "detected": true,
-   "failing": [
     "tests.test_db_security::test_record_event_names_the_missing_actor"
    ],
    "failing_total": 1,
@@ -622,9 +611,151 @@
    "file": "src/api/app.py",
    "name": "CSV: no row cap on exports",
    "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_audit_events_are_server_originated_and_no_staff_role_can_write_one_of_its_own_choosing"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit: let signed-in staff call record_event with an action of their choosing",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_audit_events_are_server_originated_and_no_staff_role_can_write_one_of_its_own_choosing"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit: record_event stops requiring the service role",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_audit_events_are_server_originated_and_no_staff_role_can_write_one_of_its_own_choosing"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit: the export wrapper accepts a caller with no standing in the tenant",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_audit_events_are_server_originated_and_no_staff_role_can_write_one_of_its_own_choosing"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0004_storage_objects.up.sql",
+   "name": "Audit: the download wrapper does not check the object belongs to the tenant",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_event_says_where_it_came_from"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit: events no longer say where they came from (everything tagged 'database')",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_upload_is_authorised_before_a_single_byte_of_the_body_is_read"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "Upload: read the body before authorising the caller",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[content changed-statements0-does not match its hash]"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit chain: leave the event content out of the hash",
+   "tests_run": 6
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_a_fresh_database_has_a_valid_chain_for_every_tenant_and_the_system",
+    "tests.test_db_security::test_only_tenant_admins_and_the_service_can_verify_and_only_their_own_chain",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[action changed-statements1-does not match its hash]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[actor changed-statements2-does not match its hash]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[content changed-statements0-does not match its hash]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[event inserted with a made-up hash-statements5-sequence gap]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[event removed from the middle-statements3-sequence gap]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[link rewritten-statements4-prev_hash does not match]"
+   ],
+   "failing_total": 9,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit chain: do not link events to their predecessor",
+   "tests_run": 9
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[action changed-statements1-does not match its hash]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[actor changed-statements2-does not match its hash]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[content changed-statements0-does not match its hash]"
+   ],
+   "failing_total": 3,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit chain: verification stops checking the hashes",
+   "tests_run": 6
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_the_chain_stays_valid_under_concurrent_writers"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit chain: no lock between concurrent writers",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_only_tenant_admins_and_the_service_can_verify_and_only_their_own_chain"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit chain: any tenant admin may verify any chain",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_no_role_is_privileged",
+    "tests.test_db_security::test_the_table_owner_and_the_definer_roles_cannot_log_in"
+   ],
+   "failing_total": 2,
+   "file": "src/mdb/roles.py",
+   "name": "Roles: let the table owner log in",
+   "tests_run": 2
   }
  ],
- "n_mutations": 54,
+ "n_mutations": 65,
  "ok": true,
  "problems": []
 }

@@ -51,7 +51,7 @@ def test_runtime_roles_own_nothing_and_public_has_nothing(env):
     assert {r[0] for r in owners} == {"mda_owner"}
     fn_owners = {r[0]: r[1] for r in q(env, "SELECT proname, proowner::regrole::text FROM pg_proc WHERE pronamespace = 'mda'::regnamespace")}
     assert fn_owners["actor_role"] == fn_owners["actor_is_service"] == "mda_policy"
-    assert fn_owners["audit_row"] == fn_owners["record_event"] == "mda_audit"
+    assert {fn_owners[f] for f in ("audit_row", "record_event", "audit_export", "audit_download", "verify_audit_chain", "audit_hash", "audit_chain")} == {"mda_audit"}
     assert not [n for n, o in fn_owners.items() if o in RUNTIME]
     public_tbl = q(env, "SELECT c.relname FROM pg_class c, aclexplode(c.relacl) a WHERE c.relnamespace = 'mda'::regnamespace AND a.grantee = 0")
     assert public_tbl == [], "PUBLIC must hold no privileges on any table"
@@ -76,11 +76,11 @@ def test_security_definer_functions_pin_search_path_and_belong_to_the_narrow_def
     rows = q(env, """SELECT p.proname, pg_get_userbyid(p.proowner), p.proconfig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                      WHERE n.nspname = 'mda' AND p.prosecdef ORDER BY 1""")
     names = {r[0]: r for r in rows}
-    assert set(names) == {"actor_role", "actor_is_service", "audit_row", "record_event"}, sorted(names)
+    assert set(names) == {"actor_role", "actor_is_service", "audit_row", "record_event", "audit_export", "audit_download", "verify_audit_chain"}, sorted(names)
     for name, (_, owner, config) in names.items():
         assert config and any(c.startswith("search_path=pg_catalog, mda") or c.startswith("search_path=pg_catalog,mda") for c in config), f"{name} does not pin search_path: {config}"
         assert owner == ("mda_policy" if name in ("actor_role", "actor_is_service") else "mda_audit"), (name, owner)
-    invoker = q(env, "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'mda' AND NOT p.prosecdef AND p.proname IN ('actor_role','actor_is_service','audit_row','record_event')")
+    invoker = q(env, "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'mda' AND NOT p.prosecdef AND p.proname IN ('actor_role','actor_is_service','audit_row','record_event','audit_export','audit_download','verify_audit_chain')")
     assert invoker == [(0,)]
 
 
@@ -246,22 +246,159 @@ def test_every_api_write_records_the_authenticated_actor_in_the_row_and_the_audi
     assert "Audited" not in str([e[4] for e in events]), "audit detail must not copy client data"
 
 
-def test_audit_events_cannot_be_forged_for_another_actor_or_tenant(env):
-    rev = seed.user_id(A, "reviewer")
-    # record_event attributes the event to the SESSION actor in the SESSION tenant: there is no parameter to choose either
-    res = db(env, "SELECT mda.record_event('note.created', 'clients', NULL, '{}'::jsonb)", actor=rev, tenant=TA)
+def test_audit_events_are_server_originated_and_no_staff_role_can_write_one_of_its_own_choosing(env):
+    """Staff sessions can only cause the fixed events the wrappers write; they cannot choose action, entity or detail, and cannot touch the table or record_event."""
+    for who in ("readonly", "reviewer", "admin"):
+        u = seed.user_id(A, who)
+        for forged in ("SELECT mda.record_event('note.created', 'clients', NULL, '{}'::jsonb)",
+                       "INSERT INTO mda.audit_events (actor_id, action, entity_type, source, chain, chain_seq, row_hash) VALUES (gen_random_uuid(), 'x.y', 'clients', 'api', 'x', 1, '\\x00')"):
+            assert db(env, forged, actor=u, tenant=TA) == ("error", "42501"), (who, forged[:40])
+    assert db(env, "SELECT mda.record_event('note.created', 'clients', NULL, '{}'::jsonb)", role="mda_anon") == ("error", "42501")
+    # two independent barriers: the grant itself (no staff role may even execute it) and the function's own service-only check
+    rec = "mda.record_event(text, text, uuid, jsonb)"
+    assert [q(env, "SELECT has_function_privilege(%s, %s, 'EXECUTE')", r, rec)[0][0] for r in ("mda_authenticated", "mda_anon", "mda_authenticator", "mda_service")] == [False, False, False, True]
+    # the fixed wrappers: any member may record the fixed event about their own action, attributed to themselves in their own tenant, with the fixed shape
+    ro = seed.user_id(A, "readonly")
+    res = db(env, "SELECT mda.audit_export(7)", actor=ro, tenant=TA)
     assert res[0] == "rows"
-    ev = q(env, "SELECT actor_id, tenant_id FROM mda.audit_events WHERE id = %s", res[1][0][0])[0]
-    assert (str(ev[0]), str(ev[1])) == (str(rev), str(TA))
-    # an outsider (member of A only) with a forged context for B cannot record anything in B
-    res = db(env, "SELECT mda.record_event('note.created', 'clients', NULL, '{}'::jsonb)", actor=rev, tenant=TB)
-    assert res == ("error", "42501"), res
-    res = db(env, "SELECT mda.record_event('Bad Action', 'clients', NULL, '{}'::jsonb)", actor=rev, tenant=TA)
-    assert res[0] == "error", "malformed action names are rejected"
-    res = db(env, "SELECT mda.record_event('x.y', 'clients', NULL, %s::jsonb)", ('{"k":"' + "z" * 5000 + '"}',), actor=rev, tenant=TA)
-    assert res[0] == "error", "oversized detail is rejected"
-    res = db(env, "SELECT mda.record_event('x.y', 'clients', NULL, '{}'::jsonb)", actor=None, tenant=TA)
-    assert res == ("error", "42501")
+    ev = q(env, "SELECT actor_id, tenant_id, action, entity_type, detail, source FROM mda.audit_events WHERE id = %s", res[1][0][0])[0]
+    assert (str(ev[0]), str(ev[1]), ev[2], ev[3], ev[4], ev[5]) == (str(ro), str(TA), "export.csv", "jobs", {"rows": 7}, "api")
+    res = db(env, "SELECT mda.audit_download(%s)", (str(seed.object_id(A)),), actor=ro, tenant=TA)
+    assert res[0] == "rows" and q(env, "SELECT action, source FROM mda.audit_events WHERE id = %s", res[1][0][0]) == [("object.download", "api")]
+    # ... and the wrappers refuse what does not hold: no actor, no standing, another tenant's object, a silly count
+    sysp_object_b = seed.object_id(B)
+    for stmt, params, kw in (("SELECT mda.audit_export(1)", (), dict(actor=None, tenant=TA)), ("SELECT mda.audit_export(1)", (), dict(actor=ro, tenant=TB)),
+                             ("SELECT mda.audit_export(1)", (), dict(actor=ro, tenant=None)),
+                             ("SELECT mda.audit_download(%s)", (str(sysp_object_b),), dict(actor=ro, tenant=TA)), ("SELECT mda.audit_download(%s)", (str(uuid.uuid4()),), dict(actor=ro, tenant=TA)),
+                             ("SELECT mda.audit_download(%s)", (str(seed.object_id(A)),), dict(actor=seed.user_id(A, "revoked"), tenant=TA))):
+        assert db(env, stmt, params, **kw) == ("error", "42501"), (stmt, kw)
+    for bad in (-1, 10_000_001):
+        assert db(env, "SELECT mda.audit_export(%s)", (bad,), actor=ro, tenant=TA) == ("error", "22023")
+    # the internal service may record free-form events, tagged as such; the same rules (shape, size, actor) apply
+    sysp = S.SYSTEM_PRINCIPAL
+    res = db(env, "SELECT mda.record_event('note.created', 'clients', NULL, '{}'::jsonb)", actor=sysp, tenant=TA, as_service=True)
+    assert res[0] == "rows" and q(env, "SELECT source, actor_id::text, tenant_id::text FROM mda.audit_events WHERE id = %s", res[1][0][0]) == [("service", str(sysp), str(TA))]
+    assert db(env, "SELECT mda.record_event('Bad Action', 'clients', NULL, '{}'::jsonb)", actor=sysp, tenant=TA, as_service=True)[0] == "error"
+    assert db(env, "SELECT mda.record_event('x.y', 'clients', NULL, %s::jsonb)", ('{"k":"' + "z" * 5000 + '"}',), actor=sysp, tenant=TA, as_service=True)[0] == "error"
+    assert db(env, "SELECT mda.record_event('x.y', 'clients', NULL, '{}'::jsonb)", actor=None, tenant=TA, as_service=True) == ("error", "42501")
+    # a staff identity presented to the service role is not a service actor
+    assert db(env, "SELECT mda.record_event('x.y', 'clients', NULL, '{}'::jsonb)", actor=seed.user_id(A, "admin"), tenant=TA, as_service=True) == ("error", "42501")
+
+
+def test_every_event_says_where_it_came_from(env):
+    api = env.client(); h = M.bearer(seed.user_id(A, "reviewer"))
+    api.post(f"/v1/tenants/{TA}/clients", headers=h, json={"name": "Source check"})
+    api.get(f"/v1/tenants/{TA}/export/jobs.csv", headers=h)
+    by_action = dict(q(env, "SELECT action, source FROM mda.audit_events WHERE action IN ('clients.insert','export.csv') ORDER BY id DESC"))
+    assert by_action == {"clients.insert": "database", "export.csv": "api"}
+    assert q(env, "SELECT count(*) FROM mda.audit_events WHERE source = 'api' AND action NOT IN ('export.csv','object.download')") == [(0,)]
+
+
+# ================================================================================================ the audit hash chain
+def _verify(env, **kw): return db(env, "SELECT chain, n_rows, ok, first_bad_seq, problem, head_seq, head_hash FROM mda.verify_audit_chain()", actor=S.SYSTEM_PRINCIPAL, tenant=None, as_service=True, **kw)
+
+
+def _tamper(env, *statements):
+    """What a database administrator can do behind the triggers' back: switch them off, change history, switch them back on."""
+    c = env.admin(); c.autocommit = True
+    try:
+        with c.cursor() as cur:
+            cur.execute("ALTER TABLE mda.audit_events DISABLE TRIGGER audit_events_append_only")
+            for st in statements: cur.execute(st)
+            cur.execute("ALTER TABLE mda.audit_events ENABLE TRIGGER audit_events_append_only")
+    finally: c.close()
+
+
+def test_a_fresh_database_has_a_valid_chain_for_every_tenant_and_the_system(env):
+    res = _verify(env)
+    assert res[0] == "rows", res
+    chains = {r[0]: r for r in res[1]}
+    assert str(TA) in chains and str(TB) in chains and "system" in chains
+    assert all(r[2] is True and r[3] is None and r[4] is None and r[1] == r[5] for r in res[1]), res[1]    # ok, no bad seq, rows == head_seq (contiguous from 1)
+    first = q(env, "SELECT prev_hash IS NULL, chain_seq FROM mda.audit_events WHERE chain = %s ORDER BY chain_seq LIMIT 1", str(TA))
+    assert first == [(True, 1)]
+
+
+@pytest.mark.parametrize("what,statements,expect", [
+    ("content changed", ["UPDATE mda.audit_events SET detail = '{\"edited\": true}'::jsonb WHERE chain_seq = 2 AND chain = '{A}'"], "does not match its hash"),
+    ("action changed", ["UPDATE mda.audit_events SET action = 'clients.delete' WHERE chain_seq = 2 AND chain = '{A}'"], "does not match its hash"),
+    ("actor changed", ["UPDATE mda.audit_events SET actor_id = '{ADMIN}' WHERE chain_seq = 2 AND chain = '{A}'"], "does not match its hash"),
+    ("event removed from the middle", ["DELETE FROM mda.audit_events WHERE chain_seq = 2 AND chain = '{A}'"], "sequence gap"),
+    ("link rewritten", ["UPDATE mda.audit_events SET prev_hash = '\\x00' WHERE chain_seq = 3 AND chain = '{A}'"], "prev_hash does not match"),
+    ("event inserted with a made-up hash", ["ALTER TABLE mda.audit_events DISABLE TRIGGER audit_events_chain",
+        "INSERT INTO mda.audit_events (tenant_id, actor_id, action, entity_type, source, chain, chain_seq, prev_hash, row_hash) VALUES ('{A}', '00000000-0000-4000-8000-000000000001', 'x.y', 'clients', 'api', '{A}', 999, NULL, '\\x01')",
+        "ALTER TABLE mda.audit_events ENABLE TRIGGER audit_events_chain"], "sequence gap"),
+])
+def test_tampering_with_the_audit_log_is_detected_by_the_chain(env, what, statements, expect):
+    assert all(r[2] for r in _verify(env)[1]), "the chain must be valid before the tamper, or this proves nothing"
+    _tamper(env, *[s.replace("{A}", str(TA)).replace("{ADMIN}", str(seed.user_id(A, "admin"))) for s in statements])
+    res = _verify(env)
+    bad = {r[0]: r for r in res[1] if not r[2]}
+    assert list(bad) == [str(TA)], (what, res[1])                       # only the tampered chain is flagged: the other tenant's chain is untouched
+    assert expect in bad[str(TA)][4], bad[str(TA)]
+    assert bad[str(TA)][3] is not None
+
+
+def test_truncating_the_newest_events_is_a_known_limit_that_only_a_stored_head_reveals(env):
+    before = {r[0]: r for r in _verify(env)[1]}[str(TA)]
+    _tamper(env, f"DELETE FROM mda.audit_events WHERE chain = '{TA}' AND chain_seq = (SELECT max(chain_seq) FROM mda.audit_events WHERE chain = '{TA}')")
+    after = {r[0]: r for r in _verify(env)[1]}[str(TA)]
+    assert after[2] is True, "a shorter chain is still internally consistent: the chain alone cannot see this"
+    assert (after[5], after[6]) != (before[5], before[6]), "but the head (sequence + hash) an operator stored beforehand no longer matches"
+
+
+def test_verify_audit_cli_exit_codes_and_head_output(env, monkeypatch, capsys):
+    from mdb import audit as AU
+    monkeypatch.setenv("MDA_DB_HOST", str(env.cluster.sock)); monkeypatch.setenv("MDA_DB_PORT", str(env.cluster.port)); monkeypatch.setenv("MDA_DB_NAME", env.dbname)
+    monkeypatch.setenv("MDA_SERVICE_PASSWORD", env.cluster.passwords["mda_service"])
+    assert AU.main(["verify"]) == 0
+    out = capsys.readouterr().out
+    assert f"chain={TA}" in out and "head_hash=" in out and "chains verified" in out and "BAD" not in out
+    assert AU.main(["verify", "--chain", str(TA)]) == 0 and capsys.readouterr().out.count("chain=") == 1
+    assert AU.main(["verify", "--chain", "no-such-chain"]) == 1 and "no audit events" in capsys.readouterr().err
+    _tamper(env, f"UPDATE mda.audit_events SET detail = '{{\"edited\": 1}}'::jsonb WHERE chain = '{TA}' AND chain_seq = 2")
+    assert AU.main(["verify"]) == 1
+    out = capsys.readouterr().out
+    assert f"BAD  chain={TA}" in out.replace("BAD ", "BAD ") or f"BAD" in out
+    assert "first_bad_seq=2" in out and "OK   chain=" in out, out                  # the other chains still report OK
+    monkeypatch.delenv("MDA_SERVICE_PASSWORD")
+    assert AU.main(["verify"]) == 2 and "MDA_SERVICE_PASSWORD" in capsys.readouterr().err
+
+
+def test_the_chain_stays_valid_under_concurrent_writers(env):
+    import threading
+    errors = []
+    def work(i):
+        try:
+            for _ in range(6):
+                r = db(env, "SELECT mda.audit_export(%s)", (i,), actor=seed.user_id(A, "reviewer"), tenant=TA)
+                if r[0] != "rows": errors.append(r)
+        except Exception as e: errors.append(repr(e))
+    ts = [threading.Thread(target=work, args=(i,)) for i in range(5)]
+    [t.start() for t in ts]; [t.join(60) for t in ts]
+    assert not errors, errors[:3]
+    mine = {r[0]: r for r in _verify(env)[1]}[str(TA)]
+    assert mine[2] is True and mine[1] == mine[5], mine
+    assert q(env, "SELECT count(*) FROM mda.audit_events WHERE action = 'export.csv'") == [(30,)]
+
+
+def test_only_tenant_admins_and_the_service_can_verify_and_only_their_own_chain(env):
+    for who, ok in (("admin", True), ("reviewer", False), ("readonly", False), ("revoked", False)):
+        res = db(env, "SELECT chain, ok FROM mda.verify_audit_chain()", actor=seed.user_id(A, who), tenant=TA)
+        if ok: assert res[0] == "rows" and [r[0] for r in res[1]] == [str(TA)] and res[1][0][1] is True, (who, res)
+        else: assert res == ("error", "42501"), (who, res)
+    adm = seed.user_id(A, "admin")
+    assert db(env, "SELECT * FROM mda.verify_audit_chain(%s)", (str(TB),), actor=adm, tenant=TA) == ("error", "42501"), "another tenant's chain"
+    assert db(env, "SELECT * FROM mda.verify_audit_chain()", actor=adm, tenant=TB) == ("error", "42501"), "forged tenant context"
+    assert db(env, "SELECT * FROM mda.verify_audit_chain()", role="mda_anon") == ("error", "42501")
+
+
+def test_the_table_owner_and_the_definer_roles_cannot_log_in(env):
+    """mda_owner owns every object and could rewrite anything; it exists only to be assumed (SET ROLE) by a database administrator running migrations."""
+    rows = dict(q(env, "SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname IN ('mda_owner','mda_policy','mda_audit')"))
+    assert rows == {"mda_owner": False, "mda_policy": False, "mda_audit": False}
+    for r in ("mda_owner", "mda_policy", "mda_audit"):
+        with pytest.raises(psycopg2.OperationalError): env.cluster.connect(env.dbname, r, "x" * 30)
 
 
 # ================================================================================================ revocation, disablement and MFA enforced by the database itself

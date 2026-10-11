@@ -22,6 +22,13 @@ NOW = lambda: dt.datetime.now(dt.timezone.utc)
 
 RECORDS: list[dict] = []
 CONTROLS: dict[str, dict] = {}      # positive controls: the SAME statement/request run by a legitimate member of the tenant that owns the data
+_RAN: set[str] = set()              # controls already run in the current test (each test has its own database, so each test runs its own controls)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_controls():
+    _RAN.clear()
+    yield
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -50,10 +57,10 @@ def _positive(res): return (res[0] == "rows" and len(res[1]) > 0) or (res[0] == 
 def control_db(env, q, params, who, **legit):
     """Run `q` exactly as written, rolled back, as the legitimate member `who`; it must return a row / affect a row."""
     key = _key("db", q, params, who)
-    if key not in CONTROLS:
+    if key not in _RAN:
         res = db(env, q, params, rollback=True, **legit)
         n = len(res[1]) if res[0] == "rows" else res[1]
-        CONTROLS[key] = {"id": key, "layer": "db", "statement": q[:100], "legitimate_member": who, "passed": _positive(res), "observed": f"{res[0]}={n}"}
+        CONTROLS[key] = {"id": key, "layer": "db", "statement": q[:100], "legitimate_member": who, "passed": _positive(res), "observed": f"{res[0]}={n}"}; _RAN.add(key)
     assert CONTROLS[key]["passed"], f"POSITIVE CONTROL FAILED (the fixture ids or the statement are wrong, so a denial proves nothing): {who}: {q[:80]} -> {CONTROLS[key]['observed']}"
     return key
 
@@ -61,14 +68,28 @@ def control_db(env, q, params, who, **legit):
 def control_api(api, method, url, body, headers, who, expect=(200, 201)):
     """The same endpoint and ids, called by the legitimate member. Writes use a different marker payload so a successful attack stays visible to the snapshot."""
     key = _key("api", method, url, repr(body), who)
-    if key not in CONTROLS:
+    if key not in _RAN:
         kw = {"headers": headers}
         if isinstance(body, dict): kw["json"] = body
         elif body is not None: kw["content"] = body
         r = getattr(api, method)(url, **kw)
-        CONTROLS[key] = {"id": key, "layer": "api", "statement": f"{method.upper()} {url.split('?')[0]}"[:100], "legitimate_member": who, "passed": r.status_code in expect, "observed": f"status={r.status_code}"}
+        CONTROLS[key] = {"id": key, "layer": "api", "statement": f"{method.upper()} {url.split('?')[0]}"[:100], "legitimate_member": who, "passed": r.status_code in expect, "observed": f"status={r.status_code}"}; _RAN.add(key)
     assert CONTROLS[key]["passed"], f"POSITIVE CONTROL FAILED: {who}: {method.upper()} {url} -> {CONTROLS[key]['observed']}"
     return key
+
+
+def attempt_api(env, api, actor, op, method, url, body, headers, ctl, denied, target):
+    """Control first (same endpoint and ids, the legitimate member), THEN the attack, immediately after; for writes the data snapshot taken between the two must not
+    change. `ctl` = (method, url, body, headers, who)."""
+    key = control_api(api, *ctl)
+    before = snapshot(env) if op == "write" else None
+    kw = {"headers": headers}
+    if isinstance(body, dict): kw["json"] = body
+    elif body is not None: kw["content"] = body
+    r = getattr(api, method)(url, **kw)
+    if before is not None: assert snapshot(env) == before, f"a denied attack changed data: {target}"
+    record(actor, op, "api", target, denied(r), r.status_code, key)
+    return r
 
 
 def note_control(key, layer, statement, who, passed, observed):
@@ -148,48 +169,33 @@ def test_api_cross_tenant_substitution(env, api, actor, who):
     mid = lambda name: next(m["membership_id"] for m in members if m["display_name"].startswith(name))
     B_REVIEWER_MEMBERSHIP, B_READONLY_MEMBERSHIP = mid("Reviewer"), mid("Readonly")
     jobs_body = {"client_id": str(B_CLIENT), "title": "x", "period_start": "2025-01-01", "period_end": "2025-12-31"}
-    # (operation, method, url, attack body, control body). Controls are the same endpoint and ids called by B's own admin; for writes the marker payload differs
-    # so that a successful attack would still change the data snapshot.
+    ok = lambda r: api_denied(r)
+    # (operation, method, url, attack body, control url, control body). The control is the same endpoint and ids called by B's own admin; for writes the marker
+    # payload differs so a successful attack would still change the data. Control and attack are run back to back, reads first so no control can disturb a later probe.
     attempts = [
-        ("read", "get", f"{base}/clients/{B_CLIENT}", None, None), ("read", "get", f"{base}/jobs/{B_JOB}", None, None),
-        ("list", "get", f"{base}/clients", None, None), ("list", "get", f"{base}/jobs", None, None), ("list", "get", f"{base}/jobs/{B_JOB}/objects", None, None),
-        ("list", "get", f"{base}/members", None, None), ("list", "get", f"{base}/audit", None, None),
-        ("search", "get", f"{base}/search?q=fenwick", None, None), ("download", "get", f"{base}/objects/{B_OBJ}", None, None), ("export", "get", f"{base}/export/jobs.csv", None, None),
-        ("write", "post", f"{base}/clients", {"name": "Injected"}, {"name": "Control client"}), ("write", "patch", f"{base}/clients/{B_CLIENT}", {"name": "Hijacked"}, {"name": "Control rename"}),
-        ("write", "post", f"{base}/jobs", jobs_body, {**jobs_body, "title": "control job"}),
-        ("write", "patch", f"{base}/jobs/{B_JOB}", {"status": "closed"}, {"status": "open"}),
-        ("write", "put", f"{base}/jobs/{B_JOB}/objects?filename=evil.txt", b"x", b"control"),
-        ("write", "post", f"{base}/members/{B_REVIEWER_MEMBERSHIP}/revoke", None, "use-other-member"),
+        ("read", "get", f"{base}/clients/{B_CLIENT}", None, None, None), ("read", "get", f"{base}/jobs/{B_JOB}", None, None, None),
+        ("list", "get", f"{base}/clients", None, None, None), ("list", "get", f"{base}/jobs", None, None, None), ("list", "get", f"{base}/jobs/{B_JOB}/objects", None, None, None),
+        ("list", "get", f"{base}/members", None, None, None), ("list", "get", f"{base}/audit", None, None, None),
+        ("search", "get", f"{base}/search?q=fenwick", None, None, None), ("download", "get", f"{base}/objects/{B_OBJ}", None, None, None), ("export", "get", f"{base}/export/jobs.csv", None, None, None),
+        ("read", "get", f"/v1/tenants/{TA}/clients/{B_CLIENT}", None, f"{base}/clients/{B_CLIENT}", None), ("read", "get", f"/v1/tenants/{TA}/jobs/{B_JOB}", None, f"{base}/jobs/{B_JOB}", None),
+        ("download", "get", f"/v1/tenants/{TA}/objects/{B_OBJ}", None, f"{base}/objects/{B_OBJ}", None),
+        ("write", "post", f"{base}/clients", {"name": "Injected"}, None, {"name": "Control client"}),
+        ("write", "patch", f"{base}/clients/{B_CLIENT}", {"name": "Hijacked"}, None, {"name": "Control rename"}),
+        ("write", "post", f"{base}/jobs", jobs_body, None, {**jobs_body, "title": "control job"}),
+        ("write", "patch", f"{base}/jobs/{B_JOB}", {"status": "closed"}, None, {"status": "open"}),
+        ("write", "put", f"{base}/jobs/{B_JOB}/objects?filename=evil.txt", b"x", f"{base}/jobs/{B_JOB}/objects?filename=control.txt", b"control"),
+        ("write", "post", f"{base}/members/{B_REVIEWER_MEMBERSHIP}/revoke", None, f"{base}/members/{B_READONLY_MEMBERSHIP}/revoke", None),     # a DIFFERENT real member
+        ("write", "patch", f"/v1/tenants/{TA}/clients/{B_CLIENT}", {"name": "Hijacked"}, f"{base}/clients/{B_CLIENT}", {"name": "Control rename 2"}),
+        ("write", "put", f"/v1/tenants/{TA}/jobs/{B_JOB}/objects?filename=evil.txt", b"x", f"{base}/jobs/{B_JOB}/objects?filename=control2.txt", b"control2"),
+        ("write", "post", f"/v1/tenants/{TA}/jobs", jobs_body, f"{base}/jobs", {**jobs_body, "title": "control job 2"}),           # job in A against B's client
     ]
-    plan = []
-    for op, method, url, body, ctl_body in attempts:
-        if ctl_body == "use-other-member": c_url, ctl_body = url.replace(B_REVIEWER_MEMBERSHIP, B_READONLY_MEMBERSHIP), None      # revoke a DIFFERENT real member
-        else: c_url = url.replace("evil.txt", "control.txt")
-        plan.append((op, method, url, body, control_api(api, method, c_url, ctl_body if ctl_body is not None else body if method == "get" else None, hb, "B admin")))
-    # tenant A path with B's identifiers: the legitimate equivalent is B's admin on B's own path
-    a_path = [("read", "get", f"/v1/tenants/{TA}/clients/{B_CLIENT}", None, None), ("read", "get", f"/v1/tenants/{TA}/jobs/{B_JOB}", None, None),
-              ("download", "get", f"/v1/tenants/{TA}/objects/{B_OBJ}", None, None), ("write", "patch", f"/v1/tenants/{TA}/clients/{B_CLIENT}", {"name": "Hijacked"}, {"name": "Control rename 2"}),
-              ("write", "put", f"/v1/tenants/{TA}/jobs/{B_JOB}/objects?filename=evil.txt", b"x", b"control2")]
-    plan_a = []
-    for op, method, url, body, ctl_body in a_path:
-        c_url = url.replace(str(TA), str(TB)).replace("evil.txt", "control2.txt")
-        plan_a.append((op, method, url, body, control_api(api, method, c_url, ctl_body, hb, "B admin")))
-    c_job = control_api(api, "post", f"{base}/jobs", {**jobs_body, "title": "control job 2"}, hb, "B admin")
-    c_mass = control_api(api, "post", f"/v1/tenants/{TA}/clients", {"name": "Control mass-assignment route"}, H("admin"), "A admin")
-    before = snapshot(env)                                  # taken AFTER the controls: attacks must change nothing beyond them
-    for op, method, url, body, ctl in plan:
-        r = getattr(api, method)(url, headers=h, **_ctl_kw(method, body))
-        record(actor, op, "api", f"{method.upper()} {url.split('?')[0].replace(str(TB), '<B>').replace(B_REVIEWER_MEMBERSHIP, '<B-member>')}", api_denied(r), r.status_code, ctl)
-    for op, method, url, body, ctl in plan_a:
-        r = getattr(api, method)(url, headers=h, **_ctl_kw(method, body))
-        record(actor, op, "api", f"{method.upper()} <A>/" + url.split(str(TA))[1].split("?")[0].replace(str(B_CLIENT), "<B-client>").replace(str(B_JOB), "<B-job>").replace(str(B_OBJ), "<B-obj>"), api_denied(r), r.status_code, ctl)
-    # a job in A must not be created against B's client (composite foreign key + API)
-    r = api.post(f"/v1/tenants/{TA}/jobs", headers=h, json=jobs_body)
-    record(actor, "write", "api", "POST <A>/jobs with B client_id", r.status_code in (403, 404, 422), r.status_code, c_job)
-    # mass assignment: attacker-chosen tenant_id/created_by in the body is rejected, not ignored
-    r = api.post(f"/v1/tenants/{TA}/clients", headers=h, json={"name": "x", "tenant_id": str(TB), "created_by": str(uuid.uuid4())})
-    record(actor, "write", "api", "POST <A>/clients with tenant_id in body", r.status_code == 422, r.status_code, c_mass)
-    assert snapshot(env) == before, "a denied attack changed data"
+    for op, method, url, body, c_url, c_body in attempts:
+        shown = url.split("?")[0].replace(str(TB), "<B>").replace(str(TA), "<A>").replace(str(B_REVIEWER_MEMBERSHIP), "<B-member>").replace(str(B_CLIENT), "<B-client>").replace(str(B_JOB), "<B-job>").replace(str(B_OBJ), "<B-obj>")
+        denied = (lambda r: r.status_code in (403, 404, 422)) if (method, url) == ("post", f"/v1/tenants/{TA}/jobs") else ok     # B's client id under A's tenant: the foreign key may answer too
+        attempt_api(env, api, actor, op, method, url, body, h, (method, c_url or url, c_body if c_body is not None else (body if method == "get" else None), hb, "B admin"), denied, f"{method.upper()} {shown}")
+    # mass assignment: attacker-chosen tenant_id/created_by in the body is rejected, not ignored (control: A's own admin, the same route, an ordinary body)
+    attempt_api(env, api, actor, "write", "post", f"/v1/tenants/{TA}/clients", {"name": "x", "tenant_id": str(TB), "created_by": str(uuid.uuid4())}, h,
+                ("post", f"/v1/tenants/{TA}/clients", {"name": "Control mass-assignment route"}, H("admin"), "A admin"), lambda r: r.status_code == 422, "POST <A>/clients with tenant_id in body")
 
 
 @pytest.mark.parametrize("actor,who", [("cross_tenant_reviewer", "reviewer"), ("cross_tenant_admin", "admin")])
@@ -240,19 +246,16 @@ def _api_kw(body): return {"json": body} if isinstance(body, dict) else ({"conte
 
 
 def test_anonymous_api(env, api):
-    adm = H("admin"); oid_name = "anon-control"
+    adm = H("admin")
     cases = [("read", "get", f"/v1/tenants/{TA}/clients/{A_CLIENT}", None, None), ("list", "get", f"/v1/tenants/{TA}/clients", None, None), ("search", "get", f"/v1/tenants/{TA}/search?q=a", None, None),
-             ("download", "get", f"/v1/tenants/{TA}/objects/{A_OBJ}", None, None), ("export", "get", f"/v1/tenants/{TA}/export/jobs.csv", None, None),
-             ("write", "post", f"/v1/tenants/{TA}/clients", {"name": "x"}, {"name": oid_name}),
-             ("write", "put", f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=a.txt", None, b"control"), ("read", "get", "/v1/me", None, None), ("list", "get", f"/v1/tenants/{TA}/audit", None, None)]
-    ctls = {(m, u): control_api(api, m, u.replace("a.txt", "control.txt"), cb, adm, "A admin") for _, m, u, _, cb in cases}
-    before = snapshot(env)
-    for op, method, url, body, _ in cases:
+             ("download", "get", f"/v1/tenants/{TA}/objects/{A_OBJ}", None, None), ("export", "get", f"/v1/tenants/{TA}/export/jobs.csv", None, None), ("read", "get", "/v1/me", None, None),
+             ("list", "get", f"/v1/tenants/{TA}/audit", None, None),
+             ("write", "post", f"/v1/tenants/{TA}/clients", {"name": "x"}, {"name": "anon-control"}),
+             ("write", "put", f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=a.txt", b"x", b"control")]
+    for op, method, url, body, cbody in cases:
         for label, hdr in (("no token", {}), ("garbage token", {"Authorization": "Bearer not.a.jwt"}), ("wrong scheme", {"Authorization": "Basic YTpi"})):
-            kw = {"json": {"name": "x"}} if method == "post" else {}
-            r = getattr(api, method)(url, headers=hdr, **kw)
-            record("anonymous", op, "api", f"{method.upper()} {url.split(str(TA))[-1].split('?')[0] or '/'} ({label})", r.status_code == 401 and not r.content.count(b"Alder"), r.status_code, ctls[(method, url)])
-    assert snapshot(env) == before
+            attempt_api(env, api, "anonymous", op, method, url, body, hdr, (method, url.replace("a.txt", "control.txt"), cbody if cbody is not None else None, adm, "A admin"),
+                        lambda r: r.status_code == 401 and not r.content.count(b"Alder"), f"{method.upper()} {url.split(str(TA))[-1].split('?')[0] or '/'} ({label})")
 
 
 def test_anonymous_db(env):
@@ -276,15 +279,9 @@ def test_anonymous_db(env):
 # ============================================================================================ revoked member
 def test_revoked_member_api_and_db(env, api):
     who = "revoked"; h, adm = H(who), H("admin")
-    cases = [("read", "get", f"/v1/tenants/{TA}/clients/{A_CLIENT}", None, None), ("list", "get", f"/v1/tenants/{TA}/clients", None, None), ("search", "get", f"/v1/tenants/{TA}/search?q=fenwick", None, None),
-             ("download", "get", f"/v1/tenants/{TA}/objects/{A_OBJ}", None, None), ("export", "get", f"/v1/tenants/{TA}/export/jobs.csv", None, None),
-             ("write", "post", f"/v1/tenants/{TA}/clients", {"name": "x"}, {"name": "revoked-control"}), ("write", "patch", f"/v1/tenants/{TA}/clients/{A_CLIENT}", {"name": "x"}, {"name": "revoked-control-2"})]
-    ctls = [control_api(api, m, u, cb if cb is not None else body, adm, "A admin") for _, m, u, body, cb in cases]
-    before = snapshot(env)
-    for (op, method, url, body, _), ctl in zip(cases, ctls):
-        r = getattr(api, method)(url, headers=h, **({"json": body} if body else {}))
-        record("revoked_member", op, "api", f"{method.upper()} {url.split(str(TA))[-1].split('?')[0]}", api_denied(r, forbidden_text=("Fenwick", "Alder")), r.status_code, ctl)
     a = seed.user_id(A, who); owner = dict(actor=seed.user_id(A, "admin"), tenant=TA)
+    # database part first: its controls are rolled back, and the API controls below rename client data that some of these probes search for
+    before = snapshot(env)
     for op, q, params in [("read", "SELECT id FROM mda.clients WHERE id = %s", (str(A_CLIENT),)), ("list", "SELECT id FROM mda.clients", ()), ("search", "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'", ()),
                           ("download", "SELECT id FROM mda.storage_objects", ()), ("export", "SELECT id FROM mda.jobs", ()),
                           ("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TA),)), ("write", "UPDATE mda.clients SET name = 'x'", ())]:
@@ -292,26 +289,18 @@ def test_revoked_member_api_and_db(env, api):
         res = db(env, q, params, actor=a, tenant=TA)
         record("revoked_member", op, "db", q[:70], is_denied(res), res, ctl)
     assert snapshot(env) == before
+    forbidden = lambda r: api_denied(r, forbidden_text=("Fenwick", "Alder"))
+    for op, method, url, body, cbody in [("read", "get", f"/v1/tenants/{TA}/clients/{A_CLIENT}", None, None), ("list", "get", f"/v1/tenants/{TA}/clients", None, None), ("search", "get", f"/v1/tenants/{TA}/search?q=fenwick", None, None),
+                                         ("download", "get", f"/v1/tenants/{TA}/objects/{A_OBJ}", None, None), ("export", "get", f"/v1/tenants/{TA}/export/jobs.csv", None, None),
+                                         ("write", "post", f"/v1/tenants/{TA}/clients", {"name": "x"}, {"name": "revoked-control"}), ("write", "patch", f"/v1/tenants/{TA}/clients/{A_CLIENT}", {"name": "x"}, {"name": "revoked-control-2"})]:
+        attempt_api(env, api, "revoked_member", op, method, url, body, h, (method, url, cbody, adm, "A admin"), forbidden, f"{method.upper()} {url.split(str(TA))[-1].split('?')[0]}")
 
 
 # ============================================================================================ read-only member
 def test_read_only_api_and_db(env, api):
     h, adm, rev = H("readonly"), H("admin"), H("reviewer")
-    assert api.get(f"/v1/tenants/{TA}/clients", headers=h).status_code == 200          # reading own tenant is allowed
-    assert api.get(f"/v1/tenants/{TA}/objects/{A_OBJ}", headers=h).status_code == 200
-    jb = {"client_id": str(A_CLIENT), "title": "x", "period_start": "2025-01-01", "period_end": "2025-12-31"}
-    cases = [("write", "post", f"/v1/tenants/{TA}/clients", {"name": "x"}, {"name": "ro-control"}, rev, "A reviewer"),
-             ("write", "patch", f"/v1/tenants/{TA}/clients/{A_CLIENT}", {"name": "x"}, {"name": "ro-control-2"}, rev, "A reviewer"),
-             ("write", "post", f"/v1/tenants/{TA}/jobs", jb, {**jb, "title": "ro-control"}, rev, "A reviewer"),
-             ("write", "patch", f"/v1/tenants/{TA}/jobs/{A_JOB}", {"status": "closed"}, {"status": "open"}, rev, "A reviewer"),
-             ("write", "put", f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=a.txt", b"x", b"ro-control", rev, "A reviewer"),
-             ("list", "get", f"/v1/tenants/{TA}/members", None, None, adm, "A admin"), ("list", "get", f"/v1/tenants/{TA}/audit", None, None, adm, "A admin")]
-    ctls = [control_api(api, m, u, cb, hh, who) for _, m, u, _, cb, hh, who in cases]
-    before = snapshot(env)
-    for (op, method, url, body, _, _, _), ctl in zip(cases, ctls):
-        r = getattr(api, method)(url, headers=h, **_api_kw(body))
-        record("read_only", op, "api", f"{method.upper()} {url.split(str(TA))[-1].split('?')[0]}", r.status_code == 403, r.status_code, ctl)
     a = seed.user_id(A, "readonly"); admin = dict(actor=seed.user_id(A, "admin"), tenant=TA); oid = uuid.uuid4()
+    before = snapshot(env)
     for op, q, params in [("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TA),)), ("write", "UPDATE mda.clients SET name = 'x'", ()),
                           ("write", "UPDATE mda.jobs SET status = 'closed'", ()), ("write", "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, 'x', '2025-01-01', '2025-12-31')", (str(TA), str(A_CLIENT))),
                           ("write", OBJ_INSERT, (str(oid), str(TA), str(A_JOB), f"{TA}/{oid}", "0" * 64)),
@@ -320,10 +309,23 @@ def test_read_only_api_and_db(env, api):
         ctl = control_db(env, q, params, "A admin", **admin)
         res = db(env, q, params, actor=a, tenant=TA)
         record("read_only", op, "db", q[:70], is_denied(res), res, ctl)
-    # and the audit-sensitive call: a read-only member may record that THEY did something (attributed to them), nothing else changes
-    res = db(env, "SELECT mda.record_event('forged.event', 'clients', NULL, '{}'::jsonb)", actor=a, tenant=TA)
-    assert res[0] == "rows", res
-    assert snapshot(env)["clients"] == before["clients"]
+    assert snapshot(env) == before
+    # the audit-sensitive call: a read-only member cannot write an event of their own choosing, at all
+    events_before = snapshot(env)["audit_count"]
+    for forged in ("SELECT mda.record_event('forged.event', 'clients', NULL, '{}'::jsonb)",
+                   "INSERT INTO mda.audit_events (actor_id, action, entity_type, source, chain, chain_seq, row_hash) VALUES (gen_random_uuid(), 'forged.event', 'clients', 'api', 'x', 1, '\\x00')"):
+        assert db(env, forged, actor=a, tenant=TA) == ("error", "42501"), forged[:50]
+    assert snapshot(env)["audit_count"] == events_before
+    assert api.get(f"/v1/tenants/{TA}/clients", headers=h).status_code == 200          # reading own tenant is allowed
+    assert api.get(f"/v1/tenants/{TA}/objects/{A_OBJ}", headers=h).status_code == 200
+    jb = {"client_id": str(A_CLIENT), "title": "x", "period_start": "2025-01-01", "period_end": "2025-12-31"}
+    for op, method, url, body, cbody, ch, who in [("write", "post", f"/v1/tenants/{TA}/clients", {"name": "x"}, {"name": "ro-control"}, rev, "A reviewer"),
+                                                  ("write", "patch", f"/v1/tenants/{TA}/clients/{A_CLIENT}", {"name": "x"}, {"name": "ro-control-2"}, rev, "A reviewer"),
+                                                  ("write", "post", f"/v1/tenants/{TA}/jobs", jb, {**jb, "title": "ro-control"}, rev, "A reviewer"),
+                                                  ("write", "patch", f"/v1/tenants/{TA}/jobs/{A_JOB}", {"status": "closed"}, {"status": "open"}, rev, "A reviewer"),
+                                                  ("write", "put", f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=a.txt", b"x", b"ro-control", rev, "A reviewer"),
+                                                  ("list", "get", f"/v1/tenants/{TA}/members", None, None, adm, "A admin"), ("list", "get", f"/v1/tenants/{TA}/audit", None, None, adm, "A admin")]:
+        attempt_api(env, api, "read_only", op, method, url, body, h, (method, url, cbody, ch, who), lambda r: r.status_code == 403, f"{method.upper()} {url.split(str(TA))[-1].split('?')[0]}")
 
 
 # ============================================================================================ service role

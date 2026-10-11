@@ -1,4 +1,4 @@
-# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), 2026-10-11 20:19 UTC
+# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), 2026-10-11 20:50 UTC
 
 $ python -m mdb.roles provision   # provisioning refuses when a password is missing
 REFUSED: MDA_SERVICE_PASSWORD is not set
@@ -37,6 +37,15 @@ exit status: 0
 $ python -m mdb.seed --environment demo --store-dir <store-dir>   # seed again: adds nothing
 {'tenants': 0, 'users': 0, 'memberships': 0, 'clients': 0, 'jobs': 0, 'objects': 0}
 exit status: 0
+$ python -m mdb.audit verify   # verify the audit hash chain of every tenant
+OK   chain=74d228e6-9427-5a41-8306-578249010ef2 events=17 head_seq=17 head_hash=79e23a494a2030f2adac9a62876fd7d2d61515573cbb8bb8c5c07e8f0ba9315c
+OK   chain=de08fe03-ad56-56ee-9f6d-fc460950f5ec events=17 head_seq=17 head_hash=2f909be4ac5e8259220ce12999f06fb666bb067f4cf403b4c5ceebe6da60394f
+OK   chain=system events=9 head_seq=9 head_hash=06acc6d8abed5ee4d0464439693037d3ca8a2164b680459cd739f4d236913213
+3 of 3 chains verified
+exit status: 0
+$ python -m mdb.audit verify --chain no-such-chain   # verify a chain that does not exist is a failure
+FAILED: no audit events found for the requested chain
+exit status: 1
 $ python -m mdb.seed --environment staging --store-dir <store-dir>   # seeding with an environment that does not match the database is refused
 FAILED: RuntimeError: database environment is 'demo', expected 'staging'
 exit status: 1
@@ -118,7 +127,7 @@ clients | mda_owner | True | True | 6
 deployment | mda_owner | True | True | 2
 jobs | mda_owner | True | True | 6
 memberships | mda_owner | True | True | 6
-storage_objects | mda_owner | True | True | 4
+storage_objects | mda_owner | True | True | 5
 tenants | mda_owner | True | True | 3
 users | mda_owner | True | True | 6
 
@@ -148,6 +157,7 @@ memberships | memberships_service_insert | INSERT | ['mda_service'] |  | (mda.ac
 memberships | memberships_service_read | SELECT | ['mda_service'] | (mda.actor_is_service() AND (tenant_id = mda.current_tenant_id())) | 
 memberships | memberships_service_update | UPDATE | ['mda_service'] | (mda.actor_is_service() AND (tenant_id = mda.current_tenant_id())) | (mda.actor_is_service() AND (tenant_id = mda.current_tenant_id()))
 memberships | memberships_staff_read | SELECT | ['mda_authenticated'] | ((user_id = mda.current_actor_id()) OR ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) = 'admin'::text))) | 
+storage_objects | storage_objects_audit_read | SELECT | ['mda_audit'] | true | 
 storage_objects | storage_objects_service_insert | INSERT | ['mda_service'] |  | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service())
 storage_objects | storage_objects_service_read | SELECT | ['mda_service'] | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service()) | 
 storage_objects | storage_objects_staff_insert | INSERT | ['mda_authenticated'] |  | ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) = ANY (ARRAY['admin'::text, 'reviewer'::text])))
@@ -201,6 +211,10 @@ users | mda_service | disabled_at,display_name,email,tokens_valid_after
 proname | owner | definer | proacl
 actor_is_service | mda_policy | True | {mda_policy=X/mda_policy,mda_authenticated=X/mda_policy,mda_service=X/mda_policy,mda_audit=X/mda_policy}
 actor_role | mda_policy | True | {mda_policy=X/mda_policy,mda_authenticated=X/mda_policy,mda_service=X/mda_policy,mda_audit=X/mda_policy}
+audit_chain | mda_audit | False | {mda_audit=X/mda_audit}
+audit_download | mda_audit | True | {mda_audit=X/mda_audit,mda_authenticated=X/mda_audit,mda_service=X/mda_audit}
+audit_export | mda_audit | True | {mda_audit=X/mda_audit,mda_authenticated=X/mda_audit,mda_service=X/mda_audit}
+audit_hash | mda_audit | False | {mda_audit=X/mda_audit}
 audit_row | mda_audit | True | {mda_audit=X/mda_audit,mda_authenticated=X/mda_audit,mda_service=X/mda_audit,mda_owner=X/mda_audit}
 current_actor_id | mda_owner | False | {mda_owner=X/mda_owner,mda_authenticated=X/mda_owner,mda_service=X/mda_owner,mda_policy=X/mda_owner,mda_audit=X/mda_owner}
 current_environment | mda_owner | False | {mda_owner=X/mda_owner,mda_authenticated=X/mda_owner,mda_service=X/mda_owner,mda_policy=X/mda_owner,mda_audit=X/mda_owner}
@@ -210,10 +224,11 @@ current_token_iat | mda_owner | False | {mda_owner=X/mda_owner,mda_authenticated
 declare_environment | mda_owner | False | {mda_owner=X/mda_owner}
 forbid_change | mda_owner | False | {mda_owner=X/mda_owner}
 membership_revocation | mda_owner | False | {mda_owner=X/mda_owner}
-record_event | mda_audit | True | {mda_audit=X/mda_audit,mda_authenticated=X/mda_audit,mda_service=X/mda_audit}
+record_event | mda_audit | True | {mda_audit=X/mda_audit,mda_service=X/mda_audit}
 refuse_upload_in_production | mda_owner | False | {mda_owner=X/mda_owner}
 stamp_actor | mda_owner | False | {mda_owner=X/mda_owner}
 tenant_environment_guard | mda_owner | False | {mda_owner=X/mda_owner}
+verify_audit_chain | mda_audit | True | {mda_audit=X/mda_audit,mda_authenticated=X/mda_audit,mda_service=X/mda_audit}
 
 == deployment ==
 environment
@@ -222,6 +237,6 @@ environment
 == migrations applied ==
 version | name | up_sha | applied_by
 1 | identity | e521d0500484 | postgres
-2 | audit | 8cfe8905b665 | postgres
+2 | audit | e754f2917aa2 | postgres
 3 | clients_jobs | cc74f2842b63 | postgres
-4 | storage_objects | 2e89a70aa3b0 | postgres
+4 | storage_objects | 8d5be20709f8 | postgres

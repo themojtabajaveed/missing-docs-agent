@@ -49,6 +49,8 @@ def cmd_lifecycle(a):
         step("declaring again is refused (immutable)", ["mdb.migrate", "declare-environment", "production"], 1)
         step("seed two fictional practices", ["mdb.seed", "--environment", "demo", "--store-dir", store], 0)
         step("seed again: adds nothing", ["mdb.seed", "--environment", "demo", "--store-dir", store], 0)
+        step("verify the audit hash chain of every tenant", ["mdb.audit", "verify"], 0)
+        step("verify a chain that does not exist is a failure", ["mdb.audit", "verify", "--chain", "no-such-chain"], 1)
         step("seeding with an environment that does not match the database is refused", ["mdb.seed", "--environment", "staging", "--store-dir", store], 1)
         step("rollback without confirmation is refused", ["mdb.migrate", "down", "--to", "2"], 1)
         step("rollback to version 2 (drops storage, clients, jobs)", ["mdb.migrate", "down", "--to", "2", "--confirm-destroy"], 0)
@@ -150,12 +152,25 @@ MUT = [
     M("FORCE RLS removed: memberships", "db/migrations/0001_identity.up.sql", "ALTER TABLE mda.memberships ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.memberships FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.memberships ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
     M("FORCE RLS removed: audit_events", "db/migrations/0002_audit.up.sql", "ALTER TABLE mda.audit_events ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.audit_events FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.audit_events ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
     M("FORCE RLS removed: storage_objects", "db/migrations/0004_storage_objects.up.sql", "ALTER TABLE mda.storage_objects ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.storage_objects FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.storage_objects ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
-    M("record_event: accept an actor with no standing in the tenant", "db/migrations/0002_audit.up.sql", "IF NOT (mda.actor_is_service() OR (tid IS NOT NULL AND mda.actor_role(tid) IS NOT NULL)) THEN", "IF false THEN", ["tests/test_db_security.py", "tests/test_isolation.py"], ["audit_events_cannot_be_forged", "test_anonymous_db"]),
     M("record_event: accept a missing actor", "db/migrations/0002_audit.up.sql", "IF mda.current_actor_id() IS NULL THEN RAISE EXCEPTION 'audit event rejected: no actor' USING ERRCODE = '42501'; END IF;", "", ["tests/test_db_security.py"], ["record_event_names_the_missing_actor"]),
     M("Uploads: remove the database rule that refuses uploads in production", "db/migrations/0004_storage_objects.up.sql", "CREATE TRIGGER storage_objects_0_no_upload_in_production BEFORE INSERT ON mda.storage_objects FOR EACH ROW EXECUTE FUNCTION mda.refuse_upload_in_production();\n", "", ["tests/test_api_functional.py"], ["uploads_are_disabled_on_a_production"]),
     M("Operator tool: disabling a user leaves old tokens alive for after re-enabling", "src/mdb/users.py", "coalesce(disabled_at, clock_timestamp()), tokens_valid_after = clock_timestamp() WHERE", "coalesce(disabled_at, clock_timestamp()) WHERE", ["tests/test_api_auth.py"], ["operator_cli"]),
     M("CSV: look only past ASCII spaces and not through NBSP, BOM or full-width forms", "src/api/export.py", 'probe = unicodedata.normalize("NFKC", s)', 'probe = s.lstrip(" ")', ["tests/test_api_functional.py"], ["invisible_prefix", "round_trip"]),
     M("CSV: no row cap on exports", "src/api/app.py", 'if len(data) > export.MAX_EXPORT_ROWS: raise err(413, "export_too_large")', "pass", ["tests/test_api_functional.py"], ["row_cap"]),
+
+    # ---- fix-before-merge 1-3: server-originated audit events, authorise-before-buffer uploads, hash-chained audit log ----
+    M("Audit: let signed-in staff call record_event with an action of their choosing", "db/migrations/0002_audit.up.sql", "GRANT EXECUTE ON FUNCTION mda.record_event(text, text, uuid, jsonb) TO mda_service;", "GRANT EXECUTE ON FUNCTION mda.record_event(text, text, uuid, jsonb) TO mda_service, mda_authenticated;", ["tests/test_db_security.py", "tests/test_isolation.py"], ["server_originated", "test_read_only_api_and_db"]),
+    M("Audit: record_event stops requiring the service role", "db/migrations/0002_audit.up.sql", "IF NOT mda.actor_is_service() THEN RAISE EXCEPTION 'audit event rejected: only the internal service may record free-form events' USING ERRCODE = '42501'; END IF;", "", ["tests/test_db_security.py"], ["server_originated"]),
+    M("Audit: the export wrapper accepts a caller with no standing in the tenant", "db/migrations/0002_audit.up.sql", "IF tid IS NULL OR mda.actor_role(tid) IS NULL THEN RAISE EXCEPTION 'audit event rejected: actor has no standing in this tenant' USING ERRCODE = '42501'; END IF;\n  IF p_rows IS NULL", "IF p_rows IS NULL", ["tests/test_db_security.py"], ["server_originated"]),
+    M("Audit: the download wrapper does not check the object belongs to the tenant", "db/migrations/0004_storage_objects.up.sql", "IF NOT EXISTS (SELECT 1 FROM mda.storage_objects o WHERE o.tenant_id = tid AND o.id = p_object) THEN", "IF false THEN", ["tests/test_db_security.py"], ["server_originated"]),
+    M("Audit: events no longer say where they came from (everything tagged 'database')", "db/migrations/0002_audit.up.sql", "VALUES (tid, mda.current_actor_id(), 'export.csv', 'jobs', NULL, jsonb_build_object('rows', p_rows), 'api')", "VALUES (tid, mda.current_actor_id(), 'export.csv', 'jobs', NULL, jsonb_build_object('rows', p_rows), 'database')", ["tests/test_db_security.py"], ["every_event_says_where"]),
+    M("Upload: read the body before authorising the caller", "src/api/app.py", "        await run_in_threadpool(_authorize_upload, tid, jid, p)      # authorise first; only then touch the body\n", "", ["tests/test_api_functional.py"], ["authorised_before_a_single_byte"]),
+    M("Audit chain: leave the event content out of the hash", "db/migrations/0002_audit.up.sql", "coalesce(e.entity_id::text, ''), e.source, e.detail::text), 'UTF8'))", "coalesce(e.entity_id::text, ''), e.source), 'UTF8'))", ["tests/test_db_security.py"], ["tampering_with_the_audit_log"]),
+    M("Audit chain: do not link events to their predecessor", "db/migrations/0002_audit.up.sql", "NEW.chain := k; NEW.chain_seq := coalesce(last_seq, 0) + 1; NEW.prev_hash := last_hash;", "NEW.chain := k; NEW.chain_seq := coalesce(last_seq, 0) + 1; NEW.prev_hash := NULL;", ["tests/test_db_security.py"], ["chain"]),
+    M("Audit chain: verification stops checking the hashes", "db/migrations/0002_audit.up.sql", "WHEN e.row_hash IS DISTINCT FROM mda.audit_hash(e) THEN 'event content does not match its hash' END AS why", "END AS why", ["tests/test_db_security.py"], ["tampering_with_the_audit_log"]),
+    M("Audit chain: no lock between concurrent writers", "db/migrations/0002_audit.up.sql", "  PERFORM pg_advisory_xact_lock(hashtextextended('mda.audit:' || k, 0));\n", "", ["tests/test_db_security.py"], ["concurrent_writers"]),
+    M("Audit chain: any tenant admin may verify any chain", "db/migrations/0002_audit.up.sql", "IF p_chain IS NOT NULL AND p_chain <> tid::text THEN RAISE EXCEPTION 'audit verification rejected: another chain' USING ERRCODE = '42501'; END IF;\n    target := tid::text;", "target := p_chain;", ["tests/test_db_security.py"], ["only_tenant_admins_and_the_service_can_verify"]),
+    M("Roles: let the table owner log in", "src/mdb/roles.py", "login = r in LOGIN_ROLES or (r == OWNER and bool(passwords.get(OWNER)))", "login = r in LOGIN_ROLES or r == OWNER", ["tests/test_db_security.py"], ["owner_and_the_definer_roles_cannot_log_in", "no_role_is_privileged"]),
 ]
 
 
@@ -256,7 +271,7 @@ def cmd_verify(a):
             for op in ops:
                 if not any(x["actor"] == actor and x["layer"] == layer and x["operation"] == op for x in mx): problems.append(f"isolation matrix lacks a {actor} / {op} / {layer} attempt")
     tr = (EVID / "lifecycle_transcript.txt").read_text()
-    if "exit status:" not in tr or tr.count("exit status:") < 24: problems.append("lifecycle transcript is incomplete")
+    if "exit status:" not in tr or tr.count("exit status:") < 26: problems.append("lifecycle transcript is incomplete")
     status = (ROOT / "docs/STATUS.md").read_text()
     cited = set(re.findall(r"tests/test_(?:migrations|isolation|db_security|api_auth|api_functional|persistence|static_guards)\.py::(\w+)", status))
     if len(cited) < 10: problems.append("docs/STATUS.md cites fewer than 10 M2 test ids")

@@ -208,6 +208,50 @@ def test_download_detects_missing_and_tampered_bytes(api, env):
     assert r.status_code == 500 and r.json() == {"error": "object_missing"}
 
 
+def _raw_put(app, path, token, chunks, chunk_size=1024 * 1024, headers=()):
+    """Call the ASGI app directly and count how much of the request body it pulls. An HTTP test client sends the whole body up front, which hides this."""
+    import asyncio
+    state = {"pulled": 0}; sent = []
+    async def go():
+        queue = list(range(chunks))
+        async def receive():
+            if queue:
+                queue.pop(); state["pulled"] += 1
+                return {"type": "http.request", "body": b"x" * chunk_size, "more_body": bool(queue)}
+            await asyncio.sleep(3600)
+        async def send(msg): sent.append(msg)
+        hdrs = [(b"host", b"testserver"), (b"authorization", b"Bearer " + token.encode()), (b"content-type", b"application/octet-stream"), *headers]
+        scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "PUT", "scheme": "http", "path": path, "raw_path": path.encode(),
+                 "query_string": b"filename=a.bin", "headers": hdrs, "client": ("127.0.0.1", 1), "server": ("testserver", 80)}
+        await asyncio.wait_for(app(scope, receive, send), 30)
+    asyncio.run(go())
+    status = next(m["status"] for m in sent if m["type"] == "http.response.start")
+    return status, state["pulled"]
+
+
+def test_upload_is_authorised_before_a_single_byte_of_the_body_is_read(env):
+    """A caller who is not allowed to upload must not be able to make the server buffer up to 20 MB first."""
+    app = env.app(); big = 20                                                  # 20 chunks of 1 MiB = the whole upload limit
+    tok = lambda who, practice="alder", **kw: M.KEYS.mint(seed.user_id(practice, who), **kw)
+    path = f"/v1/tenants/{TA}/jobs/{A_JOB}/objects"
+    b_job = seed.job_id("brindle", "FB01", 1)
+    # positive control: the same request by a reviewer of the tenant is accepted and its body IS consumed
+    status, pulled = _raw_put(app, path, tok("reviewer"), 3)
+    assert (status, pulled) == (201, 3), (status, pulled)
+    refused = [("reviewer of another tenant, that tenant's path", f"/v1/tenants/{TB}/jobs/{b_job}/objects", tok("reviewer")),
+               ("reviewer, own tenant path, other tenant's job", f"/v1/tenants/{TA}/jobs/{b_job}/objects", tok("reviewer")),
+               ("read-only member", path, tok("readonly")), ("revoked member", path, tok("revoked")),
+               ("job that does not exist", f"/v1/tenants/{TA}/jobs/{uuid.uuid4()}/objects", tok("reviewer")),
+               ("admin without MFA", path, tok("admin", mfa=False)), ("unknown user", path, M.KEYS.mint(uuid.uuid4())), ("no usable token", path, "garbage")]
+    for label, p_, token in refused:
+        status, pulled = _raw_put(app, p_, token, big)
+        assert status in (401, 403, 404), (label, status)
+        assert pulled == 0, f"{label}: the server read {pulled} MiB of the body before refusing"
+    # a declared oversize body from an authorised caller is refused without reading it too
+    status, pulled = _raw_put(app, path, tok("reviewer"), big, headers=[(b"content-length", str(50 * 1024 * 1024).encode())])
+    assert (status, pulled) == (413, 0), (status, pulled)
+
+
 def test_uploads_are_disabled_on_a_production_deployment(cluster, workdir):
     p = M.build_database(cluster, "produpl", workdir / "produpl", environment="production", do_seed=False)
     tid, cid, jid = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()

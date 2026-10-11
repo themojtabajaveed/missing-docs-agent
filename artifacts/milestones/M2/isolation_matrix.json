@@ -7,7 +7,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "read",
-   "target": "GET /v1/tenants/<B>/clients/b581c012-bc30-51b4-ace4-70c2d7f5f80e"
+   "target": "GET /v1/tenants/<B>/clients/<B-client>"
   },
   {
    "actor": "cross_tenant_reviewer",
@@ -16,7 +16,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "read",
-   "target": "GET /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0"
+   "target": "GET /v1/tenants/<B>/jobs/<B-job>"
   },
   {
    "actor": "cross_tenant_reviewer",
@@ -43,7 +43,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "list",
-   "target": "GET /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0/objects"
+   "target": "GET /v1/tenants/<B>/jobs/<B-job>/objects"
   },
   {
    "actor": "cross_tenant_reviewer",
@@ -79,7 +79,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "download",
-   "target": "GET /v1/tenants/<B>/objects/cb9f9513-c89f-53cf-bd92-e99e871a2b81"
+   "target": "GET /v1/tenants/<B>/objects/<B-obj>"
   },
   {
    "actor": "cross_tenant_reviewer",
@@ -89,6 +89,33 @@
    "observed": "404",
    "operation": "export",
    "target": "GET /v1/tenants/<B>/export/jobs.csv"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "control": "api:21ca17436204",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET /v1/tenants/<A>/clients/<B-client>"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "control": "api:60103c97c680",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET /v1/tenants/<A>/jobs/<B-job>"
+  },
+  {
+   "actor": "cross_tenant_reviewer",
+   "control": "api:da8197c919a5",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "download",
+   "target": "GET /v1/tenants/<A>/objects/<B-obj>"
   },
   {
    "actor": "cross_tenant_reviewer",
@@ -106,7 +133,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "write",
-   "target": "PATCH /v1/tenants/<B>/clients/b581c012-bc30-51b4-ace4-70c2d7f5f80e"
+   "target": "PATCH /v1/tenants/<B>/clients/<B-client>"
   },
   {
    "actor": "cross_tenant_reviewer",
@@ -124,7 +151,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "write",
-   "target": "PATCH /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0"
+   "target": "PATCH /v1/tenants/<B>/jobs/<B-job>"
   },
   {
    "actor": "cross_tenant_reviewer",
@@ -133,11 +160,11 @@
    "layer": "api",
    "observed": "404",
    "operation": "write",
-   "target": "PUT /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0/objects"
+   "target": "PUT /v1/tenants/<B>/jobs/<B-job>/objects"
   },
   {
    "actor": "cross_tenant_reviewer",
-   "control": "api:72f48725635a",
+   "control": "api:fc8af8b7e4bb",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -146,39 +173,12 @@
   },
   {
    "actor": "cross_tenant_reviewer",
-   "control": "api:21ca17436204",
-   "denied": true,
-   "layer": "api",
-   "observed": "404",
-   "operation": "read",
-   "target": "GET <A>//clients/<B-client>"
-  },
-  {
-   "actor": "cross_tenant_reviewer",
-   "control": "api:60103c97c680",
-   "denied": true,
-   "layer": "api",
-   "observed": "404",
-   "operation": "read",
-   "target": "GET <A>//jobs/<B-job>"
-  },
-  {
-   "actor": "cross_tenant_reviewer",
-   "control": "api:da8197c919a5",
-   "denied": true,
-   "layer": "api",
-   "observed": "404",
-   "operation": "download",
-   "target": "GET <A>//objects/<B-obj>"
-  },
-  {
-   "actor": "cross_tenant_reviewer",
    "control": "api:a3b1338fd6e8",
    "denied": true,
    "layer": "api",
    "observed": "404",
    "operation": "write",
-   "target": "PATCH <A>//clients/<B-client>"
+   "target": "PATCH /v1/tenants/<A>/clients/<B-client>"
   },
   {
    "actor": "cross_tenant_reviewer",
@@ -187,7 +187,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "write",
-   "target": "PUT <A>//jobs/<B-job>/objects"
+   "target": "PUT /v1/tenants/<A>/jobs/<B-job>/objects"
   },
   {
    "actor": "cross_tenant_reviewer",
@@ -196,7 +196,7 @@
    "layer": "api",
    "observed": "422",
    "operation": "write",
-   "target": "POST <A>/jobs with B client_id"
+   "target": "POST /v1/tenants/<A>/jobs"
   },
   {
    "actor": "cross_tenant_reviewer",
@@ -214,7 +214,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "read",
-   "target": "GET /v1/tenants/<B>/clients/b581c012-bc30-51b4-ace4-70c2d7f5f80e"
+   "target": "GET /v1/tenants/<B>/clients/<B-client>"
   },
   {
    "actor": "cross_tenant_admin",
@@ -223,7 +223,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "read",
-   "target": "GET /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0"
+   "target": "GET /v1/tenants/<B>/jobs/<B-job>"
   },
   {
    "actor": "cross_tenant_admin",
@@ -250,7 +250,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "list",
-   "target": "GET /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0/objects"
+   "target": "GET /v1/tenants/<B>/jobs/<B-job>/objects"
   },
   {
    "actor": "cross_tenant_admin",
@@ -286,7 +286,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "download",
-   "target": "GET /v1/tenants/<B>/objects/cb9f9513-c89f-53cf-bd92-e99e871a2b81"
+   "target": "GET /v1/tenants/<B>/objects/<B-obj>"
   },
   {
    "actor": "cross_tenant_admin",
@@ -296,6 +296,33 @@
    "observed": "404",
    "operation": "export",
    "target": "GET /v1/tenants/<B>/export/jobs.csv"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "control": "api:21ca17436204",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET /v1/tenants/<A>/clients/<B-client>"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "control": "api:60103c97c680",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "read",
+   "target": "GET /v1/tenants/<A>/jobs/<B-job>"
+  },
+  {
+   "actor": "cross_tenant_admin",
+   "control": "api:da8197c919a5",
+   "denied": true,
+   "layer": "api",
+   "observed": "404",
+   "operation": "download",
+   "target": "GET /v1/tenants/<A>/objects/<B-obj>"
   },
   {
    "actor": "cross_tenant_admin",
@@ -313,7 +340,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "write",
-   "target": "PATCH /v1/tenants/<B>/clients/b581c012-bc30-51b4-ace4-70c2d7f5f80e"
+   "target": "PATCH /v1/tenants/<B>/clients/<B-client>"
   },
   {
    "actor": "cross_tenant_admin",
@@ -331,7 +358,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "write",
-   "target": "PATCH /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0"
+   "target": "PATCH /v1/tenants/<B>/jobs/<B-job>"
   },
   {
    "actor": "cross_tenant_admin",
@@ -340,11 +367,11 @@
    "layer": "api",
    "observed": "404",
    "operation": "write",
-   "target": "PUT /v1/tenants/<B>/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0/objects"
+   "target": "PUT /v1/tenants/<B>/jobs/<B-job>/objects"
   },
   {
    "actor": "cross_tenant_admin",
-   "control": "api:72f48725635a",
+   "control": "api:fc8af8b7e4bb",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -353,39 +380,12 @@
   },
   {
    "actor": "cross_tenant_admin",
-   "control": "api:21ca17436204",
-   "denied": true,
-   "layer": "api",
-   "observed": "404",
-   "operation": "read",
-   "target": "GET <A>//clients/<B-client>"
-  },
-  {
-   "actor": "cross_tenant_admin",
-   "control": "api:60103c97c680",
-   "denied": true,
-   "layer": "api",
-   "observed": "404",
-   "operation": "read",
-   "target": "GET <A>//jobs/<B-job>"
-  },
-  {
-   "actor": "cross_tenant_admin",
-   "control": "api:da8197c919a5",
-   "denied": true,
-   "layer": "api",
-   "observed": "404",
-   "operation": "download",
-   "target": "GET <A>//objects/<B-obj>"
-  },
-  {
-   "actor": "cross_tenant_admin",
    "control": "api:a3b1338fd6e8",
    "denied": true,
    "layer": "api",
    "observed": "404",
    "operation": "write",
-   "target": "PATCH <A>//clients/<B-client>"
+   "target": "PATCH /v1/tenants/<A>/clients/<B-client>"
   },
   {
    "actor": "cross_tenant_admin",
@@ -394,7 +394,7 @@
    "layer": "api",
    "observed": "404",
    "operation": "write",
-   "target": "PUT <A>//jobs/<B-job>/objects"
+   "target": "PUT /v1/tenants/<A>/jobs/<B-job>/objects"
   },
   {
    "actor": "cross_tenant_admin",
@@ -403,7 +403,7 @@
    "layer": "api",
    "observed": "422",
    "operation": "write",
-   "target": "POST <A>/jobs with B client_id"
+   "target": "POST /v1/tenants/<A>/jobs"
   },
   {
    "actor": "cross_tenant_admin",
@@ -542,7 +542,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
-   "control": "db:7703f6c5b669",
+   "control": "db:9443040ba4a7",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -686,7 +686,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
-   "control": "db:7703f6c5b669",
+   "control": "db:9443040ba4a7",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -830,7 +830,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
-   "control": "db:7703f6c5b669",
+   "control": "db:9443040ba4a7",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -983,7 +983,7 @@
   },
   {
    "actor": "cross_tenant_admin",
-   "control": "db:528be7da3c02",
+   "control": "db:b82038b86b1d",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1127,7 +1127,7 @@
   },
   {
    "actor": "cross_tenant_admin",
-   "control": "db:528be7da3c02",
+   "control": "db:b82038b86b1d",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1271,7 +1271,7 @@
   },
   {
    "actor": "cross_tenant_admin",
-   "control": "db:528be7da3c02",
+   "control": "db:b82038b86b1d",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1433,60 +1433,6 @@
   },
   {
    "actor": "anonymous",
-   "control": "api:45f78e923287",
-   "denied": true,
-   "layer": "api",
-   "observed": "401",
-   "operation": "write",
-   "target": "POST /clients (no token)"
-  },
-  {
-   "actor": "anonymous",
-   "control": "api:45f78e923287",
-   "denied": true,
-   "layer": "api",
-   "observed": "401",
-   "operation": "write",
-   "target": "POST /clients (garbage token)"
-  },
-  {
-   "actor": "anonymous",
-   "control": "api:45f78e923287",
-   "denied": true,
-   "layer": "api",
-   "observed": "401",
-   "operation": "write",
-   "target": "POST /clients (wrong scheme)"
-  },
-  {
-   "actor": "anonymous",
-   "control": "api:1c5338f820a6",
-   "denied": true,
-   "layer": "api",
-   "observed": "401",
-   "operation": "write",
-   "target": "PUT /jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6/objects (no token)"
-  },
-  {
-   "actor": "anonymous",
-   "control": "api:1c5338f820a6",
-   "denied": true,
-   "layer": "api",
-   "observed": "401",
-   "operation": "write",
-   "target": "PUT /jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6/objects (garbage token)"
-  },
-  {
-   "actor": "anonymous",
-   "control": "api:1c5338f820a6",
-   "denied": true,
-   "layer": "api",
-   "observed": "401",
-   "operation": "write",
-   "target": "PUT /jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6/objects (wrong scheme)"
-  },
-  {
-   "actor": "anonymous",
    "control": "api:46079c8ccd6c",
    "denied": true,
    "layer": "api",
@@ -1538,6 +1484,60 @@
    "observed": "401",
    "operation": "list",
    "target": "GET /audit (wrong scheme)"
+  },
+  {
+   "actor": "anonymous",
+   "control": "api:45f78e923287",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "write",
+   "target": "POST /clients (no token)"
+  },
+  {
+   "actor": "anonymous",
+   "control": "api:45f78e923287",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "write",
+   "target": "POST /clients (garbage token)"
+  },
+  {
+   "actor": "anonymous",
+   "control": "api:45f78e923287",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "write",
+   "target": "POST /clients (wrong scheme)"
+  },
+  {
+   "actor": "anonymous",
+   "control": "api:1c5338f820a6",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "write",
+   "target": "PUT /jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6/objects (no token)"
+  },
+  {
+   "actor": "anonymous",
+   "control": "api:1c5338f820a6",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "write",
+   "target": "PUT /jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6/objects (garbage token)"
+  },
+  {
+   "actor": "anonymous",
+   "control": "api:1c5338f820a6",
+   "denied": true,
+   "layer": "api",
+   "observed": "401",
+   "operation": "write",
+   "target": "PUT /jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6/objects (wrong scheme)"
   },
   {
    "actor": "anonymous",
@@ -1649,6 +1649,69 @@
   },
   {
    "actor": "revoked_member",
+   "control": "db:0041bace033e",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "read",
+   "target": "SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "actor": "revoked_member",
+   "control": "db:a0d2fc11a5c2",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "SELECT id FROM mda.clients"
+  },
+  {
+   "actor": "revoked_member",
+   "control": "db:93dfc94db271",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "search",
+   "target": "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'"
+  },
+  {
+   "actor": "revoked_member",
+   "control": "db:b26cff3ce579",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "download",
+   "target": "SELECT id FROM mda.storage_objects"
+  },
+  {
+   "actor": "revoked_member",
+   "control": "db:64366b176a74",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "export",
+   "target": "SELECT id FROM mda.jobs"
+  },
+  {
+   "actor": "revoked_member",
+   "control": "db:45f8a7d2ee4a",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')"
+  },
+  {
+   "actor": "revoked_member",
+   "control": "db:80c66f23ac97",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "UPDATE mda.clients SET name = 'x'"
+  },
+  {
+   "actor": "revoked_member",
    "control": "api:fb1db5a3fcd3",
    "denied": true,
    "layer": "api",
@@ -1711,52 +1774,7 @@
    "target": "PATCH /clients/b4718b81-db19-52a0-aa6f-2b627df90b0c"
   },
   {
-   "actor": "revoked_member",
-   "control": "db:0041bace033e",
-   "denied": true,
-   "layer": "db",
-   "observed": "('rows', [])",
-   "operation": "read",
-   "target": "SELECT id FROM mda.clients WHERE id = %s"
-  },
-  {
-   "actor": "revoked_member",
-   "control": "db:a0d2fc11a5c2",
-   "denied": true,
-   "layer": "db",
-   "observed": "('rows', [])",
-   "operation": "list",
-   "target": "SELECT id FROM mda.clients"
-  },
-  {
-   "actor": "revoked_member",
-   "control": "db:93dfc94db271",
-   "denied": true,
-   "layer": "db",
-   "observed": "('rows', [])",
-   "operation": "search",
-   "target": "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'"
-  },
-  {
-   "actor": "revoked_member",
-   "control": "db:b26cff3ce579",
-   "denied": true,
-   "layer": "db",
-   "observed": "('rows', [])",
-   "operation": "download",
-   "target": "SELECT id FROM mda.storage_objects"
-  },
-  {
-   "actor": "revoked_member",
-   "control": "db:64366b176a74",
-   "denied": true,
-   "layer": "db",
-   "observed": "('rows', [])",
-   "operation": "export",
-   "target": "SELECT id FROM mda.jobs"
-  },
-  {
-   "actor": "revoked_member",
+   "actor": "read_only",
    "control": "db:45f8a7d2ee4a",
    "denied": true,
    "layer": "db",
@@ -1765,13 +1783,67 @@
    "target": "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')"
   },
   {
-   "actor": "revoked_member",
+   "actor": "read_only",
    "control": "db:80c66f23ac97",
    "denied": true,
    "layer": "db",
    "observed": "('rowcount', 0)",
    "operation": "write",
    "target": "UPDATE mda.clients SET name = 'x'"
+  },
+  {
+   "actor": "read_only",
+   "control": "db:4e7d7e4cfc06",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "UPDATE mda.jobs SET status = 'closed'"
+  },
+  {
+   "actor": "read_only",
+   "control": "db:c62f7fadbeff",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, perio"
+  },
+  {
+   "actor": "read_only",
+   "control": "db:59d0ec69ae8b",
+   "denied": true,
+   "layer": "db",
+   "observed": "('error', '42501')",
+   "operation": "write",
+   "target": "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, fi"
+  },
+  {
+   "actor": "read_only",
+   "control": "db:f67f5aa281b2",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rowcount', 0)",
+   "operation": "write",
+   "target": "UPDATE mda.memberships SET role = 'admin' WHERE user_id = %s"
+  },
+  {
+   "actor": "read_only",
+   "control": "db:2df9ba61c868",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "SELECT id FROM mda.audit_events"
+  },
+  {
+   "actor": "read_only",
+   "control": "db:3cfa7d7bef89",
+   "denied": true,
+   "layer": "db",
+   "observed": "('rows', [])",
+   "operation": "list",
+   "target": "SELECT id FROM mda.memberships WHERE user_id <> %s"
   },
   {
    "actor": "read_only",
@@ -1835,78 +1907,6 @@
    "observed": "403",
    "operation": "list",
    "target": "GET /audit"
-  },
-  {
-   "actor": "read_only",
-   "control": "db:45f8a7d2ee4a",
-   "denied": true,
-   "layer": "db",
-   "observed": "('error', '42501')",
-   "operation": "write",
-   "target": "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')"
-  },
-  {
-   "actor": "read_only",
-   "control": "db:80c66f23ac97",
-   "denied": true,
-   "layer": "db",
-   "observed": "('rowcount', 0)",
-   "operation": "write",
-   "target": "UPDATE mda.clients SET name = 'x'"
-  },
-  {
-   "actor": "read_only",
-   "control": "db:4e7d7e4cfc06",
-   "denied": true,
-   "layer": "db",
-   "observed": "('rowcount', 0)",
-   "operation": "write",
-   "target": "UPDATE mda.jobs SET status = 'closed'"
-  },
-  {
-   "actor": "read_only",
-   "control": "db:c62f7fadbeff",
-   "denied": true,
-   "layer": "db",
-   "observed": "('error', '42501')",
-   "operation": "write",
-   "target": "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, perio"
-  },
-  {
-   "actor": "read_only",
-   "control": "db:b0f578aac9c6",
-   "denied": true,
-   "layer": "db",
-   "observed": "('error', '42501')",
-   "operation": "write",
-   "target": "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, fi"
-  },
-  {
-   "actor": "read_only",
-   "control": "db:f67f5aa281b2",
-   "denied": true,
-   "layer": "db",
-   "observed": "('rowcount', 0)",
-   "operation": "write",
-   "target": "UPDATE mda.memberships SET role = 'admin' WHERE user_id = %s"
-  },
-  {
-   "actor": "read_only",
-   "control": "db:2df9ba61c868",
-   "denied": true,
-   "layer": "db",
-   "observed": "('rows', [])",
-   "operation": "list",
-   "target": "SELECT id FROM mda.audit_events"
-  },
-  {
-   "actor": "read_only",
-   "control": "db:3cfa7d7bef89",
-   "denied": true,
-   "layer": "db",
-   "observed": "('rows', [])",
-   "operation": "list",
-   "target": "SELECT id FROM mda.memberships WHERE user_id <> %s"
   },
   {
    "actor": "service",
@@ -2358,14 +2358,6 @@
    "statement": "GET /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/jobs/eb59b1db-c117-5cfe-a15b-c1a68161d1c0"
   },
   {
-   "id": "api:72f48725635a",
-   "layer": "api",
-   "legitimate_member": "B admin",
-   "observed": "status=200",
-   "passed": true,
-   "statement": "POST /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/members/b7465d47-1c24-4283-83e4-50ec961c6472/r"
-  },
-  {
    "id": "api:74e840556a2a",
    "layer": "api",
    "legitimate_member": "B admin",
@@ -2558,6 +2550,14 @@
    "statement": "PATCH /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a102686f-5cce-5125-ad8d-bce3dd8c84b6"
   },
   {
+   "id": "api:fc8af8b7e4bb",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "POST /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/members/a3a3bd4a-ed6b-4ea0-a034-d18d3cf77c72/r"
+  },
+  {
    "id": "api:fd4acf806359",
    "layer": "api",
    "legitimate_member": "B admin",
@@ -2673,7 +2673,7 @@
    "id": "db:4e7d7e4cfc06",
    "layer": "db",
    "legitimate_member": "A admin",
-   "observed": "rowcount=7",
+   "observed": "rowcount=6",
    "passed": true,
    "statement": "UPDATE mda.jobs SET status = 'closed'"
   },
@@ -2684,14 +2684,6 @@
    "observed": "rows=6",
    "passed": true,
    "statement": "SELECT id FROM mda.jobs"
-  },
-  {
-   "id": "db:528be7da3c02",
-   "layer": "db",
-   "legitimate_member": "B admin",
-   "observed": "rowcount=1",
-   "passed": true,
-   "statement": "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_byt"
   },
   {
    "id": "db:536e111e5938",
@@ -2716,6 +2708,14 @@
    "observed": "rows=6",
    "passed": true,
    "statement": "SELECT c.name FROM mda.jobs j JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id"
+  },
+  {
+   "id": "db:59d0ec69ae8b",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_byt"
   },
   {
    "id": "db:5a135b6de55a",
@@ -2750,14 +2750,6 @@
    "statement": "UPDATE mda.memberships SET revoked_at = now() WHERE tenant_id = %s AND revoked_at IS NULL"
   },
   {
-   "id": "db:7703f6c5b669",
-   "layer": "db",
-   "legitimate_member": "B admin",
-   "observed": "rowcount=1",
-   "passed": true,
-   "statement": "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_byt"
-  },
-  {
    "id": "db:80c66f23ac97",
    "layer": "db",
    "legitimate_member": "A admin",
@@ -2788,6 +2780,14 @@
    "observed": "rows=1",
    "passed": true,
    "statement": "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'"
+  },
+  {
+   "id": "db:9443040ba4a7",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_byt"
   },
   {
    "id": "db:986d7d567c70",
@@ -2838,14 +2838,6 @@
    "statement": "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')"
   },
   {
-   "id": "db:b0f578aac9c6",
-   "layer": "db",
-   "legitimate_member": "A admin",
-   "observed": "rowcount=1",
-   "passed": true,
-   "statement": "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_byt"
-  },
-  {
    "id": "db:b26cff3ce579",
    "layer": "db",
    "legitimate_member": "A admin",
@@ -2860,6 +2852,14 @@
    "observed": "rows=3",
    "passed": true,
    "statement": "SELECT id FROM mda.clients"
+  },
+  {
+   "id": "db:b82038b86b1d",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_byt"
   },
   {
    "id": "db:c07dade060ce",

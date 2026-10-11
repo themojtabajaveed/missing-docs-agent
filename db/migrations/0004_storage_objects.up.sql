@@ -34,3 +34,24 @@ CREATE POLICY storage_objects_staff_insert ON mda.storage_objects FOR INSERT TO 
 CREATE POLICY storage_objects_service_read ON mda.storage_objects FOR SELECT TO mda_service USING (tenant_id = mda.current_tenant_id() AND mda.actor_is_service());
 CREATE POLICY storage_objects_service_insert ON mda.storage_objects FOR INSERT TO mda_service WITH CHECK (tenant_id = mda.current_tenant_id() AND mda.actor_is_service());
 GRANT SELECT, INSERT ON mda.storage_objects TO mda_authenticated, mda_service;
+
+-- Download events: the audit wrapper checks that the object exists in the caller's tenant, using a narrow read right granted to the audit definer role only.
+GRANT SELECT (id, tenant_id) ON mda.storage_objects TO mda_audit;
+CREATE POLICY storage_objects_audit_read ON mda.storage_objects FOR SELECT TO mda_audit USING (true);
+CREATE FUNCTION mda.audit_download(p_object uuid) RETURNS bigint
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, mda AS $$
+DECLARE tid uuid := mda.current_tenant_id(); id bigint;
+BEGIN
+  IF mda.current_actor_id() IS NULL THEN RAISE EXCEPTION 'audit event rejected: no actor' USING ERRCODE = '42501'; END IF;
+  IF tid IS NULL OR mda.actor_role(tid) IS NULL THEN RAISE EXCEPTION 'audit event rejected: actor has no standing in this tenant' USING ERRCODE = '42501'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM mda.storage_objects o WHERE o.tenant_id = tid AND o.id = p_object) THEN
+    RAISE EXCEPTION 'audit event rejected: no such object in this tenant' USING ERRCODE = '42501';
+  END IF;
+  INSERT INTO mda.audit_events (tenant_id, actor_id, action, entity_type, entity_id, detail, source)
+  VALUES (tid, mda.current_actor_id(), 'object.download', 'storage_objects', p_object, '{}'::jsonb, 'api') RETURNING audit_events.id INTO id;
+  RETURN id;
+END $$;
+GRANT EXECUTE ON FUNCTION mda.audit_download(uuid) TO mda_authenticated, mda_service;
+GRANT CREATE ON SCHEMA mda TO mda_audit;
+ALTER FUNCTION mda.audit_download(uuid) OWNER TO mda_audit;
+REVOKE CREATE ON SCHEMA mda FROM mda_audit;

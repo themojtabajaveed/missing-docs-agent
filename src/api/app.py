@@ -1,6 +1,6 @@
 """FastAPI application. Authorization is enforced twice: the checks here give clear 401/403/404 answers, and row-level security in the
 database independently refuses anything the checks might miss. Cross-tenant identifiers answer 404 (the same as 'does not exist')."""
-import contextlib, hashlib, json, logging, time, uuid
+import contextlib, hashlib, logging, time, uuid
 import psycopg2
 from psycopg2 import sql
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
@@ -220,20 +220,28 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                            JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s ORDER BY lower(c.name), j.period_start LIMIT %s""", (str(tid), export.MAX_EXPORT_ROWS + 1))
             data = cur.fetchall()
             if len(data) > export.MAX_EXPORT_ROWS: raise err(413, "export_too_large")
-            cur.execute("SELECT mda.record_event('export.csv', 'jobs', NULL, %s::jsonb)", (json.dumps({"rows": len(data)}),))
+            cur.execute("SELECT mda.audit_export(%s)", (len(data),))
         body = to_csv(["client_name", "client_reference", "job_title", "period_start", "period_end", "status"], data)
         return Response(body, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="jobs-export.csv"'})
 
     # ---------------------------------------------------------------- files
+    def _upload_preflight(cur, tid, jid):
+        cur.execute("SELECT mda.current_environment()")
+        if cur.fetchone()[0] == "production": raise err(403, "uploads_disabled")      # real intake validation arrives in M3; until then no uploads against real data
+        cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
+        if cur.fetchone() is None: raise err(404, "not_found")
+
+    def _authorize_upload(tid, jid, p):
+        """Everything that can be decided WITHOUT the file: the caller's membership and role in this tenant, MFA for admins, the environment and the job. Runs before
+        a single byte of the body is read, so a non-member, a read-only member or a request for a missing job cannot make the server buffer anything."""
+        with tenant(p, tid, "write") as cur: _upload_preflight(cur, tid, jid)
+
     def _store_object(tid, jid, filename, content_type, data, p):
         oid = uuid.uuid4()
         written = False
         try:
             with tenant(p, tid, "write") as cur:
-                cur.execute("SELECT mda.current_environment()")
-                if cur.fetchone()[0] == "production": raise err(403, "uploads_disabled")      # real intake validation arrives in M3; until then no uploads against real data
-                cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
-                if cur.fetchone() is None: raise err(404, "not_found")
+                _upload_preflight(cur, tid, jid)                 # again, inside the writing transaction: this check is the authoritative one
                 key = f"{tid}/{oid}"
                 cur.execute(f"INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING {OBJECT_COLS}",
                             (str(oid), str(tid), str(jid), key, filename, content_type, len(data), hashlib.sha256(data).hexdigest()))
@@ -246,6 +254,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
 
     @app.put("/v1/tenants/{tid}/jobs/{jid}/objects", status_code=201)
     async def upload_object(tid: uuid.UUID, jid: uuid.UUID, request: Request, filename: str = Query(..., min_length=1, max_length=512), p: Principal = Depends(auth)):
+        await run_in_threadpool(_authorize_upload, tid, jid, p)      # authorise first; only then touch the body
         limit = settings.max_upload_bytes
         declared = request.headers.get("content-length")
         if declared is not None and (not declared.isdigit() or int(declared) > limit): raise err(413, "too_large")
@@ -279,7 +288,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             if hashlib.sha256(data).hexdigest() != row["sha256"]:
                 log.error("object bytes do not match the recorded hash (integrity failure)")
                 raise err(500, "object_corrupt")
-            cur.execute("SELECT mda.record_event('object.download', 'storage_objects', %s, '{}'::jsonb)", (str(oid),))
+            cur.execute("SELECT mda.audit_download(%s)", (str(oid),))
         return Response(data, media_type="application/octet-stream", headers={"Content-Disposition": attachment_header(row["filename"])})
 
     # ---------------------------------------------------------------- administration

@@ -8,8 +8,9 @@ practice admin can already revoke a MEMBERSHIP (API, one tenant); this is the ac
   revoke-sessions  raises the watermark to now: every token issued before this instant is refused by the database on its next request
 
 The audit trail records the actor as the system principal, not the human operator (residual risk R29)."""
-import argparse, os, sys, uuid
+import argparse, sys, uuid
 import psycopg2
+from .conn import ConfigError, service_connection_from_env
 from .session import SYSTEM_PRINCIPAL, Identity, transaction
 
 _RETURNING = " RETURNING id, disabled_at, tokens_valid_after"
@@ -47,15 +48,12 @@ def main(argv=None) -> int:
     ap.add_argument("action", choices=list(ACTIONS)); ap.add_argument("--user", required=True, help="the staff user's UUID (the token 'sub')")
     a = ap.parse_args(argv)
     try:
-        host, name, pw = os.environ["MDA_DB_HOST"], os.environ["MDA_DB_NAME"], os.environ["MDA_SERVICE_PASSWORD"]
         uid = parse_user_id(a.user)
-    except KeyError as e:
-        print(f"REFUSED: environment variable {e.args[0]} is not set", file=sys.stderr); return 2
+        conn = service_connection_from_env()
+    except ConfigError as e:
+        print(f"REFUSED: {e}", file=sys.stderr); return 2
     except UserActionError as e:
         print(f"REFUSED: {e}", file=sys.stderr); return 2
-    kw = dict(host=host, port=int(os.environ.get("MDA_DB_PORT", "5432")), dbname=name, user="mda_service", password=pw, connect_timeout=10)
-    if not host.startswith("/"): kw["sslmode"] = os.environ.get("MDA_DB_SSLMODE", "verify-full")
-    conn = psycopg2.connect(**kw)
     try: print(apply(conn, a.action, uid))
     except UserActionError as e:
         print(f"FAILED: {e}", file=sys.stderr); return 1
