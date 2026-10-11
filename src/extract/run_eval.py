@@ -1,4 +1,7 @@
-"""Score an extractor against ground truth.
+"""DEPRECATED (M1): lossy accounting (denominators count only successful extractions; skipped images vanish). Use `make eval-live` / `python -m evalkit run` (see docs/milestones/M1.md).
+Kept only so the committed M0-era reports remain reproducible.
+
+Score an extractor against ground truth.
   python src/extract/run_eval.py --set clean|evalset --provider regex_baseline|gemini,gemini_backup,groq [--inputs text|png|pdf]
 clean   = the 9-client pack (69 invoices/receipts, easy)
 evalset = 53 harder labelled docs (date formats, OCR damage, images, wrong year, wrong client, junk)"""
@@ -25,6 +28,7 @@ def items(a):
         for d in lab["docs"]: yield ROOT / "data" / "evalset" / d["file"], d, d["file"]
 
 def main():
+    print("WARNING: src/extract/run_eval.py is deprecated and its accuracy accounting is lossy (docs/RISK_REGISTER.md R9). Use python -m evalkit run.", file=sys.stderr)
     ap = argparse.ArgumentParser(); ap.add_argument("--set", default="clean", choices=["clean", "evalset"]); ap.add_argument("--provider", default="regex_baseline")
     ap.add_argument("--inputs", default="text", choices=["text", "png", "pdf"]); ap.add_argument("--limit", type=int); ap.add_argument("--sleep", type=float, default=7.0, help="seconds between docs (free Gemini tier = 10 req/min)"); a = ap.parse_args()
     prov = get_chain(a.provider); F = ("doc_type", "date", "total", "counterparty")
