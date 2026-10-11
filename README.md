@@ -21,7 +21,7 @@ Chasing clients for bank statements, receipts and P60s is a recurring time sink 
 | 4 | Light reconciliation: invoice vs bank line, duplicates | **modules built and tested on 6 synthetic cases (`src/reconcile/`); not wired into the pipeline.** Pipeline duplicate detection covers text files only |
 | 5 | Draft chase email, human approves, reminders at 3/7/14 days | **drafting, approval state machine and reminder due-date logic built (never sends). Approver is a typed name, not an authenticated identity; no scheduler runs the reminders** |
 | 6 | Dashboard + audit log | **Streamlit board built (local scaffold); audit entries per approval in a local file; database not wired** |
-| 7 | Eval: labelled docs, accuracy report | **built** - full 53-doc results in `evals/REPORT.md` |
+| 7 | Eval: labelled docs, accuracy report | **built (M1)** - failure-accounted eval kit with frozen regression, dev and held-out sets (`docs/milestones/M1.md`); the only live model result so far is the single 53-doc primary-Gemini run in `evals/REPORT.md` |
 
 ## Repo map
     rules/                       checklist rules per client type (YAML), each cites a gov.uk source
@@ -71,6 +71,10 @@ Requires Python 3.12 (pinned in `.python-version`).
     make setup                               # virtualenv + hashed lockfile
     make test-baseline                       # offline suite in a throwaway copy, keys scrubbed, network isolated if the host allows
     make verify-m0                           # fresh baseline + audit + checks that docs/STATUS.md cites real paths and test IDs
+    make eval-metrics-test                   # M1: metric maths, injected faults, bytes-to-adapter, guards (offline)
+    make eval-regression-offline             # M1: manifests valid and frozen; regex baseline on the frozen 53 equals its snapshot
+    make verify-m1                           # M1: all of the above plus rescoring, live-guard transcript and a deliverables check
+    make eval-live PROVIDER=gemini:<pinned-model-id> DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1   # LIVE, synthetic only; needs GEMINI_API_KEY in the environment
     .venv/bin/python -m pytest tests -q      # run the tests directly (several write into outputs/)
     .venv/bin/python scripts/generate_synthetic.py   # optional: regenerate the pack
     .venv/bin/python src/checklist/engine.py         # run rules over all 9 clients
@@ -104,9 +108,15 @@ Sources used for the rules:
 - `src/reconcile/reconcile.py` matches invoices to bank lines (same amount, counterparty in the bank description, paid within 60 days), and reports unmatched invoices (with reason: no bank line / amount differs), duplicates and bank lines with no invoice. 6 synthetic cases in `data/recon_cases/` (all paid, unpaid, short-paid, duplicate, late, mixed) with ground truth; tests pass.
 - `data/evalset/`: 53 labelled synthetic documents: clean, British text dates, numeric dates, OCR-damaged text, photo-like PNGs, documents from the wrong tax year, documents addressed to someone else, and junk (menus, personal messages). Regenerate with `scripts/generate_evalset.py`.
 - `src/validate.py` flags wrong year / wrong client / not a business document with plain rules after extraction.
-- Run: `python src/extract/run_eval.py --set evalset --provider gemini,gemini_backup,groq`, then `python src/extract/make_report.py` writes `evals/REPORT.md`. For `--set evalset`, image documents are sent as images regardless of `--inputs`.
+- Legacy run (deprecated: its accounting is lossy, see `docs/RISK_REGISTER.md` R9): `python src/extract/run_eval.py --set evalset --provider gemini,gemini_backup,groq`, then `python src/extract/make_report.py` writes `evals/REPORT.md`. For `--set evalset`, image documents are sent as images regardless of `--inputs`. Use the M1 eval kit below for anything new.
 - Recorded live result: `evals/report_evalset_text_gemini_v2.json` (Oct 10, 2026) is a **primary-Gemini-only** run (`gemini-3.5-flash-lite`, prompt v2) on the 53-doc evalset: 45 text files and 8 PNGs, **no PDFs**. All 53 documents were answered by primary Gemini with no failovers: doc_type 53/53, date 49/49, total 49/49, counterparty 46/49 (93.9%), planted-issue labels 53/53. `evals/REPORT.md` also has a `chain(gemini,gemini_backup,groq)` section with identical numbers, but **no raw chain JSON exists in the repo**, so it is not evidence about the backup providers. Synthetic data, one run.
 - The regex baseline (not AI) stays in the report as the floor. Its committed reports (clean set 100%; hard set 66% doc_type, 55% date/total, 74% counterparty) predate the current scorer, and regenerating from current code gives different hard-set numbers (`artifacts/milestones/M0/baseline_eval_drift.json`).
+
+## Evaluation kit (M1)
+- Sets (all synthetic): `data/eval/manifests/regression_v1.json` (the original 53 documents, labels unchanged), `dev_v1.json` (126: for choosing prompts and thresholds) and `heldout_v1.json` (248, 228 extractable: scored once, via `--final`). Each manifest records sha256, MIME, modality, labels, period and review status per file; `FROZEN.json` pins the hashes. Regenerate with `scripts/generate_eval_sets.py`.
+- Every document ends as processed, failed or unsupported with a reason, and the counts reconcile to the manifest total; failures count against end-to-end rates. A report shows per-field outcomes (correct, wrong, hallucinated, missed, correct null), issue-detection confusion with precision/recall, review rate, silent errors, latency and tokens. Cost is reported only if you supply prices.
+- Labels are written by the generators and **have not been independently reviewed**; see `docs/EVAL_LABELLING.md`. No live model has been scored on these sets yet. Offline runs use the regex baseline (not AI) and an oracle that tests the harness.
+- Reports are written to `evals/m1/runs/<run>/` (`raw.jsonl`, `report.json`, `report.md`); `PYTHONPATH=src python -m evalkit rescore evals/m1/runs/<run>` recomputes a report from the raw record.
 
 ## Companies House and Supabase (built, not yet run live)
 Both need keys you create yourself. Keys live only in environment variables; never commit them.
@@ -116,8 +126,8 @@ Both need keys you create yourself. Keys live only in environment variables; nev
 ## Extraction + eval (built)
 `src/extract/providers.py` hides the model behind one interface. Choose with `--provider gemini|groq|openai` and set the key as an environment variable (`GEMINI_API_KEY`, etc.). Keys are never stored in the repo.
 
-    python src/extract/run_eval.py --provider regex_baseline     # offline harness check
-    GEMINI_API_KEY=... GROQ_API_KEY=... python src/extract/run_eval.py --provider gemini,gemini_backup,groq   # (GEMINI_API_KEY_BACKUP = second Google account) automatic failover; failovers are logged in the report
+    python src/extract/run_eval.py --provider regex_baseline     # DEPRECATED legacy runner, offline harness check
+    GEMINI_API_KEY=... GROQ_API_KEY=... python src/extract/run_eval.py --provider gemini,gemini_backup,groq   # DEPRECATED legacy runner (GEMINI_API_KEY_BACKUP = second Google account); prefer `make eval-live` above
 
 The `regex_baseline` provider is not AI. It parses the clean text files and scores 100% on them, which only proves the harness works. Real accuracy numbers come from LLM runs; so far that is the one primary-Gemini run on the 53-document evalset described above (text plus 8 PNGs, no PDFs). Scores are written to `evals/`.
 
