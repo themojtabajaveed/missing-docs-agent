@@ -6,6 +6,7 @@
             a network namespace (`unshare -rn`) when the host allows it. Failures are recorded, never hidden. Exit 1 if anything failed.
   audit     Read-only facts: eval manifest (sha256, size, detected vs declared type, what the loader actually sends), denominators
             recomputed from the labels, committed-report consistency, rule doc_types the extractor cannot emit, test inventory.
+  negative-check  Corrupt a throwaway copy and require `verify` to fail on each planted error (proves the verifier is not vacuous).
   verify    Check the M0 deliverables exist and are internally consistent (STATUS.md must cite real paths and real test IDs).
 
 Everything is written to artifacts/milestones/M0/. This script never calls a model provider and never touches the network.
@@ -93,13 +94,20 @@ def eval_summary(d):
                 answered_by=d.get("answered_by", "key absent (older report schema)"))
 
 
+def baseline_ok(steps, counts):
+    """True only if EVERY step exited 0 (make_report, pytest, both evals, engine CLI) and the junit file shows tests that ran and passed."""
+    return bool(steps) and all(x["exit_code"] == 0 for x in steps) and counts["tests"] > 0 and counts["failed"] == 0 and counts["errors"] == 0 \
+        and not counts.get("junit_missing_or_unreadable")
+
+
 def cmd_baseline(_):
     OUT.mkdir(parents=True, exist_ok=True)
     state, started = repo_state(), now()
     isolate, env = can_isolate_network(), scrubbed_env()
     tmp = stage_copy()
     py = sys.executable
-    steps, ok = [], True
+    steps = []
+    (OUT / "baseline_junit.xml").unlink(missing_ok=True)      # a stale file from an earlier run must never stand in for this run
     try:
         # Does evals/REPORT.md reproduce from the committed raw JSON? (done before the evals below overwrite anything)
         committed = {p.name: json.loads(p.read_text()) for p in sorted((tmp / "evals").glob("report_*.json"))}
@@ -108,19 +116,20 @@ def cmd_baseline(_):
         report_md_reproducible = (tmp / "evals" / "REPORT.md").read_text() == before_md
         # Existing offline pytest suite, unchanged.
         s, p = run([py, "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider", f"--junitxml={OUT / 'baseline_junit.xml'}"], tmp, env, isolate, "baseline_pytest.txt")
-        steps.append(s); ok &= p.returncode == 0
+        steps.append(s)
         ver = subprocess.run([py, "-m", "pytest", "--version"], capture_output=True, text=True)
         # Offline evals and engine CLI, using the commands documented in the README.
         for name, cmd, log in (("clean", ["--set", "clean"], "baseline_eval_clean.txt"), ("evalset", ["--set", "evalset"], "baseline_eval_evalset.txt")):
-            s, p = run([py, "src/extract/run_eval.py", *cmd, "--provider", "regex_baseline"], tmp, env, isolate, log); steps.append(s); ok &= p.returncode == 0
-        s, p = run([py, "src/checklist/engine.py"], tmp, env, isolate, "baseline_engine_cli.txt"); steps.append(s); ok &= p.returncode == 0
+            s, p = run([py, "src/extract/run_eval.py", *cmd, "--provider", "regex_baseline"], tmp, env, isolate, log); steps.append(s)
+        s, p = run([py, "src/checklist/engine.py"], tmp, env, isolate, "baseline_engine_cli.txt"); steps.append(s)
         drift = {}
         for name, d in committed.items():
             if "regex_baseline" not in name:
                 continue
             fresh = json.loads((tmp / "evals" / name).read_text())
             drift[name] = dict(committed=eval_summary(d), regenerated_from_current_code=eval_summary(fresh), identical_summary=eval_summary(d) == eval_summary(fresh))
-        counts = junit_counts(OUT / "baseline_junit.xml")
+        try: counts = junit_counts(OUT / "baseline_junit.xml")
+        except (OSError, ET.ParseError): counts = dict(tests=0, passed=0, failed=0, errors=0, skipped=0, xfailed=0, junit_missing_or_unreadable=True)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     write_json("baseline_eval_drift.json", dict(
@@ -130,7 +139,8 @@ def cmd_baseline(_):
     result = dict(milestone="M0", started_utc=started, finished_utc=now(), repo=state, python=platform.python_version(), platform=platform.platform(),
                   pytest=ver.stdout.strip() or ver.stderr.strip(), network_isolated=isolate, env_vars_scrubbed_count=len(set(os.environ) - set(env)),   # count only: host variable names are not recorded in the repo
                   working_copy="throwaway copy of the working tree (artifacts/ excluded)", steps=steps, tests=counts,
-                  ok=bool(ok and counts["failed"] == 0 and counts["errors"] == 0))
+                  failed_steps=[x["command"] for x in steps if x["exit_code"] != 0],
+                  ok=baseline_ok(steps, counts))
     write_json("baseline.json", result)
     print(json.dumps({k: result[k] for k in ("ok", "tests", "network_isolated", "python")}, indent=2))
     if not result["ok"]:
@@ -212,6 +222,37 @@ def cmd_audit(_):
           f"{len(tests)} tests collected, unbacked REPORT.md sections: {unbacked}")
 
 
+def cmd_negative_check(_):
+    """Prove the verifier can fail. Corrupts a throwaway copy three ways (bad test ID, bad path, failed baseline, plus a 'tested' row with no test
+    ID) and requires `verify` to exit 1 and name each one. Writes artifacts/milestones/M0/negative_check.json."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    tmp = stage_copy()
+    try:
+        shutil.copytree(ROOT / "artifacts", tmp / "artifacts", dirs_exist_ok=True)
+        st = tmp / "docs" / "STATUS.md"; text = st.read_text()
+        mutations = {"bad_test_id": ("`tests/test_engine.py::test_gaps_detected`", "`tests/test_engine.py::test_does_not_exist`"),
+                     "bad_path": ("`src/validate.py`", "`src/nope.py`"),
+                     "tested_row_without_test_id": ("| tested | `src/pipeline.py` | `tests/test_pipeline.py::test_pipeline_matches_ground_truth_checklist`, `tests/test_pipeline.py::test_chase_only_when_needed` |",
+                                                    "| tested | `src/pipeline.py` | |")}
+        for name, (a, b) in mutations.items():
+            if a not in text: raise SystemExit(f"negative-check cannot run: STATUS.md no longer contains the text used for '{name}'; update the mutation")
+            text = text.replace(a, b, 1)
+        st.write_text(text)
+        bj = tmp / "artifacts" / "milestones" / "M0" / "baseline.json"; b = json.loads(bj.read_text()); b["ok"] = False; bj.write_text(json.dumps(b))
+        p = subprocess.run([sys.executable, "scripts/m0_audit.py", "verify"], cwd=tmp, env=scrubbed_env(), capture_output=True, text=True)
+        problems = json.loads((tmp / "artifacts" / "milestones" / "M0" / "verify.json").read_text())["problems"]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    expected = {"bad_test_id": "test_does_not_exist", "bad_path": "src/nope.py", "tested_row_without_test_id": "marked tested but cites no test ID",
+                "failed_baseline": "baseline.json says the baseline failed"}
+    detected = {k: any(v in x for x in problems) for k, v in expected.items()}
+    ok = p.returncode == 1 and all(detected.values())
+    write_json("negative_check.json", dict(generated_utc=now(), ok=ok, verify_exit_code=p.returncode, expected_detections=detected, problems_reported=problems,
+                                          note="Problems not listed in expected_detections (e.g. 'baseline commit is not an ancestor') come from the copy having no .git; they are irrelevant here."))
+    print(json.dumps(dict(ok=ok, verify_exit_code=p.returncode, detected=detected), indent=2))
+    if not ok: sys.exit(1)
+
+
 STATUS_VALUES = {"tested", "implemented", "planned", "unknown"}
 PATH_TOKEN = re.compile(r"`((?:src|rules|scripts|tests|data|docs|evals|n8n|artifacts)/[^`\s]*|README\.md|Makefile|db_schema\.sql|requirements[\w.-]*)`")
 TEST_TOKEN = re.compile(r"(tests/[\w/]+\.py::\w+)")
@@ -220,7 +261,7 @@ TEST_TOKEN = re.compile(r"(tests/[\w/]+\.py::\w+)")
 def cmd_verify(_):
     problems, notes = [], []
     need = ["docs/STATUS.md", "docs/DECISIONS.md", "docs/RISK_REGISTER.md", "docs/PILOT_DISCOVERY.md", "Makefile", "requirements-dev.lock", ".python-version",
-            *[f"artifacts/milestones/M0/{n}" for n in ("baseline.json", "baseline_junit.xml", "audit.json", "eval_manifest.json", "tests_collected.txt")]]
+            *[f"artifacts/milestones/M0/{n}" for n in ("baseline.json", "baseline_junit.xml", "audit.json", "eval_manifest.json", "tests_collected.txt", "negative_check.json", "setup_transcript.txt")]]
     for n in need:
         if not (ROOT / n).is_file(): problems.append(f"missing deliverable: {n}")
     if problems:
@@ -229,7 +270,11 @@ def cmd_verify(_):
     if not base["ok"]: problems.append("baseline.json says the baseline failed")
     if base["tests"]["tests"] < 30: problems.append(f"baseline ran only {base['tests']['tests']} tests")
     if not base["network_isolated"]: notes.append("network isolation was NOT available on this host; secrets were scrubbed but the network was not blocked")
+    if not json.loads((OUT / "negative_check.json").read_text())["ok"]: problems.append("negative_check.json says the verifier did not detect planted errors")
+    transcript = (OUT / "setup_transcript.txt").read_text()
+    if "No broken requirements found." not in transcript or "Python 3.12" not in transcript: problems.append("setup_transcript.txt does not show a successful Python 3.12 `make setup` (pip check clean)")
     collected = set((OUT / "tests_collected.txt").read_text().split())
+    collected |= {c.split("[")[0] for c in collected}          # a parametrized test may be cited by its base name
     status = (ROOT / "docs" / "STATUS.md").read_text()
     for t in sorted(set(TEST_TOKEN.findall(status))):
         if t not in collected: problems.append(f"STATUS.md cites a test ID that does not exist: {t}")
@@ -285,6 +330,6 @@ def finish(problems, notes, base=None, audit=None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("baseline", cmd_baseline), ("audit", cmd_audit), ("verify", cmd_verify)):
+    for name, fn in (("baseline", cmd_baseline), ("audit", cmd_audit), ("negative-check", cmd_negative_check), ("verify", cmd_verify)):
         sub.add_parser(name).set_defaults(fn=fn)
     a = ap.parse_args(); a.fn(a)
