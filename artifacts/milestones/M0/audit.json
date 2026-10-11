@@ -1,0 +1,174 @@
+{
+  "clean_pack": {
+    "documents_with_totals": 69
+  },
+  "collect_exit_code": 0,
+  "committed_reports": [
+    {
+      "accuracy_matches_integer_counts": true,
+      "answered_by": "absent",
+      "category_total": 69,
+      "denominators_from_labels": {
+        "counterparty": 69,
+        "date": 69,
+        "doc_type": 69,
+        "total": 69
+      },
+      "docs_recorded": 69,
+      "exception_errors": 0,
+      "file": "report_clean_text_regex_baseline_v2.json",
+      "image_docs_unsupported_listed": "absent (older report schema; no unsupported-input accounting)",
+      "implied_correct_per_field": {
+        "counterparty": 69,
+        "date": 69,
+        "doc_type": 69,
+        "total": 69
+      },
+      "miss_errors": 0,
+      "model": null,
+      "provider": "regex_baseline",
+      "set": "clean"
+    },
+    {
+      "accuracy_matches_integer_counts": true,
+      "answered_by": {
+        "gemini": 53
+      },
+      "category_total": 53,
+      "denominators_from_labels": {
+        "counterparty": 49,
+        "date": 49,
+        "doc_type": 53,
+        "total": 49
+      },
+      "docs_recorded": 53,
+      "exception_errors": 0,
+      "file": "report_evalset_text_gemini_v2.json",
+      "image_docs_unsupported_listed": 0,
+      "implied_correct_per_field": {
+        "counterparty": 46,
+        "date": 49,
+        "doc_type": 53,
+        "total": 49
+      },
+      "miss_errors": 3,
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "set": "evalset"
+    },
+    {
+      "accuracy_matches_integer_counts": true,
+      "answered_by": {
+        "groq": 53
+      },
+      "category_total": 53,
+      "denominators_from_labels": {
+        "counterparty": 49,
+        "date": 49,
+        "doc_type": 53,
+        "total": 49
+      },
+      "docs_recorded": 53,
+      "exception_errors": 0,
+      "file": "report_evalset_text_groq_v2.json",
+      "image_docs_unsupported_listed": "absent (older report schema; no unsupported-input accounting)",
+      "implied_correct_per_field": {
+        "counterparty": 40,
+        "date": 41,
+        "doc_type": 45,
+        "total": 41
+      },
+      "miss_errors": 9,
+      "model": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "set": "evalset"
+    },
+    {
+      "accuracy_matches_integer_counts": true,
+      "answered_by": "absent",
+      "category_total": 53,
+      "denominators_from_labels": {
+        "counterparty": 49,
+        "date": 49,
+        "doc_type": 53,
+        "total": 49
+      },
+      "docs_recorded": 53,
+      "exception_errors": 0,
+      "file": "report_evalset_text_regex_baseline_v2.json",
+      "image_docs_unsupported_listed": "absent (older report schema; no unsupported-input accounting)",
+      "implied_correct_per_field": {
+        "counterparty": 36,
+        "date": 27,
+        "doc_type": 35,
+        "total": 27
+      },
+      "miss_errors": 33,
+      "model": null,
+      "provider": "regex_baseline",
+      "set": "evalset"
+    }
+  ],
+  "evalset": {
+    "attempted": 53,
+    "by_category": {
+      "british_text_date": 7,
+      "clean": 20,
+      "clean_img": 4,
+      "junk": 4,
+      "numeric_date": 7,
+      "ocr_noise": 7,
+      "ocr_noise_img": 4
+    },
+    "by_issue": {
+      "none": 37,
+      "not_a_business_doc": 4,
+      "wrong_client": 6,
+      "wrong_year": 6
+    },
+    "extensions": [
+      ".png",
+      ".txt"
+    ],
+    "image_files": 8,
+    "null_label_docs": [
+      "doc50_other_junk.txt",
+      "doc51_other_junk.txt",
+      "doc52_other_junk.txt",
+      "doc53_other_junk.txt"
+    ],
+    "pdf_files": 0,
+    "per_field_label_denominators": {
+      "counterparty": 49,
+      "date": 49,
+      "doc_type": 53,
+      "total": 49
+    },
+    "sniffed_vs_loader_mismatches": []
+  },
+  "generated_utc": "2026-10-11T17:00:45+00:00",
+  "loader_policy": "providers.load_input sends bytes for .png/.jpg/.jpeg/.pdf by file suffix and ignores the --inputs flag; the evalset branch of run_eval reads labelled files directly",
+  "repo": {
+    "branch": "m0-audit",
+    "commit": "2a02b332e4307d3bcf350390f93749493e219f82",
+    "dirty": false,
+    "dirty_paths": []
+  },
+  "report_md_sections_without_raw_json": [
+    "evalset/chain(gemini,gemini_backup,groq)"
+  ],
+  "rule_doc_types_outside_extractor_vocabulary": {
+    "ltd_year_end.yaml": [
+      "asset_invoice",
+      "directors_loan_record"
+    ],
+    "sole_trader_sa.yaml": [
+      "debtors_creditors_list",
+      "vat_return"
+    ],
+    "vat_quarterly.yaml": [
+      "takings_record"
+    ]
+  },
+  "tests_collected": 55
+}

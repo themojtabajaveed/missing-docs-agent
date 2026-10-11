@@ -1,0 +1,19 @@
+{
+  "expected_detections": {
+    "bad_path": true,
+    "bad_test_id": true,
+    "failed_baseline": true,
+    "tested_row_without_test_id": true
+  },
+  "generated_utc": "2026-10-11T17:00:45+00:00",
+  "note": "Problems not listed in expected_detections (e.g. 'baseline commit is not an ancestor') come from the copy having no .git; they are irrelevant here.",
+  "ok": true,
+  "problems_reported": [
+    "baseline.json says the baseline failed",
+    "STATUS.md cites a test ID that does not exist: tests/test_engine.py::test_does_not_exist",
+    "STATUS.md cites a path that does not exist: src/nope.py",
+    "'Pipeline (folder -> extraction -> checklist -> chase draft)' is marked tested but cites no test ID",
+    "baseline commit is not an ancestor of HEAD"
+  ],
+  "verify_exit_code": 1
+}

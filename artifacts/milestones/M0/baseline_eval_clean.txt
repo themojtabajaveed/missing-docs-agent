@@ -1,0 +1,20 @@
+$ unshare -rn /home/claude/missing-docs-agent/.venv/bin/python src/extract/run_eval.py --set clean --provider regex_baseline
+(exit 0)
+
+--- stdout ---
+{
+  "set": "clean",
+  "provider": "regex_baseline",
+  "docs": 69,
+  "field_accuracy": {
+    "doc_type": 1.0,
+    "date": 1.0,
+    "total": 1.0,
+    "counterparty": 1.0
+  },
+  "issue_detection_accuracy": null
+}
+not_evaluated (no image support): 0
+by_category {"clean": {"correct": 69, "total": 69, "accuracy": 1.0}}
+
+--- stderr ---

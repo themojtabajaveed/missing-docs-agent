@@ -1,0 +1,8 @@
+$ unshare -rn /home/claude/missing-docs-agent/.venv/bin/python -m pytest tests -q -p no:cacheprovider --junitxml=/home/claude/missing-docs-agent/artifacts/milestones/M0/baseline_junit.xml
+(exit 0)
+
+--- stdout ---
+...............................xxxxxxx.................                  [100%]
+48 passed, 7 xfailed in 3.57s
+
+--- stderr ---
