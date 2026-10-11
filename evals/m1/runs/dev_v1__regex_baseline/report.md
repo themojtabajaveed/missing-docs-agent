@@ -2,7 +2,7 @@
 
 > **OFFLINE REGEX BASELINE. This is not an AI model and says nothing about LLM accuracy; it is a floor and a harness check.**
 
-- Run `dev_v1__regex_baseline` at 2026-10-11T18:28:28+00:00; code commit `9f2259b714`
+- Run `dev_v1__regex_baseline` at 2026-10-11T18:45:24+00:00; code commit `5f739c3f8a`
 - Dataset `dev_v1` (dev), manifest v1, content sha256 `7a159017f7ddee2c`, **126 documents**, synthetic only, client `Marlowe Dev Trading (SYNTHETIC)`, period 2025-04-06 to 2026-04-05
 - Labels: generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md
 - Provider `regex_baseline`, model IDs `None`; prompt v2 (system prompt sha256 `9dbd44ffa056d093`)
@@ -58,7 +58,7 @@ Rows are the true issue, columns the predicted one (from the rule check on the e
 
 ## Latency, tokens, cost
 
-- Latency over 66 provider calls: p50 0.0 ms, p95 0.1 ms, max 0.3 ms
+- Latency over 66 provider calls: p50 0.0 ms, p95 0.0 ms, max 0.4 ms
 - Tokens over 0/66 calls that reported usage: 0 in, 0 out
 - Cost: not computed. no prices supplied: cost not computed (nothing is invented)
 

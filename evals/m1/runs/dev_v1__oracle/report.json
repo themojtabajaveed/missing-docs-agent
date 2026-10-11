@@ -1,10 +1,10 @@
 {
  "meta": {
   "code": {
-   "commit": "9f2259b714f051fba3f36254dcfb32f523c91ac5",
+   "commit": "5f739c3f8a9164717ad5b5d2d3bea309ca5559e8",
    "dirty": false
   },
-  "created_utc": "2026-10-11T18:28:29+00:00",
+  "created_utc": "2026-10-11T18:45:24+00:00",
   "dataset": {
    "client": "Marlowe Dev Trading (SYNTHETIC)",
    "content_sha256": "7a159017f7ddee2c1e7e8a764a0c2f67482fe60458191db43400785cb40ec9e2",
@@ -524,17 +524,29 @@
    "problems": []
   },
   "review": {
+   "ambiguous_unclear": {
+    "auto_accepted": 6,
+    "docs": 6,
+    "rule": "documents flagged ambiguous in the manifest are 'unclear': auto-accepting one counts as a silent error even if the value matches"
+   },
    "auto_accepted": 90,
    "definition": "auto-accepted = processed, doc_type not 'other', date/total/counterparty all non-null, issue check says none, min confidence >= tau; everything else (incl. failures and refusals) goes to a person. silent error = auto-accepted but any field wrong or issue wrong",
    "needs_review": 36,
    "review_rate": 0.2857,
-   "silent_error_rate_of_all": 0.0,
-   "silent_error_rate_of_auto_accepted": 0.0,
-   "silent_errors": 0,
+   "silent_error_rate_of_all": 0.0476,
+   "silent_error_rate_of_auto_accepted": 0.0667,
+   "silent_errors": 6,
    "tau": 0.6
   },
   "schema_version": 1,
-  "silent_error_ids": [],
+  "silent_error_ids": [
+   "dev-085",
+   "dev-086",
+   "dev-087",
+   "dev-088",
+   "dev-089",
+   "dev-090"
+  ],
   "tokens_and_cost": {
    "calls": 116,
    "calls_with_usage": 0,

@@ -635,6 +635,11 @@
   "problems": []
  },
  "review": {
+  "ambiguous_unclear": {
+   "auto_accepted": 0,
+   "docs": 1,
+   "rule": "documents flagged ambiguous in the manifest are 'unclear': auto-accepting one counts as a silent error even if the value matches"
+  },
   "auto_accepted": 8,
   "definition": "auto-accepted = processed, doc_type not 'other', date/total/counterparty all non-null, issue check says none, min confidence >= tau; everything else (incl. failures and refusals) goes to a person. silent error = auto-accepted but any field wrong or issue wrong",
   "needs_review": 45,

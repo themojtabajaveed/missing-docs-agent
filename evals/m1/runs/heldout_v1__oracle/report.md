@@ -2,7 +2,7 @@
 
 > **HARNESS SELF-TEST WITH AN ORACLE PROVIDER. It returns the labels it is handed, so it tests the harness, not any model.**
 
-- Run `heldout_v1__oracle` at 2026-10-11T18:28:30+00:00; code commit `9f2259b714`
+- Run `heldout_v1__oracle` at 2026-10-11T18:45:25+00:00; code commit `5f739c3f8a`
 - Dataset `heldout_v1` (heldout), manifest v1, content sha256 `fd7b2c7ad7232c78`, **248 documents**, synthetic only, client `Harlow Heldout Services (SYNTHETIC)`, period 2025-04-06 to 2026-04-05
 - Labels: generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md
 - Provider `oracle`, model IDs `oracle-v1`; prompt v2 (system prompt sha256 `9dbd44ffa056d093`)
@@ -53,12 +53,12 @@ Rows are the true issue, columns the predicted one (from the rule check on the e
 ## Review load and silent errors
 
 - Auto-accepted: **178**; sent to a person: **70**; review rate **28.2%**
-- Silent errors (auto-accepted but wrong): **0** = 0.0% of auto-accepted, 0.0% of all documents
+- Silent errors (auto-accepted but wrong): **12** = 6.7% of auto-accepted, 4.8% of all documents
 - Definition: auto-accepted = processed, doc_type not 'other', date/total/counterparty all non-null, issue check says none, min confidence >= tau; everything else (incl. failures and refusals) goes to a person. silent error = auto-accepted but any field wrong or issue wrong
 
 ## Latency, tokens, cost
 
-- Latency over 228 provider calls: p50 0.0 ms, p95 0.2 ms, max 0.2 ms
+- Latency over 228 provider calls: p50 0.0 ms, p95 0.2 ms, max 0.4 ms
 - Tokens over 0/228 calls that reported usage: 0 in, 0 out
 - Cost: not computed. no prices supplied: cost not computed (nothing is invented)
 

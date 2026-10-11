@@ -1,10 +1,10 @@
 {
  "meta": {
   "code": {
-   "commit": "9f2259b714f051fba3f36254dcfb32f523c91ac5",
+   "commit": "5f739c3f8a9164717ad5b5d2d3bea309ca5559e8",
    "dirty": false
   },
-  "created_utc": "2026-10-11T18:28:27+00:00",
+  "created_utc": "2026-10-11T18:45:23+00:00",
   "dataset": {
    "client": "Evalset Client (SYNTHETIC)",
    "content_sha256": "caa3da41b0ee426c6c86785f837e819fe21f4ab952b9b37662e25b4a98e864d0",
@@ -661,7 +661,7 @@
    }
   },
   "latency": {
-   "max_ms": 0.4,
+   "max_ms": 0.6,
    "mean_ms": 0.0,
    "n": 45,
    "p50_ms": 0.0,
@@ -682,6 +682,11 @@
    "problems": []
   },
   "review": {
+   "ambiguous_unclear": {
+    "auto_accepted": 0,
+    "docs": 1,
+    "rule": "documents flagged ambiguous in the manifest are 'unclear': auto-accepting one counts as a silent error even if the value matches"
+   },
    "auto_accepted": 8,
    "definition": "auto-accepted = processed, doc_type not 'other', date/total/counterparty all non-null, issue check says none, min confidence >= tau; everything else (incl. failures and refusals) goes to a person. silent error = auto-accepted but any field wrong or issue wrong",
    "needs_review": 45,

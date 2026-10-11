@@ -2,7 +2,7 @@
 
 > **HARNESS SELF-TEST WITH AN ORACLE PROVIDER. It returns the labels it is handed, so it tests the harness, not any model.**
 
-- Run `regression_v1__oracle` at 2026-10-11T18:28:28+00:00; code commit `9f2259b714`
+- Run `regression_v1__oracle` at 2026-10-11T18:45:24+00:00; code commit `5f739c3f8a`
 - Dataset `regression_v1` (regression), manifest v1, content sha256 `caa3da41b0ee426c`, **53 documents**, synthetic only, client `Evalset Client (SYNTHETIC)`, period 2025-04-06 to 2026-04-05
 - Labels: legacy_by_construction: labels written by scripts/generate_evalset.py (seed 2026) in M0 and left unchanged. Not independently reviewed
 - Provider `oracle`, model IDs `oracle-v1`; prompt v2 (system prompt sha256 `9dbd44ffa056d093`)
@@ -53,12 +53,12 @@ Rows are the true issue, columns the predicted one (from the rule check on the e
 ## Review load and silent errors
 
 - Auto-accepted: **37**; sent to a person: **16**; review rate **30.2%**
-- Silent errors (auto-accepted but wrong): **0** = 0.0% of auto-accepted, 0.0% of all documents
+- Silent errors (auto-accepted but wrong): **1** = 2.7% of auto-accepted, 1.9% of all documents
 - Definition: auto-accepted = processed, doc_type not 'other', date/total/counterparty all non-null, issue check says none, min confidence >= tau; everything else (incl. failures and refusals) goes to a person. silent error = auto-accepted but any field wrong or issue wrong
 
 ## Latency, tokens, cost
 
-- Latency over 53 provider calls: p50 0.0 ms, p95 0.2 ms, max 0.2 ms
+- Latency over 53 provider calls: p50 0.0 ms, p95 0.2 ms, max 0.3 ms
 - Tokens over 0/53 calls that reported usage: 0 in, 0 out
 - Cost: not computed. no prices supplied: cost not computed (nothing is invented)
 
