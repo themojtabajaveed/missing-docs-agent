@@ -91,7 +91,7 @@ def test_the_report_can_approve_a_config_only_as_a_test_endpoint_config(v3env, e
 
 
 @pytest.mark.parametrize("provider,why", [("regex_baseline", "offline baselines stay on v2"), ("gemini:gemini-3.5-flash-lite,gemini:gemini-3.5-flash", "no fallback chain"),
-                                          ("gemini_backup:gemini-3.5-flash-lite", "no M4 adapter"), ("groq:openai/gpt-oss-120b", "not in evals/m1/approved_providers.json"),
+                                          ("gemini_backup:gemini-3.5-flash-lite", "not in evals/m1/approved_providers.json"), ("groq:openai/gpt-oss-120b", "not in evals/m1/approved_providers.json"),
                                           ("gemini", "pin an explicit model")])
 def test_v3_refuses_what_it_cannot_measure_honestly(v3env, capsys, provider, why):
     rc = cli.main(["run", "--dataset", "data/eval/manifests/dev_v1.json", "--provider", provider, "--confirm-synthetic", "--schema", "v3", "--sleep", "0"])
