@@ -284,3 +284,29 @@ Regression: verify-m0 to verify-m4 pass on this branch, the whole suite passes, 
 3. A v4 extraction prompt that reports a sales invoice's issuer and a statement's account, with its own eval and approval (closes two "a person confirms" paths).
 4. Founder: an optional live end-to-end run of the checklist on the approved config (decision 11).
 5. Founder decisions still open: hosting region and subprocessors, real-data provider terms (R13, R41), identity provider (R28), and the pilot sponsor (R17).
+
+## 21. Milestone 6 update (the staff screen and safe draft approval)
+
+Evidence: `artifacts/milestones/M6/` (junit, browser screenshots at 390 px and 1280 px, axe results, lifecycle transcript, demo self-check, negative check). Regenerate with `make verify-m6`. Summary: `docs/milestones/M6.md`. Design: ADR-012 and `docs/milestones/M6_PLAN.md`. Local and review-only: nothing sends a message.
+
+| Brief requirement | State and evidence |
+|---|---|
+| Staff job board with outstanding / review / pending filters | Done: `tests/test_drafts_api.py::test_the_board_filters_by_what_needs_doing`, `tests/test_staff_ui_browser.py::test_every_staff_screen_has_no_serious_accessibility_problem` |
+| File evidence, correction and reject; resolve ambiguity | Done (on M4 and M5 endpoints): `tests/test_staff_ui_browser.py::test_a_reviewer_goes_from_evidence_to_an_approved_export` |
+| Drafts from structured facts only; cannot add recipients or invented obligations | Done: `tests/test_drafts_api.py::test_a_draft_asks_for_exactly_the_missing_items_from_structured_facts`, `tests/test_drafts_api.py::test_drafts_never_carry_document_text` |
+| Approval binds the message, recipient, draft version and checklist version | Done: `tests/test_drafts_db.py::test_a_decision_binds_exactly_the_draft_and_there_is_one_per_version`, `tests/test_drafts_db.py::test_the_database_computes_the_message_hash` |
+| Stale checklist, edited body or recipient, concurrent approvals, revoked role, wrong practice, empty outstanding list | Done: `tests/test_drafts_api.py::test_a_document_arriving_after_approval_makes_it_stale`, `tests/test_drafts_api.py::test_an_edit_is_a_new_version_and_makes_the_old_approval_stale`, `tests/test_drafts_api.py::test_a_contact_change_makes_an_approval_stale_and_blocks_approval`, `tests/test_drafts_api.py::test_concurrent_approvals_record_exactly_one`, `tests/test_drafts_api.py::test_a_revoked_approver_makes_the_approval_stale`, `tests/test_drafts_api.py::test_roles_and_other_practices`, `tests/test_drafts_api.py::test_nothing_to_request_and_no_contact_address_are_refused` |
+| No send path in demo mode | Done: `tests/test_drafts_api.py::test_there_is_no_send_path_at_all` (no route, no mail library); export only |
+| States without colour, empty and loading and error states, keyboard and mobile | Done: `tests/test_staff_ui_browser.py::test_every_control_is_reachable_by_keyboard_with_a_visible_focus_ring`, `tests/test_staff_ui_browser.py::test_document_text_is_text_and_the_csp_stops_injected_script` |
+| Screenshots at 390 px and desktop; accessibility checks | Done: `artifacts/milestones/M6/browser/` (axe: no serious or critical violation) |
+| Manual keyboard and screen-reader spot checks | **Not done**: a human acceptance step (R45) |
+| Founder watches a live synthetic run from upload to review and export | Ready: `python scripts/demo.py` (local); the watching is the founder's |
+
+## 22. Next five tasks after M6
+
+1. M7: an outbox with idempotency and a fake-provider dispatcher, with send races and reconciliation tested. Live sending stays blocked until a provider, an account and the founder's authorisation exist.
+2. Founder: watch the local demo (`python scripts/demo.py`) and do the manual keyboard and screen-reader spot check (R45); decide on four-eyes approval (R44).
+3. A v4 extraction prompt that reports a sales invoice's issuer and a statement's account, with its own eval.
+4. M8: reminders and stop-on-arrival on top of the outbox.
+5. Founder decisions still open: hosting region and subprocessors, real-data provider terms, identity provider (R28), pilot sponsor (R17).
+
