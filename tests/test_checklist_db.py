@@ -165,3 +165,11 @@ def test_a_tampered_template_row_is_refused_by_the_engine(pub):
     finally: c.close()
     inp["template"]["content"]["items"][0]["label"] = "Something else"
     with pytest.raises(store.Integrity): store.to_engine(inp)
+
+
+def test_the_template_guard_holds_even_where_row_level_security_does_not_apply(pub):
+    t = T.builtins()["vat_quarterly"]
+    kind, r = db(pub, ("INSERT INTO mda.requirement_templates (tenant_id, key, version, title, period_kind, supported_for_pilot, practitioner_reviewed, content, content_sha256) "
+                       "VALUES (%s, 'vat_quarterly', 1, %s, 'vat_quarter', true, false, %s::jsonb, %s) RETURNING id"), (str(TA), t.content["title"], json.dumps(t.content), SHA), actor=ADM, tenant=TA)
+    ours = r[0][0]
+    superuser(pub, "INSERT INTO mda.job_checklists (tenant_id, job_id, template_id) VALUES (%s, %s, %s)", (str(TB), str(B_JOB), str(ours)), match="not available to this practice")

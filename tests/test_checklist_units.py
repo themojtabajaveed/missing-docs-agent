@@ -71,7 +71,7 @@ def test_identity_is_the_content_and_an_item_hash_moves_only_with_that_item():
 # ============================================================================================ periods
 @pytest.mark.parametrize("start,end,ok_", [
     (D(2025, 4, 6), D(2026, 4, 5), True), (D(2025, 4, 5), D(2026, 4, 4), False), (D(2025, 4, 6), D(2026, 4, 6), False),
-    (D(2025, 4, 1), D(2026, 3, 31), False), (D(2023, 4, 6), D(2024, 4, 5), True)])
+    (D(2025, 4, 1), D(2026, 3, 31), False), (D(2023, 4, 6), D(2024, 4, 5), True), (D(2025, 4, 5), D(2026, 4, 5), False)])
 def test_a_tax_year_is_6_april_to_5_april_and_nothing_else(start, end, ok_):
     assert (P.period_problems("uk_tax_year", Range(start, end)) == []) is ok_
 
@@ -99,6 +99,8 @@ def test_gaps_are_exact_to_the_day_and_touching_ranges_merge():
     assert P.gaps(p, cov) == [Range(D(2024, 2, 29), D(2024, 3, 1))]                         # leap day plus 1 March
     assert P.months_touched(P.gaps(p, cov)) == ["2024-02", "2024-03"]
     assert P.gaps(p, []) == [p] and P.gaps(p, [Range(D(2023, 1, 1), D(2025, 1, 1))]) == []
+    assert P.merge([Range(D(2024, 2, 1), D(2024, 2, 29)), Range(D(2024, 1, 1), D(2024, 1, 31))]) == [Range(D(2024, 1, 1), D(2024, 2, 29))]
+    assert P.merge([Range(D(2024, 1, 1), D(2024, 1, 30)), Range(D(2024, 2, 1), D(2024, 2, 2))]) == [Range(D(2024, 1, 1), D(2024, 1, 30)), Range(D(2024, 2, 1), D(2024, 2, 2))]
 
 
 def test_placement_of_an_ambiguous_date_is_never_decided_by_one_reading():
@@ -356,3 +358,25 @@ def test_a_document_a_person_has_decided_about_no_longer_holds_items_back():
     assert states(run([failed]))["sales_invoices"] == "unclear"
     r = run([failed], links=[reject(VAT, "purchase_invoices", "u3")])
     assert states(r)["sales_invoices"] == "missing" and r["documents"]["could_not_be_read"] == ["u3"]
+
+
+def test_a_month_nothing_covers_is_missing_even_before_review():
+    docs = [stmt("s1", D(2026, 1, 1), D(2026, 1, 31)), stmt("s3", D(2026, 3, 1), D(2026, 3, 31))]
+    i = item(run(docs, auto=False), BANK)
+    assert i["state"] == "missing" and i["nothing_received_for"] == [{"start": "2026-02-01", "end": "2026-02-28"}]
+    assert "1 February 2026 to 28 February 2026" in i["request"]
+    j = item(run([stmt("s1", D(2026, 1, 1), D(2026, 3, 31))], auto=False), BANK)
+    assert j["state"] == "unclear" and j["nothing_received_for"] == [], "a statement waiting for review could fill every gap"
+
+
+def test_an_unchecked_date_is_never_accepted_automatically():
+    i = item(run([inv("p1", D(2026, 2, 3), status="needs_review")]), "purchase_invoices")
+    assert not i["evidence"] and i["candidates"][0]["problems"] == ["addressee_not_checked", "date_not_checked"]
+    d = E.Document("p2", "x.pdf", "clean", "extracted", "purchase_invoice", {"addressed_to": E.Field("verified", text=CLIENT), "document_date": E.Field("needs_review", date=D(2026, 2, 3))})
+    j = item(run([d]), "purchase_invoices")
+    assert not j["evidence"] and j["candidates"][0]["problems"] == ["date_not_checked"]
+
+
+def test_a_statement_running_past_the_period_counts_only_inside_it():
+    i = item(run([stmt("s1", D(2025, 11, 15), D(2026, 4, 20))]), BANK)
+    assert i["state"] == "complete" and i["evidence"][0]["coverage"] == {"start": "2026-01-01", "end": "2026-03-31"}

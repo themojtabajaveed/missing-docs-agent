@@ -9,7 +9,7 @@ from mdb.migrate import MigrationError, Migrator, load_migrations
 from mdb.store import LocalObjectStore
 
 _n = itertools.count(1)
-ALL = [1, 2, 3, 4, 5, 6, 7]           # every committed migration, in order (0005 intake in M3a, 0006 links and previews in M3b, 0007 extraction in M4)
+ALL = [1, 2, 3, 4, 5, 6, 7, 8]        # every committed migration, in order (0005 intake in M3a, 0006 links and previews in M3b, 0007 extraction in M4, 0008 checklist in M5)
 
 
 @pytest.fixture
@@ -69,7 +69,7 @@ def test_upgrade_from_empty_creates_the_schema_and_is_idempotent(cluster, bare):
     assert m.up() == [], "second run must apply nothing"
     assert m.status() == {"applied": ALL, "pending": [], "latest": ALL[-1]}
     tables = {r[0] for r in _rows(c, "SELECT tablename FROM pg_tables WHERE schemaname = 'mda'")}
-    assert tables == {"deployment", "users", "tenants", "memberships", "audit_events", "clients", "jobs", "storage_objects", "uploads", "intake_jobs", "upload_links", "link_sessions", "document_previews", "model_configs", "model_config_blocks", "tenant_extraction_policy", "extraction_results", "extraction_fields", "field_reviews", "extraction_attempts", "extraction_raw_replies", "extraction_usage", "extraction_jobs"}
+    assert tables == {"deployment", "users", "tenants", "memberships", "audit_events", "clients", "jobs", "storage_objects", "uploads", "intake_jobs", "upload_links", "link_sessions", "document_previews", "model_configs", "model_config_blocks", "tenant_extraction_policy", "extraction_results", "extraction_fields", "field_reviews", "extraction_attempts", "extraction_raw_replies", "extraction_usage", "extraction_jobs", "requirement_templates", "job_checklists", "job_facts", "evidence_links", "requirement_decisions", "job_manual_items", "client_aliases", "tenant_checklist_policy", "checklist_snapshots"}
     owners = {r[0] for r in _rows(c, "SELECT DISTINCT tableowner FROM pg_tables WHERE schemaname = 'mda'")}
     assert owners == {"mda_owner"}, "objects must be owned by the migration owner, not by whoever connected"
     assert scalar(c, "SELECT count(*) FROM mda_migrations.applied") == len(ALL)
@@ -155,11 +155,11 @@ def test_rollback_and_forward_recovery_on_disposable_data(cluster, bare, tmp_pat
     n_users = scalar(c, "SELECT count(*) FROM mda.users"); n_tenants = scalar(c, "SELECT count(*) FROM mda.tenants")
     assert n_tenants == 2 and scalar(c, "SELECT count(*) FROM mda.clients") == 6 and scalar(c, "SELECT count(*) FROM mda.storage_objects") == 2
     with pytest.raises(MigrationError, match="confirm"): m.down(2)                       # destructive: needs explicit confirmation
-    assert m.down(2, confirm=True) == [7, 6, 5, 4, 3]                                     # drop extraction, links/previews, intake, storage, clients/jobs
+    assert m.down(2, confirm=True) == [8, 7, 6, 5, 4, 3]                                  # drop checklist, extraction, links/previews, intake, storage, clients/jobs
     assert scalar(c, "SELECT to_regclass('mda.clients')") is None and scalar(c, "SELECT to_regclass('mda.storage_objects')") is None
     assert scalar(c, "SELECT count(*) FROM mda.users") == n_users, "identity data must survive a partial rollback"
     assert scalar(c, "SELECT count(*) FROM mda.audit_events") > 0, "audit history must survive a partial rollback"
-    assert m.up() == [3, 4, 5, 6, 7], "forward recovery re-applies what was rolled back"
+    assert m.up() == [3, 4, 5, 6, 7, 8], "forward recovery re-applies what was rolled back"
     assert scalar(c, "SELECT count(*) FROM mda.clients") == 0, "rolled-back tables come back empty (the data of dropped tables is gone: documented)"
     seed.seed(svc, LocalObjectStore(tmp_path / "s2"), "demo")                             # idempotent seed repopulates what is missing
     assert scalar(c, "SELECT count(*) FROM mda.clients") == 6

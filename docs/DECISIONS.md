@@ -154,6 +154,34 @@ Status: **Accepted** for M4 (founder decisions of 12 Oct 2026, all ten recommend
 - **Rejected alternatives:** letting the model normalise dates and amounts (its interpretation would be unexplained and untestable); gating on self-reported confidence (not calibrated, brief section 4); OCR now (a system dependency whose output would itself need verification; deferred); a code-level allowlist (approval needs evidence and an audit trail, which a table gives); cross-vendor fallback (excluded by the brief for confidential data and by decision 1); retrying until success (cost and rate-limit storms); storing raw replies in the object store (row-level security and admin-only reads are simpler in the database at this size).
 - **Known limits:** R39 (verified is not correct), R40 (no approved config until the founder's live v3 run), R41 (document text goes to the provider; raw replies stored), R33 (the sandbox is process isolation).
 
+## ADR-011 The checklist: deterministic decisions over recorded inputs, people accept documents, sets are confirmed, results are content-addressed
+
+Status: **Accepted** for M5 (reviewer decisions of 12 Oct 2026, all thirteen recommendations in `docs/milestones/M5_PLAN.md` accepted).
+
+- **Who decides what is required.** Built-in templates (`src/requirements/templates/*.yaml`, reviewed like code) and practice copies an admin publishes. Both are immutable, validated versions. Every item cites a gov.uk source, and automatic matching may only name document types the extractor can return. Types it cannot return are reviewer-assigned, never unsatisfiable (R2). Wording that states a tax outcome is refused (R10). VAT quarterly is the supported pilot workflow. Self Assessment and limited-company year-end are kept for regression, and every template says it is not practitioner-reviewed.
+- **How a document counts.** By default, only when a person accepts it for an item. An admin (with MFA) may switch on automatic acceptance for the practice, with a reason. A document is then accepted only if all of these hold:
+  - it is the right type;
+  - every value needed is checked against the document's own text;
+  - the addressee tidies to the client's name or an alias (exact match, never fuzzy);
+  - it is dated inside the period. An ambiguous date must be inside on every reading.
+
+  Issuer-type documents (sales invoices) and items whose date cannot be checked always need a person.
+- **States.** `complete`, `missing`, `unclear` (with reason codes), `not_applicable`, `waived`.
+  - Unknown stays unclear: an unanswered question, a period of the wrong shape, an ambiguous date across the boundary, a statement with no period, or documents not yet read.
+  - A set ("all sales invoices") is complete only when a practitioner confirms it.
+  - A day that nothing received covers is missing, even before review. That is what is chased.
+- **Periods.**
+  - The job's dates are authoritative.
+  - A tax year must be 6 April to 5 April.
+  - A VAT quarter is three whole months; any other length needs a recorded reason.
+  - A company period is at most 18 months.
+  - Coverage is worked out to the day and per bank account. With more than one account, a person assigns each statement.
+- **History and versions.** Every practitioner input is append-only with a reason where one is required: answers, links, decisions, manual items, aliases and the policy. A link or decision counts only for the exact item definition it was made on (its hash). A template upgrade is explicit, and it keeps decisions only on identical items, with a notice for the rest.
+- **Content-addressed results.** The engine (`src/requirements/engine.py`) is a pure function of the inputs. The canonical JSON of the inputs is hashed: that hash is the checklist version, and staff writes must send the version they saw (409 otherwise). Results are stored as immutable snapshots keyed by that hash, so a stale result cannot be served after any input changes, including a rule change. M6 approvals will bind to a snapshot.
+- **Changes from the plan, with reasons.** The plan proposed a trigger-maintained "needs recompute" counter, with functions owned by a new `mda_checklist` role. The content hash makes the counter unnecessary: no trigger path can be forgotten, and no new privileged role or SECURITY DEFINER function exists. Writes go through row-level security and column grants only.
+- **Measured.** On the held-out checklist set (120 synthetic jobs), with people reviewing (the default policy), the gate is at least 0.95 precision and recall on "missing" and zero false completes. The named safety suite has 23 scenarios, each run under both policies. One recorded known limit: with automatic acceptance on, a value that was checked against the page but is still wrong is trusted (R39).
+- **Known limits.** R39 (verified is not correct). R23 (labels by construction). The issuer of a sales invoice is not extracted (v4 prompt work). Bank account numbers are not extracted. Completeness cannot see invoices that were never sent.
+
 ## Open decisions for the founder
 
 | Decision | Needed by | Default if unanswered |

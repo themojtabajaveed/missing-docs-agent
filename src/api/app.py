@@ -661,13 +661,15 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         with tenant(p, tid) as cur:
             cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
             if cur.fetchone() is None: raise err(404, "not_found")
-            out = {}
-            for name, q in (("facts", "SELECT seq, key, value, reason, created_at, created_by FROM mda.job_facts"),
-                            ("links", "SELECT seq, item_key, upload_id, action, item_sha256, reason, created_at, created_by FROM mda.evidence_links"),
-                            ("decisions", "SELECT seq, item_key, action, item_sha256, reason, created_at, created_by FROM mda.requirement_decisions"),
-                            ("manual_items", "SELECT item_key, label, request, severity, reason, created_at, created_by FROM mda.job_manual_items")):
-                cur.execute(q + " WHERE tenant_id = %s AND job_id = %s ORDER BY created_at, id", (str(tid), str(jid)))
-                out[name] = rows(cur)
+            out, args = {}, (str(tid), str(jid))
+            cur.execute("SELECT seq, key, value, reason, created_at, created_by FROM mda.job_facts WHERE tenant_id = %s AND job_id = %s ORDER BY seq", args)
+            out["facts"] = rows(cur)
+            cur.execute("SELECT seq, item_key, upload_id, action, item_sha256, reason, created_at, created_by FROM mda.evidence_links WHERE tenant_id = %s AND job_id = %s ORDER BY seq", args)
+            out["links"] = rows(cur)
+            cur.execute("SELECT seq, item_key, action, item_sha256, reason, created_at, created_by FROM mda.requirement_decisions WHERE tenant_id = %s AND job_id = %s ORDER BY seq", args)
+            out["decisions"] = rows(cur)
+            cur.execute("SELECT item_key, label, request, severity, reason, created_at, created_by FROM mda.job_manual_items WHERE tenant_id = %s AND job_id = %s ORDER BY created_at, id", args)
+            out["manual_items"] = rows(cur)
             cur.execute("SELECT id, inputs_sha256, template_sha256, engine_version, created_at, created_by FROM mda.checklist_snapshots WHERE tenant_id = %s AND job_id = %s ORDER BY created_at DESC LIMIT 50", (str(tid), str(jid)))
             out["snapshots"] = rows(cur)
             return out

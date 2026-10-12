@@ -10,7 +10,7 @@ EVIDENCE := artifacts/milestones/M0
 SETUP_LOG := $(EVIDENCE)/setup_transcript.txt
 
 # M2 needs PostgreSQL 16 SERVER binaries (initdb, pg_ctl) for its throwaway test cluster; it fails loudly if they are missing.
-.PHONY: test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
+.PHONY: test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
 
 # Create the virtualenv and install the hashed lockfile (refuses unhashed or mismatched packages).
 # The full transcript, including `pip check` and the resulting package list, is saved as evidence. Re-running rewrites it.
@@ -203,3 +203,35 @@ negative-check-m4:
 
 verify-m4: test-extraction test-provider-faults evidence-m4 negative-check-m4
 	$(PY) scripts/m4_audit.py verify
+
+# ---------------------------------------------------------------------------------------------- M5: configurable checklist and precise missing-item decisions
+# Evidence goes to artifacts/milestones/M5/. Deterministic: no model, no key, no network (the lifecycle uses the loopback fake provider).
+M5_EVIDENCE := artifacts/milestones/M5
+
+# Templates, periods, names and every brief scenario; the named safety suite; the eval harness; the tables as the real roles; the staff API.
+test-checklist:
+	mkdir -p $(M5_EVIDENCE)
+	$(M2_PYTEST) tests/test_checklist_units.py tests/test_checklist_safety.py tests/test_checklist_eval.py tests/test_checklist_db.py tests/test_checklist_api.py \
+	  --junitxml=$(M5_EVIDENCE)/checklist_junit.xml 2>&1 | tee $(M5_EVIDENCE)/checklist.log
+
+# Hypothesis properties of the engine (thousands of generated packs).
+test-checklist-properties:
+	mkdir -p $(M5_EVIDENCE)
+	$(M2_PYTEST) tests/test_checklist_properties.py --junitxml=$(M5_EVIDENCE)/checklist_properties_junit.xml 2>&1 | tee $(M5_EVIDENCE)/checklist_properties.log
+
+# The labelled checklist sets: dev any time; held-out once per engine version (FINAL), recorded in evals/m5/heldout_ledger.json.
+eval-checklist-dev:
+	PYTHONPATH=src $(PY) -m requirements.evalset run --set dev_v1
+
+eval-checklist-heldout:
+	PYTHONPATH=src $(PY) -m requirements.evalset run --set heldout_v1 --final $(if $(REPEAT_REASON),--repeat-reason "$(REPEAT_REASON)")
+
+evidence-m5:
+	$(PY) scripts/m5_audit.py safety
+	$(PY) scripts/m5_audit.py lifecycle
+
+negative-check-m5:
+	$(PY) scripts/m5_audit.py negative-check
+
+verify-m5: test-checklist test-checklist-properties evidence-m5 negative-check-m5
+	$(PY) scripts/m5_audit.py verify

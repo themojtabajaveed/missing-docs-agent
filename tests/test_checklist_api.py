@@ -112,6 +112,10 @@ def test_a_stale_checklist_version_is_a_conflict(env, fake, world):
     api, jid = world
     c = ready(env, api, fake, jid)
     old = c["checklist_version"]
+    r = api.post(J(jid, "/requirements/facts"), headers=H(), json={"key": "vat_scheme", "value": "cash_accounting", "checklist_version": old})
+    assert r.status_code == 200 and r.json()["checklist_version"] != old, "an answer is an input: it moves the version"
+    assert api.post(J(jid, "/requirements/facts"), headers=H(), json={"key": "vat_scheme", "value": "standard", "checklist_version": old}).status_code == 409
+    old = r.json()["checklist_version"]
     r = api.post(J(jid, "/requirements/decisions"), headers=H(), json={"item_key": "sales_invoices", "action": "waive", "reason": "no sales", "checklist_version": old})
     assert r.status_code == 200
     r = api.post(J(jid, "/requirements/decisions"), headers=H(), json={"item_key": "purchase_invoices", "action": "waive", "reason": "no purchases", "checklist_version": old})

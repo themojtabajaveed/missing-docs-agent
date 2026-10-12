@@ -256,3 +256,31 @@ Evidence: `artifacts/milestones/M4/` (junit for extraction and provider faults, 
 - **Relabelled** `dev-111` and `dev-113` (counterparty) on the reviewer's ruling: dev_v1 manifest version 2, v1 archived so every earlier run still rescores identically; against v2 the run scores 93.1% with 0 hallucinations (`docs/EVAL_LABELLING.md`). The committed offline dev_v1 baselines (regex, oracle) were regenerated on v2. `make evidence-m1` no longer deletes committed live runs (it used to wipe the whole runs folder).
 - **heldout_v1 relabelled** on the reviewer's approval, same rule: `heldout-219` counterparty `Anatolia Grill` (manifest version 2, v1 archived). The held-out set has still never been run with a model.
 
+
+## 19. Milestone 5 update (configurable checklist and precise missing-item decisions)
+
+Evidence: `artifacts/milestones/M5/` and `evals/m5/`. Regenerate with `make verify-m5`. Summary: `docs/milestones/M5.md`. Design: `docs/DECISIONS.md` ADR-011. Built to the plan of 12 Oct 2026 (`docs/milestones/M5_PLAN.md`, all thirteen decisions accepted). Deterministic code only: no model, no key, no network.
+
+| Brief requirement | State and evidence |
+|---|---|
+| Versioned templates, distinct from tax advice | Done: `tests/test_checklist_units.py::test_every_builtin_template_is_valid_and_cites_gov_uk_for_every_item`, `tests/test_checklist_units.py::test_a_template_with_any_defect_is_refused_whole`, `tests/test_checklist_units.py::test_r10_no_template_states_a_tax_outcome_and_the_unenforced_proforma_check_is_gone` |
+| Explicit job periods; UK tax year; calendar and company periods; leap dates | Done: `tests/test_checklist_units.py::test_a_tax_year_is_6_april_to_5_april_and_nothing_else`, `tests/test_checklist_units.py::test_a_vat_quarter_is_three_whole_months_including_leap_februaries`, `tests/test_checklist_units.py::test_the_tax_year_boundary_5_and_6_april`, `tests/test_checklist_properties.py::test_every_tax_year_has_365_or_366_days_and_includes_a_leap_day_only_when_due` |
+| Item coverage: partial months, overlapping statements, statements spanning months | Done: `tests/test_checklist_units.py::test_a_partial_month_is_a_gap_and_a_statement_spanning_months_counts_once`, `tests/test_checklist_units.py::test_overlapping_and_duplicate_statements_do_not_change_coverage`, `tests/test_checklist_properties.py::test_coverage_arithmetic_is_exact` |
+| A duplicate or out-of-period document cannot complete a missing item | Done (property-tested): `tests/test_checklist_properties.py::test_adding_a_bad_document_never_changes_completeness`, `tests/test_checklist_properties.py::test_only_good_evidence_completes_anything`, `tests/test_checklist_units.py::test_out_of_period_documents_never_complete_anything_r1` |
+| Mixed clients, amended documents, partial completion | Done: `tests/test_checklist_units.py::test_wrong_client_and_ocr_damaged_names_are_never_accepted_automatically`, `tests/test_checklist_units.py::test_an_amended_document_replaces_the_original_through_people_not_by_guessing`, `tests/test_checklist_units.py::test_partial_completion_names_what_remains` |
+| Practitioner review workflow, reasoned overrides, manual waivers | Done: `tests/test_checklist_api.py::test_from_uploads_to_a_precise_checklist`, `tests/test_checklist_units.py::test_waivers_and_not_applicable_need_a_person_and_can_be_reopened`, `tests/test_checklist_db.py::test_practitioner_history_is_append_only_tenant_scoped_and_reviewer_written` |
+| Rule updates invalidate cached results safely | Done: `tests/test_checklist_units.py::test_a_rule_update_keeps_decisions_only_for_identical_items`, `tests/test_checklist_api.py::test_a_template_upgrade_keeps_decisions_only_on_identical_items`, `tests/test_checklist_api.py::test_a_stale_checklist_version_is_a_conflict` (results are content-addressed snapshots) |
+| Unknown data stays unclear | Done: `tests/test_checklist_units.py::test_an_unanswered_question_is_unclear_never_silently_not_applicable`, `tests/test_checklist_properties.py::test_unknown_stays_unclear` |
+| Zero false completes in the named safety tests | Done: `tests/test_checklist_safety.py::test_each_named_scenario_gives_exactly_the_expected_checklist` (23 scenarios × 2 policies), with one known limit recorded: `tests/test_checklist_safety.py::test_the_known_limit_is_real_and_only_with_automatic_acceptance` (R42) |
+| Proposed precision and recall gate on the held-out supported workflow | Met on synthetic data: held-out 120 jobs, with people reviewing, missing precision 1.0 and recall 1.0 (201/201), 0 false completes (`evals/m5/runs/heldout_v1__417987b762b6/report.md`; one look, `evals/m5/heldout_ledger.json`). Labels are by construction (R43) |
+| Isolation of the new tables | Done: `tests/test_checklist_db.py::test_built_ins_are_visible_to_every_practice_and_a_practice_copy_only_to_its_own`, `tests/test_checklist_api.py::test_roles_and_other_practices` |
+
+Regression: verify-m0 to verify-m4 pass on this branch, the whole suite passes, and a fresh clone verifies (recorded in the M5 PR).
+
+## 20. Next five tasks after M5
+
+1. M6: staff screen (job board, filters, evidence, decisions), chase drafts built from the checklist's missing items, and an authenticated approval bound to the draft version, body hash, recipient and checklist snapshot. Review-only export, with no send path.
+2. M7: an outbox with idempotency and a fake-provider dispatcher. Live sending stays blocked until a provider, an account and the founder's authorisation exist.
+3. A v4 extraction prompt that reports a sales invoice's issuer and a statement's account, with its own eval and approval (closes two "a person confirms" paths).
+4. Founder: an optional live end-to-end run of the checklist on the approved config (decision 11).
+5. Founder decisions still open: hosting region and subprocessors, real-data provider terms (R13, R41), identity provider (R28), and the pilot sponsor (R17).

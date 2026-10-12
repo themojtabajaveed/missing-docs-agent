@@ -287,7 +287,7 @@ def item_result(t, it, sha, key, account, accounts, job, facts, read, unread, un
     waiting = []
     if unread: waiting.append("documents_still_being_read")
     if unreadable: waiting.append("documents_could_not_be_read")
-    state, reasons, gaps = "missing", [], []
+    state, reasons, gaps, unfilled = "missing", [], [], []
     if kind == "coverage":
         covered = [a["_range"] for a in accepted if a["_range"]]
         for a in accepted:
@@ -297,11 +297,16 @@ def item_result(t, it, sha, key, account, accounts, job, facts, read, unread, un
             state = "complete"
             if accounts is None: state, reasons = "unclear", [*reasons, "accounts_not_confirmed"]
         else:
-            state = "unclear" if (in_play or waiting) else "missing"
+            # days that NOTHING received covers (not even a statement waiting for review) are missing: chase those; if every gap could be
+            # filled by something waiting, a person decides first. A waiting statement with no readable period could cover anything.
+            maybe = [Range(dt.date.fromisoformat(c["coverage"]["start"]), dt.date.fromisoformat(c["coverage"]["end"])) for c in in_play if c["coverage"]]
+            unknown_reach = any(not c["coverage"] for c in in_play)
+            unfilled = [] if unknown_reach else periods.gaps(job.period, covered + maybe)
+            state = "missing" if unfilled and not waiting else "unclear"
             if in_play: reasons.append("statements_awaiting_review")
             reasons += waiting
             if not accepted and not in_play: reasons.append("only_outside_period" if out_period else "none_received")
-            elif not in_play: reasons.append("partial_coverage")
+            elif state == "missing": reasons.append("partial_coverage")
     elif kind == "collection":
         if accepted and d and d.action == "confirm_set_complete":
             state = "complete"
@@ -330,8 +335,9 @@ def item_result(t, it, sha, key, account, accounts, job, facts, read, unread, un
     ev = [{k: v for k, v in a.items() if not k.startswith("_")} for a in sorted(accepted, key=lambda a: a["document"])]
     dec = {"action": d.action, "reason": d.reason, "actor": d.actor} if d else None
     return {**base, "state": state, "reasons": reasons, "evidence": ev, "candidates": sorted(in_play + out_period, key=lambda c: c["document"]),
-            "rejected": sorted(rejected), "gaps": [g.iso() for g in gaps], "gap_months": periods.months_touched(gaps), "flags": flags, "decision": dec,
-            "request": request_text(it, job, account, gaps)}
+            "rejected": sorted(rejected), "gaps": [g.iso() for g in gaps], "gap_months": periods.months_touched(gaps),
+            "nothing_received_for": [g.iso() for g in unfilled], "flags": flags, "decision": dec,
+            "request": request_text(it, job, account, unfilled if state == "missing" else gaps)}
 
 
 def request_text(it: dict, job: Job, account, gaps) -> str:
