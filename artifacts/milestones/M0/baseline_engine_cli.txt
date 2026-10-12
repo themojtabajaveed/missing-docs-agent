@@ -1,4 +1,4 @@
-$ unshare -rn /home/claude/missing-docs-agent/.venv/bin/python src/checklist/engine.py
+$ unshare -rn /home/user/missing-docs-agent/.venv/bin/python src/checklist/engine.py
 (exit 0)
 
 --- stdout ---

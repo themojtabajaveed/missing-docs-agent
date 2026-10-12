@@ -15,4 +15,4 @@ tests/test_intake_api.py::test_every_fixture_reaches_its_outcome_through_the_api
     ("pdf_javascript_via_pypdf", lambda: pypdf_with(lambda w: w.add_js("app.alert(1);")), False, "active_content"),
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-292 passed, 4 warnings in 71.19s (0:01:11)
+292 passed, 4 warnings in 76.82s (0:01:16)

@@ -10,7 +10,7 @@ EVIDENCE := artifacts/milestones/M0
 SETUP_LOG := $(EVIDENCE)/setup_transcript.txt
 
 # M2 needs PostgreSQL 16 SERVER binaries (initdb, pg_ctl) for its throwaway test cluster; it fails loudly if they are missing.
-.PHONY: test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
+.PHONY: test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
 
 # Create the virtualenv and install the hashed lockfile (refuses unhashed or mismatched packages).
 # The full transcript, including `pip check` and the resulting package list, is saved as evidence. Re-running rewrites it.
@@ -140,3 +140,40 @@ negative-check-m3a:
 
 verify-m3a: test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a
 	$(PY) scripts/m3a_audit.py verify
+
+# ---------------------------------------------------------------------------------------------- M3b: client upload links, the upload page, previews
+# Evidence goes to artifacts/milestones/M3b/. The browser tests need Playwright's Chromium (preinstalled here; elsewhere: python -m playwright install chromium).
+M3B_EVIDENCE := artifacts/milestones/M3b
+
+# Links enforced by the database (as the real roles) and over HTTP (staff API, the client page, streaming limits, the access code and its lockout).
+test-links:
+	mkdir -p $(M3B_EVIDENCE)
+	$(M2_PYTEST) tests/test_links_db.py tests/test_links_api.py --junitxml=$(M3B_EVIDENCE)/links_junit.xml 2>&1 | tee $(M3B_EVIDENCE)/links.log
+
+# Previews rendered in the sandbox at release time: caps, metadata stripping, CSV neutralising, failures that never hold a file back, isolation, audit.
+test-preview:
+	mkdir -p $(M3B_EVIDENCE)
+	$(M2_PYTEST) tests/test_preview.py --junitxml=$(M3B_EVIDENCE)/preview_junit.xml 2>&1 | tee $(M3B_EVIDENCE)/preview.log
+
+# A link revoked mid-upload, an API crash after the quarantine write on the link path, a worker crash after writing previews.
+test-link-faults:
+	mkdir -p $(M3B_EVIDENCE)
+	$(M2_PYTEST) tests/test_link_faults.py --junitxml=$(M3B_EVIDENCE)/link_faults_junit.xml 2>&1 | tee $(M3B_EVIDENCE)/link_faults.log
+
+# Real Chromium against a real uvicorn server: axe-core (pinned, checksummed) at 390 px and desktop, keyboard, no sideways scroll, no-JavaScript flow, CSP.
+test-upload-page:
+	mkdir -p $(M3B_EVIDENCE)/browser
+	MDA_BROWSER_OUT=$(M3B_EVIDENCE)/browser $(M2_PYTEST) tests/test_upload_page_browser.py --junitxml=$(M3B_EVIDENCE)/upload_page_junit.xml 2>&1 | tee $(M3B_EVIDENCE)/upload_page.log
+
+evidence-m3b:
+	$(PY) scripts/m3b_audit.py lifecycle
+
+negative-check-m3b:
+	$(PY) scripts/m3b_audit.py negative-check
+
+verify-m3b: test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b
+	$(PY) scripts/m3b_audit.py verify
+
+# The whole of M3: part a (intake) and part b (links, page, previews).
+verify-m3: verify-m3a verify-m3b
+

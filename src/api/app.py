@@ -1,9 +1,9 @@
 """FastAPI application. Authorization is enforced twice: the checks here give clear 401/403/404 answers, and row-level security in the
 database independently refuses anything the checks might miss. Cross-tenant identifiers answer 404 (the same as 'does not exist')."""
-import contextlib, hashlib, logging, time, uuid
+import contextlib, datetime as dt, hashlib, logging, secrets, time, uuid
 import psycopg2, psycopg2.errors
 from psycopg2 import sql
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -16,7 +16,8 @@ from .config import Settings
 from .db import Database, SessionRejected
 from . import export
 from .export import attachment_header, clean_content_type, clean_filename, to_csv
-from .schemas import ClientCreate, ClientPatch, JobCreate, JobPatch
+from .schemas import ClientCreate, ClientPatch, JobCreate, JobPatch, LinkCreate
+from . import client_pages
 
 log = logging.getLogger("mda.api")
 RANK = {"read_only": 0, "reviewer": 1, "admin": 2}
@@ -25,7 +26,8 @@ CLIENT_COLS = "id, name, reference, contact_email, created_at, updated_at"
 JOB_COLS = "id, client_id, title, period_start, period_end, status, created_at, updated_at"
 OBJECT_COLS = "id, job_id, filename, content_type, size_bytes, sha256, created_at, created_by"
 UPLOAD_COLS = ("id, job_id, filename, declared_content_type, size_bytes, sha256, state, reason, detected_type, pages, formula_cells, duplicate_of, "
-               "released_object_id, created_at, decided_at")
+               "released_object_id, preview_status, preview_pages, preview_reason, created_at, decided_at")
+PREVIEW_COLS = "page, kind, width, height, size_bytes, created_at"
 
 
 def err(status, code, **headers): return HTTPException(status, detail={"error": code}, headers=headers or None)
@@ -61,8 +63,9 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         rid, t0 = uuid.uuid4().hex, time.monotonic()
         request.state.request_id = rid
         resp = await call_next(request)
-        resp.headers.update({"X-Request-ID": rid, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
-                             "X-Frame-Options": "DENY", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'"})
+        resp.headers.update({"X-Request-ID": rid, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY"})
+        resp.headers.setdefault("Cache-Control", "no-store")
+        resp.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")      # pages that need more set their own, stricter-than-web default
         route = request.scope.get("route")
         log.info("request id=%s method=%s route=%s status=%s ms=%d", rid, request.method, getattr(route, "path", "-"), resp.status_code, (time.monotonic() - t0) * 1000)
         return resp
@@ -328,6 +331,83 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                 raise err(500, "object_corrupt")
             cur.execute("SELECT mda.audit_download(%s)", (str(oid),))
         return Response(data, media_type="application/octet-stream", headers={"Content-Disposition": attachment_header(row["filename"])})
+
+    # ---------------------------------------------------------------- previews (rendered by the worker in the sandbox; see intake/preview.py)
+    PREVIEW_CSP = "default-src 'none'; sandbox"
+
+    @app.get("/v1/tenants/{tid}/uploads/{uid}/previews")
+    def list_previews(tid: uuid.UUID, uid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute("SELECT preview_status, preview_pages, preview_reason FROM mda.uploads WHERE tenant_id = %s AND id = %s", (str(tid), str(uid)))
+            u = one(cur)
+            if u is None: raise err(404, "not_found")
+            cur.execute(f"SELECT {PREVIEW_COLS} FROM mda.document_previews WHERE tenant_id = %s AND upload_id = %s ORDER BY page", (str(tid), str(uid)))
+            return {"status": u["preview_status"], "pages": u["preview_pages"], "reason": u["preview_reason"], "items": rows(cur)}
+
+    @app.get("/v1/tenants/{tid}/uploads/{uid}/previews/{pg}")
+    def get_preview(tid: uuid.UUID, uid: uuid.UUID, pg: int = Path(..., ge=1, le=20), p: Principal = Depends(auth)):
+        with tenant(p, tid, "read", readonly=False) as cur:
+            cur.execute("SELECT id, kind, sha256 FROM mda.document_previews WHERE tenant_id = %s AND upload_id = %s AND page = %s", (str(tid), str(uid), pg))
+            row = one(cur)
+            if row is None: raise err(404, "not_found")
+            try: data = store.get(tid, uuid.UUID(str(row["id"])))
+            except ObjectNotFound:
+                log.error("preview bytes missing for a committed row (integrity failure)")
+                raise err(500, "object_missing")
+            if hashlib.sha256(data).hexdigest() != row["sha256"]:
+                log.error("preview bytes do not match the recorded hash (integrity failure)")
+                raise err(500, "object_corrupt")
+            cur.execute("SELECT mda.audit_preview(%s, %s)", (str(uid), pg))
+        media = "image/png" if row["kind"] == "png" else "application/json"
+        return Response(data, media_type=media, headers={"Content-Security-Policy": PREVIEW_CSP, "X-Content-Type-Options": "nosniff",
+                                                         "Content-Disposition": "inline", "Cache-Control": "no-store"})
+
+    # ---------------------------------------------------------------- client upload links (staff side; the client page is api/client_pages.py)
+    CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"                 # no 0/O, 1/I/L: easy to read out and type on a phone
+    LINK_COLS = "id, job_id, expires_at, max_files, files_received, failed_attempts, locked_at, revoked_at, last_used_at, created_at, created_by"
+
+    def link_status(r):
+        now = dt.datetime.now(dt.timezone.utc)
+        r["status"] = ("revoked" if r["revoked_at"] else "locked" if r["locked_at"] else "expired" if r["expires_at"] <= now
+                       else "full" if r["files_received"] >= r["max_files"] else "active")
+        return r
+
+    @app.post("/v1/tenants/{tid}/jobs/{jid}/links", status_code=201)
+    def create_link(tid: uuid.UUID, jid: uuid.UUID, body: LinkCreate, p: Principal = Depends(auth)):
+        """The token (and the access code, if asked for) are returned ONCE, here. Only their hashes are stored; nothing logs them."""
+        token = secrets.token_urlsafe(32)
+        code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(8)) if body.access_code else None
+        salt = secrets.token_bytes(16) if code else None
+        with tenant(p, tid, "write") as cur:
+            _upload_preflight(cur, tid, jid)
+            cur.execute("SELECT count(*) FROM mda.uploads WHERE tenant_id = %s AND job_id = %s AND state IN ('quarantined','clean','needs_attention')", (str(tid), str(jid)))
+            remaining = 20 - cur.fetchone()[0]
+            if remaining < 1: raise err(409, "too_many_files")
+            max_files = body.max_files if body.max_files is not None else remaining
+            if max_files > remaining: raise HTTPException(409, detail={"error": "too_many_files", "message": f"This job can take {remaining} more files."})
+            cur.execute(f"""INSERT INTO mda.upload_links (tenant_id, job_id, token_hash, expires_at, max_files, code_salt, code_hash)
+                            VALUES (%s, %s, %s, now() + make_interval(days => %s), %s, %s, %s) RETURNING {LINK_COLS}""",
+                        (str(tid), str(jid), client_pages.token_hash(token), body.expires_in_days, max_files, salt, hashlib.sha256(salt + code.encode()).digest() if code else None))
+            row = link_status(one(cur))
+        path = f"/u/{token}"
+        return {**row, "url_path": path, "url": settings.public_base_url + path if settings.public_base_url else None, "access_code": code,
+                "shown_once": "Copy the link (and the access code, sent by a separate channel) now: neither can be shown again."}
+
+    @app.get("/v1/tenants/{tid}/jobs/{jid}/links")
+    def list_links(tid: uuid.UUID, jid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {LINK_COLS} FROM mda.upload_links WHERE tenant_id = %s AND job_id = %s ORDER BY created_at DESC, id", (str(tid), str(jid)))
+            return {"items": [link_status(r) for r in rows(cur)]}
+
+    @app.post("/v1/tenants/{tid}/links/{lid}/revoke")
+    def revoke_link(tid: uuid.UUID, lid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            cur.execute(f"UPDATE mda.upload_links SET revoked_at = now() WHERE tenant_id = %s AND id = %s AND revoked_at IS NULL RETURNING {LINK_COLS}", (str(tid), str(lid)))
+            r = one(cur)
+        if r is None: raise err(404, "not_found")
+        return link_status(r)
+
+    app.include_router(client_pages.make_router(settings, db, quarantine))
 
     # ---------------------------------------------------------------- administration
     @app.get("/v1/tenants/{tid}/members")

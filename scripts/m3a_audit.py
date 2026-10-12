@@ -169,6 +169,7 @@ def cmd_lifecycle(a):
 def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=None)
 
 
+MG6 = "db/migrations/0006_links_previews.up.sql"         # 0006 replaces mda.upload_transition(): the live state machine is defined there now
 F_, SB, SC, W, MG, AP = "src/intake/formats.py", "src/intake/sandbox.py", "src/intake/scanner.py", "src/intake/worker.py", "db/migrations/0005_intake.up.sql", "src/api/app.py"
 TF, TS, TSC, TD, TA_, TFA = "tests/test_intake_formats.py", "tests/test_intake_sandbox.py", "tests/test_intake_scanner.py", "tests/test_intake_db.py", "tests/test_intake_api.py", "tests/test_upload_faults.py"
 MUT = [
@@ -205,7 +206,7 @@ MUT = [
     M("Sandbox: no CPU limit", "src/intake/_child.py", 'resource.setrlimit(resource.RLIMIT_CPU, (cfg["cpu"], cfg["cpu"] + 1))', "pass", [TS], ["cpu_exhaustion"]),
     M("Sandbox: treat missing isolation as a verdict on the file", SB, '    if p.returncode == EXIT_ISOLATION: raise SandboxError("isolation_unavailable", p.stderr.decode("utf-8", "replace")[-200:])',
       '    if p.returncode == EXIT_ISOLATION: return _too_complex("x")', [TS], ["environmental_failures_raise"]),
-    M("Sandbox: trust an 'accepted' answer without released bytes", SB, '    if v.ok != (rel is not None): raise SandboxError("bad_output", "accepted without released bytes, or refused with them")', "    pass", [TS], ["environmental_failures_raise"]),
+    M("Sandbox: trust an 'accepted' answer without released bytes", SB, '    if pages is None and v.ok != (rel is not None): raise SandboxError("bad_output", "accepted without released bytes, or refused with them")', "    pass", [TS], ["environmental_failures_raise"]),
     # ---- scanner
     M("Scanner: accept stale signatures", SC, "        if age > self.max_age: raise", "        if False: raise", [TSC, TFA], ["stale_signatures"]),
     M("Scanner: treat an error reply as clean", SC, '        raise ScannerUnavailable("scan_error", r[:120])', '        return ScanResult("clean", engine)', [TSC], ["fails_closed"]),
@@ -217,7 +218,7 @@ MUT = [
     M("Worker: retry forever", W, "                if c.attempts >= c.max_attempts:", "                if False:", [TFA, TA_], ["outlasts_the_retries", "needs_attention_is_visible"]),
     M("Worker: no backoff", W, "        delay = min(self.backoff_cap, self.backoff_base * (2 ** (c.attempts - 1)))", "        delay = 0", [TFA], ["backs_off_until_it_returns"]),
     M("Worker: no cap on crash loops", W, "            if c.attempts > c.max_attempts:", "            if False:", [TFA], ["kills_every_worker"]),
-    M("Worker: refuse to reuse a release written before a crash", W, "            try: same = self.store.get(c.tenant_id, oid) == released", "            try: same = False", [TFA], ["before_committing_converges"]),
+    M("Worker: refuse to reuse a release written before a crash", W, "            try: return self.store.get(tenant, oid)", "            try: raise StoreError(\"refused\")", [TFA], ["before_committing_converges"]),
     # ---- database
     M("DB: no per-job file limit", MG, "IF n >= 20 THEN", "IF n >= 2000 THEN", [TD, TA_], ["twenty"]),
     M("DB: no queue job for a new upload", MG, "CREATE TRIGGER uploads_3_enqueue AFTER INSERT ON mda.uploads FOR EACH ROW EXECUTE FUNCTION mda.enqueue_upload();", "", [TD], ["exactly_one_job"]),
@@ -227,8 +228,8 @@ MUT = [
     M("DB: uploads accepted on production", MG, "CREATE TRIGGER uploads_0_no_upload_in_production BEFORE INSERT ON mda.uploads FOR EACH ROW EXECUTE FUNCTION mda.refuse_upload_in_production();", "", ["tests/test_api_functional.py"], ["uploads_are_disabled_on_a_production"]),
     M("DB: any member of any tenant can read uploads", MG, "CREATE POLICY uploads_staff_read ON mda.uploads FOR SELECT TO mda_authenticated USING (tenant_id = mda.current_tenant_id() AND mda.actor_role(tenant_id) IS NOT NULL);",
       "CREATE POLICY uploads_staff_read ON mda.uploads FOR SELECT TO mda_authenticated USING (true);", [TD], ["other_tenants_cannot_see_uploads"]),
-    M("DB: a clean upload may point at another job's file", MG, "    IF o_job IS DISTINCT FROM NEW.job_id THEN RAISE EXCEPTION", "    IF false THEN RAISE EXCEPTION", [TD], ["released_into_its_own_job"]),
-    M("DB: allow needs_attention -> clean without a fresh check", MG, "(OLD.state = 'needs_attention' AND NEW.state IN ('quarantined','rejected'))", "(OLD.state = 'needs_attention' AND NEW.state IN ('quarantined','rejected','clean'))", [TD], ["needs_attention_cannot_jump_to_clean"]),
+    M("DB: a clean upload may point at another job's file", MG6, "    IF o_job IS DISTINCT FROM NEW.job_id THEN RAISE EXCEPTION", "    IF false THEN RAISE EXCEPTION", [TD], ["released_into_its_own_job"]),
+    M("DB: allow needs_attention -> clean without a fresh check", MG6, "(OLD.state = 'needs_attention' AND NEW.state IN ('quarantined','rejected'))", "(OLD.state = 'needs_attention' AND NEW.state IN ('quarantined','rejected','clean'))", [TD], ["needs_attention_cannot_jump_to_clean"]),
     M("DB: uploads table without FORCE RLS", MG, "ALTER TABLE mda.uploads ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.uploads FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.uploads ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
     # ---- API
     M("API: accept a readable store as the quarantine", AP, '    if not isinstance(quarantine, QuarantineWriter): raise TypeError', "    if False: raise TypeError", [TA_], ["write_only_quarantine"]),

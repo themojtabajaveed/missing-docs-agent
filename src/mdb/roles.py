@@ -12,13 +12,16 @@ Passwords come from the environment (MDA_AUTHENTICATOR_PASSWORD, MDA_SERVICE_PAS
   mda_policy         NOLOGIN; owns the SECURITY DEFINER lookups used by policies (reads memberships/users only)
   mda_audit          NOLOGIN; owns the SECURITY DEFINER functions that append to the audit log (the only role that can INSERT into it)
   mda_queue          NOLOGIN; owns the intake queue's SECURITY DEFINER functions (enqueue with an upload, claim across tenants); reads/writes intake_jobs only
+  mda_link           NOLOGIN; what a CLIENT request through an upload link runs as (SET ROLE from mda_authenticator): no table privileges at all,
+                     only EXECUTE on the link functions
+  mda_linkdef        NOLOGIN; owns the link functions (resolve, unlock, add upload, status) with narrow column grants
 None is a superuser, none has BYPASSRLS, none can create roles or databases."""
 import os, sys
 import psycopg2
 from psycopg2 import sql
 
 LOGIN_ROLES = ("mda_authenticator", "mda_service")
-NOLOGIN_ROLES = ("mda_authenticated", "mda_anon", "mda_policy", "mda_audit", "mda_queue")
+NOLOGIN_ROLES = ("mda_authenticated", "mda_anon", "mda_policy", "mda_audit", "mda_queue", "mda_link", "mda_linkdef")
 OWNER = "mda_owner"
 ALL_ROLES = (OWNER,) + LOGIN_ROLES + NOLOGIN_ROLES
 MIN_PASSWORD = 24
@@ -61,8 +64,8 @@ def provision(conn, dbname: str, passwords: dict[str, str]) -> None:
             for k, v in ROLE_SETTINGS.items():
                 cur.execute(sql.SQL("ALTER ROLE {} SET {} = {}").format(sql.Identifier(r), sql.Identifier(k), sql.Literal(v)))
         # memberships: SET-only (no privilege inheritance) so a login never silently gains another role's rights
-        cur.execute("GRANT mda_authenticated, mda_anon TO mda_authenticator WITH INHERIT FALSE, SET TRUE")
-        cur.execute("GRANT mda_policy, mda_audit, mda_queue TO mda_owner WITH INHERIT FALSE, SET TRUE")   # needed so the owner can hand definer functions to them
+        cur.execute("GRANT mda_authenticated, mda_anon, mda_link TO mda_authenticator WITH INHERIT FALSE, SET TRUE")
+        cur.execute("GRANT mda_policy, mda_audit, mda_queue, mda_linkdef TO mda_owner WITH INHERIT FALSE, SET TRUE")   # needed so the owner can hand definer functions to them
         db = sql.Identifier(dbname)
         cur.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(db))
         cur.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO mda_owner, mda_authenticator, mda_service").format(db))

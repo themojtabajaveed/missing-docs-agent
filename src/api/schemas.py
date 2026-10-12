@@ -88,3 +88,21 @@ class JobPatch(_Strict):
             if getattr(self, f) is None: raise ValueError(f"{f} cannot be null")
         if self.period_start and self.period_end and self.period_end < self.period_start: raise ValueError("period_end is before period_start")
         return self
+
+
+class LinkCreate(_Strict):
+    expires_in_days: int = 14                   # founder decision: 14 by default, at most 30
+    max_files: int | None = None                # default: the job's remaining capacity (at most 20)
+    access_code: bool = False                   # optional code sent separately; 5 wrong tries lock the link
+
+    @field_validator("expires_in_days")
+    @classmethod
+    def _d(cls, v):
+        if not 1 <= v <= 30: raise ValueError("expires_in_days must be between 1 and 30")
+        return v
+
+    @field_validator("max_files")
+    @classmethod
+    def _m(cls, v):
+        if v is not None and not 1 <= v <= 20: raise ValueError("max_files must be between 1 and 20")
+        return v

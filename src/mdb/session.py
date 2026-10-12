@@ -8,7 +8,7 @@ import contextlib, dataclasses, datetime as dt, uuid
 from psycopg2 import sql
 
 SYSTEM_PRINCIPAL = uuid.UUID("00000000-0000-4000-8000-000000000001")
-ROLES = ("mda_authenticated", "mda_anon", "mda_service")
+ROLES = ("mda_authenticated", "mda_anon", "mda_service", "mda_link")
 
 
 @dataclasses.dataclass(frozen=True)

@@ -1,4 +1,4 @@
-$ unshare -rn /home/claude/missing-docs-agent/.venv/bin/python src/extract/run_eval.py --set clean --provider regex_baseline
+$ unshare -rn /home/user/missing-docs-agent/.venv/bin/python src/extract/run_eval.py --set clean --provider regex_baseline
 (exit 0)
 
 --- stdout ---
@@ -18,3 +18,4 @@ not_evaluated (no image support): 0
 by_category {"clean": {"correct": 69, "total": 69, "accuracy": 1.0}}
 
 --- stderr ---
+WARNING: src/extract/run_eval.py is deprecated and its accuracy accounting is lossy (docs/RISK_REGISTER.md R9). Use python -m evalkit run.
