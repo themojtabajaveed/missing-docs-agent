@@ -84,6 +84,7 @@ Requires Python 3.12 (pinned in `.python-version`).
     make verify-m3b                          # M3b: client links (database and HTTP), previews, link faults, real-browser page tests with axe-core, lifecycle, 48-defect negative check
     make verify-m3                           # M3: verify-m3a then verify-m3b
     make verify-m4                           # M4: extraction (units with property tests, database, worker, API, eval kit v3), provider faults incl. a real crash, lifecycle, 57-defect negative check
+    make verify-m5                           # M5: checklist (units, named safety suite, eval harness, database, API), properties, lifecycle, planted-defect negative check
     make eval-live PROVIDER=gemini:<pinned-model-id> DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1   # LIVE, frozen manifests only, synthetic only; needs GEMINI_API_KEY in the environment
     .venv/bin/python -m pytest tests -q      # run the tests directly (several write into outputs/)
     .venv/bin/python scripts/generate_synthetic.py   # optional: regenerate the pack
@@ -148,6 +149,17 @@ Sources used for the rules:
 - When a file is clean, the worker (`python -m intake.worker`, which also runs extraction) reads the released copy's own text in the sandbox and asks the practice's approved model for what is visible: per field the original text, the page and a verbatim quote. Our code interprets it (UK day/month dates, amounts as decimals with the currency that is written) and checks every value against the document's own text. A value is `verified` only if its quote is on that page, contains it and reads one way; otherwise it goes to review with its flags (`ambiguous_date`, `currency_unknown`, `quote_not_found`, `no_text_layer`...). Model confidence is never used. Verified means the value is in the document, not that it is the right field; accepting a document against a requirement is M5.
 - Staff: `GET /v1/tenants/{t}/documents/{id}/extraction` (values, evidence, flags, state), `.../extraction/attempts` (raw replies with `?include_raw=true`, admins only), `POST .../documents/{id}/reviews` (`{"version", "reason", "changes": [{"field", "action": "confirm"|"correct"|"clear", ...}]}`; 409 if someone changed it first), `GET .../reviews` (history), `POST .../extraction/retry` (after a failure), `GET`/`PUT /v1/tenants/{t}/extraction-policy` (admins choose among approved configs, within 3 calls per document, 60 per job and 300 per practice per day).
 - Nothing runs until a model config is approved: the operator runs `python -m extraction.ops approve-config --provider gemini --model gemini-3.5-flash-lite --key-env GEMINI_API_KEY --pdf --images --eval-report <report.json> --approved-by "<who, naming the run>"`, which accepts only a dev_v1 eval of exactly that model with this code's prompt v3 and schema 3. Produce that report with your own key (synthetic data only): `make eval-live PROVIDER=gemini:gemini-3.5-flash-lite DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1 SCHEMA=v3` (results in `evals/m4/runs/`). Approved on 12 Oct 2026 on run `dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z`; record in `evals/m4/approvals/`. `extraction.ops list-configs|retire-config|health` for the rest. Design and limits: `docs/DECISIONS.md` ADR-010, `docs/RISK_REGISTER.md` R39 to R41; evidence `artifacts/milestones/M4/`.
+
+## Checklist and missing-item decisions (M5)
+
+- **What it does:** a job is pinned to a versioned requirement template; VAT quarterly is the supported pilot workflow, and Self Assessment and limited-company year-end are regression fixtures. `GET /v1/tenants/{tid}/jobs/{jid}/requirements` returns, for every item:
+  - its state (`complete`, `missing`, `unclear`, `not_applicable` or `waived`) and the reasons;
+  - the accepted evidence, and gaps worked out to the day;
+  - a plain-English explanation and a request built from structured facts only.
+- **How documents count:** a person accepts or rejects documents, answers the template's questions, confirms sets and waives items, always with a reason. Every write sends the checklist version it saw (409 otherwise). An admin may switch on automatic acceptance for checked documents; it is off by default.
+- **Templates:** publish the built-ins once per deployment with `python -m requirements.ops publish-builtins` (operator); validate them offline with `python -m requirements.ops check-builtins`.
+- **Evaluation:** `make eval-checklist-dev` any time. `make eval-checklist-heldout` runs once per engine version and is recorded in `evals/m5/heldout_ledger.json`.
+- **More:** design in `docs/DECISIONS.md` ADR-011 and `docs/milestones/M5.md`; evidence in `artifacts/milestones/M5/`.
 
 ## Companies House and Supabase (built, not yet run live)
 Both need keys you create yourself. Keys live only in environment variables; never commit them.

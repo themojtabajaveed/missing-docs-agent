@@ -1,0 +1,766 @@
+{
+ "false_completes_gated": 0,
+ "known_limits": [
+  {
+   "false_complete": [
+    "bank_statements@main_current_account"
+   ],
+   "note": "With automatic acceptance on, a statement period that was checked against the page but is still wrong is trusted. With the default policy a person sees the statement before it counts.",
+   "policy": "automatic",
+   "scenario": "checked_but_wrong_value"
+  }
+ ],
+ "mismatches": 0,
+ "passed": true,
+ "runs": [
+  {
+   "brief_case": "Empty job",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "empty_job",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Empty job",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "empty_job",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Complete pack",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "complete_pack",
+   "states": {
+    "bank_statements@main_current_account": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "unclear",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "complete"
+   }
+  },
+  {
+   "brief_case": "Complete pack",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "complete_pack",
+   "states": {
+    "bank_statements@main_current_account": "complete",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "complete",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "complete"
+   }
+  },
+  {
+   "brief_case": "Missing month",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "missing_month",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Missing month",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "missing_month",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Partial month / statement period spanning months",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "partial_month",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Partial month / statement period spanning months",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "partial_month",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Wrong year",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "wrong_year",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Wrong year",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "wrong_year",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Wrong client",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "wrong_client",
+   "states": {
+    "bank_statements@main_current_account": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "unclear",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Wrong client",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "wrong_client",
+   "states": {
+    "bank_statements@main_current_account": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "unclear",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Uncertain identity",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "uncertain_identity",
+   "states": {
+    "bank_statements@main_current_account": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Uncertain identity",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "uncertain_identity",
+   "states": {
+    "bank_statements@main_current_account": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Duplicate / replaced upload",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "duplicate_upload",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Duplicate / replaced upload",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "duplicate_upload",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Amended document",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "amended_statement",
+   "states": {
+    "bank_statements@main_current_account": "complete",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Amended document",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "amended_statement",
+   "states": {
+    "bank_statements@main_current_account": "complete",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Partial upload / partial completion",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "partial_upload",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Partial upload / partial completion",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "partial_upload",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Unsupported / encrypted document",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "unsupported_file",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Unsupported / encrypted document",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "unsupported_file",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Ambiguous date",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "ambiguous_date",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "unclear",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Ambiguous date",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "ambiguous_date",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "unclear",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Overlapping statements",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "overlapping_statements",
+   "states": {
+    "bank_statements@main_current_account": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Overlapping statements",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "overlapping_statements",
+   "states": {
+    "bank_statements@main_current_account": "complete",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Multipage coverage unknown",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "statement_without_period",
+   "states": {
+    "bank_statements@main_current_account": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Multipage coverage unknown",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "statement_without_period",
+   "states": {
+    "bank_statements@main_current_account": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Received but not yet read (no blind chase)",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "still_processing",
+   "states": {
+    "bank_statements@main_current_account": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "unclear",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "unclear"
+   }
+  },
+  {
+   "brief_case": "Received but not yet read (no blind chase)",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "still_processing",
+   "states": {
+    "bank_statements@main_current_account": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "unclear",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "unclear"
+   }
+  },
+  {
+   "brief_case": "Unknown data stays unclear",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "unanswered_question",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "unclear",
+    "flat_rate_turnover": "unclear",
+    "purchase_invoices": "missing",
+    "retail_takings": "unclear",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Unknown data stays unclear",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "unanswered_question",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "unclear",
+    "flat_rate_turnover": "unclear",
+    "purchase_invoices": "missing",
+    "retail_takings": "unclear",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Rule update",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "rule_update",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "waived",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Rule update",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "rule_update",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "waived",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Manual waiver / not applicable",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "manual_waiver",
+   "states": {
+    "bank_statements@main_current_account": "not_applicable",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "waived"
+   }
+  },
+  {
+   "brief_case": "Manual waiver / not applicable",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "manual_waiver",
+   "states": {
+    "bank_statements@main_current_account": "not_applicable",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "waived"
+   }
+  },
+  {
+   "brief_case": "UK tax-year boundary (6 April / 5 April)",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "tax_year_boundary",
+   "states": {
+    "bank_statements@main": "missing",
+    "cis_statements": "not_applicable",
+    "employment_income": "not_applicable",
+    "expense_receipts": "missing",
+    "investment_income": "not_applicable",
+    "sales_records": "missing",
+    "traditional_extras": "not_applicable",
+    "vat_records": "not_applicable"
+   }
+  },
+  {
+   "brief_case": "UK tax-year boundary (6 April / 5 April)",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "tax_year_boundary",
+   "states": {
+    "bank_statements@main": "missing",
+    "cis_statements": "not_applicable",
+    "employment_income": "not_applicable",
+    "expense_receipts": "missing",
+    "investment_income": "not_applicable",
+    "sales_records": "missing",
+    "traditional_extras": "not_applicable",
+    "vat_records": "not_applicable"
+   }
+  },
+  {
+   "brief_case": "Calendar period given for a tax year",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "wrong_tax_year_shape",
+   "states": {
+    "bank_statements@main": "unclear",
+    "cis_statements": "not_applicable",
+    "employment_income": "not_applicable",
+    "expense_receipts": "missing",
+    "investment_income": "not_applicable",
+    "sales_records": "missing",
+    "traditional_extras": "not_applicable",
+    "vat_records": "not_applicable"
+   }
+  },
+  {
+   "brief_case": "Calendar period given for a tax year",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "wrong_tax_year_shape",
+   "states": {
+    "bank_statements@main": "unclear",
+    "cis_statements": "not_applicable",
+    "employment_income": "not_applicable",
+    "expense_receipts": "missing",
+    "investment_income": "not_applicable",
+    "sales_records": "missing",
+    "traditional_extras": "not_applicable",
+    "vat_records": "not_applicable"
+   }
+  },
+  {
+   "brief_case": "Leap dates",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "leap_day",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Leap dates",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "leap_day",
+   "states": {
+    "bank_statements@main_current_account": "missing",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Multiple bank accounts (mixed evidence)",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "two_accounts",
+   "states": {
+    "bank_statements@current": "unclear",
+    "bank_statements@savings": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Multiple bank accounts (mixed evidence)",
+   "false_complete": [],
+   "known_limit": null,
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "two_accounts",
+   "states": {
+    "bank_statements@current": "unclear",
+    "bank_statements@savings": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Known limit: a checked value that is still wrong (R39)",
+   "false_complete": [],
+   "known_limit": "With automatic acceptance on, a statement period that was checked against the page but is still wrong is trusted. With the default policy a person sees the statement before it counts.",
+   "mismatches": {},
+   "policy": "person_accepts",
+   "scenario": "checked_but_wrong_value",
+   "states": {
+    "bank_statements@main_current_account": "unclear",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  },
+  {
+   "brief_case": "Known limit: a checked value that is still wrong (R39)",
+   "false_complete": [
+    "bank_statements@main_current_account"
+   ],
+   "known_limit": "With automatic acceptance on, a statement period that was checked against the page but is still wrong is trusted. With the default policy a person sees the statement before it counts.",
+   "mismatches": {},
+   "policy": "automatic",
+   "scenario": "checked_but_wrong_value",
+   "states": {
+    "bank_statements@main_current_account": "complete",
+    "credit_notes": "not_applicable",
+    "flat_rate_turnover": "not_applicable",
+    "purchase_invoices": "missing",
+    "retail_takings": "not_applicable",
+    "sales_invoices": "missing"
+   }
+  }
+ ],
+ "scenarios": 23
+}
