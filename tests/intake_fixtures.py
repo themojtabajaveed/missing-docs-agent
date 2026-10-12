@@ -23,6 +23,29 @@ def mini_pdf(pages=1, catalog_extra=b"", extra_objects=(), tail=b"", page_extra=
     return bytes(out) + tail
 
 
+def text_pdf(pages):
+    """A correct PDF whose pages carry real text (a standard Helvetica font, one line per string): `pages` is a list of lists of lines.
+    Built by hand like mini_pdf, so a test controls every byte; the text layer is what extraction quotes are checked against."""
+    n = len(pages)
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>", None, b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]
+    kids = []
+    for lines in pages:
+        esc = lambda t: t.encode("cp1252").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+        body = b"BT /F1 11 Tf 14 TL 50 790 Td " + b" ".join(b"(" + esc(l) + b") Tj T*" for l in lines) + b" ET"
+        objs.append(b"<< /Length %d >>\nstream\n" % len(body) + body + b"\nendstream")
+        content_no = len(objs)
+        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>" % content_no)
+        kids.append(len(objs))
+    objs[1] = b"<< /Type /Pages /Kids [" + b" ".join(b"%d 0 R" % k for k in kids) + b"] /Count %d >>" % n
+    out, offs = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n"), []
+    for i, o in enumerate(objs, 1):
+        offs.append(len(out)); out += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    x = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offs)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, x)
+    return bytes(out)
+
+
 def _pil(fmt, size=(64, 48), **kw):
     from PIL import Image
     b = io.BytesIO(); Image.new("RGB", size, (200, 120, 40)).save(b, fmt, **kw); return b.getvalue()

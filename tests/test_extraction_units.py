@@ -408,3 +408,10 @@ def test_the_chain_uses_only_the_configs_it_is_given():
     a = Scripted(CFG, [CallResult("auth", 401)])
     res, log, _, _ = run([a])
     assert {x.config_id for x in log} == {CFG.id}
+
+
+def test_when_every_config_is_resting_the_reason_says_so_and_nothing_is_called():
+    a = Scripted(CFG, [GOOD])
+    log, state = [], {}
+    res = chain.run([a], TEXT_DOC, reserve=lambda c: True, record=log.append, blocked=lambda c: True, rng=random.Random(1))
+    assert not res.ok and res.reason == "all_configs_resting" and a.calls == 0 and log[0].outcome == "skipped_blocked"

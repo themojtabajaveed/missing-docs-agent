@@ -79,6 +79,21 @@ class Env:
         """The real intake worker against this database, with a scriptable scanner (the real ClamAV is exercised in test_scanner_clamav.py)."""
         return Worker(lambda: self.conn("mda_service"), self.quarantine(), LocalObjectStore(self.store_dir), scanner or FakeScanner(), **kw)
 
+    def extraction_worker(self, provider_url=None, keys=None, **kw):
+        """The real extraction worker against this database and store; provider_url points every provider at a loopback fake (tests/fake_provider.py)."""
+        from extraction.worker import Worker as XWorker
+        env = {**(keys if keys is not None else {"GEMINI_API_KEY": "test-gemini-key-not-real"}),
+               **({f"MDA_PROVIDER_URL_{p}": provider_url for p in ("GEMINI", "GROQ", "OPENAI")} if provider_url else {})}
+        kw.setdefault("sleep", lambda s: None)
+        return XWorker(lambda: self.conn("mda_service"), LocalObjectStore(self.store_dir), env=env, **kw)
+
+    def drain_extraction(self, provider_url=None, **kw) -> list[str]:
+        w, out = self.extraction_worker(provider_url, **kw), []
+        try:
+            while (o := w.run_once()) is not None: out.append(o)
+        finally: w.close()
+        return out
+
     def drain(self, scanner=None, **kw) -> list[str]:
         """Run the worker until no job is due; return the outcomes in order."""
         w, out = self.worker(scanner, **kw), []

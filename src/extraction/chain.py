@@ -41,7 +41,7 @@ class ChainResult:
     config_id: str | None
     reply: schema.Reply | None
     raw: str | None
-    reason: str | None                # when not ok: budget_exhausted | deadline | no_provider_could_take_input | all_providers_failed:<last outcome>
+    reason: str | None                # when not ok: budget_exhausted | deadline | all_configs_resting | no_provider_could_take_input | all_providers_failed:<last>
     attempts: list
 
 
@@ -58,11 +58,11 @@ def run(adapters: list[Adapter], doc: Document, *, reserve, record, blocked=lamb
     def note(a: Attempt):
         attempts.append(a); record(a)
 
-    took_any = False
+    took_any, resting = False, False
     for ad in adapters:
         cfg = ad.cfg
         if not ad.can_take(doc): note(Attempt(cfg.id, "skipped_unsupported_input", detail=f"{doc.mime} to a model without that input")); continue
-        if blocked(cfg): note(Attempt(cfg.id, "skipped_blocked", detail="quota exhausted today or circuit open")); continue
+        if blocked(cfg): resting = True; note(Attempt(cfg.id, "skipped_blocked", detail="quota exhausted today or circuit open")); continue
         took_any, k, invalid_tries = True, 0, 0
         while calls < max_calls:
             left = deadline_s - (clock() - start)
@@ -88,5 +88,5 @@ def run(adapters: list[Adapter], doc: Document, *, reserve, record, blocked=lamb
             if calls >= max_calls: break
             sleep(wait)
         if calls >= max_calls: break
-    if not took_any: return ChainResult(False, None, None, None, "no_provider_could_take_input", attempts)
+    if not took_any: return ChainResult(False, None, None, None, "all_configs_resting" if resting else "no_provider_could_take_input", attempts)
     return ChainResult(False, None, None, None, f"all_providers_failed:{last}" if last else "all_providers_failed", attempts)

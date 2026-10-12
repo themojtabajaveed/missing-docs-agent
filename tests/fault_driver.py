@@ -83,6 +83,20 @@ def link_crash_after_quarantine_write():
     sys.exit(3)
 
 
+def extraction_crash_after_provider_call():
+    """The extraction worker gets a valid reply, records the attempt (committed), and dies before its decision transaction."""
+    from extraction.worker import Worker as XWorker
+    class Doomed(XWorker):
+        def _record(self, c, seq, a):
+            super()._record(c, seq, a)
+            if a.outcome == "ok": os._exit(CRASH)
+    env = {"GEMINI_API_KEY": os.environ["T_KEY"], "MDA_PROVIDER_URL_GEMINI": os.environ["T_PROVIDER_URL"]}
+    w = Doomed(svc, LocalObjectStore(os.environ["T_STORE"]), env=env, lease_seconds=int(os.environ.get("T_LEASE", "1")), worker_id="doomed-extractor")
+    w.run_once()
+    sys.exit(3)
+
+
 if __name__ == "__main__":
     m = sys.argv[1]
+    if m == "extraction_crash_after_provider_call": extraction_crash_after_provider_call(); sys.exit(3)
     {"api_crash_after_quarantine_write": api_crash_after_quarantine_write, "link_crash_after_quarantine_write": link_crash_after_quarantine_write}.get(m, lambda: worker(m))()

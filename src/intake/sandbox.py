@@ -81,6 +81,24 @@ def preview(data: bytes, limits: Limits = PREVIEW_LIMITS) -> tuple[Verdict, list
     return v, pages
 
 
+TEXT_LIMITS = Limits(memory_bytes=1024 * 1024 * 1024, cpu_seconds=20, wall_seconds=45.0)
+
+
+def text_layer(data: bytes, limits: Limits = TEXT_LIMITS) -> tuple[Verdict, list[str] | None]:
+    """The document's own text per page (intake/textlayer.py), read in the sandbox: (verdict, pages) where pages is None for a picture.
+    A PDF whose pages carry no text at all (a scan) also gives None. SandboxError means the sandbox itself could not run."""
+    r = run(data, limits, target="intake.textlayer:extract")
+    v = Verdict(**r["verdict"])
+    if not v.ok: return v, None
+    pages = r.get("pages") or []
+    if any(pg["kind"] not in ("text", "none") for pg in pages) or sum(len(pg["data"]) for pg in pages) > 4 * 1024 * 1024:
+        raise SandboxError("bad_output", "text layer out of bounds")
+    if not pages or pages[0]["kind"] == "none": return v, None
+    try: texts = [pg["data"].decode("utf-8") for pg in pages]
+    except UnicodeDecodeError: raise SandboxError("bad_output", "text layer is not UTF-8") from None
+    return v, (texts if any(t.strip() for t in texts) else None)
+
+
 def inspect(data: bytes, limits: Limits = DEFAULT) -> tuple[Verdict, bytes | None]:
     r = run(data, limits)
     return Verdict(**r["verdict"]), r["released"]
