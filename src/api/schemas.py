@@ -327,3 +327,56 @@ class ChecklistPolicyBody(_Strict):
 class TemplateBody(_Strict):
     content: dict
     based_on: uuid.UUID | None = None
+
+
+# ---------------------------------------------------------------- drafts and approval (M6)
+class DraftCreate(_Strict):
+    checklist_version: str
+    _cv = field_validator("checklist_version")(classmethod(lambda cls, v: _version(v)))
+
+
+class DraftEdit(_Strict):
+    version: int                            # the draft version you are editing (must be the latest)
+    subject: str
+    body: str
+
+    @field_validator("subject")
+    @classmethod
+    def _s(cls, v):
+        v = clean_text(v, "subject", 200)
+        if len(v) < 3: raise ValueError("subject must be at least 3 characters")
+        return v
+
+    @field_validator("body")
+    @classmethod
+    def _b(cls, v):
+        v = v.replace("\r\n", "\n").strip()
+        if not 10 <= len(v) <= 10000: raise ValueError("body must be 10 to 10000 characters")
+        if any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") and c not in "\n\t" for c in v): raise ValueError("body contains control or invisible formatting characters")
+        return v
+
+
+class ApprovalBody(_Strict):
+    message_sha256: str                     # the hash of the message you read (shown with the draft)
+    checklist_version: str                  # the checklist version you saw
+
+    @field_validator("message_sha256")
+    @classmethod
+    def _m(cls, v):
+        if not _SHA.match(v): raise ValueError("message_sha256 is 64 hex characters")
+        return v
+
+    _cv = field_validator("checklist_version")(classmethod(lambda cls, v: _version(v)))
+
+
+class RejectBody(_Strict):
+    message_sha256: str
+    reason: str
+
+    @field_validator("message_sha256")
+    @classmethod
+    def _m(cls, v):
+        if not _SHA.match(v): raise ValueError("message_sha256 is 64 hex characters")
+        return v
+
+    _r = field_validator("reason")(classmethod(lambda cls, v: _reason(v)))

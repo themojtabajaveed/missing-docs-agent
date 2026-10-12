@@ -29,7 +29,9 @@ M2_DB_TESTS = ("test_migrations", "test_isolation", "test_db_security", "test_ap
                # M4: extraction against a real database, the sandbox and a loopback fake provider (the pure unit tests stay in the baseline). Run under `make verify-m4`.
                "test_extraction_db", "test_extraction_worker", "test_extraction_api", "test_provider_faults", "test_evalkit_v3",
                # M5: the checklist tables as the real roles, and the checklist API on real uploads (the engine, safety and property tests stay in the baseline). Run under `make verify-m5`.
-               "test_checklist_db", "test_checklist_api")
+               "test_checklist_db", "test_checklist_api",
+               # M6: drafts and approval on a real database, and the staff screen in a real browser. Run under `make verify-m6`.
+               "test_drafts_db", "test_drafts_api", "test_staff_ui_browser")
 
 
 def now():

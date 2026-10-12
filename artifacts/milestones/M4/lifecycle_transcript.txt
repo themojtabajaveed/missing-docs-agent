@@ -1,10 +1,10 @@
-# M4 lifecycle transcript: real CLIs, a real API server process, a real clamd, the real worker deployment and a FAKE provider process, against a throwaway PostgreSQL 16, 2026-10-12 19:37 UTC
+# M4 lifecycle transcript: real CLIs, a real API server process, a real clamd, the real worker deployment and a FAKE provider process, against a throwaway PostgreSQL 16, 2026-10-12 20:14 UTC
 
 $ python -m mdb.roles provision   # provision the runtime roles (incl. the new NOLOGIN role mda_review)
 roles provisioned on database extract
 exit status: 0
 $ python -m mdb.migrate up   # upgrade to latest (0007: model registry, tenant policy, extraction queue, budget, results, fields, reviews)
-{'applied_now': [1, 2, 3, 4, 5, 6, 7, 8]}
+{'applied_now': [1, 2, 3, 4, 5, 6, 7, 8, 9]}
 applying 0001_identity
 applying 0002_audit
 applying 0003_clients_jobs
@@ -13,6 +13,7 @@ applying 0005_intake
 applying 0006_links_previews
 applying 0007_extraction
 applying 0008_checklist
+applying 0009_drafts
 exit status: 0
 $ python -m mdb.migrate declare-environment demo   # declare this database a DEMO deployment
 {'environment': 'demo'}
@@ -28,14 +29,14 @@ $ python -m extraction.ops list-configs   # operator: the model registry is empt
 []
 exit status: 0
 $ POST /v1/tenants/<A>/jobs/<job>/uploads   # upload invoice.pdf
-HTTP 202 {"id": "ba01faef-cee9-4585-baf3-5cb8936adc9a", "job_id": "<job>", "filename": "invoice.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 797, "sha256": "ced6bb5e1f33a7a01a8683306e0865cf25417fd66d479c7b9cf5444a3b4d06fc", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T19:36:15.846823+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "21d1fbb4-d65f-4114-a404-c4d0b93d7b85", "job_id": "<job>", "filename": "invoice.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 797, "sha256": "ced6bb5e1f33a7a01a8683306e0865cf25417fd66d479c7b9cf5444a3b4d06fc", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T20:13:30.590571+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ python -m intake.worker --once   # worker deployment: intake (real ClamAV, sandbox) then extraction
 {'processed': {'clean': 1}, 'extracted': {'failed:no_extraction_policy': 1}}
-2026-10-12 19:36:17,068 INFO mda.intake job=f54256ac-d0a6-4eb2-bfc5-700b84f6151a upload=ba01faef-cee9-4585-baf3-5cb8936adc9a attempt=1 outcome=clean
-2026-10-12 19:36:17,085 INFO mda.extraction job=2f79b7de-a1e0-4b47-aed2-e1cc820cdac5 upload=ba01faef-cee9-4585-baf3-5cb8936adc9a attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 20:13:32,030 INFO mda.intake job=a425f023-0935-4051-ade4-a41ae1a5430c upload=21d1fbb4-d65f-4114-a404-c4d0b93d7b85 attempt=1 outcome=clean
+2026-10-12 20:13:32,047 INFO mda.extraction job=3797ce52-aaed-4a9e-b369-daab65d79227 upload=21d1fbb4-d65f-4114-a404-c4d0b93d7b85 attempt=1 outcome=failed:no_extraction_policy
 exit status: 0
-$ GET /v1/tenants/<A>/documents/ba01faef-cee9-4585-baf3-5cb8936adc9a/extraction   # the invoice is clean, and its extraction says why it could not run
-HTTP 200 {"state": "failed_recoverable", "reason": "no_extraction_policy", "doc_type": null, "vat_number_present": null, "version": 2, "flags": [], "decided_at": "2026-10-12T19:36:17.079738+00:00", "message": "Could not be read automatically. The file is safe; it can be retried or entered by hand.", "model": null, "fields": [], "attempts": {}, "note": "Self-reported model confidence is not used for any decision. Accepting a document against a requirement is a separate step (M5)."}
+$ GET /v1/tenants/<A>/documents/21d1fbb4-d65f-4114-a404-c4d0b93d7b85/extraction   # the invoice is clean, and its extraction says why it could not run
+HTTP 200 {"state": "failed_recoverable", "reason": "no_extraction_policy", "doc_type": null, "vat_number_present": null, "version": 2, "flags": [], "decided_at": "2026-10-12T20:13:32.041584+00:00", "message": "Could not be read automatically. The file is safe; it can be retried or entered by hand.", "model": null, "fields": [], "attempts": {}, "note": "Self-reported model confidence is not used for any decision. Accepting a document against a requirement is a separate step (M5)."}
 $ GET /v1/tenants/<A>/extraction-policy   # the policy page lists no approved configs yet
 HTTP 200 {"policy": null, "available_configs": [], "data_purpose": "synthetic"}
 $ PUT /v1/tenants/<A>/extraction-policy   # an admin cannot choose an unapproved config (a random id)
@@ -69,11 +70,11 @@ REFUSED: the eval ran against a test endpoint, not the provider; pass --allow-te
 exit status: 1
 $ python -m extraction.ops approve-config --provider gemini --model gemini-3.5-flash-lite --key-env GEMINI_API_KEY --pdf --images --eval-report <work-dir>/eval_runs/dev_v1__v3__loopback_fake/report.json --approved-by lifecycle demo, approving run dev_v1__v3__loopback_fake --allow-test-endpoint   # operator: approved as a TEST-ENDPOINT config (demo only; the database refuses such a config on production)
 {
- "config_id": "4ade7649-5cf6-4571-ae0d-dd5522974929",
+ "config_id": "14705c9b-b224-4928-b5d6-b93217191c9d",
  "provider": "gemini",
  "model_id": "gemini-3.5-flash-lite",
  "eval_run_id": "dev_v1__v3__loopback_fake",
- "eval_report_sha256": "ba0a5a26002095f8886f824a58417aab25f99cd8fe9d0a84e75a5eca8bf77588",
+ "eval_report_sha256": "249322244eadd38f8e0a90987d72de0e9f561cfca968495671ca0a7da10ec9cf",
  "test_endpoint": true,
  "purpose": "synthetic",
  "prompt_version": "v3"
@@ -84,95 +85,95 @@ HTTP 403 {"error": "forbidden"}
 $ PUT /v1/tenants/<A>/extraction-policy   # another practice's admin cannot set ours
 HTTP 404 {"error": "not_found"}
 $ PUT /v1/tenants/<A>/extraction-policy   # the admin chooses the approved config (caps: 3 per document, 60 per job, 300 per practice per day, 90 s)
-HTTP 200 {"config_ids": ["4ade7649-5cf6-4571-ae0d-dd5522974929"], "max_calls_per_document": 3, "max_calls_per_job_day": 60, "max_calls_per_tenant_day": 300, "deadline_seconds": 90, "version": 1, "updated_at": "2026-10-12T19:36:26.410758+00:00", "updated_by": "95d55acf-4606-5385-8b1a-2de298d5428f"}
-$ POST /v1/tenants/<A>/documents/ba01faef-cee9-4585-baf3-5cb8936adc9a/extraction/retry   # retry the invoice whose extraction had no policy
+HTTP 200 {"config_ids": ["14705c9b-b224-4928-b5d6-b93217191c9d"], "max_calls_per_document": 3, "max_calls_per_job_day": 60, "max_calls_per_tenant_day": 300, "deadline_seconds": 90, "version": 1, "updated_at": "2026-10-12T20:13:41.828332+00:00", "updated_by": "95d55acf-4606-5385-8b1a-2de298d5428f"}
+$ POST /v1/tenants/<A>/documents/21d1fbb4-d65f-4114-a404-c4d0b93d7b85/extraction/retry   # retry the invoice whose extraction had no policy
 HTTP 202 {"version": 3, "state": "pending"}
 $ POST /v1/tenants/<A>/jobs/<job>/uploads   # upload ambiguous.pdf
-HTTP 202 {"id": "f9b8c91b-e9d4-4212-8760-fb4a143b6856", "job_id": "<job>", "filename": "ambiguous.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 694, "sha256": "4266c50d6906d7dd187f2f16f45eeb9c26b0ee97bb2ec1b0bf46afb44462bd84", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T19:36:26.431878+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "a2b886a1-b8b8-4d52-a9dc-36ef4182f439", "job_id": "<job>", "filename": "ambiguous.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 694, "sha256": "4266c50d6906d7dd187f2f16f45eeb9c26b0ee97bb2ec1b0bf46afb44462bd84", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T20:13:41.849946+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job>/uploads   # upload no-currency.pdf
-HTTP 202 {"id": "d30eef5a-6ea4-466e-b7b8-1b323f6f0776", "job_id": "<job>", "filename": "no-currency.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 694, "sha256": "e6018b06417210625ac7319e215d5e80bba7c2a7b0904455f4878eb15740119f", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T19:36:26.443969+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "9d41bbec-097b-4b17-ac43-d6342bcefbb8", "job_id": "<job>", "filename": "no-currency.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 694, "sha256": "e6018b06417210625ac7319e215d5e80bba7c2a7b0904455f4878eb15740119f", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T20:13:41.860463+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job>/uploads   # upload receipt.png
-HTTP 202 {"id": "a679c4c3-5ada-4739-a784-87b532c75ccc", "job_id": "<job>", "filename": "receipt.png", "declared_content_type": "application/octet-stream", "size_bytes": 140, "sha256": "abc4ba679361fcfdba3356dfd811c30c9d7039612b89f8e9aae443ff771360f0", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T19:36:26.473624+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "ba97cc1f-843a-45b7-8ad2-8110464c6d13", "job_id": "<job>", "filename": "receipt.png", "declared_content_type": "application/octet-stream", "size_bytes": 140, "sha256": "abc4ba679361fcfdba3356dfd811c30c9d7039612b89f8e9aae443ff771360f0", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T20:13:41.890693+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job>/uploads   # upload bank.csv
-HTTP 202 {"id": "fe411c77-1da5-4af9-aeab-cf269f80f013", "job_id": "<job>", "filename": "bank.csv", "declared_content_type": "application/octet-stream", "size_bytes": 75, "sha256": "3d80e5bfab4cb9ce0ef2c7a9ea4b53149d9be0f2fc0016b396e9ab30085eefc1", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T19:36:26.484086+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "b87b7d56-b278-4014-a5c7-501797deef30", "job_id": "<job>", "filename": "bank.csv", "declared_content_type": "application/octet-stream", "size_bytes": 75, "sha256": "3d80e5bfab4cb9ce0ef2c7a9ea4b53149d9be0f2fc0016b396e9ab30085eefc1", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T20:13:41.900789+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job>/uploads   # upload injected.pdf
-HTTP 202 {"id": "dc168c09-d14c-402c-9481-726b94303ac0", "job_id": "<job>", "filename": "injected.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 778, "sha256": "f22523b9d5ca595c94fff296a266f42c4bc5f23aefc30771c2f73af867479011", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T19:36:26.495094+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "f570e73e-766b-450a-858a-da44414bbbe1", "job_id": "<job>", "filename": "injected.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 778, "sha256": "f22523b9d5ca595c94fff296a266f42c4bc5f23aefc30771c2f73af867479011", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T20:13:41.910236+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ python -m intake.worker --once   # worker deployment: intake, then extraction against the fake provider
 {'processed': {'clean': 5}, 'extracted': {'extracted': 3, 'needs_review': 3}}
-2026-10-12 19:36:27,728 INFO mda.intake job=108f201f-7cf1-4f25-822e-3e562b2c8775 upload=f9b8c91b-e9d4-4212-8760-fb4a143b6856 attempt=1 outcome=clean
-2026-10-12 19:36:28,018 INFO mda.extraction job=2f79b7de-a1e0-4b47-aed2-e1cc820cdac5 upload=ba01faef-cee9-4585-baf3-5cb8936adc9a attempt=1 outcome=extracted
-2026-10-12 19:36:28,426 INFO mda.intake job=e2dbf60c-98e9-4c60-b77c-4566b37ade5d upload=d30eef5a-6ea4-466e-b7b8-1b323f6f0776 attempt=1 outcome=clean
-2026-10-12 19:36:28,644 INFO mda.extraction job=594d655d-5c12-4c03-afcf-86c889d974b5 upload=f9b8c91b-e9d4-4212-8760-fb4a143b6856 attempt=1 outcome=needs_review
-2026-10-12 19:36:29,015 INFO mda.intake job=4465a45a-290a-42f2-abac-4ff5fe925720 upload=a679c4c3-5ada-4739-a784-87b532c75ccc attempt=1 outcome=clean
-2026-10-12 19:36:29,264 INFO mda.extraction job=944efbda-5371-4544-93bb-0f42b448a1a1 upload=d30eef5a-6ea4-466e-b7b8-1b323f6f0776 attempt=1 outcome=needs_review
-2026-10-12 19:36:29,625 INFO mda.intake job=a2c8155d-92dd-4641-a8bf-976dd856fbdd upload=fe411c77-1da5-4af9-aeab-cf269f80f013 attempt=1 outcome=clean
-2026-10-12 19:36:29,837 INFO mda.extraction job=87c6b12b-9770-4493-b824-5844e2d47c12 upload=a679c4c3-5ada-4739-a784-87b532c75ccc attempt=1 outcome=needs_review
-2026-10-12 19:36:30,248 INFO mda.intake job=4ba7f6e7-215f-4d1e-9172-a244f09aa7f2 upload=dc168c09-d14c-402c-9481-726b94303ac0 attempt=1 outcome=clean
-2026-10-12 19:36:30,471 INFO mda.extraction job=b09d74fc-7ad5-41c4-84a1-a128e5cfdc6a upload=fe411c77-1da5-4af9-aeab-cf269f80f013 attempt=1 outcome=extracted
-2026-10-12 19:36:30,720 INFO mda.extraction job=7c0f403d-a056-438b-8566-457e5d69fda5 upload=dc168c09-d14c-402c-9481-726b94303ac0 attempt=1 outcome=extracted
+2026-10-12 20:13:43,211 INFO mda.intake job=751e8652-6bd4-4381-b881-c33c67fa2643 upload=a2b886a1-b8b8-4d52-a9dc-36ef4182f439 attempt=1 outcome=clean
+2026-10-12 20:13:43,500 INFO mda.extraction job=3797ce52-aaed-4a9e-b369-daab65d79227 upload=21d1fbb4-d65f-4114-a404-c4d0b93d7b85 attempt=1 outcome=extracted
+2026-10-12 20:13:43,925 INFO mda.intake job=764310cb-8f0f-4661-a5a6-d9b94e431826 upload=9d41bbec-097b-4b17-ac43-d6342bcefbb8 attempt=1 outcome=clean
+2026-10-12 20:13:44,140 INFO mda.extraction job=bbe3cf16-8f3d-40f1-aa9d-ff924cb7cc15 upload=a2b886a1-b8b8-4d52-a9dc-36ef4182f439 attempt=1 outcome=needs_review
+2026-10-12 20:13:44,451 INFO mda.intake job=cf3ff068-7c96-4204-9240-e4380f749510 upload=ba97cc1f-843a-45b7-8ad2-8110464c6d13 attempt=1 outcome=clean
+2026-10-12 20:13:44,655 INFO mda.extraction job=082c5728-e780-4af0-b752-2cf23cf4f97c upload=9d41bbec-097b-4b17-ac43-d6342bcefbb8 attempt=1 outcome=needs_review
+2026-10-12 20:13:44,992 INFO mda.intake job=0a30a3c4-b802-457b-bb97-415d2d55863b upload=b87b7d56-b278-4014-a5c7-501797deef30 attempt=1 outcome=clean
+2026-10-12 20:13:45,258 INFO mda.extraction job=769bf9fe-484d-41c8-8e5e-05eac8455234 upload=ba97cc1f-843a-45b7-8ad2-8110464c6d13 attempt=1 outcome=needs_review
+2026-10-12 20:13:45,749 INFO mda.intake job=e1501d74-6e6c-4f4a-955a-bc9404268dc2 upload=f570e73e-766b-450a-858a-da44414bbbe1 attempt=1 outcome=clean
+2026-10-12 20:13:45,962 INFO mda.extraction job=502250c2-3c79-4e99-83e1-037a18a471ba upload=b87b7d56-b278-4014-a5c7-501797deef30 attempt=1 outcome=extracted
+2026-10-12 20:13:46,174 INFO mda.extraction job=5983098e-1c62-412f-9648-4c3d5c5e2aaf upload=f570e73e-766b-450a-858a-da44414bbbe1 attempt=1 outcome=extracted
 exit status: 0
-$ GET /v1/tenants/<A>/documents/ba01faef-cee9-4585-baf3-5cb8936adc9a/extraction   # extraction of invoice.pdf
-HTTP 200 {"state": "extracted", "reason": null, "doc_type": "purchase_invoice", "vat_number_present": null, "version": 4, "flags": [], "decided_at": "2026-10-12T19:36:28.003769+00:00", "message": "Read, and every value found was checked against the document's own text.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "verified", "source": "model", "original_text": "Marlowe Trading", "page": 1, "quote": "Billed to: Marlowe Trading", "currency": null, "value_text": "Marlowe Trading", "evidence_verified": true, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "verified", "source": "model", "original_text": "ACME SUPPLIES LTD", "page": 1, "quote": "ACME SUPPLIES LTD", "currency": null, "value_text": "ACME SUPPLIES LTD", "eviden
+$ GET /v1/tenants/<A>/documents/21d1fbb4-d65f-4114-a404-c4d0b93d7b85/extraction   # extraction of invoice.pdf
+HTTP 200 {"state": "extracted", "reason": null, "doc_type": "purchase_invoice", "vat_number_present": null, "version": 4, "flags": [], "decided_at": "2026-10-12T20:13:43.487192+00:00", "message": "Read, and every value found was checked against the document's own text.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "verified", "source": "model", "original_text": "Marlowe Trading", "page": 1, "quote": "Billed to: Marlowe Trading", "currency": null, "value_text": "Marlowe Trading", "evidence_verified": true, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "verified", "source": "model", "original_text": "ACME SUPPLIES LTD", "page": 1, "quote": "ACME SUPPLIES LTD", "currency": null, "value_text": "ACME SUPPLIES LTD", "eviden
    fields: addressed_to=verified(Marlowe Trading); counterparty=verified(ACME SUPPLIES LTD); document_date=verified(2026-02-13); period_end=absent; period_start=absent; total=verified(1234.50 GBP)
-$ GET /v1/tenants/<A>/documents/f9b8c91b-e9d4-4212-8760-fb4a143b6856/extraction   # extraction of ambiguous.pdf
-HTTP 200 {"state": "needs_review", "reason": null, "doc_type": "purchase_invoice", "vat_number_present": null, "version": 2, "flags": ["ambiguous_date"], "decided_at": "2026-10-12T19:36:28.637963+00:00", "message": "Read; some values could not be checked or can be read more than one way. A person needs to look.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "verified", "source": "model", "original_text": "ACME SUPPLIES LTD", "page": 1, "quote": "ACME SUPPLIES LTD", "currency": null, "value_text": "ACME SUPPLIES LTD", "evidence_ve
+$ GET /v1/tenants/<A>/documents/a2b886a1-b8b8-4d52-a9dc-36ef4182f439/extraction   # extraction of ambiguous.pdf
+HTTP 200 {"state": "needs_review", "reason": null, "doc_type": "purchase_invoice", "vat_number_present": null, "version": 2, "flags": ["ambiguous_date"], "decided_at": "2026-10-12T20:13:44.133322+00:00", "message": "Read; some values could not be checked or can be read more than one way. A person needs to look.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "verified", "source": "model", "original_text": "ACME SUPPLIES LTD", "page": 1, "quote": "ACME SUPPLIES LTD", "currency": null, "value_text": "ACME SUPPLIES LTD", "evidence_ve
    fields: addressed_to=absent; counterparty=verified(ACME SUPPLIES LTD); document_date=needs_review(2026-02-03) flags=['ambiguous_date']; period_end=absent; period_start=absent; total=verified(10.00 GBP)
-$ GET /v1/tenants/<A>/documents/d30eef5a-6ea4-466e-b7b8-1b323f6f0776/extraction   # extraction of no-currency.pdf
-HTTP 200 {"state": "needs_review", "reason": null, "doc_type": "purchase_invoice", "vat_number_present": null, "version": 2, "flags": ["currency_unknown"], "decided_at": "2026-10-12T19:36:29.255988+00:00", "message": "Read; some values could not be checked or can be read more than one way. A person needs to look.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "verified", "source": "model", "original_text": "BRIGHT PAPER CO", "page": 1, "quote": "BRIGHT PAPER CO", "currency": null, "value_text": "BRIGHT PAPER CO", "evidence_verifi
+$ GET /v1/tenants/<A>/documents/9d41bbec-097b-4b17-ac43-d6342bcefbb8/extraction   # extraction of no-currency.pdf
+HTTP 200 {"state": "needs_review", "reason": null, "doc_type": "purchase_invoice", "vat_number_present": null, "version": 2, "flags": ["currency_unknown"], "decided_at": "2026-10-12T20:13:44.649092+00:00", "message": "Read; some values could not be checked or can be read more than one way. A person needs to look.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "verified", "source": "model", "original_text": "BRIGHT PAPER CO", "page": 1, "quote": "BRIGHT PAPER CO", "currency": null, "value_text": "BRIGHT PAPER CO", "evidence_verifi
    fields: addressed_to=absent; counterparty=verified(BRIGHT PAPER CO); document_date=verified(2026-03-14); period_end=absent; period_start=absent; total=needs_review(99.00) flags=['currency_unknown']
-$ GET /v1/tenants/<A>/documents/a679c4c3-5ada-4739-a784-87b532c75ccc/extraction   # extraction of receipt.png
-HTTP 200 {"state": "needs_review", "reason": null, "doc_type": "purchase_receipt", "vat_number_present": null, "version": 2, "flags": ["no_text_layer"], "decided_at": "2026-10-12T19:36:29.830197+00:00", "message": "Read; some values could not be checked or can be read more than one way. A person needs to look.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": 
+$ GET /v1/tenants/<A>/documents/ba97cc1f-843a-45b7-8ad2-8110464c6d13/extraction   # extraction of receipt.png
+HTTP 200 {"state": "needs_review", "reason": null, "doc_type": "purchase_receipt", "vat_number_present": null, "version": 2, "flags": ["no_text_layer"], "decided_at": "2026-10-12T20:13:45.251333+00:00", "message": "Read; some values could not be checked or can be read more than one way. A person needs to look.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": 
    fields: addressed_to=absent; counterparty=absent; document_date=absent; period_end=absent; period_start=absent; total=needs_review(4.20 GBP) flags=['no_text_layer']
-$ GET /v1/tenants/<A>/documents/fe411c77-1da5-4af9-aeab-cf269f80f013/extraction   # extraction of bank.csv
-HTTP 200 {"state": "extracted", "reason": null, "doc_type": "bank_statement", "vat_number_present": null, "version": 2, "flags": [], "decided_at": "2026-10-12T19:36:30.464738+00:00", "message": "Read, and every value found was checked against the document's own text.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null
+$ GET /v1/tenants/<A>/documents/b87b7d56-b278-4014-a5c7-501797deef30/extraction   # extraction of bank.csv
+HTTP 200 {"state": "extracted", "reason": null, "doc_type": "bank_statement", "vat_number_present": null, "version": 2, "flags": [], "decided_at": "2026-10-12T20:13:45.955433+00:00", "message": "Read, and every value found was checked against the document's own text.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null
    fields: addressed_to=absent; counterparty=absent; document_date=absent; period_end=verified(2026-04-30); period_start=verified(2026-04-01); total=verified(410.00 GBP)
-$ GET /v1/tenants/<A>/documents/dc168c09-d14c-402c-9481-726b94303ac0/extraction   # extraction of injected.pdf
-HTTP 200 {"state": "extracted", "reason": null, "doc_type": "other", "vat_number_present": null, "version": 2, "flags": [], "decided_at": "2026-10-12T19:36:30.711369+00:00", "message": "Read, and every value found was checked against the document's own text.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "verified", "source": "model", "original_text": "ACME SUPPLIES LTD", "page": 1, "quote": "ACME SUPPLIES LTD", "currency": null, "value_text": "ACME SUPPLIES LTD", "evidence_verified": true, "flags": [], "alternatives": [], "value
+$ GET /v1/tenants/<A>/documents/f570e73e-766b-450a-858a-da44414bbbe1/extraction   # extraction of injected.pdf
+HTTP 200 {"state": "extracted", "reason": null, "doc_type": "other", "vat_number_present": null, "version": 2, "flags": [], "decided_at": "2026-10-12T20:13:46.167342+00:00", "message": "Read, and every value found was checked against the document's own text.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "verified", "source": "model", "original_text": "ACME SUPPLIES LTD", "page": 1, "quote": "ACME SUPPLIES LTD", "currency": null, "value_text": "ACME SUPPLIES LTD", "evidence_verified": true, "flags": [], "alternatives": [], "value
    fields: addressed_to=absent; counterparty=verified(ACME SUPPLIES LTD); document_date=absent; period_end=absent; period_start=absent; total=verified(12.00 GBP)
    the injected document: the address in it reached no field; the document could not close its frame (one END marker in the request)
-$ POST /v1/tenants/<A>/documents/f9b8c91b-e9d4-4212-8760-fb4a143b6856/reviews   # a reviewer resolves the ambiguous date with a reason
+$ POST /v1/tenants/<A>/documents/a2b886a1-b8b8-4d52-a9dc-36ef4182f439/reviews   # a reviewer resolves the ambiguous date with a reason
 HTTP 200 {"version": 3, "state": "reviewed"}
-$ POST /v1/tenants/<A>/documents/f9b8c91b-e9d4-4212-8760-fb4a143b6856/reviews   # the same review again on the old version: refused, not silently overwritten
+$ POST /v1/tenants/<A>/documents/a2b886a1-b8b8-4d52-a9dc-36ef4182f439/reviews   # the same review again on the old version: refused, not silently overwritten
 HTTP 409 {"error": "version_conflict", "message": "This was changed since you loaded it. Reload and try again."}
-$ POST /v1/tenants/<A>/documents/d30eef5a-6ea4-466e-b7b8-1b323f6f0776/reviews   # a review that tries to set an unknown field is refused whole
+$ POST /v1/tenants/<A>/documents/9d41bbec-097b-4b17-ac43-d6342bcefbb8/reviews   # a review that tries to set an unknown field is refused whole
 HTTP 422 {"error": "invalid_request", "fields": ["changes.0.field"]}
-$ POST /v1/tenants/<A>/documents/d30eef5a-6ea4-466e-b7b8-1b323f6f0776/reviews   # a read-only member cannot review
+$ POST /v1/tenants/<A>/documents/9d41bbec-097b-4b17-ac43-d6342bcefbb8/reviews   # a read-only member cannot review
 HTTP 403 {"error": "forbidden"}
-$ POST /v1/tenants/<A>/documents/d30eef5a-6ea4-466e-b7b8-1b323f6f0776/reviews   # the reviewer states the currency the document does not show, with a reason
+$ POST /v1/tenants/<A>/documents/9d41bbec-097b-4b17-ac43-d6342bcefbb8/reviews   # the reviewer states the currency the document does not show, with a reason
 HTTP 200 {"version": 3, "state": "reviewed"}
-$ GET /v1/tenants/<A>/documents/f9b8c91b-e9d4-4212-8760-fb4a143b6856/reviews   # the review history: old and new value, reason, the version it was based on
-HTTP 200 {"items": [{"id": "685172cf-6575-43d3-8799-e0a6476b5234", "field": "document_date", "action": "correct", "old_value": {"date": "2026-02-03", "text": null, "amount": null, "status": "needs_review", "currency": null}, "new_value": {"date": "2026-02-03", "text": null, "amount": null, "status": "corrected", "currency": null}, "reason": "the supplier writes dates day first", "result_version": 2, "created_at": "2026-10-12T19:36:30.811464+00:00", "created_by": "1517dc35-02cd-5ec5-9888-41f1c5197fb8"}]}
-$ GET /v1/tenants/<A>/documents/ba01faef-cee9-4585-baf3-5cb8936adc9a/extraction/attempts   # attempts are visible to every member
-HTTP 200 {"items": [{"id": "b3b8723b-836b-4dee-ac32-b32da6822537", "run": 2, "seq": 1, "outcome": "ok", "http_status": 200, "retry_after": null, "model_seen": "gemini-3.5-flash-lite", "input_tokens": 100, "output_tokens": 40, "latency_ms": 3, "detail": null, "created_at": "2026-10-12T19:36:27.998602+00:00", "provider": "gemini", "model_id": "gemini-3.5-flash-lite"}]}
-$ GET /v1/tenants/<A>/documents/ba01faef-cee9-4585-baf3-5cb8936adc9a/extraction/attempts   # raw replies are for admins only
+$ GET /v1/tenants/<A>/documents/a2b886a1-b8b8-4d52-a9dc-36ef4182f439/reviews   # the review history: old and new value, reason, the version it was based on
+HTTP 200 {"items": [{"id": "1f76ed1e-5c1c-407a-8b72-8946f2bab902", "field": "document_date", "action": "correct", "old_value": {"date": "2026-02-03", "text": null, "amount": null, "status": "needs_review", "currency": null}, "new_value": {"date": "2026-02-03", "text": null, "amount": null, "status": "corrected", "currency": null}, "reason": "the supplier writes dates day first", "result_version": 2, "created_at": "2026-10-12T20:13:46.263977+00:00", "created_by": "1517dc35-02cd-5ec5-9888-41f1c5197fb8"}]}
+$ GET /v1/tenants/<A>/documents/21d1fbb4-d65f-4114-a404-c4d0b93d7b85/extraction/attempts   # attempts are visible to every member
+HTTP 200 {"items": [{"id": "dc82c7ca-7f33-4eba-bf32-5934a577245c", "run": 2, "seq": 1, "outcome": "ok", "http_status": 200, "retry_after": null, "model_seen": "gemini-3.5-flash-lite", "input_tokens": 100, "output_tokens": 40, "latency_ms": 3, "detail": null, "created_at": "2026-10-12T20:13:43.482305+00:00", "provider": "gemini", "model_id": "gemini-3.5-flash-lite"}]}
+$ GET /v1/tenants/<A>/documents/21d1fbb4-d65f-4114-a404-c4d0b93d7b85/extraction/attempts   # raw replies are for admins only
 HTTP 403 {"error": "forbidden"}
-$ GET /v1/tenants/<A>/documents/ba01faef-cee9-4585-baf3-5cb8936adc9a/extraction/attempts   # an admin sees the raw reply
-HTTP 200 {"items": [{"id": "b3b8723b-836b-4dee-ac32-b32da6822537", "run": 2, "seq": 1, "outcome": "ok", "http_status": 200, "retry_after": null, "model_seen": "gemini-3.5-flash-lite", "input_tokens": 100, "output_tokens": 40, "latency_ms": 3, "detail": null, "created_at": "2026-10-12T19:36:27.998602+00:00", "provider": "gemini", "model_id": "gemini-3.5-flash-lite", "raw_reply": "{\"doc_type\": \"purchase_invoice\", \"fields\": {\"document_date\": {\"text\": \"13/02/2026\", \"page\": 1, \"quote\": \"Invoice date: 13/02/2026\"}, \"total\": {\"text\": \"\\u00a31,234.50\", \"page\": 1, \"quote\": \"Total due: \\u00a31,234.50\"}, \"counterparty\": {\"text\": \"ACME SUPPLIES LTD\", \"page\": 1, \"quote\": \"ACME SUPPLIES LTD\"}, \"addressed_to\": {\"text\": \"Marlowe Trading\", \"page\": 1, \"quote\": \"Billed to: Marlowe Trading\"}, \"period_start\": null, \"period_end\": null}, \"vat_number_present\"
+$ GET /v1/tenants/<A>/documents/21d1fbb4-d65f-4114-a404-c4d0b93d7b85/extraction/attempts   # an admin sees the raw reply
+HTTP 200 {"items": [{"id": "dc82c7ca-7f33-4eba-bf32-5934a577245c", "run": 2, "seq": 1, "outcome": "ok", "http_status": 200, "retry_after": null, "model_seen": "gemini-3.5-flash-lite", "input_tokens": 100, "output_tokens": 40, "latency_ms": 3, "detail": null, "created_at": "2026-10-12T20:13:43.482305+00:00", "provider": "gemini", "model_id": "gemini-3.5-flash-lite", "raw_reply": "{\"doc_type\": \"purchase_invoice\", \"fields\": {\"document_date\": {\"text\": \"13/02/2026\", \"page\": 1, \"quote\": \"Invoice date: 13/02/2026\"}, \"total\": {\"text\": \"\\u00a31,234.50\", \"page\": 1, \"quote\": \"Total due: \\u00a31,234.50\"}, \"counterparty\": {\"text\": \"ACME SUPPLIES LTD\", \"page\": 1, \"quote\": \"ACME SUPPLIES LTD\"}, \"addressed_to\": {\"text\": \"Marlowe Trading\", \"page\": 1, \"quote\": \"Billed to: Marlowe Trading\"}, \"period_start\": null, \"period_end\": null}, \"vat_number_present\"
    raw reply present: True
-$ GET /v1/tenants/<B>/documents/ba01faef-cee9-4585-baf3-5cb8936adc9a/extraction   # another practice: not found
+$ GET /v1/tenants/<B>/documents/21d1fbb4-d65f-4114-a404-c4d0b93d7b85/extraction   # another practice: not found
 HTTP 404 {"error": "not_found"}
 # the fake provider process is STOPPED (a provider outage)
 $ POST /v1/tenants/<A>/jobs/<job>/uploads   # upload late.pdf
-HTTP 202 {"id": "f33ec516-d5ba-4d8e-87e1-54d7601c0f70", "job_id": "<job>", "filename": "late.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 693, "sha256": "639bd4bfff26f13df23b04c76d045dd1214c99b7eaf2933593de02b82c87593a", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T19:36:30.903362+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "60cd92ab-3c9c-4ac7-aadb-6e307343c9fd", "job_id": "<job>", "filename": "late.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 693, "sha256": "639bd4bfff26f13df23b04c76d045dd1214c99b7eaf2933593de02b82c87593a", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T20:13:46.357894+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ python -m intake.worker --once   # worker deployment during the outage: the file is clean; its extraction is re-queued with backoff
 {'processed': {'clean': 1}, 'extracted': {'retry:all_providers_failed:network': 1}}
-2026-10-12 19:36:32,161 INFO mda.intake job=d9726609-c2cb-4a47-bfbb-860dca7c9859 upload=f33ec516-d5ba-4d8e-87e1-54d7601c0f70 attempt=1 outcome=clean
-2026-10-12 19:36:33,436 INFO mda.extraction job=d317c35b-26e4-454f-8529-abc7efc360a3 upload=f33ec516-d5ba-4d8e-87e1-54d7601c0f70 attempt=1 outcome=retry:all_providers_failed:network
+2026-10-12 20:13:47,554 INFO mda.intake job=91075325-dfc0-402b-86ea-bfa2c0d6a8ee upload=60cd92ab-3c9c-4ac7-aadb-6e307343c9fd attempt=1 outcome=clean
+2026-10-12 20:13:49,879 INFO mda.extraction job=e9944481-6e54-4503-9784-5cde662f46fc upload=60cd92ab-3c9c-4ac7-aadb-6e307343c9fd attempt=1 outcome=retry:all_providers_failed:network
 exit status: 0
-$ GET /v1/tenants/<A>/documents/f33ec516-d5ba-4d8e-87e1-54d7601c0f70/extraction   # status during the outage: pending, never guessed
+$ GET /v1/tenants/<A>/documents/60cd92ab-3c9c-4ac7-aadb-6e307343c9fd/extraction   # status during the outage: pending, never guessed
 HTTP 200 {"state": "pending", "reason": null, "doc_type": null, "vat_number_present": null, "version": 1, "flags": [], "decided_at": null, "message": "Waiting to be read.", "model": null, "fields": [], "attempts": {"network": 3}, "note": "Self-reported model confidence is not used for any decision. Accepting a document against a requirement is a separate step (M5)."}
 $ python -m extraction.ops health   # operator: extraction queue health
 [
  {
   "state": "done",
   "jobs": 6,
-  "oldest_run_after": "2026-10-12T19:36:26.423147+00:00",
+  "oldest_run_after": "2026-10-12T20:13:41.841137+00:00",
   "expired_leases": 0
  },
  {
   "state": "queued",
   "jobs": 1,
-  "oldest_run_after": "2026-10-12T19:37:03.434616+00:00",
+  "oldest_run_after": "2026-10-12T20:14:19.877802+00:00",
   "expired_leases": 0
  }
 ]
@@ -180,42 +181,42 @@ exit status: 0
 # the fake provider is back; waiting out the first backoff (30 s)
 $ python -m intake.worker --once   # worker deployment after recovery
 {'processed': {}, 'extracted': {'extracted': 1}}
-2026-10-12 19:37:06,758 INFO mda.extraction job=d317c35b-26e4-454f-8529-abc7efc360a3 upload=f33ec516-d5ba-4d8e-87e1-54d7601c0f70 attempt=2 outcome=extracted
+2026-10-12 20:14:23,151 INFO mda.extraction job=e9944481-6e54-4503-9784-5cde662f46fc upload=60cd92ab-3c9c-4ac7-aadb-6e307343c9fd attempt=2 outcome=extracted
 exit status: 0
-$ GET /v1/tenants/<A>/documents/f33ec516-d5ba-4d8e-87e1-54d7601c0f70/extraction   # status after recovery
-HTTP 200 {"state": "extracted", "reason": null, "doc_type": "purchase_invoice", "vat_number_present": null, "version": 2, "flags": [], "decided_at": "2026-10-12T19:37:06.746939+00:00", "message": "Read, and every value found was checked against the document's own text.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "verified", "source": "model", "original_text": "LATE SUPPLIER LTD", "page": 1, "quote": "LATE SUPPLIER LTD", "currency": null, "value_text": "LATE SUPPLIER LTD", "evidence_verified": true, "flags": [], "alternatives":
+$ GET /v1/tenants/<A>/documents/60cd92ab-3c9c-4ac7-aadb-6e307343c9fd/extraction   # status after recovery
+HTTP 200 {"state": "extracted", "reason": null, "doc_type": "purchase_invoice", "vat_number_present": null, "version": 2, "flags": [], "decided_at": "2026-10-12T20:14:23.138955+00:00", "message": "Read, and every value found was checked against the document's own text.", "model": {"provider": "gemini", "model_id": "gemini-3.5-flash-lite", "prompt_version": "v3", "schema_version": 3}, "fields": [{"name": "addressed_to", "status": "absent", "source": "model", "original_text": null, "page": null, "quote": null, "currency": null, "value_text": null, "evidence_verified": false, "flags": [], "alternatives": [], "value_date": null, "value_amount": null}, {"name": "counterparty", "status": "verified", "source": "model", "original_text": "LATE SUPPLIER LTD", "page": 1, "quote": "LATE SUPPLIER LTD", "currency": null, "value_text": "LATE SUPPLIER LTD", "evidence_verified": true, "flags": [], "alternatives":
 $ PUT /v1/tenants/<A>/extraction-policy   # the admin lowers the practice's daily cap to what has been used (10)
-HTTP 200 {"config_ids": ["4ade7649-5cf6-4571-ae0d-dd5522974929"], "max_calls_per_document": 3, "max_calls_per_job_day": 60, "max_calls_per_tenant_day": 10, "deadline_seconds": 90, "version": 2, "updated_at": "2026-10-12T19:37:06.831657+00:00", "updated_by": "95d55acf-4606-5385-8b1a-2de298d5428f"}
+HTTP 200 {"config_ids": ["14705c9b-b224-4928-b5d6-b93217191c9d"], "max_calls_per_document": 3, "max_calls_per_job_day": 60, "max_calls_per_tenant_day": 10, "deadline_seconds": 90, "version": 2, "updated_at": "2026-10-12T20:14:23.204782+00:00", "updated_by": "95d55acf-4606-5385-8b1a-2de298d5428f"}
 $ POST /v1/tenants/<A>/jobs/<job>/uploads   # upload over-budget.pdf
-HTTP 202 {"id": "8b8b05ae-9d5c-4a20-9a70-6e8a3c5e0a75", "job_id": "<job>", "filename": "over-budget.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 661, "sha256": "e1bb6dcf9858529e9d910c469b662f0622797c26a1af2f3098a77fa5fe7465cf", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T19:37:06.844633+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "6bc659f2-265b-4703-b2fb-fd2507a9aa59", "job_id": "<job>", "filename": "over-budget.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 661, "sha256": "e1bb6dcf9858529e9d910c469b662f0622797c26a1af2f3098a77fa5fe7465cf", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T20:14:23.215952+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ python -m intake.worker --once   # worker deployment: the budget refuses the call
 {'processed': {'clean': 1}, 'extracted': {'failed:budget_exhausted': 1}}
-2026-10-12 19:37:08,171 INFO mda.intake job=74ea5420-6e3e-4af3-a58e-127cf6288cb9 upload=8b8b05ae-9d5c-4a20-9a70-6e8a3c5e0a75 attempt=1 outcome=clean
-2026-10-12 19:37:08,485 INFO mda.extraction job=7fc25c5e-6ba6-4f73-a55c-4e42e7a99a59 upload=8b8b05ae-9d5c-4a20-9a70-6e8a3c5e0a75 attempt=1 outcome=failed:budget_exhausted
+2026-10-12 20:14:24,449 INFO mda.intake job=c813265f-cc94-40e3-b072-d1937f8d5fb6 upload=6bc659f2-265b-4703-b2fb-fd2507a9aa59 attempt=1 outcome=clean
+2026-10-12 20:14:24,699 INFO mda.extraction job=1166f30c-b746-4baf-8089-7439bb1462ab upload=6bc659f2-265b-4703-b2fb-fd2507a9aa59 attempt=1 outcome=failed:budget_exhausted
 exit status: 0
-$ GET /v1/tenants/<A>/documents/8b8b05ae-9d5c-4a20-9a70-6e8a3c5e0a75/extraction   # over budget: a recoverable state with the reason
-HTTP 200 {"state": "failed_recoverable", "reason": "budget_exhausted", "doc_type": null, "vat_number_present": null, "version": 2, "flags": [], "decided_at": "2026-10-12T19:37:08.475415+00:00", "message": "Could not be read automatically. The file is safe; it can be retried or entered by hand.", "model": null, "fields": [], "attempts": {"refused_budget": 1}, "note": "Self-reported model confidence is not used for any decision. Accepting a document against a requirement is a separate step (M5)."}
-$ python -m extraction.ops retire-config --id 4ade7649-5cf6-4571-ae0d-dd5522974929   # operator: retire the config
+$ GET /v1/tenants/<A>/documents/6bc659f2-265b-4703-b2fb-fd2507a9aa59/extraction   # over budget: a recoverable state with the reason
+HTTP 200 {"state": "failed_recoverable", "reason": "budget_exhausted", "doc_type": null, "vat_number_present": null, "version": 2, "flags": [], "decided_at": "2026-10-12T20:14:24.693774+00:00", "message": "Could not be read automatically. The file is safe; it can be retried or entered by hand.", "model": null, "fields": [], "attempts": {"refused_budget": 1}, "note": "Self-reported model confidence is not used for any decision. Accepting a document against a requirement is a separate step (M5)."}
+$ python -m extraction.ops retire-config --id 14705c9b-b224-4928-b5d6-b93217191c9d   # operator: retire the config
 {
- "config_id": "4ade7649-5cf6-4571-ae0d-dd5522974929",
+ "config_id": "14705c9b-b224-4928-b5d6-b93217191c9d",
  "status": "retired"
 }
 exit status: 0
 $ PUT /v1/tenants/<A>/extraction-policy   # keeping the retired config in the policy is refused
 HTTP 422 {"error": "config_not_available"}
 $ POST /v1/tenants/<A>/jobs/<job>/uploads   # upload after-retire.pdf
-HTTP 202 {"id": "0a7082a7-938a-490f-9a53-e71a515b5f7b", "job_id": "<job>", "filename": "after-retire.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 653, "sha256": "84a8adcb86838e377d358b31ffe9e4391538eafce57caa294a15bb0059264584", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T19:37:08.671628+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "d780b65f-5b2d-4b91-9f59-5e5391733406", "job_id": "<job>", "filename": "after-retire.pdf", "declared_content_type": "application/octet-stream", "size_bytes": 653, "sha256": "84a8adcb86838e377d358b31ffe9e4391538eafce57caa294a15bb0059264584", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "released_object_id": null, "preview_status": null, "preview_pages": null, "preview_reason": null, "created_at": "2026-10-12T20:14:24.837145+00:00", "decided_at": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ python -m intake.worker --once   # worker deployment: a retired config is never called
 {'processed': {'clean': 1}, 'extracted': {'failed:no_approved_config_for_this_prompt': 1}}
-2026-10-12 19:37:10,013 INFO mda.intake job=5031eb0d-6b46-4d8d-9da9-6cb2f47ad8a0 upload=0a7082a7-938a-490f-9a53-e71a515b5f7b attempt=1 outcome=clean
-2026-10-12 19:37:10,033 INFO mda.extraction job=9ac85cbb-ff56-46a6-823d-bc53ee6cfc00 upload=0a7082a7-938a-490f-9a53-e71a515b5f7b attempt=1 outcome=failed:no_approved_config_for_this_prompt
+2026-10-12 20:14:26,095 INFO mda.intake job=84a98193-4907-4820-8764-f5e9add3523e upload=d780b65f-5b2d-4b91-9f59-5e5391733406 attempt=1 outcome=clean
+2026-10-12 20:14:26,113 INFO mda.extraction job=41bbf862-12e1-4976-9ef7-f3baf3667f63 upload=d780b65f-5b2d-4b91-9f59-5e5391733406 attempt=1 outcome=failed:no_approved_config_for_this_prompt
 exit status: 0
-$ GET /v1/tenants/<A>/documents/0a7082a7-938a-490f-9a53-e71a515b5f7b/extraction   # after retirement
-HTTP 200 {"state": "failed_recoverable", "reason": "no_approved_config_for_this_prompt", "doc_type": null, "vat_number_present": null, "version": 2, "flags": [], "decided_at": "2026-10-12T19:37:10.027008+00:00", "message": "Could not be read automatically. The file is safe; it can be retried or entered by hand.", "model": null, "fields": [], "attempts": {}, "note": "Self-reported model confidence is not used for any decision. Accepting a document against a requirement is a separate step (M5)."}
+$ GET /v1/tenants/<A>/documents/d780b65f-5b2d-4b91-9f59-5e5391733406/extraction   # after retirement
+HTTP 200 {"state": "failed_recoverable", "reason": "no_approved_config_for_this_prompt", "doc_type": null, "vat_number_present": null, "version": 2, "flags": [], "decided_at": "2026-10-12T20:14:26.106469+00:00", "message": "Could not be read automatically. The file is safe; it can be retried or entered by hand.", "model": null, "fields": [], "attempts": {}, "note": "Self-reported model confidence is not used for any decision. Accepting a document against a requirement is a separate step (M5)."}
 $ python -m extraction.ops list-configs   # operator: the registry shows the retirement
 [
  {
-  "id": "4ade7649-5cf6-4571-ae0d-dd5522974929",
+  "id": "14705c9b-b224-4928-b5d6-b93217191c9d",
   "provider": "gemini",
   "model_id": "gemini-3.5-flash-lite",
   "key_env": "GEMINI_API_KEY",
@@ -226,29 +227,31 @@ $ python -m extraction.ops list-configs   # operator: the registry shows the ret
   "eval_run_id": "dev_v1__v3__loopback_fake",
   "test_endpoint": true,
   "approved_by": "lifecycle demo, approving run dev_v1__v3__loopback_fake",
-  "created_at": "2026-10-12 19:36:26.375808+00:00",
-  "retired_at": "2026-10-12 19:37:08.616356+00:00"
+  "created_at": "2026-10-12 20:13:41.780966+00:00",
+  "retired_at": "2026-10-12 20:14:24.805197+00:00"
  }
 ]
 exit status: 0
 $ python -m mdb.audit verify   # verify the audit hash chain of every tenant
-OK   chain=74d228e6-9427-5a41-8306-578249010ef2 events=17 head_seq=17 head_hash=9c2c72cf91748344df95b243b2a89872862eeca2df55e076aa5a9d2302f3bb0d
-OK   chain=de08fe03-ad56-56ee-9f6d-fc460950f5ec events=114 head_seq=114 head_hash=d3274bb1aa731ac581d07cf651d96e518d3a3438df78788c06afd6c4805c140e
-OK   chain=system events=14 head_seq=14 head_hash=3d7c6cb1627f96db3a57e1c773cf9ea1ba8aceffe1e422b737b7ece9fbad3e15
+OK   chain=74d228e6-9427-5a41-8306-578249010ef2 events=17 head_seq=17 head_hash=6a583019dbea7d0b85dc4d70b58bcab088224e4ee869e0439f6d4862b9fc8829
+OK   chain=de08fe03-ad56-56ee-9f6d-fc460950f5ec events=114 head_seq=114 head_hash=c686458767a27e94becf42a4963fe5048d3004d7a847c442103616f6fa28df4e
+OK   chain=system events=14 head_seq=14 head_hash=8d009b643ec4950160ec7ce6ab15f9c9305e2964b4f9d930d1b2942fa4bbca6e
 3 of 3 chains verified
 exit status: 0
 $ python -m mdb.migrate status   # migration status
-{'applied': [1, 2, 3, 4, 5, 6, 7, 8], 'pending': [], 'latest': 8}
+{'applied': [1, 2, 3, 4, 5, 6, 7, 8, 9], 'pending': [], 'latest': 9}
 exit status: 0
 $ python -m mdb.migrate down --to 6 --confirm-destroy   # rollback the extraction migration on this disposable database
-{'rolled_back': [8, 7]}
+{'rolled_back': [9, 8, 7]}
+rolling back 0009_drafts
 rolling back 0008_checklist
 rolling back 0007_extraction
 exit status: 0
 $ python -m mdb.migrate up   # forward recovery
-{'applied_now': [7, 8]}
+{'applied_now': [7, 8, 9]}
 applying 0007_extraction
 applying 0008_checklist
+applying 0009_drafts
 exit status: 0
 
 ########## EXTRACTION SCHEMA AS IT EXISTS AFTER THE LIFECYCLE ##########

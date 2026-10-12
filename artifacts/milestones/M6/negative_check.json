@@ -1,0 +1,283 @@
+{
+ "control": {
+  "failing": [],
+  "name": "control: unmutated copy passes the same test selection",
+  "ok": true,
+  "tests_run": 22
+ },
+ "mutations": [
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_unclear_items_and_document_names_never_reach_a_draft"
+   ],
+   "failing_total": 1,
+   "file": "src/drafts/compose.py",
+   "name": "compose: unclear items are chased too",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_unclear_items_and_document_names_never_reach_a_draft"
+   ],
+   "failing_total": 1,
+   "file": "src/drafts/compose.py",
+   "name": "compose: an item's explanation (with file names) reaches the draft",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_a_document_arriving_after_approval_makes_it_stale",
+    "tests.test_staff_ui_browser::test_an_approval_goes_stale_on_screen_when_a_document_arrives"
+   ],
+   "failing_total": 2,
+   "file": "src/drafts/compose.py",
+   "name": "staleness: a checklist change is ignored",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_a_contact_change_makes_an_approval_stale_and_blocks_approval"
+   ],
+   "failing_total": 1,
+   "file": "src/drafts/compose.py",
+   "name": "staleness: a contact change is ignored",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_an_edit_is_a_new_version_and_makes_the_old_approval_stale"
+   ],
+   "failing_total": 1,
+   "file": "src/drafts/compose.py",
+   "name": "staleness: a newer version is ignored",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_a_revoked_approver_makes_the_approval_stale"
+   ],
+   "failing_total": 1,
+   "file": "src/drafts/compose.py",
+   "name": "staleness: a revoked approver still counts",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_a_message_other_than_the_one_read_cannot_be_approved"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: approval ignores the message hash",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_approving_a_draft_made_on_an_old_checklist_is_refused"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: approval of a draft on an old checklist",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_a_contact_change_makes_an_approval_stale_and_blocks_approval"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: approval despite a changed contact",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_a_contact_change_makes_an_approval_stale_and_blocks_approval",
+    "tests.test_drafts_api::test_a_document_arriving_after_approval_makes_it_stale",
+    "tests.test_drafts_api::test_an_edit_is_a_new_version_and_makes_the_old_approval_stale"
+   ],
+   "failing_total": 3,
+   "file": "src/api/app.py",
+   "name": "api: a stale approval can be exported",
+   "tests_run": 4
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_nothing_to_request_and_no_contact_address_are_refused"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: drafting from an empty outstanding list",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_a_draft_needs_the_current_checklist_version"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: a draft without the current checklist version",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_roles_and_other_practices"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: the timeline answers for another practice's job",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_db::test_a_decision_binds_exactly_the_draft_and_there_is_one_per_version",
+    "tests.test_drafts_db::test_versions_move_by_one_edits_keep_the_recipient_and_nothing_is_rewritten"
+   ],
+   "failing_total": 2,
+   "file": "db/migrations/0009_drafts.up.sql",
+   "name": "db: a draft can be rewritten after the fact",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_concurrent_approvals_record_exactly_one",
+    "tests.test_drafts_db::test_a_decision_binds_exactly_the_draft_and_there_is_one_per_version"
+   ],
+   "failing_total": 2,
+   "file": "db/migrations/0009_drafts.up.sql",
+   "name": "db: two decisions on one version",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_db::test_a_decision_binds_exactly_the_draft_and_there_is_one_per_version"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0009_drafts.up.sql",
+   "name": "db: a decision need not match the draft",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_db::test_versions_move_by_one_edits_keep_the_recipient_and_nothing_is_rewritten"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0009_drafts.up.sql",
+   "name": "db: an edit may change the recipient",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_db::test_a_decision_binds_exactly_the_draft_and_there_is_one_per_version",
+    "tests.test_drafts_db::test_the_database_computes_the_message_hash"
+   ],
+   "failing_total": 2,
+   "file": "db/migrations/0009_drafts.up.sql",
+   "name": "db: the client may supply the message hash",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_db::test_only_an_approved_message_is_exported_exactly_as_approved"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0009_drafts.up.sql",
+   "name": "db: a rejected draft can be exported",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_db::test_an_older_version_cannot_be_decided"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0009_drafts.up.sql",
+   "name": "db: an older version can be decided",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_staff_ui_browser::test_document_text_is_text_and_the_csp_stops_injected_script"
+   ],
+   "failing_total": 1,
+   "file": "src/api/static/staff/app.js",
+   "name": "ui: text is inserted as HTML",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_staff_ui_browser::test_document_text_is_text_and_the_csp_stops_injected_script"
+   ],
+   "failing_total": 1,
+   "file": "src/api/staff_pages.py",
+   "name": "ui: the CSP allows inline script",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_staff_ui_browser::test_the_sign_in_token_leaves_the_address_bar_and_a_bad_token_is_signed_out"
+   ],
+   "failing_total": 1,
+   "file": "src/api/static/staff/app.js",
+   "name": "ui: the token stays in the address bar",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_staff_ui_browser::test_every_control_is_reachable_by_keyboard_with_a_visible_focus_ring"
+   ],
+   "failing_total": 1,
+   "file": "src/api/static/staff/app.js",
+   "name": "ui: the skip link breaks the screen",
+   "tests_run": 1
+  }
+ ],
+ "n_mutations": 24,
+ "ok": true,
+ "problems": []
+}

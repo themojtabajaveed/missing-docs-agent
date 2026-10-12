@@ -18,9 +18,10 @@ from .db import Database, SessionRejected
 from . import export
 from .export import attachment_header, clean_content_type, clean_filename, to_csv
 from .schemas import (AliasBody, ChecklistAssign, ChecklistPolicyBody, ClientCreate, ClientPatch, DecisionBody, FactBody, JobCreate, JobPatch, LinkBody, LinkCreate,
-                      ManualItemBody, PolicyBody, ReviewBody, TemplateBody)
+                      ManualItemBody, PolicyBody, ReviewBody, TemplateBody, DraftCreate, DraftEdit, ApprovalBody, RejectBody)
+from drafts import compose as drafting
 from requirements import engine as req_engine, store as req_store, template as req_template
-from . import client_pages
+from . import client_pages, staff_pages
 
 log = logging.getLogger("mda.api")
 RANK = {"read_only": 0, "reviewer": 1, "admin": 2}
@@ -414,6 +415,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         return link_status(r)
 
     app.include_router(client_pages.make_router(settings, db, quarantine))
+    app.include_router(staff_pages.make_router())
 
     # ---------------------------------------------------------------- extraction (M4): results with their evidence, review, retry, the tenant's policy
     # A 'document' here is a clean upload (its id); the extraction belongs to the released copy. Nothing here accepts a document against a requirement.
@@ -724,6 +726,186 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             r = one(cur)
         if r is None: raise err(404, "not_found")
         return r
+
+    # ---------------------------------------------------------------- drafts and approval (M6): review-only; nothing here sends anything
+    DRAFT_COLS = "id, job_id, version, based_on, snapshot_id, checklist_version, recipient, subject, body, message_sha256, items, origin, created_at, created_by"
+    DECISION_COLS = "id, draft_id, action, message_sha256, recipient, checklist_version, reason, created_at, created_by"
+
+    def draft_state(cur, tid, d):
+        """A draft with its decision and, for an approval, every reason it can no longer be used."""
+        cur.execute("SELECT max(version) FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s", (str(tid), str(d["job_id"])))
+        latest = cur.fetchone()[0]
+        cur.execute(f"SELECT {DECISION_COLS} FROM mda.draft_decisions WHERE tenant_id = %s AND draft_id = %s", (str(tid), str(d["id"])))
+        dec = one(cur)
+        cur.execute("SELECT c.contact_email FROM mda.jobs j JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s AND j.id = %s", (str(tid), str(d["job_id"])))
+        email = cur.fetchone()[0]
+        role = None
+        if dec:
+            cur.execute("SELECT role FROM mda.memberships WHERE tenant_id = %s AND user_id = %s AND revoked_at IS NULL", (str(tid), str(dec["created_by"])))
+            r = cur.fetchone(); role = r[0] if r else None
+        try: current = req_store.inputs_sha256(req_store.gather(cur, tid, d["job_id"]))
+        except (req_store.NotFound, req_store.NoTemplate): current = None
+        stale = drafting.staleness(d, latest, dec, current, email, role) if dec and dec["action"] == "approve" else []
+        status = "rejected" if dec and dec["action"] == "reject" else ("approved" if dec and not stale else "approval_stale" if dec else
+                 "superseded" if d["version"] != latest else "awaiting_approval")
+        return {**d, "latest_version": latest, "is_latest": d["version"] == latest, "decision": dec, "status": status, "stale_reasons": stale,
+                "stale_text": [drafting.STALE_TEXT[s] for s in stale], "checklist_is_current": current == d["checklist_version"],
+                "sent": False, "note": "Review-only: this system does not send messages. An approved draft can be exported and sent by a person."}
+
+    def load_draft(cur, tid, did):
+        cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(did)))
+        d = one(cur)
+        if d is None: raise err(404, "not_found")
+        return d
+
+    @app.post("/v1/tenants/{tid}/jobs/{jid}/drafts", status_code=201)
+    def create_draft(tid: uuid.UUID, jid: uuid.UUID, body: DraftCreate, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            locked_inputs(cur, tid, jid, body.checklist_version)
+            ck = req_store.compute(cur, tid, jid, True)
+            cur.execute("""SELECT c.name, c.contact_email, t.name FROM mda.jobs j JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id
+                           JOIN mda.tenants t ON t.id = j.tenant_id WHERE j.tenant_id = %s AND j.id = %s""", (str(tid), str(jid)))
+            cname, email, practice = cur.fetchone()
+            if not email: raise HTTPException(422, detail={"error": "no_contact_email", "message": "Add the client's contact email before drafting a request."})
+            try: msg = drafting.compose(ck, cname, practice, email)
+            except ValueError: raise HTTPException(409, detail={"error": "nothing_to_request", "message": "Nothing on the checklist is missing, so there is nothing to ask the client for."})
+            cur.execute("SELECT coalesce(max(version), 0) + 1 FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s", (str(tid), str(jid)))
+            v = cur.fetchone()[0]
+            cur.execute(f"""INSERT INTO mda.chase_drafts (tenant_id, job_id, version, snapshot_id, checklist_version, recipient, subject, body, items, origin)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, 'generated') RETURNING {DRAFT_COLS}""",
+                        (str(tid), str(jid), v, ck["snapshot"]["id"], ck["checklist_version"], msg["recipient"], msg["subject"], msg["body"], json.dumps(msg["items"])))
+            return draft_state(cur, tid, one(cur))
+
+    @app.get("/v1/tenants/{tid}/jobs/{jid}/drafts")
+    def list_drafts(tid: uuid.UUID, jid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
+            if cur.fetchone() is None: raise err(404, "not_found")
+            cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s ORDER BY version DESC", (str(tid), str(jid)))
+            return {"items": [draft_state(cur, tid, d) for d in rows(cur)]}
+
+    @app.get("/v1/tenants/{tid}/drafts/{did}")
+    def get_draft(tid: uuid.UUID, did: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur: return draft_state(cur, tid, load_draft(cur, tid, did))
+
+    @app.post("/v1/tenants/{tid}/drafts/{did}/versions", status_code=201)
+    def edit_draft(tid: uuid.UUID, did: uuid.UUID, body: DraftEdit, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            d = load_draft(cur, tid, did)
+            cur.execute("SELECT 1 FROM mda.job_checklists WHERE tenant_id = %s AND job_id = %s FOR UPDATE", (str(tid), str(d["job_id"])))
+            if body.version != d["version"]: raise err(409, "version_conflict")
+            cur.execute(f"""INSERT INTO mda.chase_drafts (tenant_id, job_id, version, based_on, snapshot_id, checklist_version, recipient, subject, body, items, origin)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, 'edited') RETURNING {DRAFT_COLS}""",
+                        (str(tid), str(d["job_id"]), d["version"] + 1, str(d["id"]), str(d["snapshot_id"]), d["checklist_version"], d["recipient"], body.subject, body.body, json.dumps(d["items"])))
+            return draft_state(cur, tid, one(cur))
+
+    @app.post("/v1/tenants/{tid}/drafts/{did}/approvals", status_code=201)
+    def approve_draft(tid: uuid.UUID, did: uuid.UUID, body: ApprovalBody, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            d = load_draft(cur, tid, did)
+            cur.execute("SELECT 1 FROM mda.job_checklists WHERE tenant_id = %s AND job_id = %s FOR UPDATE", (str(tid), str(d["job_id"])))
+            current = req_store.inputs_sha256(req_store.gather(cur, tid, d["job_id"]))
+            if current != d["checklist_version"] or body.checklist_version != current:
+                raise HTTPException(409, detail={"error": "checklist_changed", "message": "The checklist changed since this draft was made. Make a new draft from the current checklist."})
+            if body.message_sha256 != d["message_sha256"]:
+                raise HTTPException(409, detail={"error": "message_changed", "message": "This is not the message you read. Reload the draft."})
+            cur.execute("SELECT c.contact_email FROM mda.jobs j JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s AND j.id = %s", (str(tid), str(d["job_id"])))
+            if cur.fetchone()[0] != d["recipient"]:
+                raise HTTPException(409, detail={"error": "contact_changed", "message": "The client's contact address changed. Make a new draft."})
+            cur.execute("SELECT 1 FROM mda.draft_decisions WHERE tenant_id = %s AND draft_id = %s", (str(tid), str(did)))
+            if cur.fetchone(): raise HTTPException(409, detail={"error": "already_decided", "message": "This draft version already has a decision."})
+            cur.execute("INSERT INTO mda.draft_decisions (tenant_id, job_id, draft_id, action, message_sha256, recipient, checklist_version) VALUES (%s, %s, %s, 'approve', %s, %s, %s)",
+                        (str(tid), str(d["job_id"]), str(did), d["message_sha256"], d["recipient"], d["checklist_version"]))
+            return draft_state(cur, tid, d)
+
+    @app.post("/v1/tenants/{tid}/drafts/{did}/rejections", status_code=201)
+    def reject_draft(tid: uuid.UUID, did: uuid.UUID, body: RejectBody, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            d = load_draft(cur, tid, did)
+            if body.message_sha256 != d["message_sha256"]: raise HTTPException(409, detail={"error": "message_changed", "message": "This is not the message you read. Reload the draft."})
+            cur.execute("SELECT 1 FROM mda.draft_decisions WHERE tenant_id = %s AND draft_id = %s", (str(tid), str(did)))
+            if cur.fetchone(): raise HTTPException(409, detail={"error": "already_decided", "message": "This draft version already has a decision."})
+            cur.execute("INSERT INTO mda.draft_decisions (tenant_id, job_id, draft_id, action, message_sha256, recipient, checklist_version, reason) VALUES (%s, %s, %s, 'reject', %s, %s, %s, %s)",
+                        (str(tid), str(d["job_id"]), str(did), d["message_sha256"], d["recipient"], d["checklist_version"], body.reason))
+            return draft_state(cur, tid, d)
+
+    @app.get("/v1/tenants/{tid}/drafts/{did}/export")
+    def export_draft(tid: uuid.UUID, did: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write", readonly=False) as cur:
+            st = draft_state(cur, tid, load_draft(cur, tid, did))
+            if st["status"] != "approved":
+                raise HTTPException(409, detail={"error": "not_exportable", "status": st["status"], "reasons": st["stale_reasons"], "message": " ".join(st["stale_text"]) or "Approve the latest draft first."})
+            dec = st["decision"]
+            cur.execute("SELECT coalesce(display_name, email, 'a reviewer') FROM mda.users WHERE id = %s", (str(dec["created_by"]),))
+            who = cur.fetchone()[0]
+            cur.execute("INSERT INTO mda.draft_exports (tenant_id, job_id, draft_id, decision_id, message_sha256) VALUES (%s, %s, %s, %s, %s)",
+                        (str(tid), str(st["job_id"]), str(did), str(dec["id"]), dec["message_sha256"]))
+            text = drafting.export_text(st, {**dec, "created_at": dec["created_at"].isoformat()}, who)
+        return Response(text, media_type="text/plain; charset=utf-8", headers={"Content-Disposition": attachment_header(f"chase-v{st['version']}.txt")})
+
+    @app.get("/v1/tenants/{tid}/jobs/{jid}/timeline")
+    def timeline(tid: uuid.UUID, jid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            a = (str(tid), str(jid))
+            cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", a)
+            if cur.fetchone() is None: raise err(404, "not_found")
+            ev = []
+            cur.execute("SELECT created_at, created_by, filename, state, reason FROM mda.uploads WHERE tenant_id = %s AND job_id = %s", a)
+            ev += [{"at": r[0], "by": r[1], "kind": "upload", "text": f"{r[2]} received ({r[3]}{', ' + r[4] if r[4] else ''})"} for r in cur.fetchall()]
+            cur.execute("""SELECT x.decided_at, x.updated_by, u.filename, x.state, x.reason FROM mda.extraction_results x JOIN mda.uploads u ON u.tenant_id = x.tenant_id AND u.id = x.upload_id
+                           WHERE x.tenant_id = %s AND u.job_id = %s AND x.decided_at IS NOT NULL""", a)
+            ev += [{"at": r[0], "by": r[1], "kind": "extraction", "text": f"{r[2]} read: {r[3]}{' (' + r[4] + ')' if r[4] else ''}"} for r in cur.fetchall()]
+            cur.execute("""SELECT f.created_at, f.created_by, u.filename, f.field, f.action, f.reason FROM mda.field_reviews f JOIN mda.uploads u ON u.tenant_id = f.tenant_id AND u.id = f.upload_id
+                           WHERE f.tenant_id = %s AND u.job_id = %s""", a)
+            ev += [{"at": r[0], "by": r[1], "kind": "field_review", "text": f"{r[2]}: {r[3]} {r[4]}ed ({r[5]})"} for r in cur.fetchall()]
+            cur.execute("SELECT created_at, created_by, key, value, reason FROM mda.job_facts WHERE tenant_id = %s AND job_id = %s", a)
+            ev += [{"at": r[0], "by": r[1], "kind": "answer", "text": f"answered {r[2]}: {json.dumps(r[3])}" + (f" ({r[4]})" if r[4] else "")} for r in cur.fetchall()]
+            cur.execute("""SELECT l.created_at, l.created_by, l.item_key, l.action, u.filename, l.reason FROM mda.evidence_links l JOIN mda.uploads u ON u.tenant_id = l.tenant_id AND u.id = l.upload_id
+                           WHERE l.tenant_id = %s AND l.job_id = %s""", a)
+            ev += [{"at": r[0], "by": r[1], "kind": "evidence", "text": f"{r[3]}ed {r[4]} for {r[2]} ({r[5]})"} for r in cur.fetchall()]
+            cur.execute("SELECT created_at, created_by, item_key, action, reason FROM mda.requirement_decisions WHERE tenant_id = %s AND job_id = %s", a)
+            ev += [{"at": r[0], "by": r[1], "kind": "decision", "text": f"{r[3].replace('_', ' ')}: {r[2]} ({r[4]})"} for r in cur.fetchall()]
+            cur.execute("SELECT created_at, created_by, version, origin FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s", a)
+            ev += [{"at": r[0], "by": r[1], "kind": "draft", "text": f"draft version {r[2]} {r[3]}"} for r in cur.fetchall()]
+            cur.execute("""SELECT k.created_at, k.created_by, d.version, k.action, k.reason FROM mda.draft_decisions k JOIN mda.chase_drafts d ON d.tenant_id = k.tenant_id AND d.id = k.draft_id
+                           WHERE k.tenant_id = %s AND k.job_id = %s""", a)
+            ev += [{"at": r[0], "by": r[1], "kind": "draft_decision", "text": f"draft version {r[2]} {r[3]}d" + (f" ({r[4]})" if r[4] else "")} for r in cur.fetchall()]
+            cur.execute("""SELECT e.created_at, e.created_by, d.version FROM mda.draft_exports e JOIN mda.chase_drafts d ON d.tenant_id = e.tenant_id AND d.id = e.draft_id
+                           WHERE e.tenant_id = %s AND e.job_id = %s""", a)
+            ev += [{"at": r[0], "by": r[1], "kind": "export", "text": f"draft version {r[2]} exported for manual sending (not sent by the system)"} for r in cur.fetchall()]
+            ids = sorted({str(e["by"]) for e in ev if e["by"]})
+            names = {}
+            if ids:
+                cur.execute("SELECT id, coalesce(display_name, email, kind) FROM mda.users WHERE id = ANY(%s::uuid[])", (ids,))
+                names = {str(k): v for k, v in cur.fetchall()}
+        ev.sort(key=lambda e: (e["at"], e["kind"]))
+        return {"items": [{**e, "at": e["at"].isoformat(), "by": names.get(str(e["by"]), str(e["by"]))} for e in ev]}
+
+    @app.get("/v1/tenants/{tid}/board")
+    def board(tid: uuid.UUID, view: str = Query("all", pattern="^(all|outstanding|review|pending)$"), p: Principal = Depends(auth)):
+        """Every job with its checklist summary (computed, not stored) and its latest draft, filtered: outstanding = something missing,
+        review = something unclear, pending = documents still being read."""
+        out = []
+        with tenant(p, tid) as cur:
+            cur.execute("""SELECT j.id, j.title, j.period_start, j.period_end, j.status, c.name FROM mda.jobs j JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id
+                           WHERE j.tenant_id = %s ORDER BY j.period_end DESC, lower(j.title) LIMIT 200""", (str(tid),))
+            for jid, title, ps, pe, status, cname in cur.fetchall():
+                row = {"id": str(jid), "title": title, "client": cname, "period_start": ps.isoformat(), "period_end": pe.isoformat(), "status": status, "checklist": None, "latest_draft": None}
+                try:
+                    inp = req_store.gather(cur, tid, jid); t_, job_ = req_store.to_engine(inp); r = req_engine.evaluate(t_, job_)
+                    row["checklist"] = {"summary": r["summary"], "still_being_read": len(r["documents"]["still_being_read"]), "could_not_be_read": len(r["documents"]["could_not_be_read"]),
+                                        "template": r["template"]["title"], "questions": len(r["questions"])}
+                except req_store.NoTemplate: pass
+                cur.execute("SELECT id, version FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s ORDER BY version DESC LIMIT 1", (str(tid), str(jid)))
+                d = cur.fetchone()
+                if d:
+                    cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(d[0])))
+                    st = draft_state(cur, tid, one(cur)); row["latest_draft"] = {"id": str(d[0]), "version": d[1], "status": st["status"]}
+                ck = row["checklist"]
+                keep = view == "all" or (ck and ((view == "outstanding" and ck["summary"]["missing"]) or (view == "review" and ck["summary"]["unclear"]) or
+                                                  (view == "pending" and (ck["still_being_read"] or ck["could_not_be_read"]))))
+                if keep: out.append(row)
+        return {"view": view, "items": out}
 
     # ---------------------------------------------------------------- administration
     @app.get("/v1/tenants/{tid}/members")
