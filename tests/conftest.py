@@ -2,6 +2,7 @@
 import itertools, pathlib, shutil, sys, tempfile
 import pytest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(1, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 
 @pytest.fixture(scope="session")

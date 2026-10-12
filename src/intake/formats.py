@@ -230,3 +230,9 @@ def release(verdict: Verdict, data: bytes) -> bytes:
     csv.field_size_limit(MAX_CSV_FIELD)
     for r in csv.reader(io.StringIO(data.decode("utf-8-sig"), newline=""), strict=True): w.writerow([safe_cell(c) for c in r])
     return buf.getvalue().encode("utf-8")
+
+
+def process(data: bytes) -> dict:
+    """Sandbox entry point: the verdict and, for an accepted file, the bytes to release."""
+    v = inspect(data)
+    return {"verdict": v.to_dict(), "released": release(v, data) if v.ok else None}
