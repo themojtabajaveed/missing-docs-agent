@@ -146,11 +146,11 @@
     },
     "sniffed_vs_loader_mismatches": []
   },
-  "generated_utc": "2026-10-12T19:21:50+00:00",
+  "generated_utc": "2026-10-12T19:58:06+00:00",
   "loader_policy": "providers.load_input sends bytes for .png/.jpg/.jpeg/.pdf by file suffix and ignores the --inputs flag; the evalset branch of run_eval reads labelled files directly",
   "repo": {
     "branch": "HEAD",
-    "commit": "27060041e851ecb4a16f2c5710f612df1395ba9c",
+    "commit": "b443a18feb2c101290cf7df614a0c3add862d310",
     "dirty": false,
     "dirty_paths": []
   },
@@ -170,5 +170,5 @@
       "takings_record"
     ]
   },
-  "tests_collected": 1173
+  "tests_collected": 1204
 }

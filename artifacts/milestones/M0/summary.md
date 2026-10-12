@@ -1,8 +1,8 @@
 # M0 verification summary
 
-Result: **PASS** (generated 2026-10-12T19:21:50+00:00)
+Result: **PASS** (generated 2026-10-12T19:58:07+00:00)
 
-- Baseline commit `27060041e8` on `HEAD` (dirty: False), Python 3.12.3, pytest 9.1.1
+- Baseline commit `b443a18feb` on `HEAD` (dirty: False), Python 3.12.3, pytest 9.1.1
 - Offline pytest: 469 passed, 0 failed, 0 errors, 6 expected-failures (known gaps), 0 skipped
 - Network isolated: True; secret-like environment variables scrubbed: 23
 - Evalset: 53 attempted; label denominators {'counterparty': 49, 'date': 49, 'doc_type': 53, 'total': 49}; 8 image files sent as bytes; 0 PDFs

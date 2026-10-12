@@ -3,25 +3,29 @@
   "failing": [],
   "name": "control: unmutated copy passes the same test selection",
   "ok": true,
-  "tests_run": 21
+  "tests_run": 22
  },
  "mutations": [
   {
    "applied": true,
-   "detected": false,
-   "failing": [],
-   "failing_total": 0,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_unclear_items_and_document_names_never_reach_a_draft"
+   ],
+   "failing_total": 1,
    "file": "src/drafts/compose.py",
    "name": "compose: unclear items are chased too",
-   "tests_run": 1
+   "tests_run": 2
   },
   {
    "applied": true,
-   "detected": false,
-   "failing": [],
-   "failing_total": 0,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_unclear_items_and_document_names_never_reach_a_draft"
+   ],
+   "failing_total": 1,
    "file": "src/drafts/compose.py",
-   "name": "compose: a document's own text reaches the draft",
+   "name": "compose: an item's explanation (with file names) reaches the draft",
    "tests_run": 2
   },
   {
@@ -139,9 +143,11 @@
   },
   {
    "applied": true,
-   "detected": false,
-   "failing": [],
-   "failing_total": 0,
+   "detected": true,
+   "failing": [
+    "tests.test_drafts_api::test_roles_and_other_practices"
+   ],
+   "failing_total": 1,
    "file": "src/api/app.py",
    "name": "api: the timeline answers for another practice's job",
    "tests_run": 1
@@ -261,20 +267,17 @@
   },
   {
    "applied": true,
-   "detected": false,
-   "failing": [],
-   "failing_total": 0,
+   "detected": true,
+   "failing": [
+    "tests.test_staff_ui_browser::test_every_control_is_reachable_by_keyboard_with_a_visible_focus_ring"
+   ],
+   "failing_total": 1,
    "file": "src/api/static/staff/app.js",
    "name": "ui: the skip link breaks the screen",
    "tests_run": 1
   }
  ],
  "n_mutations": 24,
- "ok": false,
- "problems": [
-  "NOT DETECTED: compose: unclear items are chased too ()",
-  "NOT DETECTED: compose: a document's own text reaches the draft ()",
-  "NOT DETECTED: api: the timeline answers for another practice's job ()",
-  "NOT DETECTED: ui: the skip link breaks the screen ()"
- ]
+ "ok": true,
+ "problems": []
 }

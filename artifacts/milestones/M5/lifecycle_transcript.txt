@@ -56,7 +56,7 @@ exit status: 0
 
 $ python -m extraction.ops approve-config --provider gemini --model gemini-3.5-flash-lite --key-env GEMINI_API_KEY --pdf --images --eval-report evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z/report.json --approved-by M5 lifecycle, re-applying the reviewer's approval of the named run   # approve the reviewed extraction config on its live eval report (synthetic purpose)
 {
- "config_id": "9f0d1e80-98e6-48db-b2f9-76ea00ec613e",
+ "config_id": "f3465f77-29b9-48ac-851a-45f1a66f2f10",
  "provider": "gemini",
  "model_id": "gemini-3.5-flash-lite",
  "eval_run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z",
@@ -68,97 +68,97 @@ $ python -m extraction.ops approve-config --provider gemini --model gemini-3.5-f
 exit status: 0
 
 > PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/extraction-policy   # an admin chooses that config for the practice
-< 200 {"config_ids": ["9f0d1e80-98e6-48db-b2f9-76ea00ec613e"], "max_calls_per_document": 3, "max_calls_per_job_day": 60}
+< 200 {"config_ids": ["f3465f77-29b9-48ac-851a-45f1a66f2f10"], "max_calls_per_document": 3, "max_calls_per_job_day": 60}
 
 > POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients/b4718b81-db19-52a0-aa6f-2b627df90b0c/aliases   # an admin records the trading name documents use for the client
-< 201 {"id": "5fd7abd5-d834-45d4-a089-1df0bd65c4ad", "alias": "Fenwick Bakery Ltd", "revoked_at": null}
+< 201 {"id": "0772066c-c7aa-44b1-ab5a-5bd1a0d1ab78", "alias": "Fenwick Bakery Ltd", "revoked_at": null}
 
 > POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs   # a reviewer opens a VAT job for January to March 2026
-< 201 {"id": "dcf2501b-c36c-427e-b039-39651c925fe0", "client_id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "title": "VAT Q1 2026"}
+< 201 {"id": "b55afee8-cf33-45be-bc3e-33bd4043bff1", "client_id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "title": "VAT Q1 2026"}
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements   # before a template is chosen there is no checklist
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements   # before a template is chosen there is no checklist
 < 409 {"error": "no_template_assigned", "message": "Choose a requirement template for this job first."}
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/requirement-templates   # the templates the practice may use
 < 200 [["ltd_year_end", 1, false, false], ["sole_trader_sa", 1, false, false], ["vat_quarterly", 1, true, false]]
 
-> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/checklist   # the reviewer pins the job to the built-in VAT template
-< 200 {"checklist_version": "984ec012650552ee", "summary": {"complete": 0, "missing": 3, "unclear": 3, "not_applicable": 0, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["missing", ["none_received"], null], "bank_statements": ["missing", ["none_received"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["unclear", ["question_unanswered:issued_credit_notes"], null], "flat_rate_turnover": ["unclear", ["question_unanswered:vat_scheme"], null], "retail_takings": ["unclear", ["question_unanswered:vat_scheme"], null]}, "questions": ["bank_accounts", "issued_credit_notes", "vat_scheme"]}
+> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/checklist   # the reviewer pins the job to the built-in VAT template
+< 200 {"checklist_version": "8ddabae487bd2747", "summary": {"complete": 0, "missing": 3, "unclear": 3, "not_applicable": 0, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["missing", ["none_received"], null], "bank_statements": ["missing", ["none_received"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["unclear", ["question_unanswered:issued_credit_notes"], null], "flat_rate_turnover": ["unclear", ["question_unanswered:vat_scheme"], null], "retail_takings": ["unclear", ["question_unanswered:vat_scheme"], null]}, "questions": ["bank_accounts", "issued_credit_notes", "vat_scheme"]}
   check: unanswered questions are asked, and their items are unclear (never silently not applicable): ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/facts   # answer: bank_accounts
-< 200 {"checklist_version": "8225ec5a47e4c92a", "summary": {"complete": 0, "missing": 3, "unclear": 3, "not_applicable": 0, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["missing", ["none_received"], null], "bank_statements@main_current_account": ["missing", ["none_received"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["unclear", ["question_unanswered:issued_credit_notes"], null], "flat_rate_turnover": ["unclear", ["question_unanswered:vat_scheme"], null], "retail_takings": ["unclear", ["question_unanswered:vat_scheme"], null]}, "questions": ["issued_credit_notes", "vat_scheme"]}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/facts   # answer: bank_accounts
+< 200 {"checklist_version": "b9c49f314237c3dc", "summary": {"complete": 0, "missing": 3, "unclear": 3, "not_applicable": 0, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["missing", ["none_received"], null], "bank_statements@main_current_account": ["missing", ["none_received"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["unclear", ["question_unanswered:issued_credit_notes"], null], "flat_rate_turnover": ["unclear", ["question_unanswered:vat_scheme"], null], "retail_takings": ["unclear", ["question_unanswered:vat_scheme"], null]}, "questions": ["issued_credit_notes", "vat_scheme"]}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/facts   # answer: issued_credit_notes
-< 200 {"checklist_version": "711b15c5123d6c78", "summary": {"complete": 0, "missing": 3, "unclear": 2, "not_applicable": 1, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["missing", ["none_received"], null], "bank_statements@main_current_account": ["missing", ["none_received"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["unclear", ["question_unanswered:vat_scheme"], null], "retail_takings": ["unclear", ["question_unanswered:vat_scheme"], null]}, "questions": ["vat_scheme"]}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/facts   # answer: issued_credit_notes
+< 200 {"checklist_version": "c8a253738be403fa", "summary": {"complete": 0, "missing": 3, "unclear": 2, "not_applicable": 1, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["missing", ["none_received"], null], "bank_statements@main_current_account": ["missing", ["none_received"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["unclear", ["question_unanswered:vat_scheme"], null], "retail_takings": ["unclear", ["question_unanswered:vat_scheme"], null]}, "questions": ["vat_scheme"]}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/facts   # answer: vat_scheme
-< 200 {"checklist_version": "a8b654b6845e2dbc", "summary": {"complete": 0, "missing": 3, "unclear": 0, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["missing", ["none_received"], null], "bank_statements@main_current_account": ["missing", ["none_received"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/facts   # answer: vat_scheme
+< 200 {"checklist_version": "729089d36ada9e9d", "summary": {"complete": 0, "missing": 3, "unclear": 0, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["missing", ["none_received"], null], "bank_statements@main_current_account": ["missing", ["none_received"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/facts   # an answer sent against an old version is refused: version_conflict
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/facts   # an answer sent against an old version is refused: version_conflict
 < 409 {"error": "version_conflict", "message": "The checklist changed since you loaded it. Reload and try again."}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/uploads   # the client uploads statement-jan.pdf
-< 202 {"id": "2be6a16e-d354-48d0-8228-c76772661fef", "job_id": "dcf2501b-c36c-427e-b039-39651c925fe0", "filename": "statement-jan.pdf"}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/uploads   # the client uploads statement-jan.pdf
+< 202 {"id": "0670ba0a-eedb-4e42-9ac5-5a28bf8f980b", "job_id": "b55afee8-cf33-45be-bc3e-33bd4043bff1", "filename": "statement-jan.pdf"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/uploads   # the client uploads statement-mar.pdf
-< 202 {"id": "9aa30f19-9e1a-4315-ac4a-513b211c3758", "job_id": "dcf2501b-c36c-427e-b039-39651c925fe0", "filename": "statement-mar.pdf"}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/uploads   # the client uploads statement-mar.pdf
+< 202 {"id": "0eeb9916-0dd1-4307-a754-bff3719d13c2", "job_id": "b55afee8-cf33-45be-bc3e-33bd4043bff1", "filename": "statement-mar.pdf"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/uploads   # the client uploads invoice-feb.pdf
-< 202 {"id": "920b4f45-5e5c-44c3-a3a7-d0d9f1826b69", "job_id": "dcf2501b-c36c-427e-b039-39651c925fe0", "filename": "invoice-feb.pdf"}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/uploads   # the client uploads invoice-feb.pdf
+< 202 {"id": "50f952ab-4fef-4387-ac4c-fea7e89df589", "job_id": "b55afee8-cf33-45be-bc3e-33bd4043bff1", "filename": "invoice-feb.pdf"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/uploads   # the client uploads invoice-dec-2025.pdf
-< 202 {"id": "c7e37560-f1e5-4b0f-9642-7d806c299387", "job_id": "dcf2501b-c36c-427e-b039-39651c925fe0", "filename": "invoice-dec-2025.pdf"}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/uploads   # the client uploads invoice-dec-2025.pdf
+< 202 {"id": "4a401104-b7c4-4dd4-98d8-187747bd430a", "job_id": "b55afee8-cf33-45be-bc3e-33bd4043bff1", "filename": "invoice-dec-2025.pdf"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/uploads   # the client uploads invoice-other-client.pdf
-< 202 {"id": "1835c374-1e6a-4692-b920-e097a119c13f", "job_id": "dcf2501b-c36c-427e-b039-39651c925fe0", "filename": "invoice-other-client.pdf"}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/uploads   # the client uploads invoice-other-client.pdf
+< 202 {"id": "ff9e4a77-91c7-4a1c-a311-1c05b7f66f69", "job_id": "b55afee8-cf33-45be-bc3e-33bd4043bff1", "filename": "invoice-other-client.pdf"}
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements   # while files are still in quarantine nothing is chased
-< 200 {"checklist_version": "fb552d43d729e050", "summary": {"complete": 0, "missing": 0, "unclear": 3, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["unclear", ["documents_still_being_read"], null], "purchase_invoices": ["unclear", ["documents_still_being_read"], null], "bank_statements@main_current_account": ["unclear", ["documents_still_being_read", "none_received"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements   # while files are still in quarantine nothing is chased
+< 200 {"checklist_version": "f4f6abb7af216047", "summary": {"complete": 0, "missing": 0, "unclear": 3, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["unclear", ["documents_still_being_read"], null], "purchase_invoices": ["unclear", ["documents_still_being_read"], null], "bank_statements@main_current_account": ["unclear", ["documents_still_being_read", "none_received"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
   check: receipt is not a chase: unread files hold missing items at unclear: ok
 
 # intake worker: ['clean', 'clean', 'clean', 'clean', 'clean']
 # extraction worker (FAKE provider): ['extracted', 'extracted', 'extracted', 'extracted', 'extracted']
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements   # the checklist after reading, with the default policy (a person accepts)
-< 200 {"checklist_version": "217566d64f7799f2", "summary": {"complete": 0, "missing": 2, "unclear": 1, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["unclear", ["documents_awaiting_review"], null], "bank_statements@main_current_account": ["missing", ["statements_awaiting_review", "partial_coverage"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements   # the checklist after reading, with the default policy (a person accepts)
+< 200 {"checklist_version": "d87ee8eccda5e08d", "summary": {"complete": 0, "missing": 2, "unclear": 1, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["unclear", ["documents_awaiting_review"], null], "bank_statements@main_current_account": ["missing", ["statements_awaiting_review", "partial_coverage"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
   check: February: nothing received covers it, so it is missing, to the day: ok
   check: the request names the exact days: ok
   check: nothing counts until a person accepts it: ok
   bank statements: state missing, nothing received for [{'start': '2026-02-01', 'end': '2026-02-28'}]; request: "bank statements for Main current account covering 1 February 2026 to 28 February 2026"
-  purchase invoice candidates and why none counts yet: {'invoice-other-client.pdf': ['possible_wrong_client'], 'invoice-feb.pdf': ['awaiting_review'], 'invoice-dec-2025.pdf': ['outside_period']}
+  purchase invoice candidates and why none counts yet: {'invoice-dec-2025.pdf': ['outside_period'], 'invoice-feb.pdf': ['awaiting_review'], 'invoice-other-client.pdf': ['possible_wrong_client']}
   check: out-of-period and wrong-client documents are named and never evidence: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/links   # the reviewer accepts the February invoice
-< 200 {"checklist_version": "38cd38f675ddfedf", "summary": {"complete": 0, "missing": 2, "unclear": 1, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["unclear", ["awaiting_set_confirmation", "documents_awaiting_review"], null], "bank_statements@main_current_account": ["missing", ["statements_awaiting_review", "partial_coverage"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/links   # the reviewer accepts the February invoice
+< 200 {"checklist_version": "b55ef8dda3cd0dea", "summary": {"complete": 0, "missing": 2, "unclear": 1, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["unclear", ["awaiting_set_confirmation", "documents_awaiting_review"], null], "bank_statements@main_current_account": ["missing", ["statements_awaiting_review", "partial_coverage"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/links   # and rejects the one addressed to another business
-< 200 {"checklist_version": "846a592280633fa2", "summary": {"complete": 0, "missing": 2, "unclear": 1, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["unclear", ["awaiting_set_confirmation"], null], "bank_statements@main_current_account": ["missing", ["statements_awaiting_review", "partial_coverage"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/links   # and rejects the one addressed to another business
+< 200 {"checklist_version": "5e88b79bad1368d5", "summary": {"complete": 0, "missing": 2, "unclear": 1, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["unclear", ["awaiting_set_confirmation"], null], "bank_statements@main_current_account": ["missing", ["statements_awaiting_review", "partial_coverage"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
   check: a set is never complete from a count: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/decisions   # confirming a set of bank statements makes no sense
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/decisions   # confirming a set of bank statements makes no sense
 < 422 {"error": "not_a_set", "message": "Only a set of documents (for example all sales invoices) is confirmed complete."}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/decisions   # confirming sales invoices with none accepted is refused
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/decisions   # confirming sales invoices with none accepted is refused
 < 422 {"error": "nothing_accepted", "message": "Accept at least one document first, or waive the item with a reason."}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/decisions   # the practitioner confirms the purchase set with a reason
-< 200 {"checklist_version": "9b0e4ad51365515e", "summary": {"complete": 1, "missing": 2, "unclear": 0, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["complete", [], null], "bank_statements@main_current_account": ["missing", ["statements_awaiting_review", "partial_coverage"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/decisions   # the practitioner confirms the purchase set with a reason
+< 200 {"checklist_version": "c70d5cbcae59985c", "summary": {"complete": 1, "missing": 2, "unclear": 0, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["complete", [], null], "bank_statements@main_current_account": ["missing", ["statements_awaiting_review", "partial_coverage"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
   check: confirmed by a practitioner: complete: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/decisions   # no sales this quarter: waived, with a reason
-< 200 {"checklist_version": "6bb195e56b6be1a1", "summary": {"complete": 1, "missing": 1, "unclear": 0, "not_applicable": 3, "waived": 1}, "items": {"sales_invoices": ["waived", ["decided:waive"], null], "purchase_invoices": ["complete", [], null], "bank_statements@main_current_account": ["missing", ["statements_awaiting_review", "partial_coverage"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/decisions   # no sales this quarter: waived, with a reason
+< 200 {"checklist_version": "f3002d00862e2287", "summary": {"complete": 1, "missing": 1, "unclear": 0, "not_applicable": 3, "waived": 1}, "items": {"sales_invoices": ["waived", ["decided:waive"], null], "purchase_invoices": ["complete", [], null], "bank_statements@main_current_account": ["missing", ["statements_awaiting_review", "partial_coverage"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/uploads   # the client uploads statement-feb.pdf
-< 202 {"id": "6285b6fd-d53f-4457-ad56-0a4fbfb74914", "job_id": "dcf2501b-c36c-427e-b039-39651c925fe0", "filename": "statement-feb.pdf"}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/uploads   # the client uploads statement-feb.pdf
+< 202 {"id": "4dc0fb07-5a41-4413-af28-9123cc7a8aa4", "job_id": "b55afee8-cf33-45be-bc3e-33bd4043bff1", "filename": "statement-feb.pdf"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/uploads   # the client uploads statement-feb-copy.pdf
-< 202 {"id": "d284fee5-c140-4432-a2c2-63814bf43505", "job_id": "dcf2501b-c36c-427e-b039-39651c925fe0", "filename": "statement-feb-copy.pdf"}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/uploads   # the client uploads statement-feb-copy.pdf
+< 202 {"id": "e8b1004b-6a0f-4515-a93c-908ec0d75c83", "job_id": "b55afee8-cf33-45be-bc3e-33bd4043bff1", "filename": "statement-feb-copy.pdf"}
 
 # workers ran again
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements   # all three statements are in; a person has not looked at them yet
-< 200 {"checklist_version": "dd1bf9f0ae391c9b", "summary": {"complete": 1, "missing": 0, "unclear": 1, "not_applicable": 3, "waived": 1}, "items": {"sales_invoices": ["waived", ["decided:waive"], null], "purchase_invoices": ["complete", [], null], "bank_statements@main_current_account": ["unclear", ["statements_awaiting_review"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements   # all three statements are in; a person has not looked at them yet
+< 200 {"checklist_version": "06852a0d658ff626", "summary": {"complete": 1, "missing": 0, "unclear": 1, "not_applicable": 3, "waived": 1}, "items": {"sales_invoices": ["waived", ["decided:waive"], null], "purchase_invoices": ["complete", [], null], "bank_statements@main_current_account": ["unclear", ["statements_awaiting_review"], [{"start": "2026-01-01", "end": "2026-03-31"}]], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
   check: with the default policy, statements waiting for review keep the item unclear, never complete: ok
 
 > PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/checklist-policy   # a reviewer cannot change the acceptance policy
@@ -170,22 +170,22 @@ exit status: 0
 > PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/checklist-policy   # an admin turns on automatic acceptance for this synthetic practice, with a reason
 < 200 {"auto_accept": true, "reason": "synthetic demo practice: statements that pass every check", "version": 1}
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements   # statements that passed every automatic check now count
-< 200 {"checklist_version": "7be8dc684b8228a2", "summary": {"complete": 2, "missing": 0, "unclear": 0, "not_applicable": 3, "waived": 1}, "items": {"sales_invoices": ["waived", ["decided:waive"], null], "purchase_invoices": ["complete", [], null], "bank_statements@main_current_account": ["complete", [], null], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements   # statements that passed every automatic check now count
+< 200 {"checklist_version": "f3681f8f0c954fce", "summary": {"complete": 2, "missing": 0, "unclear": 0, "not_applicable": 3, "waived": 1}, "items": {"sales_invoices": ["waived", ["decided:waive"], null], "purchase_invoices": ["complete", [], null], "bank_statements@main_current_account": ["complete", [], null], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
   check: every day of the quarter covered by accepted statements: ok
   check: nothing left to chase: 2 complete, 1 waived, 3 not applicable: ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/checklist-snapshots/69a44564-1fb9-4828-bd2b-8900555cffa4   # a read-only member opens the stored snapshot (immutable, content-addressed)
-< 200 {"inputs_sha256": "7be8dc684b8228a2", "summary": {"waived": 1, "missing": 0, "unclear": 0, "complete": 2, "not_applicable": 3}}
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/checklist-snapshots/2c8f4b56-487d-4530-b965-f285a885093c   # a read-only member opens the stored snapshot (immutable, content-addressed)
+< 200 {"inputs_sha256": "f3681f8f0c954fce", "summary": {"waived": 1, "missing": 0, "unclear": 0, "complete": 2, "not_applicable": 3}}
   check: the snapshot is exactly this checklist version: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/decisions   # a read-only member cannot record decisions
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/decisions   # a read-only member cannot record decisions
 < 403 {"error": "forbidden"}
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements   # another practice cannot see this job's checklist
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements   # another practice cannot see this job's checklist
 < 404 {"error": "not_found"}
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/history   # or its history
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/history   # or its history
 < 404 {"error": "not_found"}
 
 > POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/requirement-templates   # an admin publishes a practice copy with a changed sales item
@@ -194,18 +194,18 @@ exit status: 0
 > POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/requirement-templates   # a template stating a tax conclusion is refused (R10)
 < 422 {"error": "invalid_template", "problems": ["wording reads as a tax conclusion: 'cannot be reclaimed' (templates list records to collect; R10)"]}
 
-> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/checklist   # the job moves to the new version (explicitly, with the version seen)
-< 200 {"checklist_version": "df0e8e04f7cb3035", "summary": {"complete": 2, "missing": 1, "unclear": 0, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["complete", [], null], "bank_statements@main_current_account": ["complete", [], null], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
+> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/checklist   # the job moves to the new version (explicitly, with the version seen)
+< 200 {"checklist_version": "c05e04b6f8a9f926", "summary": {"complete": 2, "missing": 1, "unclear": 0, "not_applicable": 3, "waived": 0}, "items": {"sales_invoices": ["missing", ["none_received"], null], "purchase_invoices": ["complete", [], null], "bank_statements@main_current_account": ["complete", [], null], "credit_notes": ["not_applicable", ["does_not_apply:issued_credit_notes"], null], "flat_rate_turnover": ["not_applicable", ["does_not_apply:vat_scheme"], null], "retail_takings": ["not_applicable", ["does_not_apply:vat_scheme"], null]}, "questions": []}
   check: the waiver on the changed item no longer applies; the unchanged item keeps its confirmation: ok
   notices: ['decision_from_other_item_version_not_applied:sales_invoices']
   check: and the checklist says so: ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements/history   # the full history: answers, links, decisions, snapshots
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements/history   # the full history: answers, links, decisions, snapshots
 < 200 {"facts": 3, "links": 2, "decisions": 2, "manual_items": 0, "snapshots": 13}
   check: every practitioner input is kept: ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/dcf2501b-c36c-427e-b039-39651c925fe0/requirements   # a re-sent copy of the February statement
-< 200 [{"document": "2be6a16e-d354-48d0-8228-c76772661fef", "filename": "statement-jan.pdf", "by": "practice_policy", "actor": "", "reason": "passed every automatic check", "coverage": {"start": "2026-01-01", "end": "2026-01-31"}}, {"document": "6285b6fd-d53f-4457-ad56-0a4fbfb74914", "filename": "statement-feb.pdf", "by": "practice_policy", "actor": "", "reason": "passed every automatic check", "coverage": {"start": "2026-02-01", "end": "2026-02-28"}}, {"document": "9aa30f19-9e1a-4315-ac4a-513b211c3758", "filename": "statement-mar.pdf", "by": "practice_policy", "actor": "", "reason": "passed every automatic check", "coverage": {"start": "2026-03-01", "end": "2026-03-31"}}, {"document": "d284fee5-c140-4432-a2c2-63814bf43505", "filename": "statement-feb-copy.pdf", "by": "practice_policy", "actor": "", "reason": "passed every automatic check", "coverage": {"start": "2026-02-01", "end": "2026-02-28"}}]
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b55afee8-cf33-45be-bc3e-33bd4043bff1/requirements   # a re-sent copy of the February statement
+< 200 [{"document": "0670ba0a-eedb-4e42-9ac5-5a28bf8f980b", "filename": "statement-jan.pdf", "by": "practice_policy", "actor": "", "reason": "passed every automatic check", "coverage": {"start": "2026-01-01", "end": "2026-01-31"}}, {"document": "0eeb9916-0dd1-4307-a754-bff3719d13c2", "filename": "statement-mar.pdf", "by": "practice_policy", "actor": "", "reason": "passed every automatic check", "coverage": {"start": "2026-03-01", "end": "2026-03-31"}}, {"document": "4dc0fb07-5a41-4413-af28-9123cc7a8aa4", "filename": "statement-feb.pdf", "by": "practice_policy", "actor": "", "reason": "passed every automatic check", "coverage": {"start": "2026-02-01", "end": "2026-02-28"}}, {"document": "e8b1004b-6a0f-4515-a93c-908ec0d75c83", "filename": "statement-feb-copy.pdf", "by": "practice_policy", "actor": "", "reason": "passed every automatic check", "coverage": {"start": "2026-02-01", "end": "2026-02-28"}}]
   check: a second copy of February is evidence of the same days: coverage does not change: ok
 
 # key values found in it: 0
