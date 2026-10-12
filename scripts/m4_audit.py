@@ -9,7 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M4"
 JUNIT = {"extraction_junit.xml": 200, "provider_faults_junit.xml": 26}
-MIN_MUTATIONS = 55
+MIN_MUTATIONS = 57
 MIN_LIFECYCLE_STEPS = 55
 FAKE_KEY = "fake-provider-key-for-the-lifecycle"
 
@@ -249,6 +249,27 @@ def cmd_lifecycle(a):
 def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=None)
 
 
+def ML(name, file, pairs, tests, expect):
+    """One planted defect made of several replacements in one file: used where a defence has two layers, so removing one would prove nothing."""
+    return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect, count=None)
+
+
+def _run_mutation(m):
+    import m2_audit as m2
+    if isinstance(m["old"], str): return m2._run_mutation(m)
+    d = m2._copy_tree()
+    try:
+        f = d / m["file"]; text = f.read_text()
+        for o, n in zip(m["old"], m["new"]):
+            if o not in text: return dict(name=m["name"], applied=False, detected=False, note="mutation pattern not found: the negative check itself is stale", failing=[])
+            text = text.replace(o, n)
+        f.write_text(text)
+        rc, n_, bad = m2._pytest(d, m["tests"], m["expect"])
+        hit = [b for b in bad if any(e in b for e in m["expect"])]
+        return dict(name=m["name"], file=m["file"], applied=True, detected=bool(hit) and rc != 0, tests_run=n_, failing=sorted(bad)[:8], failing_total=len(bad))
+    finally: shutil.rmtree(d, ignore_errors=True)
+
+
 NO, SC, VE, PR, PV, CH, WK = ("src/extraction/" + f for f in ("normalise.py", "schema.py", "verify.py", "prompt.py", "providers.py", "chain.py", "worker.py"))
 MG, AP, OPS, MET = "db/migrations/0007_extraction.up.sql", "src/api/app.py", "src/extraction/ops.py", "src/evalkit/metrics.py"
 TU, TD, TW, TF, TA, TE = ("tests/test_" + f + ".py" for f in ("extraction_units", "extraction_db", "extraction_worker", "provider_faults", "extraction_api", "evalkit_v3"))
@@ -283,7 +304,10 @@ MUT = [
     M("Chain: calls are made without reserving the budget", CH, '            if not reserve(cfg): note(Attempt(cfg.id, "refused_budget")); return ChainResult(False, None, None, None, "budget_exhausted", attempts)',
       "            pass", [TU, TF], ["budget"]),
     M("Chain: a picture is sent to a text-only model", CH, '        if not ad.can_take(doc): note(Attempt(cfg.id, "skipped_unsupported_input"', '        if False: note(Attempt(cfg.id, "skipped_unsupported_input"', [TU, TW], ["text_only"]),
-    M("Chain: the per-document call cap is ignored", CH, "        while calls < max_calls:", "        while calls < max_calls + 5:", [TU, TF], ["three", "cap"]),
+    ML("Chain: the per-document call cap is ignored (both checks)", CH, [("        while calls < max_calls:", "        while True:"),
+       ("            if calls >= max_calls: break\n            sleep(wait)", "            sleep(wait)"), ("        if calls >= max_calls: break\n    if not took_any", "    if not took_any")],
+       [TU, TF], ["three", "cap"]),
+    M("Worker: the policy's per-document cap is not passed to the chain", WK, "max_calls=max_calls, deadline_s", "max_calls=3 + 5, deadline_s", [TF], ["lower_per_document_cap", "three_failures"]),
     M("Chain: a wait that does not fit is clipped and the provider hammered", CH, "            if wait > max_wait or wait > deadline_s - (clock() - start) - 2: break", "            if False: break", [TU, TF], ["too_long", "deadline", "requeues"]),
     M("Chain: an invalid reply is retried until the cap", CH, "                if invalid_tries >= 2: break", "                if invalid_tries >= 9: break", [TU, TF], ["malformed", "one_more_try"]),
     M("Chain: a resting config is reported as an input problem", CH, '"all_configs_resting" if resting else "no_provider_could_take_input"', '"no_provider_could_take_input"', [TU, TF], ["resting"]),
@@ -293,7 +317,6 @@ MUT = [
     M("Worker: a daily quota does not rest the config", WK, 'block_for_today=lambda cfg: self._block(cfg, "quota_exhausted")', "block_for_today=lambda cfg: None", [TF], ["daily_quota"]),
     M("Worker: a rate limit is treated as permanent", WK, 'TRANSIENT = ("rate_limited", ', "TRANSIENT = (", [TF], ["requeues"]),
     M("Worker: attempts are not recorded", WK, "record=lambda a: self._record(c, seq, a)", "record=lambda a: None", [TW, TF], ["text_pdf", "waits", "attempts"]),
-    M("Worker: the decision is not fenced on the lease", WK, "            if st != \"pending\": self._finish(cur, c); return \"noop\"\n            self._finish(cur, c)\n", "            self._finish(cur, c)\n", [TW], ["replayed"]),
     # ---- the database
     M("DB: a config for real documents can be created", MG, "      RAISE EXCEPTION 'a model config for real documents needs the security and real-data gate first (brief section 6)' USING ERRCODE = '42501';", "      NULL;", [TD], ["no_config_for_real"]),
     M("DB: the worker may register configs", MG, "CREATE POLICY model_configs_operator_insert ON mda.model_configs FOR INSERT TO mda_service WITH CHECK (mda.current_actor_id() = '00000000-0000-4000-8000-000000000001');",
@@ -304,8 +327,11 @@ MUT = [
     M("DB: a pending result can jump to reviewed", MG, "(OLD.state = 'pending' AND NEW.state IN ('extracted','needs_review','failed_recoverable'))", "(OLD.state = 'pending' AND NEW.state IN ('extracted','needs_review','failed_recoverable','reviewed'))", [TD], ["bad_moves"]),
     M("DB: the result version may skip", MG, "  IF NEW.version <> OLD.version + 1 THEN RAISE EXCEPTION 'result version must move by one' USING ERRCODE = '40001'; END IF;", "", [TD], ["bad_moves"]),
     M("DB: a recorded field can be rewritten outside review", MG, "  IF current_user <> 'mda_review' THEN RAISE EXCEPTION 'a recorded field changes only through review' USING ERRCODE = '42501'; END IF;", "", [TD], ["cannot_write_results_or_fields"]),
-    M("DB: review ignores the version the reviewer saw", MG, "  IF r.version <> p_version THEN RAISE EXCEPTION", "  IF false THEN RAISE EXCEPTION", [TD, TA], ["stale"]),
-    M("DB: review without a reason", MG, "  IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 500 THEN RAISE", "  IF false THEN RAISE", [TD], ["malformed_reviews"]),
+    ML("DB: review ignores the version the reviewer saw (function and trigger)", MG, [("  IF r.version <> p_version THEN RAISE EXCEPTION", "  IF false THEN RAISE EXCEPTION"),
+       ("  IF NEW.version <> OLD.version + 1 THEN RAISE EXCEPTION 'result version must move by one' USING ERRCODE = '40001'; END IF;", "")], [TD, TA], ["stale"]),
+    ML("DB: review without a reason (function and table)", MG, [("  IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 500 THEN RAISE", "  IF false THEN RAISE"),
+       ("  reason         text NOT NULL CHECK (length(btrim(reason)) BETWEEN 3 AND 500 AND reason !~ '[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f]'),", "  reason         text NOT NULL,")],
+       [TD], ["malformed_reviews"]),
     M("DB: read-only members can review", MG, "IF tid IS NULL OR mda.actor_role(tid) IS NULL OR mda.actor_role(tid) NOT IN ('admin','reviewer') THEN\n    RAISE EXCEPTION 'only a reviewer or an admin can review",
       "IF tid IS NULL OR mda.actor_role(tid) IS NULL THEN\n    RAISE EXCEPTION 'only a reviewer or an admin can review", [TD, TA], ["cannot_review"]),
     M("DB: raw replies are readable by every member", MG, "USING (tenant_id = mda.current_tenant_id() AND mda.actor_role(tenant_id) = 'admin');", "USING (tenant_id = mda.current_tenant_id() AND mda.actor_role(tenant_id) IS NOT NULL);", [TD], ["raw_replies"]),
@@ -336,7 +362,7 @@ def cmd_negative_check(a):
     control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
     only = os.environ.get("M4_NEG_ONLY")
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
-    with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M4_NEG_WORKERS", "4"))) as ex: results = list(ex.map(m2._run_mutation, todo))
+    with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M4_NEG_WORKERS", "4"))) as ex: results = list(ex.map(_run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
     if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))

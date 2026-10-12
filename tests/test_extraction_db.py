@@ -53,6 +53,17 @@ def worker_decide(env, uid, cfg, state="needs_review", fields=(("total", "needs_
     finally: c.close()
 
 
+def superuser(env, q, params=(), match=""):
+    """Run `q` as the superuser with an actor set and require it to be refused (by a trigger: grants do not bind the superuser)."""
+    c = env.admin()
+    try:
+        c.autocommit = True
+        with c.cursor() as cur:
+            cur.execute("SELECT set_config('app.actor_id', %s, false)", (str(S.SYSTEM_PRINCIPAL),))
+            with pytest.raises(psycopg2.Error, match=match): cur.execute(q, params or None)
+    finally: c.close()
+
+
 def result(env, uid):
     return db(env, "SELECT state, version, reason FROM mda.extraction_results WHERE upload_id = %s", (str(uid),), actor=REV, tenant=TA)[1][0]
 
@@ -159,6 +170,8 @@ def test_staff_cannot_write_results_or_fields(env):
     assert db(env, "UPDATE mda.extraction_fields SET value_amount = 1 WHERE upload_id = %s", (str(uid),), actor=ADM, tenant=TA) == ("error", "42501")
     assert db(env, "UPDATE mda.extraction_fields SET value_amount = 1, status = 'corrected', source = 'reviewer' WHERE upload_id = %s", (str(uid),), **W)[0] == "error", \
         "not even the worker rewrites a recorded field"
+    superuser(env, "UPDATE mda.extraction_fields SET value_amount = 1, status = 'corrected', source = 'reviewer' WHERE upload_id = %s", (str(uid),),
+              match="changes only through review")         # the trigger holds where grants do not (the superuser ignores grants)
 
 
 def test_fields_are_recorded_only_while_the_result_is_pending(env):
@@ -246,6 +259,8 @@ def test_a_reviewer_corrects_a_field_with_a_reason_and_the_history_keeps_both_va
     h = db(env, "SELECT field, action, old_value ->> 'amount', new_value ->> 'amount', reason, result_version, created_by FROM mda.field_reviews WHERE upload_id = %s", (str(uid),), actor=REV, tenant=TA)[1]
     assert h == [("total", "correct", "12.5000", "12.05", "checked against the scan", 2, str(REV))]
     assert db(env, "UPDATE mda.field_reviews SET reason = 'x'", actor=ADM, tenant=TA)[0] == "error" and db(env, "DELETE FROM mda.field_reviews", actor=ADM, tenant=TA)[0] == "error"
+    superuser(env, "UPDATE mda.field_reviews SET reason = 'rewritten'", match="")       # immutable even where grants do not apply
+    superuser(env, "DELETE FROM mda.field_reviews", match="")
 
 
 def test_a_stale_version_is_refused(env):
