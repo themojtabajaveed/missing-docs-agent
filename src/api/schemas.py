@@ -1,7 +1,7 @@
 """Request bodies. Strict: unknown fields are rejected, text is trimmed, control characters and oversized values are refused before any SQL runs."""
 import datetime as dt, re, unicodedata, uuid
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, StrictBool, StrictStr, field_validator, model_validator
 
 _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s]{2,}$")
 
@@ -190,3 +190,140 @@ class PolicyBody(_Strict):
         for k, lo, hi in (("max_calls_per_document", 1, 3), ("max_calls_per_job_day", 1, 60), ("max_calls_per_tenant_day", 1, 300), ("deadline_seconds", 10, 90)):
             if not lo <= getattr(self, k) <= hi: raise ValueError(f"{k} must be between {lo} and {hi}")
         return self
+
+
+# ---------------------------------------------------------------- checklist (M5)
+_SHA = re.compile(r"^[0-9a-f]{64}$")
+_ITEM = re.compile(r"^[a-z][a-z0-9_]{1,39}(@[a-z0-9_]{1,40})?$")
+
+
+def _reason(v: str) -> str:
+    v = clean_text(v, "reason", 500)
+    if len(v) < 3: raise ValueError("reason must be at least 3 characters")
+    return v
+
+
+def _version(v: str) -> str:
+    if not _SHA.match(v): raise ValueError("checklist_version is the version you loaded (64 hex characters)")
+    return v
+
+
+class ChecklistAssign(_Strict):
+    template_id: uuid.UUID
+    version: int | None = None              # the checklist version counter you loaded; required to change an existing assignment
+
+
+class FactBody(_Strict):
+    key: str
+    value: StrictBool | StrictStr | list[StrictStr] | None    # null withdraws an answer; no coercion (1 is not true)
+    reason: str | None = None
+    checklist_version: str
+
+    @field_validator("key")
+    @classmethod
+    def _k(cls, v):
+        if not re.match(r"^[a-z][a-z0-9_]{1,39}$", v): raise ValueError("key is a fact key")
+        return v
+
+    @field_validator("value")
+    @classmethod
+    def _val(cls, v):
+        if isinstance(v, str): return clean_text(v, "value", 300)
+        if isinstance(v, list):
+            if not 1 <= len(v) <= 10: raise ValueError("a list answer has 1 to 10 entries")
+            out = [clean_text(x, "value", 80) for x in v]
+            if len({x.casefold() for x in out}) != len(out): raise ValueError("list entries must differ")
+            return out
+        return v
+
+    _r = field_validator("reason")(classmethod(lambda cls, v: None if v is None else _reason(v)))
+    _cv = field_validator("checklist_version")(classmethod(lambda cls, v: _version(v)))
+
+
+class LinkBody(_Strict):
+    item_key: str
+    upload_id: uuid.UUID
+    action: Literal["accept", "reject"]
+    reason: str
+    checklist_version: str
+
+    @field_validator("item_key")
+    @classmethod
+    def _i(cls, v):
+        if not _ITEM.match(v): raise ValueError("item_key is an item key")
+        return v
+
+    _r = field_validator("reason")(classmethod(lambda cls, v: _reason(v)))
+    _cv = field_validator("checklist_version")(classmethod(lambda cls, v: _version(v)))
+
+
+class DecisionBody(_Strict):
+    item_key: str
+    action: Literal["not_applicable", "waive", "confirm_set_complete", "reopen"]
+    reason: str
+    checklist_version: str
+
+    @field_validator("item_key")
+    @classmethod
+    def _i(cls, v):
+        if not _ITEM.match(v): raise ValueError("item_key is an item key")
+        return v
+
+    _r = field_validator("reason")(classmethod(lambda cls, v: _reason(v)))
+    _cv = field_validator("checklist_version")(classmethod(lambda cls, v: _version(v)))
+
+
+class ManualItemBody(_Strict):
+    key: str                                # becomes manual_<key>
+    label: str
+    request: str
+    severity: Literal["blocker", "warning"] = "blocker"
+    reason: str
+    checklist_version: str
+
+    @field_validator("key")
+    @classmethod
+    def _k(cls, v):
+        if not re.match(r"^[a-z0-9_]{1,32}$", v): raise ValueError("key is 1 to 32 lower-case letters, digits or _")
+        return v
+
+    @field_validator("label")
+    @classmethod
+    def _l(cls, v):
+        v = clean_text(v, "label", 120)
+        if len(v) < 3: raise ValueError("label must be at least 3 characters")
+        return v
+
+    @field_validator("request")
+    @classmethod
+    def _q(cls, v):
+        v = clean_text(v, "request", 300)
+        if len(v) < 5 or "{" in v or "}" in v: raise ValueError("request must be 5 to 300 characters, without braces")
+        return v
+
+    _r = field_validator("reason")(classmethod(lambda cls, v: _reason(v)))
+    _cv = field_validator("checklist_version")(classmethod(lambda cls, v: _version(v)))
+
+
+class AliasBody(_Strict):
+    alias: str
+
+    @field_validator("alias")
+    @classmethod
+    def _a(cls, v):
+        v = clean_text(v, "alias", 200)
+        if len(v) < 2: raise ValueError("alias must be at least 2 characters")
+        return v
+
+
+class ChecklistPolicyBody(_Strict):
+    auto_accept: bool
+    reason: str
+    version: int | None = None              # required to change an existing policy (the version you loaded)
+
+    _r = field_validator("reason")(classmethod(lambda cls, v: _reason(v)))
+
+
+class TemplateBody(_Strict):
+    content: dict
+    based_on: uuid.UUID | None = None

@@ -17,7 +17,9 @@ from .config import Settings
 from .db import Database, SessionRejected
 from . import export
 from .export import attachment_header, clean_content_type, clean_filename, to_csv
-from .schemas import ClientCreate, ClientPatch, JobCreate, JobPatch, LinkCreate, PolicyBody, ReviewBody
+from .schemas import (AliasBody, ChecklistAssign, ChecklistPolicyBody, ClientCreate, ClientPatch, DecisionBody, FactBody, JobCreate, JobPatch, LinkBody, LinkCreate,
+                      ManualItemBody, PolicyBody, ReviewBody, TemplateBody)
+from requirements import engine as req_engine, store as req_store, template as req_template
 from . import client_pages
 
 log = logging.getLogger("mda.api")
@@ -521,6 +523,205 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                                 max_calls_per_tenant_day = %s, deadline_seconds = %s, version = %s WHERE tenant_id = %s RETURNING {POLICY_COLS}""",
                             (ids, *vals, cur_v[0] + 1, str(tid)))
             return one(cur)
+
+    # ---------------------------------------------------------------- checklist (M5): templates, the job's checklist, practitioner decisions
+    TEMPLATE_COLS = "id, tenant_id IS NULL AS builtin, key, version, title, period_kind, supported_for_pilot, practitioner_reviewed, content_sha256, based_on, created_at"
+
+    @app.get("/v1/tenants/{tid}/requirement-templates")
+    def list_templates(tid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {TEMPLATE_COLS} FROM mda.requirement_templates ORDER BY tenant_id NULLS FIRST, key, version DESC")
+            return {"items": rows(cur)}
+
+    @app.get("/v1/tenants/{tid}/requirement-templates/{rid}")
+    def get_template(tid: uuid.UUID, rid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {TEMPLATE_COLS}, content FROM mda.requirement_templates WHERE id = %s", (str(rid),))
+            r = one(cur)
+        if r is None: raise err(404, "not_found")
+        return r
+
+    @app.post("/v1/tenants/{tid}/requirement-templates", status_code=201)
+    def create_template(tid: uuid.UUID, body: TemplateBody, p: Principal = Depends(auth)):
+        try: t = req_template.from_dict(body.content)
+        except req_template.TemplateError as e: raise HTTPException(422, detail={"error": "invalid_template", "problems": e.problems[:40]})
+        if t.content["practitioner_reviewed"]: raise HTTPException(422, detail={"error": "invalid_template", "problems": ["a practice copy cannot mark itself practitioner-reviewed (decision 1)"]})
+        with tenant(p, tid, "admin") as cur:
+            if body.based_on is not None:
+                cur.execute("SELECT 1 FROM mda.requirement_templates WHERE id = %s", (str(body.based_on),))
+                if cur.fetchone() is None: raise err(422, "invalid_reference")
+            cur.execute("SELECT coalesce(max(version), 0) FROM mda.requirement_templates WHERE tenant_id = %s AND key = %s", (str(tid), t.key))
+            v = cur.fetchone()[0] + 1
+            cur.execute(f"""INSERT INTO mda.requirement_templates (tenant_id, key, version, title, period_kind, supported_for_pilot, practitioner_reviewed, content, content_sha256, based_on)
+                            VALUES (%s, %s, %s, %s, %s, %s, false, %s::jsonb, %s, %s) RETURNING {TEMPLATE_COLS}""",
+                        (str(tid), t.key, v, t.content["title"], t.content["period_kind"], t.content["supported_for_pilot"], json.dumps(t.content), t.sha256,
+                         str(body.based_on) if body.based_on else None))
+            return one(cur)
+
+    def checklist_answer(cur, tid, jid, persist):
+        try: return req_store.compute(cur, tid, jid, persist)
+        except req_store.NotFound: raise err(404, "not_found")
+        except req_store.NoTemplate: raise HTTPException(409, detail={"error": "no_template_assigned", "message": "Choose a requirement template for this job first."})
+
+    @app.put("/v1/tenants/{tid}/jobs/{jid}/checklist")
+    def assign_template(tid: uuid.UUID, jid: uuid.UUID, body: ChecklistAssign, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s FOR UPDATE", (str(tid), str(jid)))
+            if cur.fetchone() is None: raise err(404, "not_found")
+            cur.execute("SELECT 1 FROM mda.requirement_templates WHERE id = %s", (str(body.template_id),))
+            if cur.fetchone() is None: raise err(422, "template_not_available")
+            cur.execute("SELECT version, template_id FROM mda.job_checklists WHERE tenant_id = %s AND job_id = %s FOR UPDATE", (str(tid), str(jid)))
+            k = cur.fetchone()
+            if k is None:
+                if body.version not in (None, 0): raise err(409, "version_conflict")
+                cur.execute("INSERT INTO mda.job_checklists (tenant_id, job_id, template_id) VALUES (%s, %s, %s)", (str(tid), str(jid), str(body.template_id)))
+            else:
+                if body.version != k[0]: raise err(409, "version_conflict")
+                if str(k[1]) != str(body.template_id):
+                    cur.execute("UPDATE mda.job_checklists SET template_id = %s, version = %s WHERE tenant_id = %s AND job_id = %s", (str(body.template_id), k[0] + 1, str(tid), str(jid)))
+            return checklist_answer(cur, tid, jid, True)
+
+    @app.get("/v1/tenants/{tid}/jobs/{jid}/requirements")
+    def get_requirements(tid: uuid.UUID, jid: uuid.UUID, p: Principal = Depends(auth)):
+        # reviewers and admins store the result as a snapshot (once per inputs hash); a read-only member sees the same computation without storing it
+        with tenant(p, tid, "read", readonly=False) as cur:
+            cur.execute("SELECT mda.actor_role(%s)", (str(tid),))
+            persist = cur.fetchone()[0] in ("admin", "reviewer")
+            return checklist_answer(cur, tid, jid, persist)
+
+    def locked_inputs(cur, tid, jid, seen: str) -> dict:
+        """Lock the job's checklist, gather its inputs and refuse if they changed since the caller loaded them (optimistic concurrency)."""
+        cur.execute("SELECT 1 FROM mda.job_checklists WHERE tenant_id = %s AND job_id = %s FOR UPDATE", (str(tid), str(jid)))
+        if cur.fetchone() is None:
+            cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
+            if cur.fetchone() is None: raise err(404, "not_found")
+            raise HTTPException(409, detail={"error": "no_template_assigned", "message": "Choose a requirement template for this job first."})
+        inp = req_store.gather(cur, tid, jid)
+        if req_store.inputs_sha256(inp) != seen:
+            raise HTTPException(409, detail={"error": "version_conflict", "message": "The checklist changed since you loaded it. Reload and try again."})
+        return inp
+
+    @app.post("/v1/tenants/{tid}/jobs/{jid}/requirements/facts")
+    def set_fact(tid: uuid.UUID, jid: uuid.UUID, body: FactBody, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            inp = locked_inputs(cur, tid, jid, body.checklist_version)
+            facts = {f["key"]: f for f in inp["template"]["content"]["facts"]}
+            v = body.value
+            if body.key in req_engine.ENGINE_FACTS:
+                if not (v is None or isinstance(v, str)): raise HTTPException(422, detail={"error": "invalid_answer", "message": "This answer is a short text."})
+            elif body.key not in facts: raise HTTPException(422, detail={"error": "unknown_question"})
+            else:
+                f = facts[body.key]
+                ok = v is None or (f["type"] == "boolean" and isinstance(v, bool)) or (f["type"] == "choice" and isinstance(v, str) and v in f["options"]) \
+                     or (f["type"] == "list" and isinstance(v, list))
+                if not ok: raise HTTPException(422, detail={"error": "invalid_answer", "message": f"This question takes a {f['type']}" + (f" (one of {', '.join(f['options'])})" if f["type"] == "choice" else "") + "."})
+            cur.execute("INSERT INTO mda.job_facts (tenant_id, job_id, key, value, reason) VALUES (%s, %s, %s, %s::jsonb, %s)",
+                        (str(tid), str(jid), body.key, None if v is None else json.dumps(v), body.reason))
+            return checklist_answer(cur, tid, jid, True)
+
+    @app.post("/v1/tenants/{tid}/jobs/{jid}/requirements/links")
+    def link_evidence(tid: uuid.UUID, jid: uuid.UUID, body: LinkBody, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            inp = locked_inputs(cur, tid, jid, body.checklist_version)
+            cur_item = req_store.current_item(inp, body.item_key)
+            if cur_item is None: raise HTTPException(422, detail={"error": "unknown_item"})
+            doc = next((d for d in inp["documents"] if d["id"] == str(body.upload_id)), None)
+            if doc is None: raise err(404, "not_found")
+            if body.action == "accept" and doc["upload_state"] != "clean":
+                raise HTTPException(409, detail={"error": "invalid_state", "message": "Only a released (clean) document can be accepted as evidence."})
+            cur.execute("INSERT INTO mda.evidence_links (tenant_id, job_id, item_key, upload_id, action, item_sha256, reason) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                        (str(tid), str(jid), body.item_key, str(body.upload_id), body.action, cur_item["sha256"], body.reason))
+            return checklist_answer(cur, tid, jid, True)
+
+    @app.post("/v1/tenants/{tid}/jobs/{jid}/requirements/decisions")
+    def decide(tid: uuid.UUID, jid: uuid.UUID, body: DecisionBody, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            inp = locked_inputs(cur, tid, jid, body.checklist_version)
+            cur_item = req_store.current_item(inp, body.item_key)
+            if cur_item is None: raise HTTPException(422, detail={"error": "unknown_item"})
+            if body.action == "confirm_set_complete":
+                if cur_item["item"]["kind"] != "collection": raise HTTPException(422, detail={"error": "not_a_set", "message": "Only a set of documents (for example all sales invoices) is confirmed complete."})
+                t, job = req_store.to_engine(inp)
+                now = next(i for i in req_engine.evaluate(t, job)["items"] if i["key"] == body.item_key)
+                if not now["evidence"]: raise HTTPException(422, detail={"error": "nothing_accepted", "message": "Accept at least one document first, or waive the item with a reason."})
+            cur.execute("INSERT INTO mda.requirement_decisions (tenant_id, job_id, item_key, action, item_sha256, reason) VALUES (%s, %s, %s, %s, %s, %s)",
+                        (str(tid), str(jid), body.item_key, body.action, cur_item["sha256"], body.reason))
+            return checklist_answer(cur, tid, jid, True)
+
+    @app.post("/v1/tenants/{tid}/jobs/{jid}/requirements/manual-items")
+    def add_manual_item(tid: uuid.UUID, jid: uuid.UUID, body: ManualItemBody, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            locked_inputs(cur, tid, jid, body.checklist_version)
+            cur.execute("INSERT INTO mda.job_manual_items (tenant_id, job_id, item_key, label, request, severity, reason) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                        (str(tid), str(jid), f"manual_{body.key}", body.label, body.request, body.severity, body.reason))
+            return checklist_answer(cur, tid, jid, True)
+
+    @app.get("/v1/tenants/{tid}/jobs/{jid}/requirements/history")
+    def requirement_history(tid: uuid.UUID, jid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
+            if cur.fetchone() is None: raise err(404, "not_found")
+            out = {}
+            for name, q in (("facts", "SELECT seq, key, value, reason, created_at, created_by FROM mda.job_facts"),
+                            ("links", "SELECT seq, item_key, upload_id, action, item_sha256, reason, created_at, created_by FROM mda.evidence_links"),
+                            ("decisions", "SELECT seq, item_key, action, item_sha256, reason, created_at, created_by FROM mda.requirement_decisions"),
+                            ("manual_items", "SELECT item_key, label, request, severity, reason, created_at, created_by FROM mda.job_manual_items")):
+                cur.execute(q + " WHERE tenant_id = %s AND job_id = %s ORDER BY created_at, id", (str(tid), str(jid)))
+                out[name] = rows(cur)
+            cur.execute("SELECT id, inputs_sha256, template_sha256, engine_version, created_at, created_by FROM mda.checklist_snapshots WHERE tenant_id = %s AND job_id = %s ORDER BY created_at DESC LIMIT 50", (str(tid), str(jid)))
+            out["snapshots"] = rows(cur)
+            return out
+
+    @app.get("/v1/tenants/{tid}/checklist-snapshots/{sid}")
+    def get_snapshot(tid: uuid.UUID, sid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute("SELECT id, job_id, template_id, template_sha256, engine_version, inputs_sha256, result, created_at, created_by FROM mda.checklist_snapshots WHERE tenant_id = %s AND id = %s", (str(tid), str(sid)))
+            r = one(cur)
+        if r is None: raise err(404, "not_found")
+        return r
+
+    @app.get("/v1/tenants/{tid}/checklist-policy")
+    def get_checklist_policy(tid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute("SELECT auto_accept, reason, version, updated_at, updated_by FROM mda.tenant_checklist_policy WHERE tenant_id = %s", (str(tid),))
+            r = one(cur)
+        return r or {"auto_accept": False, "reason": None, "version": 0, "note": "Default: a person accepts every document."}
+
+    @app.put("/v1/tenants/{tid}/checklist-policy")
+    def put_checklist_policy(tid: uuid.UUID, body: ChecklistPolicyBody, p: Principal = Depends(auth)):
+        with tenant(p, tid, "admin") as cur:
+            cur.execute("SELECT version FROM mda.tenant_checklist_policy WHERE tenant_id = %s FOR UPDATE", (str(tid),))
+            r = cur.fetchone()
+            if r is None:
+                if body.version not in (None, 0): raise err(409, "version_conflict")
+                cur.execute("INSERT INTO mda.tenant_checklist_policy (tenant_id, auto_accept, reason) VALUES (%s, %s, %s) RETURNING auto_accept, reason, version", (str(tid), body.auto_accept, body.reason))
+            else:
+                if body.version != r[0]: raise err(409, "version_conflict")
+                cur.execute("UPDATE mda.tenant_checklist_policy SET auto_accept = %s, reason = %s, version = %s WHERE tenant_id = %s RETURNING auto_accept, reason, version",
+                            (body.auto_accept, body.reason, r[0] + 1, str(tid)))
+            return one(cur)
+
+    @app.get("/v1/tenants/{tid}/clients/{cid}/aliases")
+    def list_aliases(tid: uuid.UUID, cid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute("SELECT id, alias, revoked_at, created_at, created_by FROM mda.client_aliases WHERE tenant_id = %s AND client_id = %s ORDER BY created_at", (str(tid), str(cid)))
+            return {"items": rows(cur)}
+
+    @app.post("/v1/tenants/{tid}/clients/{cid}/aliases", status_code=201)
+    def add_alias(tid: uuid.UUID, cid: uuid.UUID, body: AliasBody, p: Principal = Depends(auth)):
+        with tenant(p, tid, "admin") as cur:
+            cur.execute("SELECT 1 FROM mda.clients WHERE tenant_id = %s AND id = %s", (str(tid), str(cid)))
+            if cur.fetchone() is None: raise err(404, "not_found")
+            cur.execute("INSERT INTO mda.client_aliases (tenant_id, client_id, alias) VALUES (%s, %s, %s) RETURNING id, alias, revoked_at, created_at", (str(tid), str(cid), body.alias))
+            return one(cur)
+
+    @app.post("/v1/tenants/{tid}/clients/{cid}/aliases/{aid}/revoke")
+    def revoke_alias(tid: uuid.UUID, cid: uuid.UUID, aid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid, "admin") as cur:
+            cur.execute("UPDATE mda.client_aliases SET revoked_at = now() WHERE tenant_id = %s AND client_id = %s AND id = %s AND revoked_at IS NULL RETURNING id, alias, revoked_at", (str(tid), str(cid), str(aid)))
+            r = one(cur)
+        if r is None: raise err(404, "not_found")
+        return r
 
     # ---------------------------------------------------------------- administration
     @app.get("/v1/tenants/{tid}/members")
