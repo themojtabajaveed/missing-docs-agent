@@ -14,6 +14,7 @@ def _warm(cfg):
         from PIL import Image
         Image.init()
         import pypdf, pypdf.generic, pypdf.filters  # noqa: F401
+        import pypdfium2  # noqa: F401  (loads the PDFium shared library now, while it is readable)
     except ImportError: pass
     return mod
 
@@ -48,7 +49,9 @@ def main():
     try:
         res = getattr(mod, cfg["target"].split(":")[1])(data)
         rel = res.get("released")
-        out = json.dumps({"verdict": res["verdict"], "released": base64.b64encode(rel).decode() if rel is not None else None})
+        msg = {"verdict": res["verdict"], "released": base64.b64encode(rel).decode() if rel is not None else None}
+        if res.get("pages") is not None: msg["pages"] = [{**pg, "data": base64.b64encode(pg["data"]).decode()} for pg in res["pages"]]
+        out = json.dumps(msg)
     except MemoryError:
         os._exit(EXIT_MEMORY)
     sys.stdout.write(out); sys.stdout.flush()

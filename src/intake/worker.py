@@ -10,6 +10,9 @@
               format validation in the sandbox (never in this process)
   release   an accepted file is written to the object store under an id derived from the upload id (a crash and a retry write the same object), then
             ONE transaction fences on the lease, records the released object and marks the upload clean. Either all of it commits or none of it does.
+  preview   before that transaction, previews are rendered in the sandbox from the RELEASED bytes (intake/preview.py) and written to the object store
+            under ids derived from the upload id; their rows commit in the same transaction as the clean decision. A preview that cannot be made never
+            holds a file back: the upload is still clean, with preview_status 'unavailable' and a reason.
   retry     environmental failures (scanner, sandbox, store, database) re-queue the job with exponential backoff; after max_attempts the job is dead
             and the upload is needs_attention, visible to staff with its reason, until an operator retries it (python -m intake.ops retry).
 Logs carry ids and reason codes only: never file names or content."""
@@ -26,10 +29,14 @@ from .sandbox import SandboxError
 log = logging.getLogger("mda.intake")
 INTAKE_WORKER = uuid.UUID("00000000-0000-4000-8000-000000000002")
 RELEASE_NS = uuid.UUID("2b1f8f5e-6a43-4f2e-9a63-6f3c1b8d0e57")
-DECISION_COLUMNS = frozenset({"state", "reason", "detected_type", "pages", "formula_cells", "scan_engine", "scan_signature", "duplicate_of", "released_object_id"})
+DECISION_COLUMNS = frozenset({"state", "reason", "detected_type", "pages", "formula_cells", "scan_engine", "scan_signature", "duplicate_of", "released_object_id",
+                              "preview_status", "preview_pages", "preview_reason"})
 
 
 def released_object_id(upload_id: uuid.UUID) -> uuid.UUID: return uuid.uuid5(RELEASE_NS, str(upload_id))
+
+
+def preview_object_id(upload_id: uuid.UUID, page: int) -> uuid.UUID: return uuid.uuid5(RELEASE_NS, f"{upload_id}/preview/{page}")
 
 
 class Retry(Exception):
@@ -49,9 +56,9 @@ class Claim:
 
 
 class Worker:
-    def __init__(self, connect, quarantine: ObjectStore, store: ObjectStore, scanner: Scanner, *, inspect=sandbox.inspect, worker_id: str | None = None,
+    def __init__(self, connect, quarantine: ObjectStore, store: ObjectStore, scanner: Scanner, *, inspect=sandbox.inspect, preview=sandbox.preview, worker_id: str | None = None,
                  lease_seconds: int = 120, backoff_base: float = 5.0, backoff_cap: float = 900.0):
-        self.connect, self.quarantine, self.store, self.scanner, self.inspect = connect, quarantine, store, scanner, inspect
+        self.connect, self.quarantine, self.store, self.scanner, self.inspect, self.preview = connect, quarantine, store, scanner, inspect, preview
         self.worker_id = worker_id or f"{socket.gethostname()[:40]}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
         self.lease, self.backoff_base, self.backoff_cap = lease_seconds, backoff_base, backoff_cap
         self._conn = None
@@ -144,19 +151,51 @@ class Worker:
             return f"rejected:{v.reason}"
         return self._release(c, job, filename, v, released, scan.engine)
 
+    def _put_once(self, tenant, oid, data: bytes) -> bytes:
+        """Write an object under a derived id. A previous attempt may have written it and then crashed: the bytes already there are kept (and
+        returned) when they are identical, or, for a preview (rendering need not be byte-stable), returned for the caller to record instead."""
+        try: self.store.put(tenant, oid, data); return data
+        except StoreError:
+            try: return self.store.get(tenant, oid)
+            except (StoreError, ObjectNotFound): raise StoreError("unreadable after a write conflict") from None
+
+    def _previews(self, c: Claim, released: bytes) -> tuple[dict, list[tuple]]:
+        """(preview columns for the clean decision, document_previews rows). Never raises for a preview problem: the file is released anyway."""
+        try: pv, pages = self.preview(released)
+        except SandboxError as e:
+            log.warning("job=%s preview sandbox unavailable: %s", c.job_id, e.kind)
+            return {"preview_status": "unavailable", "preview_reason": "preview_sandbox_unavailable"}, []
+        if not pv.ok:
+            reason = "preview_too_complex" if pv.reason == "too_complex" else "preview_failed"
+            return {"preview_status": "unavailable", "preview_reason": reason}, []
+        out = []
+        try:
+            for i, pg in enumerate(pages, start=1):
+                pid = preview_object_id(c.upload_id, i)
+                data = self._put_once(c.tenant_id, pid, pg["data"])
+                out.append((str(pid), str(c.tenant_id), str(c.upload_id), i, pg["kind"], object_key(c.tenant_id, pid), pg["width"], pg["height"],
+                            len(data), hashlib.sha256(data).hexdigest()))
+        except StoreError:
+            log.warning("job=%s preview store write failed", c.job_id)
+            return {"preview_status": "unavailable", "preview_reason": "preview_store_failed"}, []
+        return {"preview_status": "ready", "preview_pages": len(out)}, out
+
     def _release(self, c: Claim, job, filename, v: Verdict, released: bytes, engine: str) -> str:
         oid = released_object_id(c.upload_id)
-        try: self.store.put(c.tenant_id, oid, released)
-        except StoreError:
-            try: same = self.store.get(c.tenant_id, oid) == released        # a previous attempt wrote it and then crashed: identical bytes are fine
-            except (StoreError, ObjectNotFound): same = False
-            if not same: return self._give_up(c, "release_conflict")
+        try: same = self._put_once(c.tenant_id, oid, released) == released
+        except StoreError: same = False
+        if not same: return self._give_up(c, "release_conflict")
+        pcols, prows = self._previews(c, released)
         with self._tx(c.tenant_id) as cur:
             self._finish(cur, c)
             cur.execute("""INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256)
                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (id) DO NOTHING""",
                         (str(oid), str(c.tenant_id), str(job), object_key(c.tenant_id, oid), filename, v.mime, len(released), hashlib.sha256(released).hexdigest()))
-            self._decide(cur, c, "clean", released_object_id=oid, detected_type=v.kind, pages=v.pages, formula_cells=v.formula_cells if v.kind == "csv" else None, scan_engine=engine)
+            self._decide(cur, c, "clean", released_object_id=oid, detected_type=v.kind, pages=v.pages, formula_cells=v.formula_cells if v.kind == "csv" else None,
+                         scan_engine=engine, **pcols)
+            for r in prows:                                                  # after the decision row: the preview's FK needs the upload, which exists already
+                cur.execute("""INSERT INTO mda.document_previews (id, tenant_id, upload_id, page, kind, object_key, width, height, size_bytes, sha256)
+                               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (id) DO NOTHING""", r)
         return "clean"
 
     # ------------------------------------------------------------------ state changes (always fenced on this worker's lease)

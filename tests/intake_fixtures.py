@@ -6,12 +6,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 EICAR = rb"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"     # the industry-standard harmless antivirus test string
 
 
-def mini_pdf(pages=1, catalog_extra=b"", extra_objects=(), tail=b"", page_extra=b"", unlisted=b""):
+def mini_pdf(pages=1, catalog_extra=b"", extra_objects=(), tail=b"", page_extra=b"", unlisted=b"", mediabox=b"0 0 595 842"):
     """A minimal, correct PDF built by hand so a test controls every byte (offsets in the xref table are computed)."""
     objs = [b"<< /Type /Catalog /Pages 2 0 R " + catalog_extra + b" >>"]
     kids = b" ".join(b"%d 0 R" % (3 + i) for i in range(pages))
     objs.append(b"<< /Type /Pages /Kids [" + kids + b"] /Count %d >>" % pages)
-    for _ in range(pages): objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] " + page_extra + b" >>")
+    for _ in range(pages): objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [" + mediabox + b"] " + page_extra + b" >>")
     objs += list(extra_objects)
     out, offs = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n"), []
     for i, o in enumerate(objs, 1):

@@ -3,7 +3,7 @@ database independently refuses anything the checks might miss. Cross-tenant iden
 import contextlib, datetime as dt, hashlib, logging, secrets, time, uuid
 import psycopg2, psycopg2.errors
 from psycopg2 import sql
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -26,7 +26,8 @@ CLIENT_COLS = "id, name, reference, contact_email, created_at, updated_at"
 JOB_COLS = "id, client_id, title, period_start, period_end, status, created_at, updated_at"
 OBJECT_COLS = "id, job_id, filename, content_type, size_bytes, sha256, created_at, created_by"
 UPLOAD_COLS = ("id, job_id, filename, declared_content_type, size_bytes, sha256, state, reason, detected_type, pages, formula_cells, duplicate_of, "
-               "released_object_id, created_at, decided_at")
+               "released_object_id, preview_status, preview_pages, preview_reason, created_at, decided_at")
+PREVIEW_COLS = "page, kind, width, height, size_bytes, created_at"
 
 
 def err(status, code, **headers): return HTTPException(status, detail={"error": code}, headers=headers or None)
@@ -330,6 +331,36 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                 raise err(500, "object_corrupt")
             cur.execute("SELECT mda.audit_download(%s)", (str(oid),))
         return Response(data, media_type="application/octet-stream", headers={"Content-Disposition": attachment_header(row["filename"])})
+
+    # ---------------------------------------------------------------- previews (rendered by the worker in the sandbox; see intake/preview.py)
+    PREVIEW_CSP = "default-src 'none'; sandbox"
+
+    @app.get("/v1/tenants/{tid}/uploads/{uid}/previews")
+    def list_previews(tid: uuid.UUID, uid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute("SELECT preview_status, preview_pages, preview_reason FROM mda.uploads WHERE tenant_id = %s AND id = %s", (str(tid), str(uid)))
+            u = one(cur)
+            if u is None: raise err(404, "not_found")
+            cur.execute(f"SELECT {PREVIEW_COLS} FROM mda.document_previews WHERE tenant_id = %s AND upload_id = %s ORDER BY page", (str(tid), str(uid)))
+            return {"status": u["preview_status"], "pages": u["preview_pages"], "reason": u["preview_reason"], "items": rows(cur)}
+
+    @app.get("/v1/tenants/{tid}/uploads/{uid}/previews/{pg}")
+    def get_preview(tid: uuid.UUID, uid: uuid.UUID, pg: int = Path(..., ge=1, le=20), p: Principal = Depends(auth)):
+        with tenant(p, tid, "read", readonly=False) as cur:
+            cur.execute("SELECT id, kind, sha256 FROM mda.document_previews WHERE tenant_id = %s AND upload_id = %s AND page = %s", (str(tid), str(uid), pg))
+            row = one(cur)
+            if row is None: raise err(404, "not_found")
+            try: data = store.get(tid, uuid.UUID(str(row["id"])))
+            except ObjectNotFound:
+                log.error("preview bytes missing for a committed row (integrity failure)")
+                raise err(500, "object_missing")
+            if hashlib.sha256(data).hexdigest() != row["sha256"]:
+                log.error("preview bytes do not match the recorded hash (integrity failure)")
+                raise err(500, "object_corrupt")
+            cur.execute("SELECT mda.audit_preview(%s, %s)", (str(uid), pg))
+        media = "image/png" if row["kind"] == "png" else "application/json"
+        return Response(data, media_type=media, headers={"Content-Security-Policy": PREVIEW_CSP, "X-Content-Type-Options": "nosniff",
+                                                         "Content-Disposition": "inline", "Cache-Control": "no-store"})
 
     # ---------------------------------------------------------------- client upload links (staff side; the client page is api/client_pages.py)
     CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"                 # no 0/O, 1/I/L: easy to read out and type on a phone

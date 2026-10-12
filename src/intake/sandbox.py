@@ -55,13 +55,30 @@ def run(data: bytes, limits: Limits = DEFAULT, target: str = "intake.formats:pro
         out = json.loads(p.stdout)
         v = Verdict(**out["verdict"])
         rel = base64.b64decode(out["released"]) if out.get("released") is not None else None
+        pages = [{**pg, "data": base64.b64decode(pg["data"])} for pg in out["pages"]] if out.get("pages") is not None else None
     except Exception as e:
         raise SandboxError("bad_output", type(e).__name__) from None
-    if v.ok != (rel is not None): raise SandboxError("bad_output", "accepted without released bytes, or refused with them")
-    return {"verdict": v.to_dict(), "released": rel}
+    if pages is None and v.ok != (rel is not None): raise SandboxError("bad_output", "accepted without released bytes, or refused with them")
+    if pages is not None and (not v.ok or not pages or rel is not None): raise SandboxError("bad_output", "a preview answer must be pages only")
+    return {"verdict": v.to_dict(), "released": rel, **({"pages": pages} if pages is not None else {})}
 
 
 def _too_complex(detail): return {"verdict": Verdict(False, reason="too_complex", detail=detail).to_dict(), "released": None}
+
+
+PREVIEW_LIMITS = Limits(memory_bytes=1536 * 1024 * 1024, cpu_seconds=40, wall_seconds=90.0)
+
+
+def preview(data: bytes, limits: Limits = PREVIEW_LIMITS) -> tuple[Verdict, list[dict]]:
+    """Render previews (intake/preview.py) in the sandbox: (verdict, [{kind, width, height, data}]). A file that exhausts a limit is a refusal
+    (too_complex); SandboxError means the sandbox itself could not run."""
+    r = run(data, limits, target="intake.preview:render")
+    v = Verdict(**r["verdict"])
+    pages = r.get("pages") or []
+    for pg in pages:
+        if pg["kind"] not in ("png", "rows") or (pg["kind"] == "png" and not (0 < pg["width"] <= 1600 and 0 < pg["height"] <= 1600 and pg["data"].startswith(b"\x89PNG"))):
+            raise SandboxError("bad_output", "preview page out of bounds")
+    return v, pages
 
 
 def inspect(data: bytes, limits: Limits = DEFAULT) -> tuple[Verdict, bytes | None]:
