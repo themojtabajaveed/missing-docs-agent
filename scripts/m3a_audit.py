@@ -205,7 +205,7 @@ MUT = [
     M("Sandbox: no CPU limit", "src/intake/_child.py", 'resource.setrlimit(resource.RLIMIT_CPU, (cfg["cpu"], cfg["cpu"] + 1))', "pass", [TS], ["cpu_exhaustion"]),
     M("Sandbox: treat missing isolation as a verdict on the file", SB, '    if p.returncode == EXIT_ISOLATION: raise SandboxError("isolation_unavailable", p.stderr.decode("utf-8", "replace")[-200:])',
       '    if p.returncode == EXIT_ISOLATION: return _too_complex("x")', [TS], ["environmental_failures_raise"]),
-    M("Sandbox: trust an 'accepted' answer without released bytes", SB, '    if v.ok != (rel is not None): raise SandboxError("bad_output", "accepted without released bytes, or refused with them")', "    pass", [TS], ["environmental_failures_raise"]),
+    M("Sandbox: trust an 'accepted' answer without released bytes", SB, '    if pages is None and v.ok != (rel is not None): raise SandboxError("bad_output", "accepted without released bytes, or refused with them")', "    pass", [TS], ["environmental_failures_raise"]),
     # ---- scanner
     M("Scanner: accept stale signatures", SC, "        if age > self.max_age: raise", "        if False: raise", [TSC, TFA], ["stale_signatures"]),
     M("Scanner: treat an error reply as clean", SC, '        raise ScannerUnavailable("scan_error", r[:120])', '        return ScanResult("clean", engine)', [TSC], ["fails_closed"]),
@@ -217,7 +217,7 @@ MUT = [
     M("Worker: retry forever", W, "                if c.attempts >= c.max_attempts:", "                if False:", [TFA, TA_], ["outlasts_the_retries", "needs_attention_is_visible"]),
     M("Worker: no backoff", W, "        delay = min(self.backoff_cap, self.backoff_base * (2 ** (c.attempts - 1)))", "        delay = 0", [TFA], ["backs_off_until_it_returns"]),
     M("Worker: no cap on crash loops", W, "            if c.attempts > c.max_attempts:", "            if False:", [TFA], ["kills_every_worker"]),
-    M("Worker: refuse to reuse a release written before a crash", W, "            try: same = self.store.get(c.tenant_id, oid) == released", "            try: same = False", [TFA], ["before_committing_converges"]),
+    M("Worker: refuse to reuse a release written before a crash", W, "            try: return self.store.get(tenant, oid)", "            try: raise StoreError(\"refused\")", [TFA], ["before_committing_converges"]),
     # ---- database
     M("DB: no per-job file limit", MG, "IF n >= 20 THEN", "IF n >= 2000 THEN", [TD, TA_], ["twenty"]),
     M("DB: no queue job for a new upload", MG, "CREATE TRIGGER uploads_3_enqueue AFTER INSERT ON mda.uploads FOR EACH ROW EXECUTE FUNCTION mda.enqueue_upload();", "", [TD], ["exactly_one_job"]),

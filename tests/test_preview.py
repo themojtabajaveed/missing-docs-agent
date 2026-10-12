@@ -152,11 +152,13 @@ def test_a_render_that_exhausts_its_limits_is_too_complex_not_a_crash(env, api):
 
 
 def test_the_renderer_only_ever_sees_the_released_bytes(env, api):
+    """A CSV with a formula cell: the released copy differs from the original (neutralised), so this tells the two apart."""
     seen = []
-    uid = send(api, X.mini_pdf(pages=1))
+    original = b'date,payee,amount\n2025-04-07,"=HYPERLINK(""http://x.test"")",-12.50\n'
+    uid = send(api, original, "bank.csv")
     assert env.drain(preview=lambda d: seen.append(d) or sandbox.preview(d)) == ["clean"]
     released = api.get(f"/v1/tenants/{TA}/objects/{upload(api, uid)['released_object_id']}", headers=H()).content
-    assert seen == [released]
+    assert seen == [released] and released != original
 
 
 def test_a_preview_rendered_twice_after_a_crash_keeps_what_was_stored_first(env, api):
@@ -213,3 +215,31 @@ def test_the_preview_bytes_match_the_recorded_hash(env, api):
     for pid, sha, size in got:
         data = (env.store_dir / str(TA) / str(pid)).read_bytes()
         assert hashlib.sha256(data).hexdigest() == sha and len(data) == size
+
+
+def test_previews_are_isolated_by_the_database_not_only_by_the_api(env, api):
+    from test_isolation import db
+    uid = send(api, X.mini_pdf(pages=1))
+    env.drain()
+    q = "SELECT count(*) FROM mda.document_previews WHERE upload_id = %s"
+    assert db(env, q, (uid,), actor=seed.user_id(A, "reviewer"), tenant=TA) == ("rows", [(1,)])
+    assert db(env, q, (uid,), actor=seed.user_id("brindle", "admin"), tenant=TB) == ("rows", [(0,)]), "another practice's staff see no preview row"
+    assert db(env, q, (uid,), actor=seed.user_id("brindle", "admin"), tenant=TA) == ("rows", [(0,)]), "claiming the other tenant does not help"
+
+
+def test_a_preview_view_can_only_be_audited_for_a_preview_that_exists_in_the_tenant(env, api):
+    from test_isolation import db
+    uid = send(api, X.mini_pdf(pages=1))
+    env.drain()
+    rev = seed.user_id(A, "reviewer")
+    assert db(env, "SELECT mda.audit_preview(%s, 1)", (uid,), actor=rev, tenant=TA, rollback=True)[0] == "rows"
+    assert db(env, "SELECT mda.audit_preview(%s, 2)", (uid,), actor=rev, tenant=TA) == ("error", "42501"), "no page 2"
+    assert db(env, "SELECT mda.audit_preview(%s, 1)", (str(uuid.uuid4()),), actor=rev, tenant=TA) == ("error", "42501")
+    assert db(env, "SELECT mda.audit_preview(%s, 1)", (uid,), actor=seed.user_id("brindle", "admin"), tenant=TB) == ("error", "42501"), "not in that tenant"
+
+
+def test_the_renderer_neutralises_csv_cells_itself_even_when_given_raw_bytes():
+    """Defence in depth: the worker passes the already-neutralised released copy, but the renderer does not rely on that."""
+    v, pages = sandbox.preview(b'a,b\n=1+1,"@SUM(A1)"\n+cmd,-12.50\n')
+    rows = json.loads(pages[0]["data"])["rows"]
+    assert v.ok and rows == [["a", "b"], ["'=1+1", "'@SUM(A1)"], ["'+cmd", "-12.50"]]

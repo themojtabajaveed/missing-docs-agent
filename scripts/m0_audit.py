@@ -23,7 +23,9 @@ SECRET_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|_PROXY$|^SUPABASE_)", re.I
 M2_DB_TESTS = ("test_migrations", "test_isolation", "test_db_security", "test_api_auth", "test_api_functional", "test_persistence", "test_static_guards",
                # M3a: database-backed intake suites, the parser sandbox (needs real namespaces and a real privilege drop, which `unshare -rn` cannot give)
                # and the real ClamAV suite (needs the system clamd and signatures). They run under `make verify-m3a`.
-               "test_intake_db", "test_intake_api", "test_upload_faults", "test_intake_sandbox", "test_scanner_clamav")
+               "test_intake_db", "test_intake_api", "test_upload_faults", "test_intake_sandbox", "test_scanner_clamav",
+               # M3b: client links (database and HTTP), previews (database, worker, sandbox), link faults, and the real-browser page tests. Run under `make verify-m3b`.
+               "test_links_db", "test_links_api", "test_preview", "test_link_faults", "test_upload_page_browser")
 
 
 def now():

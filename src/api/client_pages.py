@@ -178,7 +178,7 @@ def make_router(settings, db, quarantine) -> APIRouter:
         except TooLarge as t:
             too_large = True
             errors.append({"file": "A file was over 20 MB. Each file can be up to 20 MB; please send a smaller copy.",
-                           "count": "That is too many files at once. Send at most 10 files at a time.",
+                           "count": "That is too many files at once. Send at most 10 files at a time." + (" The files listed as received are safe; send the others again." if received else ""),
                            "request": "That is too much to send at once. Send at most 100 MB at a time."}[t.what])
         except Exception as e:                                                # a malformed form: what was already received stays received
             if type(e).__name__ in ("MultipartParseError", "FormParserError", "ValueError", "QuerystringParseError", "DecodeError"):

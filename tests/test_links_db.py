@@ -1,7 +1,7 @@
 """Client upload links enforced by the DATABASE (db/migrations/0006_links_previews.up.sql), checked as the real roles. Part of: make test-links.
 A client request runs as mda_link, which holds no table privilege at all: everything goes through the link functions."""
 import datetime as dt, hashlib, secrets, threading, time, uuid
-import pytest
+import psycopg2, pytest
 from mdb import seed
 from test_isolation import db, TA, TB, A, A_JOB, NOW
 
@@ -39,7 +39,8 @@ def test_the_client_role_cannot_touch_any_table(env, table):
 
 
 def test_the_client_role_can_call_only_the_link_functions(env):
-    for q in ("SELECT mda.actor_role(gen_random_uuid())", "SELECT * FROM mda.claim_intake_job('x', 60)", "SELECT mda.record_event('a.b', 'x', NULL, '{}')", "SELECT mda.audit_export(1)"):
+    internal = ("SELECT * FROM mda.link_resolve(%s, NULL)" % "'\\x00'::bytea", "SELECT mda.link_session_ok(NULL::mda.upload_links, NULL)", "SELECT mda.link_files_remaining(NULL::mda.upload_links)")
+    for q in ("SELECT mda.actor_role(gen_random_uuid())", "SELECT * FROM mda.claim_intake_job('x', 60)", "SELECT mda.record_event('a.b', 'x', NULL, '{}')", "SELECT mda.audit_export(1)", *internal):
         assert client(env, q) == ("error", "42501"), q
     token, _ = make_link(env)
     assert view(env, token)[0] == "ok", "control: the link functions work for the client role"
@@ -116,6 +117,15 @@ def test_revocation_is_final_and_counters_never_go_back(env):
     db(env, "UPDATE mda.upload_links SET revoked_at = now() WHERE id = %s", (str(lid),), actor=REV, tenant=TA)
     assert db(env, "UPDATE mda.upload_links SET revoked_at = NULL WHERE id = %s", (str(lid),), actor=REV, tenant=TA) == ("error", "42501")
     assert db(env, "UPDATE mda.upload_links SET files_received = 0 WHERE id = %s", (str(lid),), actor=ADM, tenant=TA) == ("error", "42501"), "no staff grant on the counters"
+    c = env.admin()                                          # the trigger holds even for a role that may write the counters (here: the superuser)
+    try:
+        c.autocommit = True
+        with c.cursor() as cur:
+            cur.execute("SELECT set_config('app.actor_id', %s, false)", (LINK_PRINCIPAL,))
+            cur.execute("UPDATE mda.upload_links SET files_received = 2, failed_attempts = 2 WHERE id = %s", (str(lid),))
+            for col in ("files_received", "failed_attempts"):
+                with pytest.raises(psycopg2.Error, match="never go back"): cur.execute(f"UPDATE mda.upload_links SET {col} = 1 WHERE id = %s", (str(lid),))
+    finally: c.close()
 
 
 # ---------------------------------------------------------------------------------------------- the access code

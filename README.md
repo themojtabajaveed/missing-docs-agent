@@ -81,6 +81,8 @@ Requires Python 3.12 (pinned in `.python-version`).
     make verify-m2                           # M2: all M2 tests, restart/crash survival, lifecycle transcript, 66-defect negative check and a deliverables check
     make setup-clamav                        # M3a: install ClamAV and download its signatures (root; network to the Ubuntu mirrors and database.clamav.net)
     make verify-m3a                          # M3a: intake tests (every fixture end to end), upload faults incl. real crashes, the real scanner, lifecycle transcript, 53-defect negative check
+    make verify-m3b                          # M3b: client links (database and HTTP), previews, link faults, real-browser page tests with axe-core, lifecycle, 48-defect negative check
+    make verify-m3                           # M3: verify-m3a then verify-m3b
     make eval-live PROVIDER=gemini:<pinned-model-id> DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1   # LIVE, frozen manifests only, synthetic only; needs GEMINI_API_KEY in the environment
     .venv/bin/python -m pytest tests -q      # run the tests directly (several write into outputs/)
     .venv/bin/python scripts/generate_synthetic.py   # optional: regenerate the pack
@@ -133,7 +135,13 @@ Sources used for the rules:
 ## Secure intake (M3a)
 - `POST /v1/tenants/{t}/jobs/{j}/uploads?filename=...` (signed-in reviewer or admin) stores the file in a separate **quarantine** directory and answers `202` with its state; sending the same bytes to the same job again returns the same upload. `GET /v1/tenants/{t}/uploads/{id}` gives the state (`quarantined`, `clean`, `rejected`, `duplicate`, `needs_attention`) with a plain-English message. Nothing can be downloaded until the worker has released a clean copy.
 - The worker (`python -m intake.worker`, service role) scans with ClamAV (fail closed: no scanner means the file waits), validates by content in an isolated parser process with no network, no secrets and no root, and releases PDF, PNG, JPEG or safe CSV (formula cells neutralised, numbers kept). Archives, Office files, programs, encrypted or scripted PDFs and disguised files are refused with a reason. Operator: `python -m intake.ops health|retry|sweep`.
-- Needs `MDA_QUARANTINE_DIR` (separate from `MDA_STORE_DIR`) and `MDA_CLAMD_SOCKET`. Production deployments refuse uploads in the database until hosting exists. Client upload links, the mobile upload page and the preview are M3b. Design and limits: `docs/DECISIONS.md` ADR-008, `docs/RISK_REGISTER.md` R32 to R35; evidence `artifacts/milestones/M3a/`.
+- Needs `MDA_QUARANTINE_DIR` (separate from `MDA_STORE_DIR`) and `MDA_CLAMD_SOCKET`. Production deployments refuse uploads in the database until hosting exists. Client upload links, the upload page and previews: below. Design and limits: `docs/DECISIONS.md` ADR-008, `docs/RISK_REGISTER.md` R32 to R35; evidence `artifacts/milestones/M3a/`.
+
+## Client upload links and previews (M3b)
+- A reviewer or admin creates a link for one job: `POST /v1/tenants/{t}/jobs/{j}/links` with optional `expires_in_days` (1 to 30, default 14), `max_files` (default: what the job can still take, at most 20) and `access_code: true`. The answer holds `url_path` (and `url` when `MDA_PUBLIC_BASE_URL` is set, https only) and the access code: **both are shown once**; send the code by a different channel from the link. `GET .../links` lists links with their status; `POST /v1/tenants/{t}/links/{id}/revoke` ends one for good.
+- The client opens `/u/<token>` on any phone or computer, with no account: a plain page (no JavaScript needed) showing the practice name and the period, where they choose files (PDF, PNG, JPEG photos, CSV; 20 MB each, 10 per send) and see each file's state in words. Files go into the same quarantine, scan and sandbox as staff uploads.
+- Staff see previews of clean files: `GET /v1/tenants/{t}/uploads/{id}/previews` and `.../previews/{page}` (PNG pages, or neutralised CSV rows as JSON), rendered by the worker in the sandbox when the file is released; every view is audited.
+- Run the API with **`uvicorn --factory api.app:app_from_env --no-access-log`**: the token is in the URL path, and an access log would record it (R38). `MDA_LINK_COOKIE_INSECURE=1` turns the cookie's Secure flag off for a local http server only. Design and limits: `docs/DECISIONS.md` ADR-009, `docs/RISK_REGISTER.md` R36 to R38; evidence `artifacts/milestones/M3b/`. The browser tests need Playwright's Chromium (`python -m playwright install chromium` where it is not preinstalled).
 
 ## Companies House and Supabase (built, not yet run live)
 Both need keys you create yourself. Keys live only in environment variables; never commit them.
