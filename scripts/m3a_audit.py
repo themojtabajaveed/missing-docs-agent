@@ -169,6 +169,7 @@ def cmd_lifecycle(a):
 def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=None)
 
 
+MG6 = "db/migrations/0006_links_previews.up.sql"         # 0006 replaces mda.upload_transition(): the live state machine is defined there now
 F_, SB, SC, W, MG, AP = "src/intake/formats.py", "src/intake/sandbox.py", "src/intake/scanner.py", "src/intake/worker.py", "db/migrations/0005_intake.up.sql", "src/api/app.py"
 TF, TS, TSC, TD, TA_, TFA = "tests/test_intake_formats.py", "tests/test_intake_sandbox.py", "tests/test_intake_scanner.py", "tests/test_intake_db.py", "tests/test_intake_api.py", "tests/test_upload_faults.py"
 MUT = [
@@ -227,8 +228,8 @@ MUT = [
     M("DB: uploads accepted on production", MG, "CREATE TRIGGER uploads_0_no_upload_in_production BEFORE INSERT ON mda.uploads FOR EACH ROW EXECUTE FUNCTION mda.refuse_upload_in_production();", "", ["tests/test_api_functional.py"], ["uploads_are_disabled_on_a_production"]),
     M("DB: any member of any tenant can read uploads", MG, "CREATE POLICY uploads_staff_read ON mda.uploads FOR SELECT TO mda_authenticated USING (tenant_id = mda.current_tenant_id() AND mda.actor_role(tenant_id) IS NOT NULL);",
       "CREATE POLICY uploads_staff_read ON mda.uploads FOR SELECT TO mda_authenticated USING (true);", [TD], ["other_tenants_cannot_see_uploads"]),
-    M("DB: a clean upload may point at another job's file", MG, "    IF o_job IS DISTINCT FROM NEW.job_id THEN RAISE EXCEPTION", "    IF false THEN RAISE EXCEPTION", [TD], ["released_into_its_own_job"]),
-    M("DB: allow needs_attention -> clean without a fresh check", MG, "(OLD.state = 'needs_attention' AND NEW.state IN ('quarantined','rejected'))", "(OLD.state = 'needs_attention' AND NEW.state IN ('quarantined','rejected','clean'))", [TD], ["needs_attention_cannot_jump_to_clean"]),
+    M("DB: a clean upload may point at another job's file", MG6, "    IF o_job IS DISTINCT FROM NEW.job_id THEN RAISE EXCEPTION", "    IF false THEN RAISE EXCEPTION", [TD], ["released_into_its_own_job"]),
+    M("DB: allow needs_attention -> clean without a fresh check", MG6, "(OLD.state = 'needs_attention' AND NEW.state IN ('quarantined','rejected'))", "(OLD.state = 'needs_attention' AND NEW.state IN ('quarantined','rejected','clean'))", [TD], ["needs_attention_cannot_jump_to_clean"]),
     M("DB: uploads table without FORCE RLS", MG, "ALTER TABLE mda.uploads ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.uploads FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.uploads ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
     # ---- API
     M("API: accept a readable store as the quarantine", AP, '    if not isinstance(quarantine, QuarantineWriter): raise TypeError', "    if False: raise TypeError", [TA_], ["write_only_quarantine"]),
