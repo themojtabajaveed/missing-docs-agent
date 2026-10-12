@@ -9,8 +9,8 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M3a"
 # Floors, not inventories: each equals the count in the committed evidence when it was last raised; the actual counts live in the junit files and
 # negative_check.json. A floor below the current count would let tests or planted defects silently disappear: raise it with them.
-JUNIT = {"intake_junit.xml": 290, "upload_faults_junit.xml": 17, "scanner_junit.xml": 7}
-MIN_MUTATIONS = 52
+JUNIT = {"intake_junit.xml": 292, "upload_faults_junit.xml": 17, "scanner_junit.xml": 7}
+MIN_MUTATIONS = 53
 MIN_LIFECYCLE_STEPS = 40
 MIN_MATRIX_FIXTURES = 71
 
@@ -200,6 +200,7 @@ MUT = [
     M("Sandbox: pass the parent's environment (secrets) to the parser", SB, 'env={"LANG": "C.UTF-8"}', "env=dict(os.environ)", [TS], ["runs_unprivileged"]),
     M("Sandbox: crash instead of refusing when root cannot be dropped", "src/intake/_child.py", "        try: os.setgroups([]); os.setgid(65534); os.setuid(65534)\n        except OSError as e:",
       "        os.setgroups([]); os.setgid(65534); os.setuid(65534)\n        if False:", [TS], ["cannot_drop_root"]),
+    M("Sandbox: drop root before loading the parser code", "src/intake/_child.py", "    mod = _warm(cfg)\n    _drop_root()", "    _drop_root()\n    mod = _warm(cfg)", [TS], ["no_read_access_to_the_code"]),
     M("Sandbox: no memory limit", "src/intake/_child.py", '(resource.RLIMIT_AS, cfg["mem"])', "(resource.RLIMIT_AS, resource.RLIM_INFINITY)", [TS], ["memory_exhaustion"]),
     M("Sandbox: no CPU limit", "src/intake/_child.py", 'resource.setrlimit(resource.RLIMIT_CPU, (cfg["cpu"], cfg["cpu"] + 1))', "pass", [TS], ["cpu_exhaustion"]),
     M("Sandbox: treat missing isolation as a verdict on the file", SB, '    if p.returncode == EXIT_ISOLATION: raise SandboxError("isolation_unavailable", p.stderr.decode("utf-8", "replace")[-200:])',

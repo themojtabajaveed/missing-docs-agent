@@ -7,7 +7,7 @@ mkdir -p artifacts/milestones/M2
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-25 passed, 1 warning in 6.96s
+25 passed, 1 warning in 7.05s
 mkdir -p artifacts/milestones/M2
 MDA_MATRIX_OUT=artifacts/milestones/M2/isolation_matrix.json .venv/bin/python -m pytest -q -p no:cacheprovider -rs tests/test_isolation.py tests/test_db_security.py tests/test_api_auth.py tests/test_static_guards.py --junitxml=artifacts/milestones/M2/isolation_junit.xml 2>&1 | tee artifacts/milestones/M2/isolation.log
 ........................................................................ [ 63%]
@@ -18,7 +18,7 @@ MDA_MATRIX_OUT=artifacts/milestones/M2/isolation_matrix.json .venv/bin/python -m
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-114 passed, 1 warning in 22.34s
+114 passed, 1 warning in 22.59s
 mkdir -p artifacts/milestones/M2
 .venv/bin/python -m pytest -q -p no:cacheprovider -rs tests/test_api_functional.py tests/test_persistence.py --junitxml=artifacts/milestones/M2/api_persistence_junit.xml 2>&1 | tee artifacts/milestones/M2/api_persistence.log
 ........................................................................ [ 80%]
@@ -29,7 +29,7 @@ mkdir -p artifacts/milestones/M2
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-89 passed, 1 warning in 18.73s
+89 passed, 1 warning in 21.85s
 .venv/bin/python scripts/m2_audit.py lifecycle
 lifecycle: PASS
 .venv/bin/python scripts/m2_audit.py negative-check
@@ -101,6 +101,4 @@ negative-check-m2: 66/66 planted defects detected; control passes
   [x] Roles: let the table owner log in  (2 failing tests)
   [x] Roles: restore the MDA_OWNER_PASSWORD owner-login escape hatch  (1 failing tests)
 .venv/bin/python scripts/m2_audit.py verify
-verify-m2: PASS
-.venv/bin/python scripts/m2_audit.py verify   # re-run after raising the isolation floor to the current 114
 verify-m2: PASS

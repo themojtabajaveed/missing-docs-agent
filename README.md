@@ -80,7 +80,7 @@ Requires Python 3.12 (pinned in `.python-version`).
     make test-isolation                      # M2: two fictional practices attacked by UUID substitution at the API AND database layer, as the real runtime roles
     make verify-m2                           # M2: all M2 tests, restart/crash survival, lifecycle transcript, 66-defect negative check and a deliverables check
     make setup-clamav                        # M3a: install ClamAV and download its signatures (root; network to the Ubuntu mirrors and database.clamav.net)
-    make verify-m3a                          # M3a: intake tests (every fixture end to end), upload faults incl. real crashes, the real scanner, lifecycle transcript, 52-defect negative check
+    make verify-m3a                          # M3a: intake tests (every fixture end to end), upload faults incl. real crashes, the real scanner, lifecycle transcript, 53-defect negative check
     make eval-live PROVIDER=gemini:<pinned-model-id> DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1   # LIVE, frozen manifests only, synthetic only; needs GEMINI_API_KEY in the environment
     .venv/bin/python -m pytest tests -q      # run the tests directly (several write into outputs/)
     .venv/bin/python scripts/generate_synthetic.py   # optional: regenerate the pack

@@ -3,7 +3,7 @@
   "failing": [],
   "name": "control: unmutated copy passes the same test selection",
   "ok": true,
-  "tests_run": 161
+  "tests_run": 162
  },
  "mutations": [
   {
@@ -292,6 +292,17 @@
    "failing_total": 1,
    "file": "src/intake/_child.py",
    "name": "Sandbox: crash instead of refusing when root cannot be dropped",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_sandbox::test_the_parser_needs_no_read_access_to_the_code_after_dropping_root"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/_child.py",
+   "name": "Sandbox: drop root before loading the parser code",
    "tests_run": 1
   },
   {
@@ -597,7 +608,7 @@
    "tests_run": 1
   }
  ],
- "n_mutations": 52,
+ "n_mutations": 53,
  "ok": true,
  "problems": []
 }

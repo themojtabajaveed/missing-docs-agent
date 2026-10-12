@@ -7,7 +7,7 @@ Branch `m3-intake`. Scope: the first half of brief M3 as re-grounded on `docs/MA
 1. A received file is now only held: it lands in a separate quarantine the API can write but never read, is scanned by ClamAV, checked by content inside a locked-down parser process, and only then is a copy released that staff can open.
 2. PDF, PNG, JPEG and safe CSV are accepted; archives, Office files, programs, encrypted or scripted PDFs, disguised files (one format hidden in another) and anything over the limits are refused with a plain-English reason, across 71 synthetic hostile and ordinary files, all reaching their named outcome.
 3. The database itself enforces the document states (quarantined, clean, rejected, duplicate, needs attention), 20 files per job and one durable job per upload; real crashes of the worker and the API, a database crash-restart, a dead scanner and re-delivered work lose nothing and process nothing twice.
-4. The tests were checked against a sample of 52 deliberately planted defects (a skipped scan, a parser with network access, a leaked secret, a missing hash check, a weakened state machine and so on); each was caught. That is a sample, not coverage.
+4. The tests were checked against a sample of 53 deliberately planted defects (a skipped scan, a parser with network access, a leaked secret, a missing hash check, a weakened state machine and so on); each was caught. That is a sample, not coverage.
 5. Not done: client upload links, the mobile page and the preview (M3b); a private bucket and encryption at rest (hosting decision); production uploads stay refused by the database until hosting exists.
 
 ## What was built
@@ -16,7 +16,7 @@ Branch `m3-intake`. Scope: the first half of brief M3 as re-grounded on `docs/MA
 |---|---|
 | Validation | `src/intake/formats.py`: type by signature and structure only; refusals for archives, Office/OLE/RTF, executables and scripts, other image/video types, encrypted PDFs, active PDF content (raw name scan with `#xx` decoding plus a structural walk that resolves compressed object streams), polyglots (data after the end marker, an embedded archive, executable, script or document), 20 MB, 20 pages, 40 megapixels; CSV must be rectangular UTF-8 within 5 MB / 100,000 rows / 200 columns. Every reason has an actionable message (`REASONS`). |
 | Safe CSV | `src/intake/csvsafe.py`: the M2 neutraliser (shared with the export) plus the intake rule that plain numbers stay numbers; a CSV without formula cells is released byte-for-byte. |
-| Sandbox | `src/intake/sandbox.py`, `src/intake/_child.py`: `python -I` child; memory, CPU, file-size, descriptor and core limits; empty network namespace; drops root to `nobody`; empty environment; wall-clock kill. |
+| Sandbox | `src/intake/sandbox.py`, `src/intake/_child.py`: `python -I` child; memory, CPU, file-size, descriptor and core limits; empty network namespace; loads the parser code, then drops root to `nobody` before reading input; empty environment; wall-clock kill. `sandbox.self_test()` runs known files at worker start; the worker refuses to start if a verdict is wrong. |
 | Scanner | `src/intake/scanner.py`: clamd INSTREAM client over a unix socket; fail closed; signature age limit 3 days. `scripts/setup_clamav.sh`, `make setup-clamav`. |
 | Database | `db/migrations/0005_intake.{up,down}.sql`: `uploads` (state machine, invariants, 20-per-job limit, production refusal, audit), `intake_jobs` (durable queue), definer functions owned by the new NOLOGIN role `mda_queue` (enqueue, claim across tenants with lease and SKIP LOCKED, queue health), the `Intake worker` service user; staff lose `INSERT` on `storage_objects`. |
 | Worker | `src/intake/worker.py` (`python -m intake.worker [--once]`): claim, replay no-op, per-practice duplicate, hash check, scan, sandboxed validation, write-once release, one fenced transaction; backoff, dead job and needs_attention. |
@@ -37,12 +37,12 @@ Preserved behaviour: authorise before reading a byte, the 20 MB limit, filename 
 
 | Command | Result |
 |---|---|
-| `make test-intake` | 290 passed, exit 0 (`intake_junit.xml`): formats (70 fixtures), sandbox (every fixture again in the real sandbox, probes for network, privilege, secrets, limits), scanner client (fake daemons), database state machine and queue as the real roles, API flow end to end; wrote `intake_matrix.json`: 71 rows (70 fixtures + EICAR), 12 accepted, 59 refused, all as named |
+| `make test-intake` | 292 passed, exit 0 (`intake_junit.xml`): formats (70 fixtures), sandbox (every fixture again in the real sandbox, probes for network, privilege, secrets, limits), scanner client (fake daemons), database state machine and queue as the real roles, API flow end to end; wrote `intake_matrix.json`: 71 rows (70 fixtures + EICAR), 12 accepted, 59 refused, all as named |
 | `make test-upload-faults` | 17 passed, exit 0 (`upload_faults_junit.xml`); also passed 3 more times in a row on this host (timing-sensitive tests: leases, a database crash-restart) |
 | `make test-scanner` | 7 passed, exit 0 (`scanner_junit.xml`): real clamd, ClamAV 1.5.4, daily signatures 28150 |
 | `make evidence-m3a` | PASS, 43 real steps (`lifecycle_transcript.txt`): uvicorn API process, real HTTP uploads, `python -m intake.worker --once` with real ClamAV, scanner outage and recovery, `intake.ops`, `mdb.audit verify`, rollback and forward recovery of 0005, schema dump |
-| `make negative-check-m3a` | exit 0; 52 of 52 sampled planted defects detected, control passes (`negative_check.json`) |
-| `make verify-m3a` | PASS (`verify_transcript.txt`, `verify.json`); floors 290 / 17 / 7 tests, 52 mutations, 43 lifecycle steps, 71 matrix rows |
+| `make negative-check-m3a` | exit 0; 53 of 53 sampled planted defects detected, control passes (`negative_check.json`) |
+| `make verify-m3a` | PASS (`verify_transcript.txt`, `verify.json`); floors 292 / 17 / 7 tests, 53 mutations, 43 lifecycle steps, 71 matrix rows |
 | `make verify-m2` (regression) | PASS: 25 / 114 / 89 passed, 66 of 66 planted defects detected, lifecycle PASS. The isolation floor rises from 111 to 114 (three new settings tests for the quarantine directory); M2 evidence regenerated on this branch |
 | `make verify-m1` (regression) | PASS (the shared PNG/JPEG/PDF checks re-execute the committed runs identically) |
 | `make verify-m0` (regression) | PASS: offline baseline 215 passed, 7 known-gap expected failures; the new database, sandbox and ClamAV suites join the baseline's documented exclusion list and run under `make verify-m3a` |
@@ -57,6 +57,7 @@ Preserved behaviour: authorise before reading a byte, the 20 MB limit, filename 
 - Prose with a comma parsed as a two-column CSV; CSV must now be rectangular.
 - The queue role needed the request-context functions to stamp the actor on the job it creates; the first migration run failed closed with a permission error.
 - The M0 baseline (which runs the offline suite under `unshare -rn`) showed that 'root' inside a user namespace cannot drop to `nobody` (setgroups is denied); the child crashed with an unhandled error, which the parent treated as a generic crash. It now refuses explicitly as `isolation_unavailable` (still fail closed), with a test that runs the sandbox under `unshare -r`. The database-backed, sandbox and ClamAV suites joined the M0 baseline's exclusion list (they need a real cluster, real namespaces or the system clamd) and run under `make verify-m3a`.
+- The first fresh-clone verify failed (151 tests): the clone sat under a private (0700) directory and the child, already `nobody`, could not import its own code or the virtualenv. The child now loads the parser code before dropping root, and the worker runs a sandbox self-test before taking jobs; a test runs the sandbox from a private copy of the code.
 - The first negative-check run had an invalid control: the sandbox child, running as `nobody`, could not read the code in the throwaway copy (a 0700 temporary directory). The copies are now made readable; the control passes and runs the same selection first.
 - Three planted defects were first undetected because no fixture exercised that one layer alone (the action-type check, the file-specification check, a `needs_attention` to `clean` jump); each got a fixture or a test. A fourth (the API pre-check for identical retries) is behaviourally invisible because the database constraint holds; that mutation now targets the constraint itself.
 
@@ -92,7 +93,7 @@ Safe to say, as of this milestone:
 - Everything is synthetic; no real client documents were used.
 
 Do not say:
-- "52 of 52 defects caught" as coverage: it is a sample of planted defects.
+- "53 of 53 defects caught" as coverage: it is a sample of planted defects.
 - That uploads are "virus-free", "secure" or "safe": the scan is signature-based (R32) and the sandbox is not a VM (R33).
 - That clients can upload yet: client links and the upload page are M3b.
 - That any hosting, bucket, encryption at rest or retention policy is in place.

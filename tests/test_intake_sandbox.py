@@ -84,3 +84,18 @@ def test_a_parser_that_cannot_drop_root_refuses_to_run():
             "except sandbox.SandboxError as e: print(e.kind)") % str(pathlib.Path(sandbox.SRC))
     p = subprocess.run(["unshare", "-r", sys.executable, "-c", code], capture_output=True, text=True, timeout=60, cwd=PROBES)
     assert p.stdout.strip() == "isolation_unavailable", (p.stdout, p.stderr[-300:])
+
+
+def test_the_worker_self_test_passes_here_and_fails_on_a_host_that_cannot_sandbox():
+    assert sandbox.self_test() == ["pdf", "png", "csv", "zip"]
+    with pytest.raises(sandbox.SelfTestFailed): sandbox.self_test(Limits(memory_bytes=8 * 2**20))      # too little memory to even load the parsers
+
+
+def test_the_parser_needs_no_read_access_to_the_code_after_dropping_root(tmp_path):
+    """The code and the virtualenv can be private (0700): the child loads what it needs before it drops to nobody, and still gets the right verdicts."""
+    import shutil, subprocess, sys
+    private = tmp_path / "private"; private.mkdir(mode=0o700)
+    shutil.copytree(sandbox.SRC / "intake", private / "src" / "intake", ignore=shutil.ignore_patterns("__pycache__"))
+    code = ("import sys; sys.path.insert(0, %r); from intake import sandbox; print(sandbox.self_test())") % str(private / "src")
+    p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert p.returncode == 0 and "['pdf', 'png', 'csv', 'zip']" in p.stdout, p.stderr[-400:]

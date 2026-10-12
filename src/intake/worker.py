@@ -208,8 +208,9 @@ def main(argv=None) -> int:
             if not v: raise ConfigError(f"required environment variable {k} is not set")
         if os.path.realpath(q) == os.path.realpath(s): raise ConfigError("MDA_QUARANTINE_DIR and MDA_STORE_DIR must be different directories")
         service_connection_from_env().close()
-    except (ConfigError, psycopg2.Error) as e:
-        print(f"REFUSED: {e if isinstance(e, ConfigError) else type(e).__name__}", file=sys.stderr); return 2
+        sandbox.self_test()                                                # a host that cannot sandbox correctly takes no jobs at all
+    except (ConfigError, psycopg2.Error, sandbox.SelfTestFailed) as e:
+        print(f"REFUSED: {e if not isinstance(e, psycopg2.Error) else type(e).__name__}", file=sys.stderr); return 2
     w = Worker(service_connection_from_env, LocalObjectStore(q), LocalObjectStore(s), ClamdScanner(sock))
     counts = {}
     try:

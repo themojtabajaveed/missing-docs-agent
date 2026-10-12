@@ -1,7 +1,8 @@
 """Parser isolation. Untrusted bytes are parsed (formats.process) only in a short-lived child process that, BEFORE it reads a single byte:
   * caps its own address space, CPU time, file size (0: it cannot write files), open files and core dumps (setrlimit);
   * moves into a new, empty network namespace (no interfaces up: no route to the proxy, the database or the internet);
-  * drops root to the unprivileged 'nobody' user when started as root, so it cannot read the quarantine or the object store;
+  * loads the parser code, then drops root to the unprivileged 'nobody' user when started as root, so it cannot read the quarantine, the object store
+    or (if they are private) the code and the virtualenv;
   * starts with an empty environment (no database password, no API key) under `python -I` (no PYTHONPATH, no user site, no cwd on the path).
 The parent adds a wall-clock timeout and kills the child on expiry.
 
@@ -66,3 +67,31 @@ def _too_complex(detail): return {"verdict": Verdict(False, reason="too_complex"
 def inspect(data: bytes, limits: Limits = DEFAULT) -> tuple[Verdict, bytes | None]:
     r = run(data, limits)
     return Verdict(**r["verdict"]), r["released"]
+
+
+class SelfTestFailed(RuntimeError): pass
+
+
+def self_test(limits: Limits = DEFAULT) -> list[str]:
+    """Run known files through the sandbox and check every verdict. Run before a worker takes jobs: a host where the sandbox cannot isolate, import its
+    parsers or reach the right answers must refuse to process uploads at all, rather than mis-judge them one by one. Returns the checks that ran."""
+    from .formats import release
+    import io, zipfile
+    from PIL import Image
+    png = io.BytesIO(); Image.new("RGB", (8, 8), (1, 2, 3)).save(png, "PNG")
+    objs = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>", b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>"]
+    pdf, offs = bytearray(b"%PDF-1.4\n"), []
+    for i, o in enumerate(objs, 1): offs.append(len(pdf)); pdf += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    x = len(pdf)
+    pdf += b"xref\n0 4\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % o for o in offs) + b"trailer\n<</Size 4/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n" % x
+    pdf = bytes(pdf)
+    zb = io.BytesIO(); zipfile.ZipFile(zb, "w").writestr("a.txt", "x")
+    cases = [("pdf", pdf, True, None), ("png", png.getvalue(), True, None), ("csv", b"a,b\n=1,2\n", True, None), ("zip", zb.getvalue(), False, "archive_refused")]
+    done = []
+    for name, data, ok, reason in cases:
+        try: v, rel = inspect(data, limits)
+        except SandboxError as e: raise SelfTestFailed(f"{name}: sandbox unavailable ({e.kind})") from None
+        if (v.ok, v.reason) != (ok, reason): raise SelfTestFailed(f"{name}: expected {(ok, reason)}, got {(v.ok, v.reason)} {v.detail[:80]}")
+        if ok and rel != release(v, data): raise SelfTestFailed(f"{name}: released bytes differ")
+        done.append(name)
+    return done

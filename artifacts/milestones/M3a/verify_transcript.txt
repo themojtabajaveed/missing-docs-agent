@@ -2,9 +2,9 @@ mkdir -p artifacts/milestones/M3a
 MDA_INTAKE_MATRIX_OUT=artifacts/milestones/M3a/intake_matrix.json .venv/bin/python -m pytest -q -p no:cacheprovider -rs tests/test_intake_formats.py tests/test_intake_sandbox.py tests/test_intake_scanner.py tests/test_intake_db.py tests/test_intake_api.py --junitxml=artifacts/milestones/M3a/intake_junit.xml 2>&1 | tee artifacts/milestones/M3a/intake.log
 ........................................................................ [ 24%]
 ........................................................................ [ 49%]
-........................................................................ [ 74%]
-........................................................................ [ 99%]
-..                                                                       [100%]
+........................................................................ [ 73%]
+........................................................................ [ 98%]
+....                                                                     [100%]
 =============================== warnings summary ===============================
 .venv/lib/python3.12/site-packages/fastapi/testclient.py:1
   /home/user/missing-docs-agent/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
@@ -17,7 +17,7 @@ tests/test_intake_api.py::test_every_fixture_reaches_its_outcome_through_the_api
     ("pdf_javascript_via_pypdf", lambda: pypdf_with(lambda w: w.add_js("app.alert(1);")), False, "active_content"),
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-290 passed, 4 warnings in 45.68s
+292 passed, 4 warnings in 71.19s (0:01:11)
 mkdir -p artifacts/milestones/M3a
 .venv/bin/python -m pytest -q -p no:cacheprovider -rs tests/test_upload_faults.py --junitxml=artifacts/milestones/M3a/upload_faults_junit.xml 2>&1 | tee artifacts/milestones/M3a/upload_faults.log
 .................                                                        [100%]
@@ -27,17 +27,17 @@ mkdir -p artifacts/milestones/M3a
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-17 passed, 1 warning in 20.18s
+17 passed, 1 warning in 20.33s
 mkdir -p artifacts/milestones/M3a
 .venv/bin/python -m pytest -q -p no:cacheprovider -rs tests/test_scanner_clamav.py --junitxml=artifacts/milestones/M3a/scanner_junit.xml 2>&1 | tee artifacts/milestones/M3a/scanner.log
 .......                                                                  [100%]
-7 passed in 25.71s
+7 passed in 26.69s
 .venv/bin/python scripts/m3a_audit.py lifecycle
 /home/user/missing-docs-agent/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
   from starlette.testclient import TestClient as TestClient  # noqa
 lifecycle: PASS (43 steps)
 .venv/bin/python scripts/m3a_audit.py negative-check
-negative-check-m3a: 52/52 planted defects detected; control passes
+negative-check-m3a: 53/53 planted defects detected; control passes
   [x] Formats: accept ZIP archives  (3 failing tests)
   [x] Formats: accept Office/OLE files  (2 failing tests)
   [x] Formats: accept executables  (4 failing tests)
@@ -63,6 +63,7 @@ negative-check-m3a: 52/52 planted defects detected; control passes
   [x] Sandbox: keep root  (1 failing tests)
   [x] Sandbox: pass the parent's environment (secrets) to the parser  (1 failing tests)
   [x] Sandbox: crash instead of refusing when root cannot be dropped  (1 failing tests)
+  [x] Sandbox: drop root before loading the parser code  (1 failing tests)
   [x] Sandbox: no memory limit  (1 failing tests)
   [x] Sandbox: no CPU limit  (1 failing tests)
   [x] Sandbox: treat missing isolation as a verdict on the file  (1 failing tests)
@@ -92,5 +93,5 @@ negative-check-m3a: 52/52 planted defects detected; control passes
   [x] DB: the same bytes to the same job can be recorded twice  (1 failing tests)
 .venv/bin/python scripts/m3a_audit.py verify
 verify-m3a: PASS
-.venv/bin/python scripts/m3a_audit.py verify   # re-run after raising the intake floor to the current 290
+.venv/bin/python scripts/m3a_audit.py verify   # re-run after raising the intake floor to the current 292
 verify-m3a: PASS

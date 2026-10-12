@@ -1,4 +1,4 @@
-# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), 2026-10-12 06:03 UTC
+# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), 2026-10-12 06:17 UTC
 
 $ python -m mdb.roles provision   # provisioning refuses when a password is missing
 REFUSED: MDA_SERVICE_PASSWORD is not set
@@ -39,9 +39,9 @@ $ python -m mdb.seed --environment demo --store-dir <store-dir>   # seed again: 
 {'tenants': 0, 'users': 0, 'memberships': 0, 'clients': 0, 'jobs': 0, 'objects': 0}
 exit status: 0
 $ python -m mdb.audit verify   # verify the audit hash chain of every tenant
-OK   chain=74d228e6-9427-5a41-8306-578249010ef2 events=17 head_seq=17 head_hash=9179ea0a2911d58b004076538ac3d516e8987f8edb9123f4ff94fa911398b393
-OK   chain=de08fe03-ad56-56ee-9f6d-fc460950f5ec events=17 head_seq=17 head_hash=69215c4e8b3bc489c9719ed5e957fe3dee80153143c2f3cdbb24f328471fd333
-OK   chain=system events=10 head_seq=10 head_hash=d86e5bc27113ce5100f4af0e9c251e11d917a1e8204d5101662aeae0aa1ba76c
+OK   chain=74d228e6-9427-5a41-8306-578249010ef2 events=17 head_seq=17 head_hash=127b1eac29f8bd6fcb4c16c8310d6126e04da6718757e124359ff08a71585d9d
+OK   chain=de08fe03-ad56-56ee-9f6d-fc460950f5ec events=17 head_seq=17 head_hash=3a8f6d81b26a41b270a1a6289a921dbca64040a994ee1b397a81783db0eee7ed
+OK   chain=system events=10 head_seq=10 head_hash=f44e3dc38a501c98a7713cba9d4563c13a5fed2ae2981bb272435b760213b2a3
 3 of 3 chains verified
 exit status: 0
 $ python -m mdb.audit verify --chain no-such-chain   # verify a chain that does not exist is a failure
