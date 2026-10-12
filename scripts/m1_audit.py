@@ -70,7 +70,9 @@ def cmd_produce(a):
     led = ROOT / "evals" / "m1" / "heldout_ledger.json"
     if led.exists():                                   # regenerating offline evidence must never erase a live held-out look
         entries = json.loads(led.read_text())["entries"]; led.write_text(json.dumps({"entries": [e for e in entries if e["kind"] == "live"]}, indent=1, sort_keys=True) + "\n")
-    if RUNS.exists(): shutil.rmtree(RUNS)
+    for ds in SETS:                                    # replace only the offline runs made here: a committed LIVE run cannot be reproduced and is never deleted
+        for prov in PROVIDERS:
+            if (RUNS / run_id(ds, prov)).exists(): shutil.rmtree(RUNS / run_id(ds, prov))
     for ds in SETS:
         for prov in PROVIDERS:
             rc, out = ek("run", "--dataset", f"data/eval/manifests/{ds}.json", "--provider", prov, "--run-id", run_id(ds, prov), *(["--final"] if ds == "heldout_v1" else [])); print(out.strip())

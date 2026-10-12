@@ -195,7 +195,12 @@ def rescore(run_dir, root=ROOT):
     run_dir = pathlib.Path(run_dir)
     meta = json.loads((run_dir / "run.json").read_text()); stored = json.loads((run_dir / "report.json").read_text())
     m = manifest.load(pathlib.Path(root) / meta["dataset"]["manifest_path"])
-    if m["content_sha256"] != meta["dataset"]["content_sha256"]: return False, "the manifest changed since this run was made (content_sha256 differs)"
+    if m["content_sha256"] != meta["dataset"]["content_sha256"]:
+        # a reviewed relabel archives the earlier manifest under its own hash; a run is always rescored against the labels it was made on
+        old = pathlib.Path(root) / "data" / "eval" / "manifests" / "history" / f"{m['name']}@{meta['dataset']['content_sha256'][:16]}.json"
+        m = manifest.load(old) if old.is_file() else None
+        if m is None or manifest.content_sha256(m["docs"]) != meta["dataset"]["content_sha256"]:
+            return False, "the manifest changed since this run was made (content_sha256 differs, and no archived manifest has the run's hash)"
     rows = [json.loads(l) for l in (run_dir / "raw.jsonl").read_text().splitlines() if l.strip()]
     fresh = metrics.score(m, rows, meta["threshold"]["auto_accept_min_confidence"], meta.get("prices"))
     if json.loads(json.dumps(fresh, sort_keys=True)) == json.loads(json.dumps(stored["metrics"], sort_keys=True)): return True, f"IDENTICAL: metrics recomputed from {len(rows)} raw rows equal the stored report"

@@ -7,7 +7,7 @@ Applies to every manifest in `data/eval/manifests/` (regression_v1, dev_v1, held
 | Fact | State |
 |---|---|
 | Who wrote the labels | `scripts/generate_eval_sets.py` and `scripts/generate_evalset.py`: the labels are the values the generator put into each file ("by construction"). |
-| Independently reviewed by a person | **No. Zero documents.** Every `review.status` is `generator_by_construction`, `legacy_by_construction`, `needs_visual_check` or `needs_double_review`; none is `double_reviewed`. |
+| Independently reviewed by a person | **No independent double review yet.** Every `review.status` is `generator_by_construction`, `legacy_by_construction`, `needs_visual_check` or `needs_double_review`, except two dev_v1 labels a reviewer corrected on 12 Oct (`reviewer_corrected`, below). None is `double_reviewed`. |
 | Who reviews | Founder reviews the queues; a sample is spot-checked by a second person (founder decision, 12 Oct). Not started. |
 | Review queues | `data/eval/review/*_review_queue.csv` list every document a generator cannot vouch for: ambiguous dates (dd/mm vs mm/dd) and every photo or scanned page (legibility after blur and rotation was never checked by a person). All rows say `unreviewed`. |
 | Consequence | The brief's release gate "independently labelled held-out set" is **not met**. Scores on these sets are engineering signals on synthetic text, not accuracy claims. |
@@ -35,6 +35,27 @@ A null label is a claim: "the file does not show this". A model that answers wit
 4. A reviewer who finds the file itself ambiguous marks the field `ambiguous`; the document stays in the set with `flags.ambiguous_fields`. **Founder rule (12 Oct 2026):** such a document is "unclear" (the same tri-state as the product) and must never be auto-completed. The scorer enforces it without changing any label: auto-accepting a flagged document counts as a silent error even if the model's reading matches the reference label; routing it to a person is the correct outcome.
 5. Changing any label is a **new manifest version** (`dev_v2`, `heldout_v2`), a new entry in `data/eval/manifests/FROZEN.json` and a note in the milestone doc. Editing a frozen manifest in place is detected by `make eval-regression-offline` and `python -m evalkit check`.
 6. Reviewers sign off in the PR description with their role (not their client names). Reviewer notes must not contain client identifiers.
+
+## Reviewed label corrections
+
+A label the generator wrote can be ruled wrong by a reviewer. That is a product decision about what the label means, never a way to lift a score, and it is recorded
+four times over:
+
+1. `LABEL_CORRECTIONS` in `scripts/generate_eval_sets.py`: the decision, who made it, why, and the run that raised it. Regenerating reproduces it; the files never change.
+2. The manifest: `manifest_version` goes up, a `label_changes` entry lists each old and new value, and each document gets `review.status = reviewer_corrected`
+   with the previous value. `FROZEN.json` is updated in the same commit.
+3. The previous manifest is archived byte for byte in `data/eval/manifests/history/<name>@<first 16 hex of its content hash>.json`. `evalkit rescore` scores a
+   run against the manifest it was made on (the archive, when the current one differs), so every earlier run still rescores IDENTICALLY. A run whose
+   manifest is neither current nor archived is refused, never scored against other labels.
+4. The run that raised it gets an addendum scoring the same raw replies against the corrected labels, leaving its own report untouched.
+
+| Date | Split | Documents | Change | Decided by |
+|---|---|---|---|---|
+| 12 Oct 2026 | dev_v1 (v1 to v2) | `dev-111` (pizza menu), `dev-113` (cinema tickets) | `counterparty` null to `Luigi's Corner`, `Odeon Riverside`. Counterparty is the other business named; these documents name one. They stay `other` / `not_a_business_doc`. The trailing "(SYN)" on junk lines tags the document, not the business, so it is not part of the name. | The reviewer, relayed by the founder, after run `dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z` (addendum `evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z/LABEL_CORRECTION.md`) |
+
+Open: heldout_v1's junk documents follow the same template, and some name a business (for example "Kebab shop flyer - Anatolia Grill"). Their counterparty labels
+are still null. No decision covers them, and the held-out set has never been run with a live model, so fixing them would not be tuned to a result; that is
+the reviewer's call.
 
 ## Known limits of the sets
 

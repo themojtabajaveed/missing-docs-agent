@@ -1,6 +1,6 @@
 {
  "client": "Marlowe Dev Trading (SYNTHETIC)",
- "content_sha256": "7a159017f7ddee2c1e7e8a764a0c2f67482fe60458191db43400785cb40ec9e2",
+ "content_sha256": "d536dfea97925c0817495ba4bf50491badf2257be7eee89fb135df5389a85d7c",
  "docs": [
   {
    "bytes": 208,
@@ -2844,7 +2844,6 @@
     "null_fields": [
      "date",
      "total",
-     "counterparty",
      "addressed_to"
     ]
    },
@@ -2852,7 +2851,7 @@
    "id": "dev-111",
    "labels": {
     "addressed_to": null,
-    "counterparty": null,
+    "counterparty": "Luigi's Corner",
     "date": null,
     "doc_type": "other",
     "issue": "not_a_business_doc",
@@ -2864,7 +2863,13 @@
    "pages": null,
    "path": "data/eval/dev_v1/111_junk.txt",
    "review": {
-    "status": "generator_by_construction"
+    "decided_by": "the reviewer, relayed by the founder",
+    "decided_on": "2026-10-12",
+    "evidence": "run dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z",
+    "previous": {
+     "counterparty": null
+    },
+    "status": "reviewer_corrected"
    },
    "sha256": "6a1d3a94623a3ced597cda1fcc3e79ea8a1227472f0426332e159569a9f1cb1e"
   },
@@ -2908,7 +2913,6 @@
     "null_fields": [
      "date",
      "total",
-     "counterparty",
      "addressed_to"
     ]
    },
@@ -2916,7 +2920,7 @@
    "id": "dev-113",
    "labels": {
     "addressed_to": null,
-    "counterparty": null,
+    "counterparty": "Odeon Riverside",
     "date": null,
     "doc_type": "other",
     "issue": "not_a_business_doc",
@@ -2928,7 +2932,13 @@
    "pages": null,
    "path": "data/eval/dev_v1/113_junk.txt",
    "review": {
-    "status": "generator_by_construction"
+    "decided_by": "the reviewer, relayed by the founder",
+    "decided_on": "2026-10-12",
+    "evidence": "run dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z",
+    "previous": {
+     "counterparty": null
+    },
+    "status": "reviewer_corrected"
    },
    "sha256": "f40ad7227024282dde0d4c4bd0a11fc4958f96fe5e7ba2755b930677cbbf5c44"
   },
@@ -3223,8 +3233,39 @@
   "script": "scripts/generate_eval_sets.py",
   "seed": 20261011
  },
+ "label_changes": [
+  {
+   "changes": [
+    {
+     "corrected": {
+      "counterparty": "Luigi's Corner"
+     },
+     "field": "counterparty",
+     "id": "dev-111",
+     "previous": {
+      "counterparty": null
+     }
+    },
+    {
+     "corrected": {
+      "counterparty": "Odeon Riverside"
+     },
+     "field": "counterparty",
+     "id": "dev-113",
+     "previous": {
+      "counterparty": null
+     }
+    }
+   ],
+   "decided_by": "the reviewer, relayed by the founder",
+   "decided_on": "2026-10-12",
+   "evidence": "run dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z",
+   "manifest_version": 2,
+   "why": "counterparty means the other business named on the document. A pizza menu and a cinema ticket name one, so the label null was wrong; the model's reading was right. The document is still not a business record (doc_type other, issue not_a_business_doc). The trailing '(SYN)' on these junk lines tags the document, not the business: the same template writes 'Birthday card list (SYN) - Mum...' and 'Park run results 2025 (SYN)'. So the label is the name without it, unlike invoice names such as 'Halden Tools (SYN)', where the tag is part of the generated business name."
+  }
+ ],
  "label_provenance": "generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md",
- "manifest_version": 1,
+ "manifest_version": 2,
  "name": "dev_v1",
  "period": [
   "2025-04-06",
