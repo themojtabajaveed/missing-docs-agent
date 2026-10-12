@@ -50,6 +50,15 @@ class Database:
         with self.connection() as conn, transaction(conn, "mda_anon", readonly=True) as cur: yield cur
 
     @contextlib.contextmanager
+    def webhook(self):
+        """Transaction for a provider webhook whose signature the API has already checked (M7). It runs as mda_link, the role for external requests
+        verified by other means: no table privileges, only EXECUTE on named functions (here mda.record_send_event, which also requires the
+        transaction to be marked verified)."""
+        with self.connection() as conn, transaction(conn, "mda_link") as cur:
+            cur.execute("SELECT set_config('app.webhook_verified', 'yes', true)")
+            yield cur
+
+    @contextlib.contextmanager
     def link(self):
         """Transaction for a CLIENT request through an upload link: mda_link has no table privileges, only the link functions (migration 0006)."""
         with self.connection() as conn, transaction(conn, "mda_link") as cur: yield cur
