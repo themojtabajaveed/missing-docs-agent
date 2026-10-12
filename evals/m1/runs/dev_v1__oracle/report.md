@@ -2,8 +2,8 @@
 
 > **HARNESS SELF-TEST WITH AN ORACLE PROVIDER. It returns the labels it is handed, so it tests the harness, not any model.**
 
-- Run `dev_v1__oracle` at 2026-10-11T18:45:24+00:00; code commit `5f739c3f8a`
-- Dataset `dev_v1` (dev), manifest v1, content sha256 `7a159017f7ddee2c`, **126 documents**, synthetic only, client `Marlowe Dev Trading (SYNTHETIC)`, period 2025-04-06 to 2026-04-05
+- Run `dev_v1__oracle` at 2026-10-12T14:38:20+00:00; code commit `f59525c011`
+- Dataset `dev_v1` (dev), manifest v2, content sha256 `d536dfea97925c08`, **126 documents**, synthetic only, client `Marlowe Dev Trading (SYNTHETIC)`, period 2025-04-06 to 2026-04-05
 - Labels: generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md
 - Provider `oracle`, model IDs `oracle-v1`; prompt v2 (system prompt sha256 `9dbd44ffa056d093`)
 - Auto-accept confidence floor 0.6 (provisional_default_unset)
@@ -24,8 +24,8 @@ End-to-end divides by all expected-extractable documents (a failure counts as wr
 | doc_type | 116 | 100.0% (95% CI 97-100%) | 100.0% | 116 | 0 | 0 | 0 | 0 | 0 |
 | date | 116 | 100.0% (95% CI 97-100%) | 100.0% | 106 | 0 | 0 | 0 | 10 | 0 |
 | total | 116 | 100.0% (95% CI 97-100%) | 100.0% | 106 | 0 | 0 | 0 | 10 | 0 |
-| counterparty | 116 | 100.0% (95% CI 97-100%) | 100.0% | 110 | 0 | 0 | 0 | 6 | 0 |
-| counterparty_as_printed | 108 | 93.1% (95% CI 87-96%) | 93.1% | 102 | 8 | 0 | 0 | 6 | 0 |
+| counterparty | 116 | 100.0% (95% CI 97-100%) | 100.0% | 112 | 0 | 0 | 0 | 4 | 0 |
+| counterparty_as_printed | 108 | 93.1% (95% CI 87-96%) | 93.1% | 104 | 8 | 0 | 0 | 4 | 0 |
 
 **All four fields correct:** 116/116 end-to-end = **100.0%** (95% CI 97-100%); conditional on processed = 100.0%.
 
@@ -58,7 +58,7 @@ Rows are the true issue, columns the predicted one (from the rule check on the e
 
 ## Latency, tokens, cost
 
-- Latency over 116 provider calls: p50 0.0 ms, p95 0.1 ms, max 0.2 ms
+- Latency over 116 provider calls: p50 0.0 ms, p95 0.1 ms, max 0.1 ms
 - Tokens over 0/116 calls that reported usage: 0 in, 0 out
 - Cost: not computed. no prices supplied: cost not computed (nothing is invented)
 

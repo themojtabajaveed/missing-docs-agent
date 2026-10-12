@@ -2,8 +2,8 @@
 
 > **OFFLINE REGEX BASELINE. This is not an AI model and says nothing about LLM accuracy; it is a floor and a harness check.**
 
-- Run `dev_v1__regex_baseline` at 2026-10-11T18:45:24+00:00; code commit `5f739c3f8a`
-- Dataset `dev_v1` (dev), manifest v1, content sha256 `7a159017f7ddee2c`, **126 documents**, synthetic only, client `Marlowe Dev Trading (SYNTHETIC)`, period 2025-04-06 to 2026-04-05
+- Run `dev_v1__regex_baseline` at 2026-10-12T14:38:20+00:00; code commit `f59525c011`
+- Dataset `dev_v1` (dev), manifest v2, content sha256 `d536dfea97925c08`, **126 documents**, synthetic only, client `Marlowe Dev Trading (SYNTHETIC)`, period 2025-04-06 to 2026-04-05
 - Labels: generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md
 - Provider `regex_baseline`, model IDs `None`; prompt v2 (system prompt sha256 `9dbd44ffa056d093`)
 - Auto-accept confidence floor 0.6 (provisional_default_unset)

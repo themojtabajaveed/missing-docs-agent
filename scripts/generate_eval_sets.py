@@ -48,6 +48,26 @@ CFG = {
 }
 
 
+# Reviewed label corrections: a label the generator wrote that a reviewer later ruled wrong. Applied after generation, so the generated
+# FILES never change, and each is recorded in the manifest (label_changes) and on the document (review). Adding one redefines the split:
+# it bumps manifest_version, and the previous manifest is archived in data/eval/manifests/history/ so earlier runs still rescore exactly.
+LABEL_CORRECTIONS = {
+    "dev": dict(manifest_version=2, decided_on="2026-10-12", decided_by="the reviewer, relayed by the founder",
+                evidence="run dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z",
+                why=("counterparty means the other business named on the document. A pizza menu and a cinema ticket name one, so the label null was wrong; the model's reading was "
+                     "right. The document is still not a business record (doc_type other, issue not_a_business_doc). The trailing '(SYN)' on these junk lines tags the document, "
+                     "not the business: the same template writes 'Birthday card list (SYN) - Mum...' and 'Park run results 2025 (SYN)'. So the label is the name without it, "
+                     "unlike invoice names such as 'Halden Tools (SYN)', where the tag is part of the generated business name."),
+                docs={"dev-111": dict(counterparty="Luigi's Corner"), "dev-113": dict(counterparty="Odeon Riverside")}),
+    "heldout": dict(manifest_version=2, decided_on="2026-10-12", decided_by="the reviewer, relayed by the founder (same rule as dev-111/dev-113)",
+                    evidence="no run: the held-out set has never been run with a model; the rule was set on dev_v1",
+                    why=("Same rule as dev_v1 v2: counterparty is the other business named on the document, without the '(SYN)' document tag. Of the ten held-out junk "
+                         "documents only heldout-219 (a kebab shop flyer) names a business. heldout-221 ('Holiday rental confirmation - Cornwall cottage') names a "
+                         "property, not a business, so it stays null; the other eight name no business."),
+                    docs={"heldout-219": dict(counterparty="Anatolia Grill")}),
+}
+
+
 def ordinal(n): return f"{n}{'th' if 11 <= n % 100 <= 13 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
@@ -244,7 +264,19 @@ def build_split(key, base):
                 d.update(expected_outcome="extract", modality=c.modality, mime=c.mime, pages=c.pages, labels=rec["labels"])
             d["review"] = dict(status=d["review"]) if isinstance(d["review"], str) else d["review"]
             docs.append(d)
-    return dict(manifest_version=1, name=cfg["name"], split=key, synthetic=True, client=cfg["client"], period=PERIOD, docs=docs,
+    corr, changes = LABEL_CORRECTIONS.get(key), []
+    for d in docs if corr else []:
+        fix = corr["docs"].get(d["id"])
+        if not fix: continue
+        before = {k: d["labels"][k] for k in fix}
+        d["labels"].update(fix)
+        nf = [f for f in d.get("flags", {}).get("null_fields", []) if f not in fix]
+        if "null_fields" in d.get("flags", {}): d["flags"]["null_fields"] = nf
+        d["review"] = dict(status="reviewer_corrected", decided_on=corr["decided_on"], decided_by=corr["decided_by"], previous=before, evidence=corr["evidence"])
+        changes.append(dict(id=d["id"], field=",".join(fix), previous=before, corrected=fix))
+    if corr and len(changes) != len(corr["docs"]): raise SystemExit(f"{key}: a label correction names a document that does not exist")
+    extra = dict(label_changes=[dict(manifest_version=corr["manifest_version"], decided_on=corr["decided_on"], decided_by=corr["decided_by"], why=corr["why"], evidence=corr["evidence"], changes=changes)]) if corr else {}
+    return dict(manifest_version=corr["manifest_version"] if corr else 1, **extra, name=cfg["name"], split=key, synthetic=True, client=cfg["client"], period=PERIOD, docs=docs,
                 label_provenance="generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md",
                 generator=dict(script="scripts/generate_eval_sets.py", seed=cfg["seed"]), content_sha256="")
 
@@ -273,7 +305,7 @@ def build_regression(base=ROOT):
 
 
 def review_queue(m, path):
-    rows = [d for d in m["docs"] if d["review"]["status"] not in ("generator_by_construction", "legacy_by_construction")]
+    rows = [d for d in m["docs"] if d["review"]["status"] not in ("generator_by_construction", "legacy_by_construction", "reviewer_corrected")]
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as f:
         w = csv.writer(f); w.writerow(["id", "path", "category", "why_queued", "reviewer1_label", "reviewer2_label", "agreed_label", "status"])

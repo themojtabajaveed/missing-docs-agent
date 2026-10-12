@@ -248,3 +248,11 @@ Evidence: `artifacts/milestones/M4/` (junit for extraction and provider faults, 
 3. Founder decisions: hosting region and subprocessors, real-data provider terms (R13, R41), identity provider (R28).
 4. M6: the staff screen for evidence, previews, review and the policy.
 5. CI that runs `make verify-m1` to `verify-m4` with no keys (PostgreSQL, ClamAV, Chromium on the runner; founder confirmation of the runner), R30.
+
+## 18. After M4: live evaluation, config approval, label correction (12 Oct 2026)
+
+- **Live run** `dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z`: Gemini `gemini-3.5-flash-lite` on the M4 path (prompt v3, schema 3), 126 synthetic dev documents, official endpoint. All fields correct 91.4% (106/116); every value verified on 15.5% of documents (56.0% of values); review rate 90.5%; 0 silent errors. The review rate is the price of strict verification: most totals have no written currency (we never assume GBP) and images and scans have no text layer to check against. Evidence `evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z/`.
+- **Approved** by the reviewer, naming that run (R40 now Mitigating). No database is deployed, so `approve-config` ran against a disposable migrated database and passed every check; `evals/m4/approvals/` is the durable record, and a future database repeats the same command on the same report.
+- **Relabelled** `dev-111` and `dev-113` (counterparty) on the reviewer's ruling: dev_v1 manifest version 2, v1 archived so every earlier run still rescores identically; against v2 the run scores 93.1% with 0 hallucinations (`docs/EVAL_LABELLING.md`). The committed offline dev_v1 baselines (regex, oracle) were regenerated on v2. `make evidence-m1` no longer deletes committed live runs (it used to wipe the whole runs folder).
+- **heldout_v1 relabelled** on the reviewer's approval, same rule: `heldout-219` counterparty `Anatolia Grill` (manifest version 2, v1 archived). The held-out set has still never been run with a model.
+

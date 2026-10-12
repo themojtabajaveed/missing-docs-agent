@@ -62,7 +62,7 @@ def test_ambiguous_and_unverified_labels_are_queued_not_claimed_as_reviewed(ms):
     import csv
     for n, m in ms.items():
         queued = {r["id"]: r for r in csv.DictReader((ROOT / "data/eval/review" / f"{n}_review_queue.csv").open())}
-        flagged = {d["id"] for d in m["docs"] if d["review"]["status"] not in ("generator_by_construction", "legacy_by_construction")}
+        flagged = {d["id"] for d in m["docs"] if d["review"]["status"] not in ("generator_by_construction", "legacy_by_construction", "reviewer_corrected")}   # a reviewer's correction is reviewed, not queued
         assert set(queued) == flagged
         assert all(r["status"] == "unreviewed" and r["agreed_label"] == "" for r in queued.values())      # nobody has reviewed them; the files say so
         assert all(d["review"]["status"] != "double_reviewed" for d in m["docs"])
@@ -142,3 +142,43 @@ def test_schema_accepts_good_and_rejects_bad_replies(change, err):
 def test_schema_rejects_non_json_and_missing_keys():
     for raw, err in (("{nope", "malformed_json"), ("", "malformed_json"), (None, "malformed_json"), ("[]", "not_an_object"), ("3", "not_an_object"), ('"x"', "not_an_object"), ("{}", "schema_invalid")):
         assert schema.parse_reply(raw).error == err, raw
+
+
+def test_reviewed_label_corrections_are_recorded_on_the_document_and_the_manifest(ms):
+    dev = ms["dev_v1"]; by = {d["id"]: d for d in dev["docs"]}
+    assert dev["manifest_version"] == 2 and [c["id"] for c in dev["label_changes"][0]["changes"]] == ["dev-111", "dev-113"]
+    for i, name in (("dev-111", "Luigi's Corner"), ("dev-113", "Odeon Riverside")):
+        d = by[i]
+        assert d["labels"]["counterparty"] == name and d["labels"]["doc_type"] == "other" and d["labels"]["issue"] == "not_a_business_doc"
+        assert d["review"]["status"] == "reviewer_corrected" and d["review"]["previous"] == {"counterparty": None}
+        assert "counterparty" not in d["flags"]["null_fields"]
+    held = {d["id"]: d for d in ms["heldout_v1"]["docs"]}
+    assert ms["heldout_v1"]["manifest_version"] == 2 and [c["id"] for c in ms["heldout_v1"]["label_changes"][0]["changes"]] == ["heldout-219"]
+    assert held["heldout-219"]["labels"]["counterparty"] == "Anatolia Grill" and held["heldout-219"]["review"]["status"] == "reviewer_corrected"
+    assert held["heldout-221"]["labels"]["counterparty"] is None, "a property is not a business"
+    assert [d["id"] for d in ms["heldout_v1"]["docs"] if d["review"]["status"] == "reviewer_corrected"] == ["heldout-219"]
+    assert all(d["review"]["status"] != "reviewer_corrected" for d in ms["regression_v1"]["docs"]), "no decision covers the regression set"
+
+
+@pytest.mark.parametrize("name,sha", [("dev_v1", "7a159017f7ddee2c"), ("heldout_v1", "fd7b2c7ad7232c78")])
+def test_the_manifest_a_run_was_made_on_is_archived_byte_for_byte(name, sha):
+    m = manifest.load(ROOT / f"data/eval/manifests/history/{name}@{sha}.json")
+    assert m["manifest_version"] == 1 and m["content_sha256"].startswith(sha) and manifest.content_sha256(m["docs"]) == m["content_sha256"]
+    assert manifest.validate(m) == []
+
+
+def test_a_run_is_rescored_against_the_labels_it_was_made_on_and_never_silently_against_others(tmp_path):
+    from evalkit import runner
+    run = ROOT / "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z"
+    ok, msg = runner.rescore(run); assert ok and msg.startswith("IDENTICAL"), msg
+    # with the archive gone there is nothing honest to score against: refuse rather than score on the corrected labels
+    root = tmp_path / "repo"
+    for rel in ("data/eval/manifests/dev_v1.json", "evals/m4/runs/" + run.name + "/run.json", "evals/m4/runs/" + run.name + "/report.json", "evals/m4/runs/" + run.name + "/raw.jsonl"):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True); shutil.copy(ROOT / rel, root / rel)
+    ok, msg = runner.rescore(root / "evals/m4/runs" / run.name, root=root)
+    assert not ok and "no archived manifest" in msg
+    # an archive whose content does not match its name is not accepted either
+    h = root / "data/eval/manifests/history"; h.mkdir(parents=True)
+    fake = manifest.load(ROOT / "data/eval/manifests/dev_v1.json"); (h / "dev_v1@7a159017f7ddee2c.json").write_text(json.dumps(fake))
+    ok, msg = runner.rescore(root / "evals/m4/runs" / run.name, root=root)
+    assert not ok and "no archived manifest" in msg

@@ -1,8 +1,8 @@
 {
  "entries": [
   {
-   "content_sha256": "fd7b2c7ad7232c78a265beb52edc08e87284cf5603c225285fecd82596333b52",
-   "created_utc": "2026-10-11T18:45:25+00:00",
+   "content_sha256": "1f9bc4406d6788e53e3a603efe3d7d448fee858c1fa4f96236146c3aedfe28d1",
+   "created_utc": "2026-10-12T18:32:01+00:00",
    "headline": {
     "all_fields_end_to_end": 0.0482,
     "coverage": 0.4518,
@@ -17,8 +17,8 @@
    "run_id": "heldout_v1__regex_baseline"
   },
   {
-   "content_sha256": "fd7b2c7ad7232c78a265beb52edc08e87284cf5603c225285fecd82596333b52",
-   "created_utc": "2026-10-11T18:45:26+00:00",
+   "content_sha256": "1f9bc4406d6788e53e3a603efe3d7d448fee858c1fa4f96236146c3aedfe28d1",
+   "created_utc": "2026-10-12T18:32:02+00:00",
    "headline": {
     "all_fields_end_to_end": 1.0,
     "coverage": 1.0,
