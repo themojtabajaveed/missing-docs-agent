@@ -8,7 +8,7 @@ the first), and inputs over the size, page or pixel limits. Nothing is ever exec
 `inspect()` parses untrusted bytes, so production code runs it only inside the sandbox (src/intake/sandbox.py), never in the API process.
 The image and PDF primitives are shared with the evaluation pre-flight (src/evalkit/inputs.py), whose refusal reasons and details they reproduce exactly."""
 import csv, dataclasses, io, logging, re
-from .csvsafe import safe_cell
+from .csvsafe import safe_intake_cell
 
 logging.getLogger("pypdf").setLevel(logging.CRITICAL)      # parse warnings on hostile files are noise; the refusal reason is returned instead
 
@@ -191,7 +191,7 @@ def _csv(data: bytes) -> Verdict:
             if rows > MAX_CSV_ROWS: return _no("csv_invalid", f"more than {MAX_CSV_ROWS} rows")
             if len(r) > MAX_CSV_COLUMNS: return _no("csv_invalid", f"row {rows} has {len(r)} columns > {MAX_CSV_COLUMNS}")
             if len(r) != width: return _no("csv_invalid", f"row {rows} has {len(r)} columns, the first row has {width}")   # prose with a comma is not a table
-            formulas += sum(safe_cell(c) != c for c in r)
+            formulas += sum(safe_intake_cell(c) != c for c in r)
     except csv.Error as e: return _no("csv_invalid", f"row {rows + 1}: {str(e)[:80]}")
     if rows == 0: return _no("empty_file", "no rows")
     return Verdict(True, "csv", "text/csv", formula_cells=formulas)
@@ -221,14 +221,14 @@ def inspect(data: bytes) -> Verdict:
 
 
 def release(verdict: Verdict, data: bytes) -> bytes:
-    """The bytes staff may download once a file is clean. A CSV is rewritten with every formula-like cell neutralised (the original stays in
-    quarantine as evidence); PDF and images are released unchanged."""
+    """The bytes staff may download once a file is clean. A CSV with formula-like cells is rewritten with each of them neutralised (the original
+    stays in quarantine as evidence); every other accepted file, including a CSV without such cells, is released unchanged."""
     if not verdict.ok: raise ValueError("only an accepted file can be released")
-    if verdict.kind != "csv": return data
+    if verdict.kind != "csv" or verdict.formula_cells == 0: return data       # nothing to neutralise: the original bytes, untouched
     buf = io.StringIO(newline="")
     w = csv.writer(buf, quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
     csv.field_size_limit(MAX_CSV_FIELD)
-    for r in csv.reader(io.StringIO(data.decode("utf-8-sig"), newline=""), strict=True): w.writerow([safe_cell(c) for c in r])
+    for r in csv.reader(io.StringIO(data.decode("utf-8-sig"), newline=""), strict=True): w.writerow([safe_intake_cell(c) for c in r])
     return buf.getvalue().encode("utf-8")
 
 

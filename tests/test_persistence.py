@@ -26,12 +26,18 @@ def test_state_survives_database_restart_crash_and_app_restart(own):
     api = own.client()
     cid = api.post(f"/v1/tenants/{TA}/clients", headers=H(), json={"name": "Persistent Client", "reference": "PC01"}).json()["id"]
     jid = api.post(f"/v1/tenants/{TA}/jobs", headers=H(), json={"client_id": cid, "title": "Persistent job", "period_start": "2025-04-06", "period_end": "2026-04-05", "status": "open"}).json()["id"]
-    oid = api.put(f"/v1/tenants/{TA}/jobs/{jid}/objects?filename=keep.txt", headers=H(), content=b"must survive").json()["id"]
+    kept = b"item,amount\nmust survive,1\n"
+    uid = api.post(f"/v1/tenants/{TA}/jobs/{jid}/uploads?filename=keep.csv", headers=H(), content=kept).json()["id"]
+    assert own.drain() == ["clean"]
+    oid = api.get(f"/v1/tenants/{TA}/uploads/{uid}", headers=H()).json()["released_object_id"]
+    # and one upload is left waiting in the durable queue across every restart below, then processed at the end (M3a)
+    waiting = api.post(f"/v1/tenants/{TA}/jobs/{jid}/uploads?filename=later.csv", headers=H(), content=b"a,b\nqueued,2\n").json()["id"]
     def check(client, label):
         assert client.get(f"/v1/tenants/{TA}/clients/{cid}", headers=H()).json()["name"] == "Persistent Client", label
         assert client.get(f"/v1/tenants/{TA}/jobs/{jid}", headers=H()).json()["status"] == "open", label
         d = client.get(f"/v1/tenants/{TA}/objects/{oid}", headers=H())
-        assert d.status_code == 200 and d.content == b"must survive", label
+        assert d.status_code == 200 and d.content == kept, label
+        assert client.get(f"/v1/tenants/{TA}/uploads/{waiting}", headers=H()).json()["state"] == "quarantined", f"{label}: the queued upload is still there, still held"
         assert client.get(f"/v1/tenants/{TB}/clients/{cid}", headers=H()).status_code == 404, f"{label}: isolation still holds"
         members = client.get(f"/v1/tenants/{TA}/members", headers=M.bearer(seed.user_id("alder", "admin"))).json()["items"]
         assert sum(1 for m in members if m["revoked_at"]) == 1, f"{label}: the seeded revocation is still a revocation"
@@ -41,11 +47,13 @@ def test_state_survives_database_restart_crash_and_app_restart(own):
     own.cluster.restart("immediate")                 # crash: no shutdown checkpoint, the server replays WAL on start
     check(api, "same app object after simulated crash")
     check(own.client(), "brand-new app instance (application restart)")
+    assert own.drain() == ["clean"], "the job queued before the restarts is processed after them"
+    assert api.get(f"/v1/tenants/{TA}/uploads/{waiting}", headers=H()).json()["state"] == "clean"
     # audit history is state too
     c = own.admin()
     try:
         with c.cursor() as cur:
-            cur.execute("SELECT count(*) FROM mda.audit_events WHERE action IN ('clients.insert', 'jobs.insert', 'storage_objects.insert')"); assert cur.fetchone()[0] >= 3 + 6 + 6 + 2
+            cur.execute("SELECT count(*) FROM mda.audit_events WHERE action IN ('clients.insert', 'jobs.insert', 'storage_objects.insert', 'uploads.insert')"); assert cur.fetchone()[0] >= 3 + 6 + 6 + 2 + 2
     finally: c.close()
 
 
@@ -55,7 +63,7 @@ def test_running_migrations_again_after_restart_changes_nothing(own):
     try:
         before = migrate.Migrator(c).status()
         assert migrate.Migrator(c).up() == []
-        assert migrate.Migrator(c).status() == before == {"applied": [1, 2, 3, 4], "pending": [], "latest": 4}
+        assert migrate.Migrator(c).status() == before == {"applied": [1, 2, 3, 4, 5], "pending": [], "latest": 5}
     finally: c.close()
 
 

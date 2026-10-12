@@ -7,6 +7,7 @@ from api.export import safe_cell, to_csv, clean_filename, clean_content_type, at
 from mdb import seed, session as S
 from mdb.store import LocalObjectStore
 from test_isolation import TA, TB, A_CLIENT, A_JOB, A_OBJ, B_CLIENT
+import intake_fixtures as X
 
 REV = seed.user_id("alder", "reviewer")
 H = lambda **kw: M.bearer(REV, **kw)
@@ -147,53 +148,71 @@ def test_csv_quoting_survives_commas_quotes_and_newlines():
     assert back[1] == ["x,y", 'he said "hi"'] and back[2] == ["line1\nline2", "'=bad"]
 
 
-# ------------------------------------------------------------------------------------------------ files
+# ------------------------------------------------------------------------------------------------ files (M3a: uploads land in quarantine; only a released copy is ever served)
+UP = f"/v1/tenants/{TA}/jobs/{A_JOB}/uploads"
+
+
+def released(api, env, upload_id):
+    """Run the intake worker, then return the upload record (which names the released object once clean)."""
+    env.drain()
+    return api.get(f"/v1/tenants/{TA}/uploads/{upload_id}", headers=H()).json()
+
+
 def test_upload_download_roundtrip_serves_safely(api, env):
-    data = b"%PDF-1.4 synthetic receipt \x00\x01 bytes"
-    r = api.put(f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=receipt.pdf", headers={**H(), "Content-Type": "application/pdf"}, content=data)
-    assert r.status_code == 201
-    o = r.json()
-    assert o["size_bytes"] == len(data) and o["sha256"] == hashlib.sha256(data).hexdigest() and o["content_type"] == "application/pdf" and o["filename"] == "receipt.pdf"
-    d = api.get(f"/v1/tenants/{TA}/objects/{o['id']}", headers=H())
+    data = X.mini_pdf()
+    r = api.post(UP + "?filename=receipt.pdf", headers={**H(), "Content-Type": "application/pdf"}, content=data)
+    assert r.status_code == 202 and r.headers["location"] == f"/v1/tenants/{TA}/uploads/{r.json()['id']}"
+    u = r.json()
+    assert (u["state"], u["released_object_id"]) == ("quarantined", None) and u["message"].startswith("Received.")
+    assert u["size_bytes"] == len(data) and u["sha256"] == hashlib.sha256(data).hexdigest() and u["filename"] == "receipt.pdf"
+    assert not any(x["filename"] == "receipt.pdf" for x in api.get(f"/v1/tenants/{TA}/jobs/{A_JOB}/objects", headers=H()).json()["items"]), "nothing is downloadable while quarantined"
+    q = env.quarantine_dir / str(TA) / u["id"]
+    assert q.read_bytes() == data and oct(q.stat().st_mode & 0o777) == "0o600"
+    u = released(api, env, u["id"])
+    assert (u["state"], u["detected_type"], u["pages"]) == ("clean", "pdf", 1) and u["message"] == "Checked and accepted."
+    o = u["released_object_id"]
+    d = api.get(f"/v1/tenants/{TA}/objects/{o}", headers=H())
     assert d.status_code == 200 and d.content == data
     assert d.headers["content-type"] == "application/octet-stream", "stored files are never served with their own (attacker-chosen) type"
     assert d.headers["content-disposition"].startswith("attachment;") and d.headers["x-content-type-options"] == "nosniff"
-    assert o["id"] in {x["id"] for x in api.get(f"/v1/tenants/{TA}/jobs/{A_JOB}/objects", headers=H()).json()["items"]}
-    # bytes live under the tenant's own prefix, private permissions
-    p = env.store_dir / str(TA) / o["id"]
+    assert o in {x["id"] for x in api.get(f"/v1/tenants/{TA}/jobs/{A_JOB}/objects", headers=H()).json()["items"]}
+    p = env.store_dir / str(TA) / o                     # the released copy lives under the tenant's own prefix in the object store, private permissions
     assert p.read_bytes() == data and oct(p.stat().st_mode & 0o777) == "0o600"
 
 
-@pytest.mark.parametrize("given,stored", [("../../etc/passwd", "passwd"), ("..\\..\\windows\\system32\\cmd.exe", "cmd.exe"), ("a\x00b.txt", "ab.txt"), ("evil‮gpj.exe", "evilgpj.exe"), ("  spaced.txt  ", "spaced.txt"), ("résumé.pdf", "résumé.pdf")])
-def test_filenames_are_reduced_to_a_safe_basename(api, given, stored):
-    r = api.put(f"/v1/tenants/{TA}/jobs/{A_JOB}/objects", params={"filename": given}, headers=H(), content=b"x")
-    assert r.status_code == 201 and r.json()["filename"] == stored
-    d = api.get(f"/v1/tenants/{TA}/objects/{r.json()['id']}", headers=H())
+@pytest.mark.parametrize("given,stored", [("../../etc/passwd", "passwd"), ("..\\..\\windows\\system32\\cmd.exe", "cmd.exe"), ("a\x00b.txt", "ab.txt"), ("evil\u202egpj.exe", "evilgpj.exe"), ("  spaced.txt  ", "spaced.txt"), ("r\u00e9sum\u00e9.pdf", "r\u00e9sum\u00e9.pdf")])
+def test_filenames_are_reduced_to_a_safe_basename(api, env, given, stored):
+    r = api.post(UP, params={"filename": given}, headers=H(), content=X.mini_pdf())
+    assert r.status_code == 202 and r.json()["filename"] == stored
+    o = released(api, env, r.json()["id"])["released_object_id"]
+    d = api.get(f"/v1/tenants/{TA}/objects/{o}", headers=H())
     assert "\n" not in d.headers["content-disposition"] and ".." not in d.headers["content-disposition"].split("filename=")[1].split(";")[0]
 
 
-@pytest.mark.parametrize("given", ["", "..", ".", "/", "\x00\x01", "‮"])
+@pytest.mark.parametrize("given", ["", "..", ".", "/", "\x00\x01", "\u202e"])
 def test_unusable_filenames_are_rejected(api, given):
-    assert api.put(f"/v1/tenants/{TA}/jobs/{A_JOB}/objects", params={"filename": given}, headers=H(), content=b"x").status_code == 422
+    assert api.post(UP, params={"filename": given}, headers=H(), content=b"x").status_code == 422
 
 
 def test_upload_limits_and_job_checks(api, env):
     small = env.client(max_upload_bytes=100)
-    assert small.put(f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=a.bin", headers=H(), content=b"x" * 101).status_code == 413
-    assert small.put(f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=a.bin", headers=H(), content=b"x" * 100).status_code == 201
-    assert api.put(f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=a.bin", headers=H(), content=b"").status_code == 422
-    assert api.put(f"/v1/tenants/{TA}/jobs/{uuid.uuid4()}/objects?filename=a.bin", headers=H(), content=b"x").status_code == 404
-    assert api.put(f"/v1/tenants/{TA}/jobs/{A_JOB}/objects", headers=H(), content=b"x").status_code == 422, "filename is required"
-    before = sorted(p.name for p in (env.store_dir / str(TA)).iterdir())
-    assert api.put(f"/v1/tenants/{TA}/jobs/{uuid.uuid4()}/objects?filename=a.bin", headers=H(), content=b"x").status_code == 404
-    assert sorted(p.name for p in (env.store_dir / str(TA)).iterdir()) == before, "a refused upload leaves no file behind"
+    assert small.post(UP + "?filename=a.bin", headers=H(), content=b"x" * 101).status_code == 413
+    assert small.post(UP + "?filename=a.bin", headers=H(), content=b"x" * 100).status_code == 202, "the API only receives: it never parses the file"
+    assert api.post(UP + "?filename=a.bin", headers=H(), content=b"").status_code == 422
+    assert api.post(f"/v1/tenants/{TA}/jobs/{uuid.uuid4()}/uploads?filename=a.bin", headers=H(), content=b"x").status_code == 404
+    assert api.post(UP, headers=H(), content=b"x").status_code == 422, "filename is required"
+    before = sorted(p.name for p in (env.quarantine_dir / str(TA)).iterdir())
+    assert api.post(f"/v1/tenants/{TA}/jobs/{uuid.uuid4()}/uploads?filename=a.bin", headers=H(), content=b"y").status_code == 404
+    assert sorted(p.name for p in (env.quarantine_dir / str(TA)).iterdir()) == before, "a refused upload leaves no file behind"
 
 
-def test_client_declared_content_type_is_only_metadata(api):
-    for given, kept in (("text/html; charset=utf-8", "text/html"), ("TEXT/PLAIN", "text/plain"), ("garbage", "application/octet-stream"), ("", "application/octet-stream"), ("a/b\r\nX-Evil: 1", "application/octet-stream")):
-        r = api.put(f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=t.bin", headers={**H(), "Content-Type": given.replace("\r\n", " ") if "\r" in given else given}, content=b"<script>1</script>")
-        assert r.status_code == 201 and r.json()["content_type"] == kept
-        d = api.get(f"/v1/tenants/{TA}/objects/{r.json()['id']}", headers=H())
+def test_client_declared_content_type_is_only_metadata(api, env):
+    for i, (given, kept) in enumerate((("text/html; charset=utf-8", "text/html"), ("TEXT/PLAIN", "text/plain"), ("garbage", "application/octet-stream"), ("", "application/octet-stream"), ("a/b\r\nX-Evil: 1", "application/octet-stream"))):
+        r = api.post(UP + "?filename=t.bin", headers={**H(), "Content-Type": given.replace("\r\n", " ") if "\r" in given else given}, content=f"a,b\n{i},<script>1</script>\n".encode())
+        assert r.status_code == 202 and r.json()["declared_content_type"] == kept
+        u = released(api, env, r.json()["id"])
+        assert u["detected_type"] == "csv", "the type is decided from the content, not from what the client declared"
+        d = api.get(f"/v1/tenants/{TA}/objects/{u['released_object_id']}", headers=H())
         assert d.headers["content-type"] == "application/octet-stream"
 
 
@@ -208,7 +227,7 @@ def test_download_detects_missing_and_tampered_bytes(api, env):
     assert r.status_code == 500 and r.json() == {"error": "object_missing"}
 
 
-def _raw_put(app, path, token, chunks, chunk_size=1024 * 1024, headers=()):
+def _raw_post(app, path, token, chunks, chunk_size=1024 * 1024, headers=()):
     """Call the ASGI app directly and count how much of the request body it pulls. An HTTP test client sends the whole body up front, which hides this."""
     import asyncio
     state = {"pulled": 0}; sent = []
@@ -221,7 +240,7 @@ def _raw_put(app, path, token, chunks, chunk_size=1024 * 1024, headers=()):
             await asyncio.sleep(3600)
         async def send(msg): sent.append(msg)
         hdrs = [(b"host", b"testserver"), (b"authorization", b"Bearer " + token.encode()), (b"content-type", b"application/octet-stream"), *headers]
-        scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "PUT", "scheme": "http", "path": path, "raw_path": path.encode(),
+        scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST", "scheme": "http", "path": path, "raw_path": path.encode(),
                  "query_string": b"filename=a.bin", "headers": hdrs, "client": ("127.0.0.1", 1), "server": ("testserver", 80)}
         await asyncio.wait_for(app(scope, receive, send), 30)
     asyncio.run(go())
@@ -233,22 +252,22 @@ def test_upload_is_authorised_before_a_single_byte_of_the_body_is_read(env):
     """A caller who is not allowed to upload must not be able to make the server buffer up to 20 MB first."""
     app = env.app(); big = 20                                                  # 20 chunks of 1 MiB = the whole upload limit
     tok = lambda who, practice="alder", **kw: M.KEYS.mint(seed.user_id(practice, who), **kw)
-    path = f"/v1/tenants/{TA}/jobs/{A_JOB}/objects"
+    path = f"/v1/tenants/{TA}/jobs/{A_JOB}/uploads"
     b_job = seed.job_id("brindle", "FB01", 1)
     # positive control: the same request by a reviewer of the tenant is accepted and its body IS consumed
-    status, pulled = _raw_put(app, path, tok("reviewer"), 3)
-    assert (status, pulled) == (201, 3), (status, pulled)
-    refused = [("reviewer of another tenant, that tenant's path", f"/v1/tenants/{TB}/jobs/{b_job}/objects", tok("reviewer")),
-               ("reviewer, own tenant path, other tenant's job", f"/v1/tenants/{TA}/jobs/{b_job}/objects", tok("reviewer")),
+    status, pulled = _raw_post(app, path, tok("reviewer"), 3)
+    assert (status, pulled) == (202, 3), (status, pulled)
+    refused = [("reviewer of another tenant, that tenant's path", f"/v1/tenants/{TB}/jobs/{b_job}/uploads", tok("reviewer")),
+               ("reviewer, own tenant path, other tenant's job", f"/v1/tenants/{TA}/jobs/{b_job}/uploads", tok("reviewer")),
                ("read-only member", path, tok("readonly")), ("revoked member", path, tok("revoked")),
-               ("job that does not exist", f"/v1/tenants/{TA}/jobs/{uuid.uuid4()}/objects", tok("reviewer")),
+               ("job that does not exist", f"/v1/tenants/{TA}/jobs/{uuid.uuid4()}/uploads", tok("reviewer")),
                ("admin without MFA", path, tok("admin", mfa=False)), ("unknown user", path, M.KEYS.mint(uuid.uuid4())), ("no usable token", path, "garbage")]
     for label, p_, token in refused:
-        status, pulled = _raw_put(app, p_, token, big)
+        status, pulled = _raw_post(app, p_, token, big)
         assert status in (401, 403, 404), (label, status)
         assert pulled == 0, f"{label}: the server read {pulled} MiB of the body before refusing"
     # a declared oversize body from an authorised caller is refused without reading it too
-    status, pulled = _raw_put(app, path, tok("reviewer"), big, headers=[(b"content-length", str(50 * 1024 * 1024).encode())])
+    status, pulled = _raw_post(app, path, tok("reviewer"), big, headers=[(b"content-length", str(50 * 1024 * 1024).encode())])
     assert (status, pulled) == (413, 0), (status, pulled)
 
 
@@ -265,14 +284,15 @@ def test_uploads_are_disabled_on_a_production_deployment(cluster, workdir):
             cur.execute("INSERT INTO mda.jobs (id, tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, %s, 'j', '2025-01-01', '2025-02-01')", (str(jid), str(tid), str(cid)))
     finally: svc.close()
     api = p.client()
-    r = api.put(f"/v1/tenants/{tid}/jobs/{jid}/objects?filename=a.txt", headers=H(), content=b"x")
+    r = api.post(f"/v1/tenants/{tid}/jobs/{jid}/uploads?filename=a.txt", headers=H(), content=b"x")
     assert r.status_code == 403 and r.json() == {"error": "uploads_disabled"}
-    # the same rule holds in the database itself, for staff roles and for the service role, with the API out of the picture
-    oid = uuid.uuid4()
-    ins = ("INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) "
-           "VALUES (%s, %s, %s, %s, 'a.txt', 'text/plain', 1, %s)")
-    args = (str(oid), str(tid), str(jid), f"{tid}/{oid}", "0" * 64)
-    for role, as_service, actor in (("mda_authenticated", False, REV), ("mda_service", True, S.SYSTEM_PRINCIPAL)):
+    # the same rule holds in the database itself, with the API out of the picture: staff cannot record an upload, the service cannot release a file
+    uid, oid = uuid.uuid4(), uuid.uuid4()
+    attempts = (("mda_authenticated", False, REV, "INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256, quarantine_key) "
+                 "VALUES (%s, %s, %s, 'a.txt', 'text/plain', 1, %s, %s)", (str(uid), str(tid), str(jid), "0" * 64, f"{tid}/{uid}")),
+                ("mda_service", True, S.SYSTEM_PRINCIPAL, "INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) "
+                 "VALUES (%s, %s, %s, %s, 'a.txt', 'text/plain', 1, %s)", (str(oid), str(tid), str(jid), f"{tid}/{oid}", "0" * 64)))
+    for role, as_service, actor, ins, args in attempts:
         conn = p.conn("mda_service" if as_service else "mda_authenticator")
         try:
             with pytest.raises(psycopg2.Error) as ei:
@@ -282,7 +302,8 @@ def test_uploads_are_disabled_on_a_production_deployment(cluster, workdir):
         finally: conn.close()
     c = p.admin()
     try:
-        c.autocommit = True; cur = c.cursor(); cur.execute("SELECT count(*) FROM mda.storage_objects"); assert cur.fetchone()[0] == 0
+        c.autocommit = True; cur = c.cursor()
+        for t in ("storage_objects", "uploads", "intake_jobs"): cur.execute(f"SELECT count(*) FROM mda.{t}"); assert cur.fetchone()[0] == 0, t
     finally: c.close()
     assert api.get(f"/v1/tenants/{tid}/clients", headers=H()).status_code == 200
 

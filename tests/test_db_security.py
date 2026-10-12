@@ -5,9 +5,10 @@ import psycopg2, pytest
 import mda_support as M
 from mdb import seed, session as S
 from mdb.store import LocalObjectStore
+from intake.worker import INTAKE_WORKER
 from test_isolation import db, snapshot, TA, TB, A, B, A_CLIENT, B_CLIENT, A_JOB, NOW
 
-ALL_ROLES = ("mda_owner", "mda_authenticator", "mda_authenticated", "mda_anon", "mda_service", "mda_policy", "mda_audit")
+ALL_ROLES = ("mda_owner", "mda_authenticator", "mda_authenticated", "mda_anon", "mda_service", "mda_policy", "mda_audit", "mda_queue")
 RUNTIME = ("mda_authenticator", "mda_authenticated", "mda_anon", "mda_service")
 
 
@@ -31,14 +32,14 @@ def test_no_role_is_privileged(env):
 
 def test_the_api_login_has_no_privileges_of_its_own(env):
     """mda_authenticator can only SET ROLE to the two runtime roles; on its own it can touch nothing."""
-    for t in ("tenants", "users", "memberships", "clients", "jobs", "storage_objects", "audit_events", "deployment"):
+    for t in ("tenants", "users", "memberships", "clients", "jobs", "storage_objects", "audit_events", "deployment", "uploads", "intake_jobs"):
         assert q(env, "SELECT has_table_privilege('mda_authenticator', %s, 'SELECT') OR has_table_privilege('mda_authenticator', %s, 'INSERT') OR has_table_privilege('mda_authenticator', %s, 'UPDATE') OR has_table_privilege('mda_authenticator', %s, 'DELETE')", *([f"mda.{t}"] * 4)) == [(False,)], t
     assert q(env, "SELECT has_schema_privilege('mda_authenticator', 'mda', 'USAGE')") == [(False,)]
     c = env.conn("mda_authenticator")
     try:
         c.autocommit = True
         with c.cursor() as cur:
-            for r in ("mda_owner", "mda_service", "mda_policy", "mda_audit"):
+            for r in ("mda_owner", "mda_service", "mda_policy", "mda_audit", "mda_queue"):
                 with pytest.raises(psycopg2.Error) as ei: cur.execute(f"SET ROLE {r}")
                 assert ei.value.pgcode == "42501", f"mda_authenticator must not be able to become {r}"
             cur.execute("SET ROLE mda_authenticated"); cur.execute("RESET ROLE")
@@ -52,6 +53,7 @@ def test_runtime_roles_own_nothing_and_public_has_nothing(env):
     fn_owners = {r[0]: r[1] for r in q(env, "SELECT proname, proowner::regrole::text FROM pg_proc WHERE pronamespace = 'mda'::regnamespace")}
     assert fn_owners["actor_role"] == fn_owners["actor_is_service"] == "mda_policy"
     assert {fn_owners[f] for f in ("audit_row", "record_event", "audit_export", "audit_download", "verify_audit_chain", "audit_hash", "audit_chain")} == {"mda_audit"}
+    assert {fn_owners[f] for f in ("enqueue_upload", "claim_intake_job", "intake_queue_health")} == {"mda_queue"}
     assert not [n for n, o in fn_owners.items() if o in RUNTIME]
     public_tbl = q(env, "SELECT c.relname FROM pg_class c, aclexplode(c.relacl) a WHERE c.relnamespace = 'mda'::regnamespace AND a.grantee = 0")
     assert public_tbl == [], "PUBLIC must hold no privileges on any table"
@@ -63,12 +65,12 @@ def test_runtime_roles_own_nothing_and_public_has_nothing(env):
 
 def test_every_table_in_the_schema_forces_row_level_security_and_has_policies(env):
     rows = q(env, "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity, (SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid) FROM pg_class c WHERE c.relnamespace = 'mda'::regnamespace AND c.relkind IN ('r','p') ORDER BY 1")
-    assert {r[0] for r in rows} == {"audit_events", "clients", "deployment", "jobs", "memberships", "storage_objects", "tenants", "users"}
+    assert {r[0] for r in rows} == {"audit_events", "clients", "deployment", "jobs", "memberships", "storage_objects", "tenants", "users", "uploads", "intake_jobs"}
     for name, rls, force, n in rows:
         assert rls and force, f"{name}: row-level security must be enabled AND forced"
         assert n >= 2, f"{name}: expected explicit policies, found {n}"
     tenant_tables = [r[0] for r in q(env, "SELECT table_name FROM information_schema.columns WHERE table_schema = 'mda' AND column_name = 'tenant_id' ORDER BY 1")]
-    assert tenant_tables == ["audit_events", "clients", "jobs", "memberships", "storage_objects"]
+    assert tenant_tables == ["audit_events", "clients", "intake_jobs", "jobs", "memberships", "storage_objects", "uploads"]
 
 
 def test_security_definer_functions_pin_search_path_and_belong_to_the_narrow_definer_roles(env):
@@ -76,10 +78,11 @@ def test_security_definer_functions_pin_search_path_and_belong_to_the_narrow_def
     rows = q(env, """SELECT p.proname, pg_get_userbyid(p.proowner), p.proconfig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                      WHERE n.nspname = 'mda' AND p.prosecdef ORDER BY 1""")
     names = {r[0]: r for r in rows}
-    assert set(names) == {"actor_role", "actor_is_service", "audit_row", "record_event", "audit_export", "audit_download", "verify_audit_chain"}, sorted(names)
+    assert set(names) == {"actor_role", "actor_is_service", "audit_row", "record_event", "audit_export", "audit_download", "verify_audit_chain",
+                          "enqueue_upload", "claim_intake_job", "intake_queue_health"}, sorted(names)
     for name, (_, owner, config) in names.items():
         assert config and any(c.startswith("search_path=pg_catalog, mda") or c.startswith("search_path=pg_catalog,mda") for c in config), f"{name} does not pin search_path: {config}"
-        assert owner == ("mda_policy" if name in ("actor_role", "actor_is_service") else "mda_audit"), (name, owner)
+        assert owner == ("mda_policy" if name in ("actor_role", "actor_is_service") else "mda_queue" if "intake" in name or name == "enqueue_upload" else "mda_audit"), (name, owner)
     invoker = q(env, "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'mda' AND NOT p.prosecdef AND p.proname IN ('actor_role','actor_is_service','audit_row','record_event','audit_export','audit_download','verify_audit_chain')")
     assert invoker == [(0,)]
 
@@ -114,11 +117,15 @@ def test_composite_foreign_keys_reject_cross_tenant_references_on_every_child_ta
     admin = seed.user_id(A, "admin"); oid, oid2 = uuid.uuid4(), uuid.uuid4()
     job = "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, 'x', '2025-01-01', '2025-12-31')"
     obj = ("INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) VALUES (%s, %s, %s, %s, 'e.txt', 'text/plain', 1, %s)")
-    for label, statement, own, cross, who in (("jobs -> clients", job, (str(TA), str(A_CLIENT)), (str(TA), str(B_CLIENT)), admin),
-                                              ("storage_objects -> jobs", obj, (str(oid), str(TA), str(A_JOB), f"{TA}/{oid}", "0" * 64), (str(oid2), str(TA), str(seed.job_id(B, "FB01", 1)), f"{TA}/{oid2}", "0" * 64), admin)):
-        ok = db(env, statement, own, actor=who, tenant=TA, iat=NOW(), mfa=True)
+    upl = ("INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256, quarantine_key) VALUES (%s, %s, %s, 'e.txt', 'text/plain', 1, %s, %s)")
+    uid, uid2, b_job = uuid.uuid4(), uuid.uuid4(), str(seed.job_id(B, "FB01", 1))
+    svc = dict(as_service=True)                                       # since M3a only the intake worker (service) creates storage_objects
+    for label, statement, own, cross, who, kw in (("jobs -> clients", job, (str(TA), str(A_CLIENT)), (str(TA), str(B_CLIENT)), admin, {}),
+                                                  ("storage_objects -> jobs", obj, (str(oid), str(TA), str(A_JOB), f"{TA}/{oid}", "0" * 64), (str(oid2), str(TA), b_job, f"{TA}/{oid2}", "0" * 64), S.SYSTEM_PRINCIPAL, svc),
+                                                  ("uploads -> jobs", upl, (str(uid), str(TA), str(A_JOB), "0" * 64, f"{TA}/{uid}"), (str(uid2), str(TA), b_job, "0" * 64, f"{TA}/{uid2}"), admin, {})):
+        ok = db(env, statement, own, actor=who, tenant=TA, iat=NOW(), mfa=True, **kw)
         assert ok[0] == "rows" or ok == ("rowcount", 1), (label, "the legitimate reference must work, or this test proves nothing", ok)
-        res = db(env, statement, cross, actor=who, tenant=TA)
+        res = db(env, statement, cross, actor=who, tenant=TA, **kw)
         assert res == ("error", "23503"), (label, res)
 
 
@@ -227,18 +234,23 @@ def test_every_api_write_records_the_authenticated_actor_in_the_row_and_the_audi
     assert api.patch(f"/v1/tenants/{TA}/clients/{cid}", headers=h, json={"name": "Audited Client 2"}).status_code == 200
     jid = api.post(f"/v1/tenants/{TA}/jobs", headers=h, json={"client_id": cid, "title": "Audited job", "period_start": "2025-04-06", "period_end": "2026-04-05"}).json()["id"]
     assert api.patch(f"/v1/tenants/{TA}/jobs/{jid}", headers=h, json={"status": "open"}).status_code == 200
-    oid = api.put(f"/v1/tenants/{TA}/jobs/{jid}/objects?filename=r.txt", headers=h, content=b"hello").json()["id"]
+    uid = api.post(f"/v1/tenants/{TA}/jobs/{jid}/uploads?filename=r.csv", headers=h, content=b"a,b\n1,2\n").json()["id"]
+    assert env.drain() == ["clean"]
+    oid = api.get(f"/v1/tenants/{TA}/uploads/{uid}", headers=h).json()["released_object_id"]
     assert api.get(f"/v1/tenants/{TA}/objects/{oid}", headers=h).status_code == 200
     mid = [m for m in api.get(f"/v1/tenants/{TA}/members", headers=M.bearer(adm)).json()["items"] if m["display_name"].startswith("Readonly")][0]["membership_id"]
     assert api.post(f"/v1/tenants/{TA}/members/{mid}/revoke", headers=M.bearer(adm)).status_code == 200
-    for table, rid in (("clients", cid), ("jobs", jid), ("storage_objects", oid)):
+    for table, rid in (("clients", cid), ("jobs", jid), ("uploads", uid)):
         cb, ub = q(env, f"SELECT created_by, updated_by FROM mda.{table} WHERE id = %s", rid)[0]
         assert str(cb) == str(rev), (table, cb)
-        if table != "storage_objects": assert str(ub) == str(rev)
+        if table != "uploads": assert str(ub) == str(rev)
+    assert [str(x) for x in q(env, "SELECT created_by FROM mda.storage_objects WHERE id = %s", oid)[0]] == [str(INTAKE_WORKER)], "the released copy is the intake worker's write"
+    assert str(q(env, "SELECT updated_by FROM mda.uploads WHERE id = %s", uid)[0][0]) == str(INTAKE_WORKER), "and so is the decision"
     assert str(q(env, "SELECT revoked_by FROM mda.memberships WHERE id = %s", mid)[0][0]) == str(adm)
-    events = q(env, "SELECT action, entity_type, actor_id, tenant_id, detail FROM mda.audit_events WHERE actor_id IN (%s, %s) AND occurred_at > now() - interval '5 minutes' ORDER BY id", str(rev), str(adm))
+    events = q(env, "SELECT action, entity_type, actor_id, tenant_id, detail FROM mda.audit_events WHERE actor_id IN (%s, %s, %s) AND occurred_at > now() - interval '5 minutes' ORDER BY id", str(rev), str(adm), str(INTAKE_WORKER))
     actions = [(e[0], str(e[2])) for e in events]
-    for needed in (("clients.insert", str(rev)), ("clients.update", str(rev)), ("jobs.insert", str(rev)), ("jobs.update", str(rev)), ("storage_objects.insert", str(rev)), ("object.download", str(rev)), ("memberships.update", str(adm))):
+    assert ("storage_objects.insert", str(INTAKE_WORKER)) in [(e[0], str(e[2])) for e in events] and ("uploads.update", str(INTAKE_WORKER)) in [(e[0], str(e[2])) for e in events]
+    for needed in (("clients.insert", str(rev)), ("clients.update", str(rev)), ("jobs.insert", str(rev)), ("jobs.update", str(rev)), ("uploads.insert", str(rev)), ("object.download", str(rev)), ("memberships.update", str(adm))):
         assert needed in actions, f"missing audit event {needed}"
     assert all(str(e[3]) == str(TA) for e in events), "every event carries the tenant"
     upd = [e for e in events if e[0] == "clients.update"][0][4]
@@ -395,9 +407,9 @@ def test_only_tenant_admins_and_the_service_can_verify_and_only_their_own_chain(
 
 def test_the_table_owner_and_the_definer_roles_cannot_log_in(env):
     """mda_owner owns every object and could rewrite anything; it exists only to be assumed (SET ROLE) by a database administrator running migrations."""
-    rows = dict(q(env, "SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname IN ('mda_owner','mda_policy','mda_audit')"))
-    assert rows == {"mda_owner": False, "mda_policy": False, "mda_audit": False}
-    for r in ("mda_owner", "mda_policy", "mda_audit"):
+    rows = dict(q(env, "SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname IN ('mda_owner','mda_policy','mda_audit','mda_queue')"))
+    assert rows == {"mda_owner": False, "mda_policy": False, "mda_audit": False, "mda_queue": False}
+    for r in ("mda_owner", "mda_policy", "mda_audit", "mda_queue"):
         with pytest.raises(psycopg2.OperationalError): env.cluster.connect(env.dbname, r, "x" * 30)
 
 

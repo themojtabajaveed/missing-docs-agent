@@ -65,7 +65,7 @@ def control_db(env, q, params, who, **legit):
     return key
 
 
-def control_api(api, method, url, body, headers, who, expect=(200, 201)):
+def control_api(api, method, url, body, headers, who, expect=(200, 201, 202)):      # 202: an upload accepted into quarantine (M3a)
     """The same endpoint and ids, called by the legitimate member. Writes use a different marker payload so a successful attack stays visible to the snapshot."""
     key = _key("api", method, url, repr(body), who)
     if key not in _RAN:
@@ -99,8 +99,10 @@ def note_control(key, layer, statement, who, passed, observed):
 
 
 # A well-formed insert: the key must equal tenant/id (a CHECK), so a malformed one would be "denied" by the CHECK and prove nothing about the policy.
-OBJ_INSERT = ("INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) "
-              "VALUES (%s, %s, %s, %s, 'e.txt', 'text/plain', 1, %s)")
+# Since M3a staff record UPLOADS (into quarantine); only the intake worker creates storage_objects, so the staff write path attacked here is the upload row.
+OBJ_INSERT = ("INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256, quarantine_key) "
+              "VALUES (%s, %s, %s, 'e.txt', 'text/plain', 1, %s, %s)")
+obj_args = lambda oid, tid, jid: (str(oid), str(tid), str(jid), "0" * 64, f"{tid}/{oid}")
 NO_ROLE = "n/a: no role holds this privilege, so the denial is a privilege error by design, not an empty result"
 
 
@@ -109,7 +111,7 @@ def snapshot(env) -> dict:
     c = env.admin(); out = {}
     try:
         with c.cursor() as cur:
-            for t in ("tenants", "users", "memberships", "clients", "jobs", "storage_objects"):
+            for t in ("tenants", "users", "memberships", "clients", "jobs", "storage_objects", "uploads", "intake_jobs"):
                 cur.execute(f"SELECT coalesce(md5(string_agg(x::text, '|' ORDER BY x::text)), '') FROM mda.{t} x")
                 out[t] = cur.fetchone()[0]
             cur.execute("SELECT count(*) FROM mda.audit_events"); out["audit_count"] = cur.fetchone()[0]
@@ -183,10 +185,10 @@ def test_api_cross_tenant_substitution(env, api, actor, who):
         ("write", "patch", f"{base}/clients/{B_CLIENT}", {"name": "Hijacked"}, None, {"name": "Control rename"}),
         ("write", "post", f"{base}/jobs", jobs_body, None, {**jobs_body, "title": "control job"}),
         ("write", "patch", f"{base}/jobs/{B_JOB}", {"status": "closed"}, None, {"status": "open"}),
-        ("write", "put", f"{base}/jobs/{B_JOB}/objects?filename=evil.txt", b"x", f"{base}/jobs/{B_JOB}/objects?filename=control.txt", b"control"),
+        ("write", "post", f"{base}/jobs/{B_JOB}/uploads?filename=evil.txt", b"x", f"{base}/jobs/{B_JOB}/uploads?filename=control.txt", b"control"),
         ("write", "post", f"{base}/members/{B_REVIEWER_MEMBERSHIP}/revoke", None, f"{base}/members/{B_READONLY_MEMBERSHIP}/revoke", None),     # a DIFFERENT real member
         ("write", "patch", f"/v1/tenants/{TA}/clients/{B_CLIENT}", {"name": "Hijacked"}, f"{base}/clients/{B_CLIENT}", {"name": "Control rename 2"}),
-        ("write", "put", f"/v1/tenants/{TA}/jobs/{B_JOB}/objects?filename=evil.txt", b"x", f"{base}/jobs/{B_JOB}/objects?filename=control2.txt", b"control2"),
+        ("write", "post", f"/v1/tenants/{TA}/jobs/{B_JOB}/uploads?filename=evil.txt", b"x", f"{base}/jobs/{B_JOB}/uploads?filename=control2.txt", b"control2"),
         ("write", "post", f"/v1/tenants/{TA}/jobs", jobs_body, f"{base}/jobs", {**jobs_body, "title": "control job 2"}),           # job in A against B's client
     ]
     for op, method, url, body, c_url, c_body in attempts:
@@ -214,7 +216,7 @@ def test_db_cross_tenant_substitution(env, actor, who):
             ("write", "UPDATE mda.jobs SET status = 'closed' WHERE id = %s", (str(B_JOB),)),
             ("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injected')", (str(TB),)),
             ("write", "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, 'x', '2025-01-01', '2025-12-31')", (str(TB), str(B_CLIENT))),
-            ("write", OBJ_INSERT, (str(oid), str(TB), str(B_JOB), f"{TB}/{oid}", "0" * 64)),
+            ("write", OBJ_INSERT, obj_args(oid, TB, B_JOB)),
             ("write", "UPDATE mda.memberships SET revoked_at = now() WHERE tenant_id = %s AND revoked_at IS NULL", (str(TB),)),
         ]
         for op, q, params in probes:
@@ -251,7 +253,7 @@ def test_anonymous_api(env, api):
              ("download", "get", f"/v1/tenants/{TA}/objects/{A_OBJ}", None, None), ("export", "get", f"/v1/tenants/{TA}/export/jobs.csv", None, None), ("read", "get", "/v1/me", None, None),
              ("list", "get", f"/v1/tenants/{TA}/audit", None, None),
              ("write", "post", f"/v1/tenants/{TA}/clients", {"name": "x"}, {"name": "anon-control"}),
-             ("write", "put", f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=a.txt", b"x", b"control")]
+             ("write", "post", f"/v1/tenants/{TA}/jobs/{A_JOB}/uploads?filename=a.txt", b"x", b"control")]
     for op, method, url, body, cbody in cases:
         for label, hdr in (("no token", {}), ("garbage token", {"Authorization": "Bearer not.a.jwt"}), ("wrong scheme", {"Authorization": "Basic YTpi"})):
             attempt_api(env, api, "anonymous", op, method, url, body, hdr, (method, url.replace("a.txt", "control.txt"), cbody if cbody is not None else None, adm, "A admin"),
@@ -303,7 +305,7 @@ def test_read_only_api_and_db(env, api):
     before = snapshot(env)
     for op, q, params in [("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TA),)), ("write", "UPDATE mda.clients SET name = 'x'", ()),
                           ("write", "UPDATE mda.jobs SET status = 'closed'", ()), ("write", "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, 'x', '2025-01-01', '2025-12-31')", (str(TA), str(A_CLIENT))),
-                          ("write", OBJ_INSERT, (str(oid), str(TA), str(A_JOB), f"{TA}/{oid}", "0" * 64)),
+                          ("write", OBJ_INSERT, obj_args(oid, TA, A_JOB)),
                           ("write", "UPDATE mda.memberships SET role = 'admin' WHERE user_id = %s", (str(a),)), ("list", "SELECT id FROM mda.audit_events", ()),
                           ("list", "SELECT id FROM mda.memberships WHERE user_id <> %s", (str(a),))]:
         ctl = control_db(env, q, params, "A admin", **admin)
@@ -323,7 +325,7 @@ def test_read_only_api_and_db(env, api):
                                                   ("write", "patch", f"/v1/tenants/{TA}/clients/{A_CLIENT}", {"name": "x"}, {"name": "ro-control-2"}, rev, "A reviewer"),
                                                   ("write", "post", f"/v1/tenants/{TA}/jobs", jb, {**jb, "title": "ro-control"}, rev, "A reviewer"),
                                                   ("write", "patch", f"/v1/tenants/{TA}/jobs/{A_JOB}", {"status": "closed"}, {"status": "open"}, rev, "A reviewer"),
-                                                  ("write", "put", f"/v1/tenants/{TA}/jobs/{A_JOB}/objects?filename=a.txt", b"x", b"ro-control", rev, "A reviewer"),
+                                                  ("write", "post", f"/v1/tenants/{TA}/jobs/{A_JOB}/uploads?filename=a.txt", b"x", b"ro-control", rev, "A reviewer"),
                                                   ("list", "get", f"/v1/tenants/{TA}/members", None, None, adm, "A admin"), ("list", "get", f"/v1/tenants/{TA}/audit", None, None, adm, "A admin")]:
         attempt_api(env, api, "read_only", op, method, url, body, h, (method, url, cbody, ch, who), lambda r: r.status_code == 403, f"{method.upper()} {url.split(str(TA))[-1].split('?')[0]}")
 

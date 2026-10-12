@@ -9,6 +9,7 @@ from mdb.migrate import MigrationError, Migrator, load_migrations
 from mdb.store import LocalObjectStore
 
 _n = itertools.count(1)
+ALL = [1, 2, 3, 4, 5]                 # every committed migration, in order (0005 intake added in M3a)
 
 
 @pytest.fixture
@@ -39,7 +40,7 @@ def declare(c, env="demo"):
 # ------------------------------------------------------------------------------------------------ loader
 def test_committed_migrations_are_paired_contiguous_and_nonempty():
     ms = load_migrations()
-    assert [m.version for m in ms] == [1, 2, 3, 4]
+    assert [m.version for m in ms] == ALL
     assert all(m.up.strip() and m.down.strip() for m in ms)
 
 
@@ -63,21 +64,21 @@ def test_missing_directory_is_an_error(tmp_path):
 # ------------------------------------------------------------------------------------------------ upgrade
 def test_upgrade_from_empty_creates_the_schema_and_is_idempotent(cluster, bare):
     c = admin(cluster, bare); m = Migrator(c)
-    assert m.status()["pending"] == [1, 2, 3, 4]
-    assert m.up() == [1, 2, 3, 4]
+    assert m.status()["pending"] == ALL
+    assert m.up() == ALL
     assert m.up() == [], "second run must apply nothing"
-    assert m.status() == {"applied": [1, 2, 3, 4], "pending": [], "latest": 4}
+    assert m.status() == {"applied": ALL, "pending": [], "latest": ALL[-1]}
     tables = {r[0] for r in _rows(c, "SELECT tablename FROM pg_tables WHERE schemaname = 'mda'")}
-    assert tables == {"deployment", "users", "tenants", "memberships", "audit_events", "clients", "jobs", "storage_objects"}
+    assert tables == {"deployment", "users", "tenants", "memberships", "audit_events", "clients", "jobs", "storage_objects", "uploads", "intake_jobs"}
     owners = {r[0] for r in _rows(c, "SELECT DISTINCT tableowner FROM pg_tables WHERE schemaname = 'mda'")}
     assert owners == {"mda_owner"}, "objects must be owned by the migration owner, not by whoever connected"
-    assert scalar(c, "SELECT count(*) FROM mda_migrations.applied") == 4
+    assert scalar(c, "SELECT count(*) FROM mda_migrations.applied") == len(ALL)
 
 
 def test_up_to_a_target_version(cluster, bare):
     c = admin(cluster, bare); m = Migrator(c)
     assert m.up(2) == [1, 2]
-    assert m.status()["pending"] == [3, 4]
+    assert m.status()["pending"] == ALL[2:]
     with pytest.raises(MigrationError, match="no such migration"): m.up(9)
 
 
@@ -141,9 +142,9 @@ def test_concurrent_runners_apply_each_migration_exactly_once(cluster, bare):
     ts = [threading.Thread(target=go) for _ in range(4)]
     [t.start() for t in ts]; [t.join(60) for t in ts]
     assert not errors, errors
-    assert sorted(v for r in results for v in r) == [1, 2, 3, 4], f"each version applied once across all runners: {results}"
+    assert sorted(v for r in results for v in r) == ALL, f"each version applied once across all runners: {results}"
     c = admin(cluster, bare)
-    assert scalar(c, "SELECT count(*) FROM mda_migrations.applied") == 4
+    assert scalar(c, "SELECT count(*) FROM mda_migrations.applied") == len(ALL)
 
 
 # ------------------------------------------------------------------------------------------------ rollback and forward recovery
@@ -154,18 +155,18 @@ def test_rollback_and_forward_recovery_on_disposable_data(cluster, bare, tmp_pat
     n_users = scalar(c, "SELECT count(*) FROM mda.users"); n_tenants = scalar(c, "SELECT count(*) FROM mda.tenants")
     assert n_tenants == 2 and scalar(c, "SELECT count(*) FROM mda.clients") == 6 and scalar(c, "SELECT count(*) FROM mda.storage_objects") == 2
     with pytest.raises(MigrationError, match="confirm"): m.down(2)                       # destructive: needs explicit confirmation
-    assert m.down(2, confirm=True) == [4, 3]                                              # drop storage + clients/jobs
+    assert m.down(2, confirm=True) == [5, 4, 3]                                           # drop intake, storage, clients/jobs
     assert scalar(c, "SELECT to_regclass('mda.clients')") is None and scalar(c, "SELECT to_regclass('mda.storage_objects')") is None
     assert scalar(c, "SELECT count(*) FROM mda.users") == n_users, "identity data must survive a partial rollback"
     assert scalar(c, "SELECT count(*) FROM mda.audit_events") > 0, "audit history must survive a partial rollback"
-    assert m.up() == [3, 4], "forward recovery re-applies what was rolled back"
+    assert m.up() == [3, 4, 5], "forward recovery re-applies what was rolled back"
     assert scalar(c, "SELECT count(*) FROM mda.clients") == 0, "rolled-back tables come back empty (the data of dropped tables is gone: documented)"
     seed.seed(svc, LocalObjectStore(tmp_path / "s2"), "demo")                             # idempotent seed repopulates what is missing
     assert scalar(c, "SELECT count(*) FROM mda.clients") == 6
-    assert m.down(0, confirm=True) == [4, 3, 2, 1]
+    assert m.down(0, confirm=True) == ALL[::-1]
     assert scalar(c, "SELECT count(*) FROM pg_namespace WHERE nspname = 'mda'") == 0
     assert m.status()["applied"] == []
-    assert m.up() == [1, 2, 3, 4], "a full rollback followed by a full upgrade works"
+    assert m.up() == ALL, "a full rollback followed by a full upgrade works"
 
 
 def test_down_refused_on_production_deployment(cluster, tmp_path):
@@ -173,12 +174,12 @@ def test_down_refused_on_production_deployment(cluster, tmp_path):
     c = cluster.connect(name); roles.provision(c, name, cluster.passwords)
     m = Migrator(c); m.up(); declare(c, "production")
     with pytest.raises(MigrationError, match="production"): m.down(3, confirm=True)
-    assert m.status()["applied"] == [1, 2, 3, 4]
+    assert m.status()["applied"] == ALL
 
 
 def test_down_to_current_version_is_a_noop(cluster, bare):
     c = admin(cluster, bare); m = Migrator(c); m.up()
-    assert m.down(4, confirm=True) == []
+    assert m.down(ALL[-1], confirm=True) == []
 
 
 # ------------------------------------------------------------------------------------------------ provisioning

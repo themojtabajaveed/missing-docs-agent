@@ -1,7 +1,7 @@
 """FastAPI application. Authorization is enforced twice: the checks here give clear 401/403/404 answers, and row-level security in the
 database independently refuses anything the checks might miss. Cross-tenant identifiers answer 404 (the same as 'does not exist')."""
 import contextlib, hashlib, logging, time, uuid
-import psycopg2
+import psycopg2, psycopg2.errors
 from psycopg2 import sql
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
@@ -9,6 +9,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from mdb.store import ObjectNotFound, ObjectStore
+from intake.quarantine import QuarantineWriter
+from intake.messages import present_upload
 from .auth import AuthError, Principal, TokenVerifier
 from .config import Settings
 from .db import Database, SessionRejected
@@ -22,6 +24,8 @@ NEED = {"read": 0, "write": 1, "admin": 2}
 CLIENT_COLS = "id, name, reference, contact_email, created_at, updated_at"
 JOB_COLS = "id, client_id, title, period_start, period_end, status, created_at, updated_at"
 OBJECT_COLS = "id, job_id, filename, content_type, size_bytes, sha256, created_at, created_by"
+UPLOAD_COLS = ("id, job_id, filename, declared_content_type, size_bytes, sha256, state, reason, detected_type, pages, formula_cells, duplicate_of, "
+               "released_object_id, created_at, decided_at")
 
 
 def err(status, code, **headers): return HTTPException(status, detail={"error": code}, headers=headers or None)
@@ -41,7 +45,8 @@ def like_pattern(q: str) -> str:
     return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
 
-def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store: ObjectStore) -> FastAPI:
+def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store: ObjectStore, quarantine: QuarantineWriter) -> FastAPI:
+    if not isinstance(quarantine, QuarantineWriter): raise TypeError("the API gets a write-only quarantine handle, never a readable store")
     @contextlib.asynccontextmanager
     async def lifespan(app):
         yield
@@ -84,6 +89,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         if code == "42501": return JSONResponse({"error": "forbidden"}, status_code=403)
         if code == "23505": return JSONResponse({"error": "conflict"}, status_code=409)
         if code == "23503": return JSONResponse({"error": "invalid_reference"}, status_code=422)
+        if code == "54000": return JSONResponse({"error": "too_many_files", "message": "This job already holds 20 files. Remove or replace one before sending more."}, status_code=409)
         if code in ("23514", "22P02", "22023", "22001", "22007", "22008", "23502"): return JSONResponse({"error": "invalid_request"}, status_code=422)
         if not code or code[:2] in ("08", "53", "57") or isinstance(exc, (psycopg2.OperationalError, psycopg2.InterfaceError)):      # no SQLSTATE = raised by the client library (connection-level)
             return JSONResponse({"error": "unavailable"}, status_code=503, headers={"Retry-After": "5"})
@@ -224,10 +230,10 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         body = to_csv(["client_name", "client_reference", "job_title", "period_start", "period_end", "status"], data)
         return Response(body, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="jobs-export.csv"'})
 
-    # ---------------------------------------------------------------- files
+    # ---------------------------------------------------------------- files: intake (uploads land in quarantine) and released objects
     def _upload_preflight(cur, tid, jid):
         cur.execute("SELECT mda.current_environment()")
-        if cur.fetchone()[0] == "production": raise err(403, "uploads_disabled")      # real intake validation arrives in M3; until then no uploads against real data
+        if cur.fetchone()[0] == "production": raise err(403, "uploads_disabled")      # production stays closed until hosting exists (founder decision, M3)
         cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
         if cur.fetchone() is None: raise err(404, "not_found")
 
@@ -236,24 +242,39 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         a single byte of the body is read, so a non-member, a read-only member or a request for a missing job cannot make the server buffer anything."""
         with tenant(p, tid, "write") as cur: _upload_preflight(cur, tid, jid)
 
-    def _store_object(tid, jid, filename, content_type, data, p):
-        oid = uuid.uuid4()
+    def _existing_upload(p, tid, jid, sha):
+        with tenant(p, tid, "write") as cur:
+            cur.execute(f"SELECT {UPLOAD_COLS} FROM mda.uploads WHERE tenant_id = %s AND job_id = %s AND sha256 = %s", (str(tid), str(jid), sha))
+            return one(cur)
+
+    def _store_upload(tid, jid, filename, content_type, data, p):
+        """Record the upload and deposit its bytes in quarantine in one database transaction (the queue job is created by the database in the same
+        transaction). Returns (row, created). The same bytes sent to the same job again return the first upload: a client may safely retry."""
+        sha = hashlib.sha256(data).hexdigest()
+        prior = _existing_upload(p, tid, jid, sha)
+        if prior: return prior, False
+        uid = uuid.uuid4()
         written = False
         try:
             with tenant(p, tid, "write") as cur:
                 _upload_preflight(cur, tid, jid)                 # again, inside the writing transaction: this check is the authoritative one
-                key = f"{tid}/{oid}"
-                cur.execute(f"INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING {OBJECT_COLS}",
-                            (str(oid), str(tid), str(jid), key, filename, content_type, len(data), hashlib.sha256(data).hexdigest()))
+                cur.execute(f"""INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256, quarantine_key)
+                                VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING {UPLOAD_COLS}""",
+                            (str(uid), str(tid), str(jid), filename, content_type, len(data), sha, f"{tid}/{uid}"))
                 row = one(cur)
-                store.put(tid, oid, data); written = True
-            return row
+                quarantine.put(tid, uid, data); written = True
+            return row, True
+        except psycopg2.errors.UniqueViolation:
+            if written: quarantine.delete(tid, uid)
+            prior = _existing_upload(p, tid, jid, sha)           # a concurrent identical upload won the race: answer with it
+            if prior: return prior, False
+            raise
         except BaseException:
-            if written: store.delete(tid, oid)           # the row did not commit: do not leave an orphan file behind
+            if written: quarantine.delete(tid, uid)              # the row did not commit: do not leave an orphan file behind
             raise
 
-    @app.put("/v1/tenants/{tid}/jobs/{jid}/objects", status_code=201)
-    async def upload_object(tid: uuid.UUID, jid: uuid.UUID, request: Request, filename: str = Query(..., min_length=1, max_length=512), p: Principal = Depends(auth)):
+    @app.post("/v1/tenants/{tid}/jobs/{jid}/uploads", status_code=202)
+    async def upload(tid: uuid.UUID, jid: uuid.UUID, request: Request, response: Response, filename: str = Query(..., min_length=1, max_length=512), p: Principal = Depends(auth)):
         await run_in_threadpool(_authorize_upload, tid, jid, p)      # authorise first; only then touch the body
         limit = settings.max_upload_bytes
         declared = request.headers.get("content-length")
@@ -267,7 +288,24 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         if not data: raise err(422, "empty_file")
         name = clean_filename(filename)
         if name is None: raise err(422, "invalid_request")
-        return await run_in_threadpool(_store_object, tid, jid, name, clean_content_type(request.headers.get("content-type")), data, p)
+        row, created = await run_in_threadpool(_store_upload, tid, jid, name, clean_content_type(request.headers.get("content-type")), data, p)
+        response.status_code = 202 if created else 200
+        response.headers["Location"] = f"/v1/tenants/{tid}/uploads/{row['id']}"
+        return present_upload(row)
+
+    @app.get("/v1/tenants/{tid}/uploads/{uid}")
+    def get_upload(tid: uuid.UUID, uid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {UPLOAD_COLS} FROM mda.uploads WHERE tenant_id = %s AND id = %s", (str(tid), str(uid)))
+            r = one(cur)
+        if r is None: raise err(404, "not_found")
+        return present_upload(r)
+
+    @app.get("/v1/tenants/{tid}/jobs/{jid}/uploads")
+    def list_uploads(tid: uuid.UUID, jid: uuid.UUID, pg=Depends(page), p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {UPLOAD_COLS} FROM mda.uploads WHERE tenant_id = %s AND job_id = %s ORDER BY created_at, id LIMIT %s OFFSET %s", (str(tid), str(jid), pg[0], pg[1]))
+            return {"items": [present_upload(r) for r in rows(cur)]}
 
     @app.get("/v1/tenants/{tid}/jobs/{jid}/objects")
     def list_objects(tid: uuid.UUID, jid: uuid.UUID, pg=Depends(page), p: Principal = Depends(auth)):
@@ -323,4 +361,4 @@ def app_from_env():
     import httpx
     s = Settings.from_env()
     jwks = StaticJwks.from_file(s.jwks_file) if s.jwks_file else HttpJwks(s.jwks_url, httpx.Client())
-    return create_app(s, TokenVerifier(jwks, s.jwt_issuer, s.jwt_audience), Database(s), LocalObjectStore(s.store_dir))
+    return create_app(s, TokenVerifier(jwks, s.jwt_issuer, s.jwt_audience), Database(s), LocalObjectStore(s.store_dir), QuarantineWriter(LocalObjectStore(s.quarantine_dir)))

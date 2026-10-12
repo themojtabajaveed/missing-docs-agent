@@ -1,5 +1,5 @@
 """Spreadsheet formula-injection neutralisation, shared by the CSV export (src/api/export.py) and CSV intake (src/intake/formats.py)."""
-import unicodedata
+import re, unicodedata
 
 _TRIGGERS = ("=", "+", "-", "@", "\t", "\r", "\n")
 
@@ -17,3 +17,13 @@ def safe_cell(v) -> str:
     while i < len(probe) and (probe[i].isspace() or unicodedata.category(probe[i]) in ("Cc", "Cf", "Zs", "Zl", "Zp")) and probe[i] not in _TRIGGERS: i += 1
     if probe[i:i + 1] in _TRIGGERS or s[:1] in _TRIGGERS: return "'" + s
     return s
+
+
+_PLAIN_NUMBER = re.compile(r"^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?(?:[eE][+-]?\d+)?$")
+
+
+def safe_intake_cell(v: str) -> str:
+    """For CLIENT CSVs (bank statements, ledgers): a cell that is nothing but a plain number, such as -12.50, +3 or -1,234.56, is data, not a formula,
+    and is kept as it is so amounts stay numbers. Every other cell goes through safe_cell, so '-2+3+cmd|...' or '=1+1' is still neutralised."""
+    if v and any(c.isdigit() for c in v) and _PLAIN_NUMBER.match(v): return v
+    return safe_cell(v)
