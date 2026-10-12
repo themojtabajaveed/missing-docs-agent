@@ -1,4 +1,4 @@
-$ unshare -rn /home/user/missing-docs-agent/.venv/bin/python -m pytest tests --ignore=tests/test_migrations.py --ignore=tests/test_isolation.py --ignore=tests/test_db_security.py --ignore=tests/test_api_auth.py --ignore=tests/test_api_functional.py --ignore=tests/test_persistence.py --ignore=tests/test_static_guards.py --ignore=tests/test_intake_db.py --ignore=tests/test_intake_api.py --ignore=tests/test_upload_faults.py --ignore=tests/test_intake_sandbox.py --ignore=tests/test_scanner_clamav.py --ignore=tests/test_links_db.py --ignore=tests/test_links_api.py --ignore=tests/test_preview.py --ignore=tests/test_link_faults.py --ignore=tests/test_upload_page_browser.py --ignore=tests/test_extraction_db.py --ignore=tests/test_extraction_worker.py --ignore=tests/test_extraction_api.py --ignore=tests/test_provider_faults.py --ignore=tests/test_evalkit_v3.py -q -p no:cacheprovider --junitxml=/home/user/missing-docs-agent/artifacts/milestones/M0/baseline_junit.xml
+$ unshare -rn /home/user/missing-docs-agent/.venv/bin/python -m pytest tests --ignore=tests/test_migrations.py --ignore=tests/test_isolation.py --ignore=tests/test_db_security.py --ignore=tests/test_api_auth.py --ignore=tests/test_api_functional.py --ignore=tests/test_persistence.py --ignore=tests/test_static_guards.py --ignore=tests/test_intake_db.py --ignore=tests/test_intake_api.py --ignore=tests/test_upload_faults.py --ignore=tests/test_intake_sandbox.py --ignore=tests/test_scanner_clamav.py --ignore=tests/test_links_db.py --ignore=tests/test_links_api.py --ignore=tests/test_preview.py --ignore=tests/test_link_faults.py --ignore=tests/test_upload_page_browser.py --ignore=tests/test_extraction_db.py --ignore=tests/test_extraction_worker.py --ignore=tests/test_extraction_api.py --ignore=tests/test_provider_faults.py --ignore=tests/test_evalkit_v3.py -q -p no:cacheprovider --junitxml=/tmp/claude-0/-home-user-missing-docs-agent/9517a823-f357-59cd-bc00-0e644a28a4da/scratchpad/evalwt/artifacts/milestones/M0/baseline_junit.xml
 (exit 0)
 
 --- stdout ---
@@ -6,13 +6,13 @@ $ unshare -rn /home/user/missing-docs-agent/.venv/bin/python -m pytest tests --i
 ........................................................................ [ 42%]
 ........................................................................ [ 63%]
 ........................................................................ [ 84%]
-...................xx.....xxxx.....................                      [100%]
+....................xx.....xxxx.....................                     [100%]
 =============================== warnings summary ===============================
 tests/test_intake_formats.py::test_fixture_reaches_its_named_outcome[pdf_javascript_via_pypdf]
-  /tmp/m0_baseline_rmf__p7u/tests/intake_fixtures.py:184: DeprecationWarning: add_js is deprecated and will be removed in pypdf 7.0.0. Use add_open_action instead.
+  /tmp/m0_baseline_9x7juv_5/tests/intake_fixtures.py:184: DeprecationWarning: add_js is deprecated and will be removed in pypdf 7.0.0. Use add_open_action instead.
     ("pdf_javascript_via_pypdf", lambda: pypdf_with(lambda w: w.add_js("app.alert(1);")), False, "active_content"),
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-333 passed, 6 xfailed, 1 warning in 27.82s
+334 passed, 6 xfailed, 1 warning in 17.08s
 
 --- stderr ---
