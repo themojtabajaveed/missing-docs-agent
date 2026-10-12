@@ -15,6 +15,9 @@ from api.app import create_app
 from api.auth import StaticJwks, TokenVerifier
 from api.config import Settings
 from api.db import Database
+from intake.quarantine import QuarantineWriter
+from intake.scanner import ScanResult, ScannerUnavailable
+from intake.worker import Worker
 
 ISS, AUD = "https://idp.example.test/", "missing-docs-api"
 UTC = dt.timezone.utc
@@ -66,22 +69,51 @@ class Env:
 
     def admin(self): return self.cluster.connect(self.dbname)
 
+    @property
+    def quarantine_dir(self) -> pathlib.Path: return self.store_dir.parent / (self.store_dir.name + "_quarantine")
+
+    def quarantine(self) -> LocalObjectStore: return LocalObjectStore(self.quarantine_dir)
+
+    def worker(self, scanner=None, **kw) -> Worker:
+        """The real intake worker against this database, with a scriptable scanner (the real ClamAV is exercised in test_scanner_clamav.py)."""
+        return Worker(lambda: self.conn("mda_service"), self.quarantine(), LocalObjectStore(self.store_dir), scanner or FakeScanner(), **kw)
+
+    def drain(self, scanner=None, **kw) -> list[str]:
+        """Run the worker until no job is due; return the outcomes in order."""
+        w, out = self.worker(scanner, **kw), []
+        try:
+            while (o := w.run_once()) is not None: out.append(o)
+        finally: w.close()
+        return out
+
     def settings(self, **over) -> Settings:
         base = dict(db_host=str(self.cluster.sock), db_port=self.cluster.port, db_name=self.dbname, db_user="mda_authenticator",
                     db_password=self.cluster.passwords["mda_authenticator"], db_sslmode="disable", jwt_issuer=ISS, jwt_audience=AUD,
-                    jwks_file=None, jwks_url=None, store_dir=str(self.store_dir))
+                    jwks_file=None, jwks_url=None, store_dir=str(self.store_dir), quarantine_dir=str(self.quarantine_dir))
         base.update(over)
         return Settings(**base)
 
     def app(self, keys=KEYS, **over):
         s = self.settings(**over)
         db = Database(s); self._dbs.append(db)
-        a = create_app(s, TokenVerifier(StaticJwks(keys.jwks()), ISS, AUD), db, LocalObjectStore(self.store_dir))
+        a = create_app(s, TokenVerifier(StaticJwks(keys.jwks()), ISS, AUD), db, LocalObjectStore(self.store_dir), QuarantineWriter(self.quarantine()))
         a.state.db = db
         return a
 
     def client(self, **over) -> TestClient:
         return TestClient(self.app(**over), raise_server_exceptions=False)
+
+
+class FakeScanner:
+    """Clean unless told otherwise: `infected` holds byte strings to flag, `down` makes every scan fail closed (ScannerUnavailable)."""
+    def __init__(self, infected=(), down=False):
+        self.infected, self.down, self.calls = set(infected), down, 0
+
+    def scan(self, data):
+        self.calls += 1
+        if self.down: raise ScannerUnavailable("no_daemon", "fake scanner switched off")
+        if data in self.infected: return ScanResult("infected", "FakeAV 1/1", "Fake.Test-Signature")
+        return ScanResult("clean", "FakeAV 1/1")
 
 
 def new_cluster() -> Cluster:

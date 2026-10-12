@@ -3,9 +3,11 @@
 Reconciled with the code at M0 (base commit `3ca70a0`). Status labels follow `docs/STATUS.md`, which lists test IDs and known gaps for each row:
 **[built]** = exists and has offline tests; **[scaffold]** = exists locally but is not a safe or complete implementation; **[planned]** = not in the repo.
 
-This describes what the repo contains today. The target pilot architecture (API, worker, Postgres, private storage, authenticated UI) is proposed in `docs/DECISIONS.md` ADR-001. Since M2 the **identity, tenancy, storage-policy and audit foundation** of it is built (below, ADR-007); the worker, intake validation, UI and the product tables are not.
+This describes what the repo contains today. The target pilot architecture (API, worker, Postgres, private storage, authenticated UI) is proposed in `docs/DECISIONS.md` ADR-001. Since M2 the **identity, tenancy, storage-policy and audit foundation** of it is built (below, ADR-007); since M3a the **intake worker, quarantine and validation** are built (ADR-008); the client upload page, UI and the product tables are not.
 
-    Client upload (email / web form / shared folder)                      [planned]  src/intake/ is an empty placeholder
+    Client upload (email / web form / shared folder)                      [planned]  scoped client links and the mobile page are M3b
+    Staff upload API -> quarantine -> intake worker                       [built, M3a]  src/intake/: ClamAV scan (fail closed), sandboxed
+      (scan, sandboxed validation, durable queue, state machine)                       content validation, released copy only when clean (ADR-008)
             |
       n8n intake workflow  --> file storage                               [scaffold] n8n/missing_docs_intake.json, never run in n8n,
             |                                                                         shell-injection risk (R6): do not import
@@ -54,16 +56,4 @@ This describes what the repo contains today. The target pilot architecture (API,
 
 **Identity, tenancy and audit foundation (`src/mdb/`, `src/api/`, `db/migrations/`)** [built, M2; throwaway-PostgreSQL tests; no identity provider or hosting chosen]. PostgreSQL schema `mda` with tenants, users, memberships (admin/reviewer/read_only, revocable), clients, jobs, storage-object metadata and an audit log that is append-only for runtime roles while its protective triggers are enabled (owner/superuser gap: R31); row-level security is forced on every table and driven by transaction-local identity settings written by the API (ADR-007, R26). FastAPI app (`src/api/app.py`) verifies RS256/ES256 JWTs, opens each request as `mda_authenticated` inside one tenant, and exposes tenant-scoped clients, jobs, search, CSV export, files, members and audit. Seven database roles, none privileged. Files sit behind an `ObjectStore` interface (local directory backend, R27). `make verify-m2` runs the proof. Not built: intake validation (M3), the worker, the UI, the product tables (checklist, extraction, chase) in the new schema (R19).
 
-## Design decisions
-1. **Rules decide, AI reads.** Compliance-adjacent output must be explainable. LLMs read documents and (optionally, later) polish drafts; they never decide what is required.
-2. **Human approval before any send.** Protects the accountant's client relationships. The approval must become authenticated and bound to the exact message and checklist version (R5, R18).
-3. **Declarative YAML rules.** Add a client type by adding a file.
-4. **Synthetic data with ground truth.** Lets accuracy be measured honestly. Synthetic results are not real-client accuracy.
-5. **Unclear is a first-class result.** Better to ask a human than to guess. Today `unclear` is produced only for a missing VAT number; extraction uncertainty, wrong period and wrong client should also route here (R1, R3).
-6. **Evidence over labels.** Status claims in documents must point to code paths and test IDs (`docs/STATUS.md`, checked by `make verify-m0`).
-
-## Out of scope
-Tax advice, calculations, HMRC filing, real client data in this repo, payments, autonomous sending.
-
-## Evaluation
-Three frozen synthetic sets in `data/eval/` (regression 53, dev 126, held-out 248; manifests with per-file sha256, MIME, labels and review status) and `data/synthetic_clients/` (a 69-document clean baseline). The eval kit in `src/evalkit/` puts every document in exactly one of processed, failed or unsupported, reconciles to the manifest total, and recomputes scores from the raw per-document record. It reports per-field outcomes, issue-detection precision and recall, review rate, silent errors, latency and (given prices) cost. Decisions: `docs/DECISIONS.md` ADR-005 and ADR-006. Labels are generator-written and unreviewed (R23); no live model has been scored on the new sets. No missing-item precision/recall is reported yet (M5). The legacy runner `src/extract/run_eval.py` is deprecated (R9).
+**Secure intake (`src/intake/`, `db/migrations/0005_intake.*`)** [built, M3a; real PostgreSQL, real ClamAV, real sandbox in tests; no hosting chosen]. Staff uploads land in a quarantine directory the API can write but not read, with an `uploads` row whose states (quarantined, clean, rejected, duplicate, needs_attention) the database enforces, and one durable `intake_jobs` row created in the same transaction. The worker claims jobs across tenants through a definer function (role `mda_queue`, lease, SKIP LOCKED), then works inside one tenant under row-level security: per-practice duplicate check, hash check, ClamAV scan (fail closed), content validation in a `python -I` child with no network namespace, no secrets, no root and resource limits, and a write-once release into the object store recorded in one fenced transaction. Not built: client links, mobile page, preview (M3b); bucket and encryption at rest (R27); retention (M9).

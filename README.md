@@ -78,7 +78,9 @@ Requires Python 3.12 (pinned in `.python-version`).
     make verify-m1                           # M1: all of the above plus rescoring, live-guard transcript and a deliverables check
     make migrate-test                        # M2: migrations on a real throwaway PostgreSQL (needs PostgreSQL 16 server binaries): upgrade, drift, concurrency, rollback + forward recovery
     make test-isolation                      # M2: two fictional practices attacked by UUID substitution at the API AND database layer, as the real runtime roles
-    make verify-m2                           # M2: all M2 tests, restart/crash survival, lifecycle transcript, 21-defect negative check and a deliverables check
+    make verify-m2                           # M2: all M2 tests, restart/crash survival, lifecycle transcript, 66-defect negative check and a deliverables check
+    make setup-clamav                        # M3a: install ClamAV and download its signatures (root; network to the Ubuntu mirrors and database.clamav.net)
+    make verify-m3a                          # M3a: intake tests (every fixture end to end), upload faults incl. real crashes, the real scanner, lifecycle transcript, 53-defect negative check
     make eval-live PROVIDER=gemini:<pinned-model-id> DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1   # LIVE, frozen manifests only, synthetic only; needs GEMINI_API_KEY in the environment
     .venv/bin/python -m pytest tests -q      # run the tests directly (several write into outputs/)
     .venv/bin/python scripts/generate_synthetic.py   # optional: regenerate the pack
@@ -126,7 +128,12 @@ Sources used for the rules:
 ## Identity and tenant isolation (M2)
 - PostgreSQL 16 with schema `mda`; staff authenticate with JWTs from an external identity provider (not chosen yet; the tests mint their own tokens). Authorization is in the database: forced row-level security, a revocable membership table, MFA required for admin, an audit log that is append-only for runtime roles while its protective triggers are enabled (the owner/superuser gap is R31), and an immutable demo/staging/production declaration that stops real and synthetic tenants sharing a database. Design and limits: `docs/DECISIONS.md` ADR-007, `docs/RISK_REGISTER.md` R26 to R31.
 - Local use (synthetic data only): provision roles (`python -m mdb.roles provision`), `python -m mdb.migrate up`, `python -m mdb.migrate declare-environment demo`, `python -m mdb.seed --environment demo --store-dir <dir>`. `artifacts/milestones/M2/lifecycle_transcript.txt` shows the exact commands, outputs and exit statuses. Passwords come from `MDA_*_PASSWORD` environment variables only. Operator kill switch for one staff user across all practices: `python -m mdb.users disable|enable|revoke-sessions --user <uuid>` (service role; audited as the system principal). Audit check: `python -m mdb.audit verify` (exits 1 if the hash chain is inconsistent; store the printed chain heads off-database, R31).
-- The upload route exists to test file isolation; it is disabled on a production deployment and there is no intake validation yet (M3).
+- Uploads go through intake (M3a), below.
+
+## Secure intake (M3a)
+- `POST /v1/tenants/{t}/jobs/{j}/uploads?filename=...` (signed-in reviewer or admin) stores the file in a separate **quarantine** directory and answers `202` with its state; sending the same bytes to the same job again returns the same upload. `GET /v1/tenants/{t}/uploads/{id}` gives the state (`quarantined`, `clean`, `rejected`, `duplicate`, `needs_attention`) with a plain-English message. Nothing can be downloaded until the worker has released a clean copy.
+- The worker (`python -m intake.worker`, service role) scans with ClamAV (fail closed: no scanner means the file waits), validates by content in an isolated parser process with no network, no secrets and no root, and releases PDF, PNG, JPEG or safe CSV (formula cells neutralised, numbers kept). Archives, Office files, programs, encrypted or scripted PDFs and disguised files are refused with a reason. Operator: `python -m intake.ops health|retry|sweep`.
+- Needs `MDA_QUARANTINE_DIR` (separate from `MDA_STORE_DIR`) and `MDA_CLAMD_SOCKET`. Production deployments refuse uploads in the database until hosting exists. Client upload links, the mobile upload page and the preview are M3b. Design and limits: `docs/DECISIONS.md` ADR-008, `docs/RISK_REGISTER.md` R32 to R35; evidence `artifacts/milestones/M3a/`.
 
 ## Companies House and Supabase (built, not yet run live)
 Both need keys you create yourself. Keys live only in environment variables; never commit them.

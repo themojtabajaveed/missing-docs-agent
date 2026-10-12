@@ -1,0 +1,390 @@
+MISSING-DOCS AGENT
+Master build brief for Claude Code
+Version 1.0 | 11 October 2026 | Private founder working document
+
+PURPOSE AND INSTRUCTIONS
+
+Act as the senior product engineer for this repository. Build a working, secure, testable MVP for a supervised pilot with a small UK accountancy practice. This is a build specification, not a request for a static mockup or a large rewrite.
+
+Read this file, inspect the actual repository, then deliver one tested milestone at a time. Preserve useful code. Explain results in plain English to the founder, Mojtaba. He wants high standards, client-focused planning, and proof after every step. Sequence and evidence matter more than a calendar deadline.
+
+The ambition is to compete on quality. "Best in the market" and "handles every possible scenario" are aspirations, not engineering acceptance criteria or marketing claims. Replace them with a bounded supported workflow, explicit failure behavior, measurable release gates, and honest limits. No model, prompt or single file removes the need for customer feedback, operating decisions or security review.
+
+Start by proposing the smallest architecture that meets this brief. Do not implement the entire roadmap in one session. Complete M0 first, show its evidence and unresolved decisions, and proceed with unblocked local work. Stop only the affected step when permission, customer requirements or paid services are missing.
+
+Do not paste secrets into chat, commit them, or include real client files in development prompts. Use environment variables or a secrets manager. Do not buy services, alter production data, publish the private repo, contact customers or send emails without the founder's separate authorization. A public sample demo must be a separate synthetic-data deployment; "unlisted" and "noindex" are not access control.
+
+1. WHAT WE HAVE TODAY
+
+Evidence checked on 11 October 2026: live repository README.md, docs/ARCHITECTURE.md, evals/REPORT.md, src/extract/run_eval.py, src/extract/providers.py, src/dashboard/app.py and src/approve.py. No local tests or live provider runs were executed for this brief. Claims below describe recorded results and inspected code, not a fresh certification.
+
+Repository: https://github.com/themojtabajaveed/missing-docs-agent
+The repository is private. It is a Python prototype, with synthetic data only. The product name is provisional. There are no verified paying customers, live-client pilots or completed customer interviews in the evidence supplied for this brief. Confirm any later progress with the founder before treating it as absent.
+
+Built and recorded:
+- Deterministic Python checklist engine; YAML rules for sole trader Self Assessment, limited-company year-end and quarterly VAT packs. States: complete, missing, unclear. Conditional requirements, monthly statement coverage and rule-source explanations exist.
+- Nine fictional client packs with seeded generation and expected results. The separate clean extraction baseline covers 69 documents; it is a regex baseline, not an AI result.
+- LLM extraction with provider adapters; current configured chain is Gemini primary, Gemini backup, Groq. Live code has transient retry, failover and circuit-breaker behavior, including a distinction between per-minute and daily quota errors. Text-only providers skip unsupported image inputs.
+- Synthetic eval runner, structured reports and report generation. The recorded 53-document eval was answered entirely by primary Gemini. That run does not demonstrate that the backup chain works under a production outage.
+- Pipeline from a synthetic client folder to checklist and chase draft.
+- Human approval writes a local READY_FOR_HUMAN_SEND outbox and audit entries. It never sends. Current dashboard approver identity is a typed name, not authenticated authorization.
+- Streamlit checklist board, draft review and synthetic-data warning. It is a local scaffold, not the secure hosted dashboard or finished public demo requested next.
+- Duplicate detection is described as built in the README. Bank-to-invoice matching is planned; verify implementation depth in M0.
+
+Canonical recorded eval:
+- 53 synthetic documents, prompt v2, report model string gemini-3.5-flash-lite.
+- Doc type, date and total: 100% on the recorded scored fields.
+- Counterparty: 94% rounded in REPORT.md; prior run notes record 93.9%.
+- Planted wrong-year / wrong-client / non-business issue detection: 100% on this set.
+- OCR-noise text: 4/7 fully correct (57%). Three counterparty misses include Denta1 versus Dental and 5YN versus SYN.
+- The image-named categories each scored 4/4. The report says inputs=text, but the evalset branch reads the labelled filenames directly; this flag alone cannot determine actual input modality. Inspect the manifest and loader, record MIME types, and rerun raw-input tests before a new image claim.
+- Model/key availability must be rechecked. Prior notes report a Groq 403 in a 10 October preflight; current recovery is unverified.
+
+Important scoring caveat: current runner increments some field/issue denominators only after successful extraction. Exceptions can therefore leave those headline denominators while still appearing in error/category results. Null ground-truth fields are skipped; unsupported images are separately listed. M1 must report attempted, processed, failed, unsupported and per-field denominator counts. Do not call a conditional score end-to-end reliability.
+
+Not production-ready yet:
+- Real secure intake; persistent tenant-scoped database and file storage; real authenticated approvals; live email dispatch; delivery/bounce reconciliation; durable stop-on-arrival scheduler; backup/restore; pilot operations; measured real-document performance.
+- Companies House enrichment is planned, not proven live here. It must not be required for basic operation or treated as proof that a document belongs to a client.
+- Existing db_schema.sql and a Supabase project are recorded context, not evidence of deployed schema, RLS or storage security.
+- docs/ARCHITECTURE.md still marks several now-built components planned. Reconcile it with code, not by copying status labels blindly.
+
+Distribution and proof assets:
+- Portfolio fetched live: https://themojtabajaveed.netlify.app/ . It labels the product a synthetic-data prototype, shows eval limits, and says screenshot/video slots are pending.
+- LinkedIn profile: https://www.linkedin.com/in/themojtabajaveed/
+- LinkedIn Day 01 post: https://www.linkedin.com/feed/update/urn:li:activity:7515010853587431424/
+- YouTube channel: https://www.youtube.com/@themojtabajaveed
+- YouTube Community post: https://www.youtube.com/post/UgkxwV6hNh9LEqntM6l8J7fRUjymrvbAJDiO
+- Reddit Day 01: https://www.reddit.com/r/buildinpublic/comments/1x398gy/day_01_of_building_in_public_an_agent_that_chases/
+- Indie Hackers profile: https://www.indiehackers.com/themojtabajaveed . Posting is currently reported blocked by its new-account gate; do not claim a post is live.
+- LinkedIn, YouTube and Reddit links were verified today by the founder's publishing support and supplied for this brief, not independently reopened during this research. X @mojtabajaveed, Threads and Instagram Day 01 posts were reported posted by the founder, not independently audited. Do not invent their links.
+- Upwork is the chosen first buyer route in prior planning. This product can be proof of engineering ability, but sales proposals must describe tested scope, not an already-live SaaS service.
+
+2. BUYER, PROBLEM AND MARKET EVIDENCE
+
+Recommended first buyer hypothesis:
+A UK owner-led accountancy or bookkeeping practice with approximately 2-10 staff, recurring bookkeeping/VAT clients, existing cloud accounting tools, and a named operations owner. This size range is a targeting choice, not a verified market statistic. Start with firms willing to share a redacted workflow and measure a pilot. Do not target all accountants at once.
+
+Roles:
+- Buyer: partner / owner. Needs reliable capacity, retained client relationships, clear cost and confidence in a small vendor.
+- Daily user: bookkeeper, accounts assistant or client manager. Needs a precise outstanding list, fewer repeat checks and a safe review queue.
+- Champion: practice manager / senior bookkeeper. Owns templates, staff permissions, reminders and exceptions.
+- End client: time-poor business owner. Needs a short specific request and a mobile upload route without learning another complicated system.
+
+Why this is a real problem, and what is not proven:
+An independent AccountingWEB report of 6 October describes an Accountants Therapy survey of 142 practitioners after the first MTD quarterly deadline: 67% cited getting client information as the biggest difficulty. This is secondary reporting of a survey, not our own UK-representative measurement. The same article reports Sodium platform data: 1,940 requests, 520 responses, 405 documents retrieved, 905 requests open over 30 days and 140 over 90 days. These are one platform's observations, not market-wide rates. [R9]
+
+Financial Cents' vendor-sponsored 2025 report says it surveyed 800+ firm owners and found 55.5% still experienced workflow inefficiencies. Geography and sampling are not sufficiently established here for a UK-specific prevalence claim. Use it as directional vendor evidence, not an independent UK benchmark. [R10]
+
+A March 2026 AccountingWEB community discussion includes practitioners warning about standalone-tool fatigue, trust in untested suppliers and clients who still submit at the deadline despite reminders. Another commenter wants a simple specific feature rather than a broad costly suite. These are qualitative objections, not validated market demand. They argue for integration-light onboarding and a supervised pilot, not an unlimited autonomous agent. [R11]
+
+There is no defensible universal "hours lost per accountant" figure in this research. Do not repeat 3 hours/day or convert every admin minute into lost billings. Measure active staff touch-time, elapsed waiting time, document rework, and late-job impact separately.
+
+Illustrative ROI, not a market fact:
+100 clients x 2 chase cycles/month x 5 active minutes = 1,000 minutes, or 16.7 staff hours/month. At an assumed £25 fully loaded staff cost/hour, this is about £417 of labor. A measured 30% reduction would save 5 hours, about £125, before software costs and review work. Substitute a practice's measured inputs. Freed capacity is not automatically additional revenue. Pilot fees and SaaS pricing are founder decisions after discovery, not facts inferred from competitors.
+
+MTD pressure:
+HMRC currently states that qualifying self-employment/property income over £50,000 in 2024/25 brings MTD for Income Tax from 6 April 2026; over £30,000 in 2025/26 from 6 April 2027; over £20,000 in 2026/27 from 6 April 2028. These rules concern qualifying sole traders and landlords, with exemptions and eligibility details, not all companies or all clients. [R12]
+MTD requires digital records and quarterly updates; it does not mean uploading every receipt to HMRC. Our tool prepares a practice's document collection, not MTD submissions or HMRC-approved software. Dates and requirements belong in reviewed, versioned rules, not model memory. [R9, R12, R13]
+
+Problem -> product response -> evidence to seek:
+- "I cannot tell what is still missing." Versioned request checklist by job and period, clear reasons, ownership and receipt state. Test whether users can answer that question in under one minute.
+- "They sent a file, but it is for the wrong period." Extract candidate dates/coverage, retain source evidence, show ambiguity and let a reviewer accept or reject. Measure false-complete risk.
+- "I keep chasing something already received." Receipt/processing distinction, stale-draft invalidation and pre-send recheck. Measure unnecessary chases per job.
+- "Our client ignores long messages." Short specific drafts plus one scoped upload link; stop or escalate to staff after limited attempts. Do not promise client cooperation.
+- "AI may invent a requirement." Checklist rules and practitioner configuration decide requirements. Drafting is from structured outstanding facts only. Measure unsupported requests: target zero.
+- "We cannot risk another client's information leaking." Tenant/job access controls, safe uploads, minimal-data model processing and audited downloads. Test cross-tenant denial, not a claim on a landing page.
+- "Another system means more work." CSV import/export and one inbox workflow before broad integrations; preserve the accounting system of record. Measure onboarding and daily review time.
+
+Discovery deliverable before real-data release:
+Interview at least 5 relevant UK practitioners; this is a minimum learning gate, not statistically sufficient validation. Ask them to walk through their last delayed job, current checklist, tool configuration, actual chase, objection and buying process. Avoid "would you use AI?" Ask what their existing tool cannot do, including its AI features. Obtain at least 2 practitioners' review of the proposed workflow and 1 named pilot sponsor. If nobody has an unmet problem after configuring existing software, pause product expansion and consider an implementation service instead.
+
+3. COMPETITORS AND OUR POSITION
+
+Public pages checked 11 October 2026. Currencies are as displayed; no FX conversion. Prices can change, exclude taxes where stated, and are not procurement quotes. Feature descriptions are vendor claims, not hands-on benchmarks. An unmentioned feature is not proven absent.
+
+Content Snare [R1]: dedicated information requests, uploads, approvals and unlimited reminders. Basic US$35/month billed annually or US$42 monthly; 20 active requests and 2 users. Plus US$71 annual-equivalent / US$85 monthly; Pro US$119 / US$143. Strong direct competitor to collection/reminders. Do not claim that reminder automation alone differentiates us.
+
+Financial Cents [R2]: practice workflow, requests, client portal and document management. Solo US$19/month annual billing (one user); Team US$49/user/month annual or US$69 monthly; Scale US$69 annual or US$89 monthly. Monthly Team/Scale minimum 5 users. The page says all plans have a 12-month agreement, despite flexible-billing FAQ language; confirm contract terms before advising a purchase. Automated client-task follow-ups are listed from Scale. Most important: the page explicitly describes AI reading uploads and checking each against the request, accounting period and client details. This directly overlaps our proposed differentiation.
+
+Karbon [R3]: integrated email, practice workflows, portal/document management. Team US$59/user/month paid annually or US$79 monthly; Business US$89 annual / US$99 monthly; monthly plans available for teams of 4+. Automatic client reminders are listed in Business. Compete as an optional focused workflow, not a replacement practice suite.
+
+Pixie [R4]: client-tiered flat firm fee, not per-seat; workflow automation, auto-reminders, client tasks, document portal, email/document timeline. Current fetched pricing/help text did not expose a reliable numeric rate. Mark price as unverified; obtain a live quote rather than repeating old £49/£99 tiers.
+
+Dext [R5]: multi-channel capture, extraction, bookkeeping automation, duplicate detection, integrations and a missing-paperwork-request feature. UK partner page shows Solo £2.50/client/month, minimum 5 clients (£12.50), excludes VAT, annual subscription billed monthly. Essentials/Advanced minimum 10 clients; their core prices did not render reliably. £2.50 MTD add-on figures must not be misread as the whole plan price. Strong adjacent and overlapping competitor, not merely OCR.
+
+Hubdoc [R6]: receipt/bill capture by photo, upload, email or scan, extraction, Xero/QuickBooks sync. Page displays US$12/month; bundled/partner entitlements require checking. Capture/extraction competitor; fetched page alone does not establish all its missing-document behavior.
+
+BrightManager, formerly AccountancyManager [R7]: practice management, automated client communications, portals and task/deadline workflows. Page shows Essential £409.25 + VAT annually per user for 2-12 users; Advanced £57.85 + VAT monthly / £694.26 annually for a single user on a 12-month contract. Fetched layout mixes labels and rates, so confirm a quote for the precise tier. Do not repeat the older £33.60 headline as current. Existing firms may solve much of the problem by configuring this product.
+
+Engager.app [R8]: UK practice suite, client portal, automated emails, unlimited users and client-based pricing. From £9 + VAT/month, not a universal firm price. Fetched calculator shows 250 clients at £89 + VAT/month; optional Xero sync +£4/month. Demonstrates that low-cost practice suites are already available.
+
+Reveal [R9]: independent report describes a beta product finding evidence from connected client inboxes/supplier portals, with subscription tiers after initial free retrieval; exact prices not established here. Direct AI-native competitor. Its experiment and provider claims are not completed proof. Do not copy broad inbox access into our MVP without necessity and consent.
+
+Positioning hypothesis:
+"A supervised document-checking and chase workspace for small UK practices: see what was received, why it may be wrong, what is still needed, and approve a precise request. Keep your existing accounting tools."
+
+The possible wedge is faster setup, clearer evidence and exception handling for a narrow workflow. It is NOT a verified unique capability. Compare against Financial Cents' AI checks and an existing Content Snare/BrightManager workflow before charging for differentiation. Prioritize measured staff effort and fewer wrong chases over building more features. No unsupported superiority, market-size, security-certification or accuracy claims.
+
+4. MVP SCOPE AND QUALITY BAR
+
+First supported pilot: a supervised quarterly bookkeeping/VAT document pack for one practice, one named pilot operator, and a capped number of client jobs. Use three synthetic clients for demos; propose 5-10 pilot jobs only after the practice approves. VAT workflow is a suggested recurring wedge, not tax expertise supplied by us. Keep existing SA/year-end fixtures as regression tests; do not launch all three service types at once.
+
+Supported MVP:
+- Authenticated staff workspace; tenant-scoped clients/jobs and explicit start/end dates.
+- CSV client import, practitioner-reviewed request template and manual additional items.
+- Scoped mobile web upload: PDF, PNG, JPEG and safe CSV within tested limits.
+- Async intake, extraction candidates and reviewer evidence; quarantine/error states.
+- Checklist with complete/missing/unclear, applicable/not-applicable decisions and review overrides with reasons.
+- Draft/edit/reject/approve; initially export/copy for manual send. A sandbox-tested single email-provider adapter is an optional later gate, not a prerequisite for a useful review-only pilot.
+- Durable reminders at configurable 3/7/14-day defaults, capped attempts and pause/escalate. Each outgoing body/recipient needs current authenticated review unless the practice deliberately enables a separately specified policy later.
+- Audit timeline; export; usage/cost controls; backup/restore; minimal operating guide.
+
+Explicitly excluded:
+HMRC filing, tax advice, automatic VAT entitlement decisions, AML checks, autonomous money movement, general agent/tool execution, arbitrary URL fetching, full inbox scraping, WhatsApp automation, supplier-portal crawling, multi-ledger reconciliation, native mobile apps and billing platform. Bank-transaction matching can be a later measured extension after the narrow flow works.
+
+Do not infer all required invoices from the set of files received. Without a ledger or practitioner-defined checklist, missing-item completeness is limited to configured requests and period coverage. Show that limit. A receipt with no visible VAT number is an informational review flag, not a universal declaration that VAT cannot be reclaimed. Mixed clients/periods, cash-basis differences and evidence alternatives require practitioner decisions.
+
+Release quality gates, proposed targets, not existing results:
+- Zero unauthorized sends, wrong-recipient sends or cross-tenant access in all release tests. Any incident blocks rollout.
+- Zero silently discarded uploads or duplicate sends in fault tests. Every accepted upload has a traceable final/pending state.
+- On a frozen, independently labelled supported-format set of at least 200 documents: report field accuracy, issue precision/recall and complete-case results; at least 95% precision and recall for missing-item decisions, plus zero false-complete cases in the named safety suite. This is a proposed pilot gate, not a guarantee or proof of rare-event safety.
+- Publish extraction targets after M1 baseline and buyer review; choose thresholds on development data, evaluate once on held-out data. Do not tune labels to reach a target. Abstention must not inflate accuracy: report automation coverage and review rate alongside scores.
+- Every uncertain period/client match goes to review. A model's self-reported confidence is not a calibrated probability. Evidence and deterministic validation matter more.
+- Core authorization/state-machine branches at least 90% branch coverage plus explicit invariant tests. Overall coverage alone is not a safety case.
+- UI p95 list/detail API latency below 1 second on a named staging fixture; async document processing p95 below 2 minutes for supported 20-page PDFs under a documented queue/provider condition. Exclude provider-outage windows only if reported separately. Calibrate targets using actual pilot needs; show observed values and costs.
+- No unresolved critical/high exploitable findings on the deployed surface. Run a targeted independent review before handling sensitive pilot documents.
+- Working rollback and restore drill; proposed pilot RPO <=24 hours and RTO <=4 hours. Do not offer an SLA until actual operating capability and vendor backup limits support it.
+
+5. ARCHITECTURE DIRECTION
+
+Default proposal: retain Python extraction/checklist domain logic; a FastAPI modular monolith, one worker service and Postgres/Supabase for persistent state; private object storage; a small TypeScript/React staff UI if the repository review supports it. Use a Postgres-backed durable queue/outbox initially rather than adding multiple infrastructure products. One schema, one worker deployment, one API deployment. Keep Streamlit as a local legacy/demo tool, not a public security boundary.
+
+This is a proposed architecture. Record alternatives and operating cost in an ADR after inspecting current dependencies. If a simpler server-rendered UI meets the same tests, explain the tradeoff before choosing. Do not rebuild the engine as an LLM-agent framework. n8n may be an optional integration adapter, not the source of truth for authorization or job state.
+
+Data entities:
+Tenant, Membership/Role, Client, Job/Period, RequirementTemplateVersion, RequirementInstance, Upload, DocumentVersion, ExtractionAttempt, ReviewDecision, ChecklistSnapshot, DraftVersion, Approval, SendIntent, ProviderReceipt, Reminder, AuditEvent. Every tenant-owned row and storage reference is scoped. Use UUIDs, UTC timestamps, actor IDs and immutable revision identifiers. Store currency with decimal money, never binary floats; preserve original date text and explicit interpretation.
+
+Key invariants:
+1. Receipt != validation != accounting approval. A file landing stops a blind reminder while processing; it does not prove the requirement is satisfied.
+2. Only a human or deterministic reviewed policy accepts a document. Wrong-client/ambiguous data cannot silently complete a request.
+3. Every approval binds tenant, job, recipient/CC, body hash, draft version and checklist version. Any edit, document arrival, contact change or rule change invalidates stale approval.
+4. A send worker rechecks current state, recipient and permission under a lock/transaction before dispatch. No transaction can make an external provider exactly-once. Use idempotency plus provider reconciliation and show unknown-send states instead of blind retries.
+5. Unique upload/job IDs and content hashes suppress accidental duplicate processing. Do not deduplicate across tenants in a way that leaks file existence.
+6. A complete or paused job schedules no chases; a partial receipt requests only remaining reviewed items; an explicit "not applicable" requires an actor/reason.
+7. Rule/template changes create a new version. Historical decisions remain tied to the version actually used.
+8. Audit records are append-only to application roles; do not call them tamper-proof against database administrators. Keep minimal PII and define retention/export permissions.
+
+Suggested endpoints, adjust only with documented reasons:
+POST /jobs; POST /jobs/{id}/uploads; GET /jobs/{id}/requirements;
+POST /documents/{id}/reviews; POST /jobs/{id}/drafts;
+POST /drafts/{id}/approvals; POST /drafts/{id}/send-intents;
+POST /jobs/{id}/pause; GET /jobs/{id}/audit; POST /tenant/exports.
+Use schema validation, pagination, optimistic concurrency/version conflicts and consistent error objects. API keys/service credentials never appear in the frontend.
+
+Provider policy:
+Pin model IDs/config versions for evaluation; do not silently auto-select a new production model. Retries use bounded exponential backoff, jitter and Retry-After where supported. Distinguish transient 429s from permanent 401/403 or unsupported modality. Caps apply per job/tenant/day. Both primary and fallback providers must be approved for the same data purpose/region/contract. Fallback is not permission to send confidential documents to a different vendor. If every permitted provider fails, retain the upload and route to human review.
+
+6. SECURITY AND REAL-DATA GATE
+
+No real client data until the founder and pilot practice approve the operational and contractual package. Code completion is not UK GDPR compliance certification. A practice is often controller and our service processor for document work, but roles must be assessed for each processing purpose; telemetry/support may differ. [R14, R15]
+
+Required before enabling real uploads:
+- Named hosting/storage/model/email providers, chosen regions, subprocessors and documented retention/data-use terms. Verify actual settings, not only vendor brochures.
+- Written controller-processor terms covering purpose, data types, confidentiality, security, subprocessors, rights assistance, deletion/return and audit arrangements. Identify lawful basis responsibilities and a DPIA screening; obtain appropriate privacy/legal review where needed. [R14, R15]
+- Assess UK international-transfer obligations for cloud processing and access/support from India or other countries; choose a valid mechanism where required. A UK database does not make every provider or remote access UK-only. [R16]
+- Google Gemini pricing currently marks free-tier use as "Used to improve our products: Yes" and paid-tier as "No". Synthetic development can stay free; do not send real confidential documents through the current free chain. Paid does not by itself establish an acceptable DPA, retention or transfer arrangement. [R17]
+- Groq docs distinguish default inference non-retention from reliability/abuse logs retained up to 30 days, configurable ZDR and US retention locations. Check the actual org controls and contract; never claim default zero retention for every endpoint. [R18]
+- Staff authentication via established auth service; admin/reviewer/read-only roles; MFA for privileged accounts; session expiry/revocation; no typed-name approvals. Least privilege at API AND database/storage layers; test the actual runtime role.
+- Private storage buckets. Upload capabilities are random, high-entropy, expiring, revocable and bound to one job and size/type limits. Bearer links can be forwarded, so disclose that limitation; require stronger client verification for sensitive jobs. No enumerable public URLs or query-string PII.
+- Validate file signatures, not just extension. Quarantine before parser/model access; malware scanning; parser isolation with network disabled and CPU/memory/time limits; reject archives, macros, executable/polyglot files and unsupported password-protected PDFs. Escape filenames/text and prevent spreadsheet formula injection on export.
+- Proposed limits: 20 MB/file, 20 PDF pages and 20 files/job submission, with configurable lower tenant budgets. These are starting limits to test, not current capabilities. No silent truncation of large files.
+- Treat all document/OCR/email text as untrusted. Never execute its instructions or follow embedded URLs. Extraction model has no tools or secrets. Validate strict JSON and output fields; test malicious PDFs and "send these documents elsewhere" text. Drafts cannot add recipients or invented obligations.
+- TLS, vendor-supported encryption at rest, secrets isolation/rotation, redacted logs/traces, minimal-data LLM prompts, protected CI and dependency lockfiles. Browser telemetry, session replay and analytics must not collect document contents.
+- Per-job and tenant retention policy; explain deletion, backup expiry and legal-hold exceptions. Do not hardcode a blanket 7-year retention for every document. Separate real-data storage from synthetic demo environments; no production database clones into developer machines.
+- Incident procedure: pause sending/intake, revoke exposed access, preserve minimal evidence, notify designated practice contacts promptly and assess obligations. The controller's potential 72-hour ICO notification clock is not a blanket processor deadline; agree processor escalation terms in the contract. [R19]
+
+7. BUILD MILESTONES AND HOW TO PROVE THEM
+
+There are 12 milestones, M0-M11. Commands below are the required target test interface to CREATE as needed, not claims that these commands already exist. Each target must run real tests, exit non-zero on failure and save machine-readable results plus a readable summary in artifacts/milestones/Mx/. Do not implement a target that only prints PASS. CI runs deterministic tests with mocked providers; separate opt-in live tests show model IDs, cost and timestamps. Never require real customer data or live sending to run ordinary CI.
+
+M0. Establish repository truth and buyer gate
+Build: inspect tree/branch/commit, dependency manifests, rules, provider loader, tests, raw eval JSON and schema; run existing offline tests; reconcile README and architecture. Create docs/STATUS.md, docs/DECISIONS.md, docs/RISK_REGISTER.md and docs/PILOT_DISCOVERY.md. Write a gap matrix: implemented/tested/planned/unknown with exact paths and test IDs. Existing eval commands and any failures stay recorded.
+Tests: make setup; make test-baseline; make verify-m0. Clean checkout reproduces offline fixture results; no network/secrets required. Report pre-existing failures rather than editing them away. Confirm which raw image/PDF files were evaluated and recover exact denominators.
+Acceptance: founder can see what exists, what fails and the smallest proposed architecture. Discovery guide and existing-tool comparison prepared. Buyer interviews and pilot sponsor may remain externally pending; do not mark demand validated. Local synthetic engineering may continue while this gate is pending.
+Proof after passing: status matrix, actual baseline test output, architecture sketch. Post concept: "Mapped the prototype honestly: what works, what is still local, and what must be tested before a pilot." No customer claim.
+
+M1. Honest evaluation and failure accounting
+Build: explicit manifests with hashes/MIME/labels/periods; freeze the original 53-doc set as regression, development set separate from >=200-doc held-out release set. Include clean text, raw PDFs, phone photos, noisy/rotated/multipage inputs, null/ambiguous fields, wrong client/year and unsupported files. Create reviewer labelling instructions and double-review ambiguous labels.
+Tests: make eval-regression-offline; make eval-metrics-test; make eval-live PROVIDER=<approved-provider> DATASET=<frozen-manifest> CONFIRM_SYNTHETIC=1. Verify metrics on hand-calculated confusion matrices; inject timeout, malformed JSON and unsupported formats. Denominators and failure coverage must reconcile to manifest total; no silent skip. Confirm PDF and image bytes truly reach the tested adapter.
+Acceptance: raw output and scoring code reproducible; per-field counts, issue precision/recall, all-fields accuracy, processing coverage, review rate, latency and cost exposed. Live score is not demanded from a mock. Original errors remain visible; thresholds chosen on development data only.
+Proof: report with failures, dataset version, model/prompt IDs and sample count. Post concept: "Published the evaluation method, including failed/unsupported inputs. Synthetic results are not real-client accuracy."
+
+M2. Persistent identity and tenant isolation
+Build: migrations, authenticated membership/roles, job/client tables, private storage policy and audit skeleton. Seed two independent fake practices. Keep demo mode isolated.
+Tests: make migrate-test; make test-isolation; make verify-m2. Attempt cross-tenant reads/writes/list/search/download/export by UUID substitution; test anonymous, revoked, read-only and service-role paths. Restart services and verify state survives. Test migration upgrade and rollback/forward recovery on disposable data.
+Acceptance: all unauthorized paths denied by API and underlying data layer; authenticated actor recorded for every write. No service key in browser bundle. Evidence includes actual policy tests against runtime roles, not mocked checks only.
+Proof/post concept: "Two synthetic practices, one test: neither can access the other's jobs or files. Tested the database boundary as well as the screen."
+
+M3. Secure upload-to-review intake
+Build: scoped uploads, quarantine/scan, supported-format validation, document state machine, durable processing jobs and evidence preview. Accessible mobile upload with clear limits and retry status.
+Tests: make test-intake; make test-upload-faults; make verify-m3. Include oversized, wrong-MIME, encrypted, malformed, adversarial and duplicate files; partial network failure; expired/revoked link; worker crash after storage write; scan unavailable. Replay events and prove no loss/extra processing.
+Acceptance: every accepted file has upload ID/hash/final or visible pending state; unsupported files have actionable error. Nothing reads quarantined bytes until allowed. No lost files after restart; no untrusted active preview execution.
+Proof/post concept: "Uploads now survive retries and worker restarts. Unsafe/unsupported files go to a visible review state, never disappear."
+
+M4. Evidence-backed extraction with bounded failover
+Build: strict schema, per-field evidence/page references where obtainable, date/currency normalization, manual correction and approved provider allowlist. Preserve raw source and parsed candidates separately.
+Tests: make test-extraction; make test-provider-faults; make verify-m4. Inject 429 per-minute/day, 401/403, timeouts, malformed output, hallucinated amounts, prompt injection, ambiguous DD/MM dates, date boundaries and text-only fallback on images. Enforce budget/attempt/time caps.
+Acceptance: no invented values accepted without review; approved fallbacks only; exhausted chain leaves a recoverable review state. Model revision change triggers eval gate. Record test coverage separately from a successful primary-only live run.
+Proof/post concept: "The reader fails safely: tested bad output, exhausted providers and unreadable scans. Uncertainty goes to a human."
+
+M5. Configurable checklist and precise missing-item decisions
+Build: versioned templates, explicit job periods, item coverage and applicability; practitioner review workflow; source/evidence explanations and reasoned overrides. Keep requirements distinct from tax advice.
+Tests: make test-checklist; make test-checklist-properties; make verify-m5. Test UK tax-year boundary (6 April/5 April), calendar/company periods, leap dates, partial months, duplicate pages, overlapping statements, mixed clients, amended docs, partial completion, manual waivers and rule updates. Compare to labelled expected checklists.
+Acceptance: proposed precision/recall gate met on held-out supported workflow; zero false-complete cases in named safety tests; unknown data stays unclear. Adding a duplicate or out-of-period doc cannot make a missing item complete. A rule change invalidates cached results safely.
+Proof/post concept: "The checklist explains exactly which period/item is missing and which evidence supports completion. Tested boundary dates and partial packs."
+
+M6. Real working dashboard and safe draft approval
+Build: staff job board, outstanding/review/pending filters, file evidence, correction/reject, draft editor and audit timeline. States and text labels are visible without color. Empty/loading/error states; keyboard/mobile support. Draft templates use structured facts, with optional constrained rewrite. Review-only copy/export is functional before live sending.
+Tests: make test-ui; make test-approval; make verify-m6. Automated browser tests plus screenshots at 390px/desktop. Test stale checklist, edited recipient/body, concurrent approvals, revoked role, wrong tenant and empty outstanding list. Verify no send path in demo mode. Run accessibility checks plus manual keyboard and screen-reader spot checks.
+Acceptance: a reviewer can inspect evidence, resolve ambiguity, produce a specific draft and record an authenticated approval. Approval version/hash invariants enforced. Founder watches a live synthetic run from upload to review/export, not a scripted claim.
+Proof/post concept: "The dashboard now runs the workflow end to end on sample data. Approval is tied to the exact message and current checklist."
+
+M7. Optional sandbox email transport and send reconciliation
+Build: ONE approved provider adapter with least-privilege access, fixed sending identity, approved recipient configuration, transactional outbox, idempotency and receipt status. Start with sandbox allowlist and maximum one controlled test message per intent. Drafting/approval is separate from dispatch; live mode disabled by default.
+Tests: make test-dispatch; make test-send-races; make verify-m7. Fake-provider deterministic tests plus a separately authorized founder-owned sandbox account/recipient. Test crash before/after provider acceptance, repeated webhooks, bounce, revoked credential, double click and document arrival before dispatch. Authenticate webhook signatures. Provider timeout after acceptance produces unknown status and reconciliation, not blind resend.
+Acceptance: unapproved/stale/wrong-recipient send attempts blocked; duplicate external sends prevented/reconciled within provider constraints; receipt means sent/accepted, not necessarily delivered or read. If credentials/authorization missing, keep this milestone blocked and retain the usable review-only mode.
+Proof/post concept: "Sandbox-only email dispatch tested against duplicate retries and stale approvals. Live customer sending remains gated."
+
+M8. Durable reminders and stop-on-arrival
+Build: timezone-aware job policy, approved reminder queue, pauses, cap/escalation and event-driven cancellation/recheck. First receipt pauses blind chasing while extraction/review is pending; rejected/partial docs expose a specific next decision.
+Tests: make test-reminders; make test-clock-races; make verify-m8. Use fake clock for 3/7/14 days, UK DST, weekends/business hours, partial arrival, job completion, pause, concurrent receipt/send and scheduler restart. Event replay cannot create extra reminders. Test policy changes and client replies without attachments.
+Acceptance: no blind chase for received-but-pending items, completed/paused jobs, or stale approvals. Remaining items only after review. No unattended infinite reminder loop; failed delivery escalates to staff.
+Proof/post concept: "Arrival now changes the chase queue immediately. Tested partial packs, clock changes and the upload-versus-send race."
+
+M9. Operations, recovery and privacy controls
+Build: redacted observability, cost dashboard/caps, queue health, protected logs, retention/export/deletion, backups, feature flags, safe deployment and runbooks. Separate staging/demo/prod credentials and data.
+Tests: make test-privacy; make test-recovery; make test-load; make scan-security; make verify-m9. Restore a disposable backup and prove file/database consistency; recover a killed worker and unavailable provider; verify export access/CSV safety, deletion behavior and backup-expiry limits; scan dependencies/secrets and test endpoint abuse/rate limits.
+Acceptance: founder/operator can pause sends, identify stuck jobs, restore data and roll back. Record achieved RPO/RTO, load limits and costs. Resolve critical/high findings or keep real-data release disabled. No "enterprise secure" claim from a scanner screenshot.
+Proof/post concept: "Ran a restore drill and failure tests. Published the supported limits and what happens during an outage."
+
+M10. Supervised practice pilot
+Build/operate: finalize buyer feedback, reviewed templates, security/contract packet and consented real-data evaluation procedure. Pilot can remain manual-send. Enroll one practice only after its authorized sponsor agrees scope, data flow and commercial terms. Agree baseline touch-time and what constitutes a wrong chase.
+Tests: make verify-pilot-readiness; make pilot-report PILOT_ID=<id>. Private report reconciles uploads/outcomes, review burden, unnecessary chases, staff time, costs and incidents. Shadow mode first: compare to staff judgment before allowing any authorized sends. Audit every sensitive error; small sample means no broad reliability claim.
+Acceptance: practice confirms useful workflow; no critical privacy/send incident; measured improvement with denominator/baseline and cost; practitioner approval of supported requirements. Stop on safety incident, excessive review burden or no unmet value versus existing tools. A calendar delay is not failure; an unverified claim is not success.
+Proof/post concept: only with explicit practice permission, "Completed a supervised pilot on [approved scope]. Measured [verified outcome] against [baseline]. These are pilot results, not universal accuracy." Otherwise share only synthetic engineering evidence.
+
+M11. Paid-pilot release and proof package
+Build: versioned release, supported-format/limit matrix, onboarding, support/incident contact, data export/exit route, release notes and known issues. Founder owns price and terms. Independent security review and actual operations capacity determine whether to extend rollout.
+Tests: make verify-release VERSION=<tag>; make smoke-staging. Run full CI, held-out eval, security checks, authorized staging journey, rollback drill evidence and pilot sign-off. One manifest lists commit, dataset/model/rule versions, test IDs, reports and open risks.
+Acceptance: reproducible release and rollback, signed-off pilot scope, no waived safety blockers, real operating budget and manual fallback. Call it "supervised pilot MVP", not a general autonomous production agent. Expand clients/features only through new gates.
+Proof/post concept: "Released a supervised pilot MVP for [supported workflow]. Here is the test evidence, the demo and the limits." Paid/revenue/customer claims require actual evidence and permission.
+
+8. TEST AND DELIVERY CONTRACT
+
+At every milestone:
+1. List touched files, why they changed and preserved behaviors.
+2. Show exact commands run, environment, commit/diff identifier, exit status and artifact paths. Passing tests must be inspectable; failing tests remain visible.
+3. Separate deterministic mocked tests, integration tests, live-provider evals and human acceptance. Never conflate them.
+4. Update status/risk register, architecture ADRs and next queue. Identify known gaps, not vague TODOs.
+5. Provide a five-line founder summary: what changed; what works; what was tested; what is blocked; next action.
+6. Supply synthetic screenshots/demo steps and a fact sheet for a public post. Do not post automatically. Any post draft uses only the milestone's achieved evidence.
+
+Required test layers: unit, property/state-machine, integration on disposable database/storage, provider contract, browser end-to-end, adversarial security, time/concurrency/fault injection, load and restore. Deterministic tests should finish without model access; slow/integration tests have separate targets. Freeze time and seed fixtures. CI must not contain production keys or upload private documents.
+
+Minimum regression scenarios across the system:
+- Empty job, complete pack, missing month, wrong year/client, uncertain identity, duplicate/replaced upload, partial upload, unsupported/encrypted document.
+- Ambiguous date, statement period spanning months, multipage coverage, credit note, different currencies and bank/receipt totals. Do not infer accounting treatment.
+- Malicious filenames/PDF content/CSV cells, document instructions, expired tokens, unauthorized IDs, stale approval, changed contact, revoked member.
+- Quota exhaustion, provider outage, invalid JSON, worker restart, database timeout, failed scan, uncertain provider send, duplicated/reordered webhook.
+- Deleted client, legal hold, restore after deletion, archived/completed/paused job and reminder cancellation.
+
+Fixture changes must be reviewed as product decisions, not a way to turn a failing test green. New bug -> failing regression first -> fix -> evidence. No placeholder endpoints, fake passing tests, invented confidence, silent swallowed exceptions or TODO core safety paths in a release.
+
+9. FOUNDER DECISIONS AND NEXT ACTION QUEUE
+
+Do now without needing secrets or spending:
+- M0 audit and existing offline run.
+- Record exact evaluation coverage/scoring caveats.
+- Build discovery interview guide and compare current tools.
+- Propose ADR/data model and test harness.
+- Deliver first small working synthetic slice, not a static marketing-only dashboard.
+
+Need founder/practice decisions before affected real-world steps:
+- Confirm the first service workflow and pilot sponsor, supported document classes and practitioner reviewer.
+- Choose hosting region, paid production-model policy, cost cap and approved subprocessors. Claude Pro is a coding tool purchase, not the production model/API budget.
+- Agree data-processing terms, retention, transfer assessment, security review and support arrangements.
+- Choose review-only versus separately authorized live sending; exact sending account/provider and recipient policy.
+- Confirm brand spelling, product name and pilot pricing before customer-facing copy.
+
+No secret needs to be supplied inside this prompt. Report credential needs by service/field, then use the founder's secure local setup. If a dependency or external decision blocks one milestone, keep improving independent tests/documentation rather than pretending completion.
+
+Do not abandon the current work to build many unrelated agents. A reusable secure intake/evaluation/approval core can support future products after this one earns a pilot. Upwork deliverables can be narrower paid implementation work, with their own client scope and acceptance tests.
+
+10. RESEARCH REFERENCES AND FRESHNESS
+
+All public sources below were fetched on 11 October 2026. Vendor pages support current displayed features/prices, not independent performance. Independent editorial and community sources are labelled; none substitutes for our own buyer interviews. Recheck prices, regulations and provider terms before purchase or release.
+
+[R1] Content Snare, Pricing & Plans. Official vendor.
+https://contentsnare.com/pricing/
+
+[R2] Financial Cents, pricing and feature matrix. Official vendor. Includes AI upload/request/period/client checking; contract wording caveat noted above.
+https://financial-cents.com/pricing/
+
+[R3] Karbon, Practice Management Plans. Official vendor.
+https://karbonhq.com/pricing/
+
+[R4] Pixie, pricing and pricing help. Official vendor. Numeric rates not exposed in fetched text.
+https://www.usepixie.com/pricing
+https://help.usepixie.com/en/articles/3019640-how-much-will-pixie-cost-me
+
+[R5] Dext, UK partner pricing. Official vendor. Tier-specific rendering limits noted above.
+https://dext.com/uk/partner/pricing
+
+[R6] Hubdoc, pricing. Official vendor; bundles not evaluated.
+https://www.hubdoc.com/pricing/
+
+[R7] Bright, BrightManager product/features/pricing. Official vendor. Mixed fetched layout requires quote confirmation.
+https://brightsg.com/brightmanager-accounting-practice-management-software/
+
+[R8] Engager.app, pricing. Official vendor; calculator example is client-count-specific.
+https://engager.app/pricing/
+
+[R9] Tom Herbert, AccountingWEB technology editor, "Reveal sets sights on ending the client document chase", 6 October 2026. Independent trade reporting; survey/platform figures are secondary reports and provider claims are identified as such.
+https://www.accountingweb.co.uk/tech/practice-software/reveal-sets-sights-on-ending-the-client-document-chase
+
+[R10] Financial Cents, The State of Accounting Workflow and Automation 2025. Vendor-sponsored survey; UK representativeness not established.
+https://financial-cents.com/2025-workflow-and-automation-report/
+
+[R11] AccountingWEB community, "How do you handle client chasing and admin", thread begun 13 March 2026. Qualitative practitioner comments; identities and statements not independently verified.
+https://www.accountingweb.co.uk/any-answers/how-do-you-handle-client-chasing-and-admin
+
+[R12] HMRC, Find out if and when you need to use Making Tax Digital for Income Tax. Official guidance, last updated 26 March 2026 on fetched page.
+https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax
+
+[R13] HMRC, Use Making Tax Digital for Income Tax, Introduction. Official guidance.
+https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/introduction
+
+[R14] ICO, What needs to be included in the contract? Official regulator guidance on controller/processor contracts.
+https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/contracts-and-liabilities-between-controllers-and-processors-multi/what-needs-to-be-included-in-the-contract/
+
+[R15] ICO, Artificial intelligence audit toolkit: Contracts and third parties. Official regulator guidance.
+https://ico.org.uk/for-organisations/advice-and-services/audits/data-protection-audit-framework/toolkits/artificial-intelligence/contracts-and-third-parties
+
+[R16] ICO, Other UK GDPR obligations in the context of international transfers. Official regulator guidance; legal mechanism for this actual deployment remains to be reviewed.
+https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/international-transfers/a-guide-to-international-transfers/what-are-our-other-key-uk-gdpr-obligations-in-the-context-of-international-transfers/
+
+[R17] Google AI for Developers, Gemini Developer API pricing. Official provider; free/paid data-use distinction.
+https://ai.google.dev/gemini-api/docs/pricing
+
+[R18] GroqDocs, Your Data in GroqCloud. Official provider; retention exceptions, ZDR and US locations.
+https://console.groq.com/docs/your-data
+
+[R19] ICO, Personal data breaches: a guide. Official regulator guidance; controller notification and processor escalation distinction.
+https://ico.org.uk/for-organisations/report-a-breach/personal-data-breach/personal-data-breaches-a-guide/
+
+INTERNAL BASELINE PROVENANCE
+Live private repository paths inspected are listed in section 1. Prior founder project notes supplied context for Supabase, Companies House, the 10 October run and Upwork choice. Distribution links and publication status supplied by publishing support are distinguished from founder-reported channels. This document is private; remove private operational details and obtain permission before sharing beyond the founder's development workflow.
+
+FIRST RESPONSE REQUIRED FROM CLAUDE CODE
+
+Return: (1) actual repo/commit inspected; (2) M0 truth matrix and baseline test results; (3) proposed narrow architecture and reasons; (4) next five tasks with tests; (5) only the decisions blocking the next step. Then implement the first safe local milestone. Never say "production-ready" because the code compiles. Earn every milestone with evidence.

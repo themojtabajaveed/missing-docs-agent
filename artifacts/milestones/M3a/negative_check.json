@@ -1,0 +1,614 @@
+{
+ "control": {
+  "failing": [],
+  "name": "control: unmutated copy passes the same test selection",
+  "ok": true,
+  "tests_run": 162
+ },
+ "mutations": [
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[docx_is_a_zip]",
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[xlsx_is_a_zip]",
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[zip]"
+   ],
+   "failing_total": 3,
+   "file": "src/intake/formats.py",
+   "name": "Formats: accept ZIP archives",
+   "tests_run": 70
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[ole_office_macro_container]",
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[rtf]"
+   ],
+   "failing_total": 2,
+   "file": "src/intake/formats.py",
+   "name": "Formats: accept Office/OLE files",
+   "tests_run": 70
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[elf_executable]",
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[shell_script]",
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[wasm]",
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[windows_exe]"
+   ],
+   "failing_total": 4,
+   "file": "src/intake/formats.py",
+   "name": "Formats: accept executables",
+   "tests_run": 70
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[pdf_hex_escaped_javascript_in_an_unlisted_object]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: skip the raw PDF name scan",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[pdf_hex_escaped_javascript_in_an_unlisted_object]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: do not decode #xx escapes in PDF names",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[pdf_embedded_file_spec_in_compressed_object_stream]",
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[pdf_javascript_in_compressed_object_stream]",
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[pdf_launch_action_in_compressed_object_stream]"
+   ],
+   "failing_total": 3,
+   "file": "src/intake/formats.py",
+   "name": "Formats: skip the structural PDF walk",
+   "tests_run": 4
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[pdf_launch_action_in_compressed_object_stream]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: ignore dangerous PDF action types",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[pdf_embedded_file_spec_in_compressed_object_stream]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: allow embedded file specifications",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[pdf_encrypted_empty_password]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: accept encrypted PDFs",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[pdf_twenty_one_pages]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: raise the page limit",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[png_claims_64_megapixels]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: raise the pixel limit",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[png_with_zip_inside_a_chunk]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: no check for an archive inside the file",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[pdf_with_bytes_after_eof]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: allow data after the end of a PDF",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[png_with_trailing_bytes]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: allow data after the end of a PNG",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[jpeg_with_trailing_bytes]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: allow data after the end of a JPEG",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[jpeg_with_script_in_comment]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: no scan for scripts or documents hidden in an image",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[plain_text_one_column]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: accept one-column text as CSV",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[prose_with_a_comma_is_not_a_table]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: accept ragged rows (prose with a comma)",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_fixture_reaches_its_named_outcome[csv_too_many_columns]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "Formats: raise the CSV column limit",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_plain_numbers_in_a_client_csv_stay_numbers_and_formulas_do_not[+44 20 7946 0000-False]",
+    "tests.test_intake_formats::test_plain_numbers_in_a_client_csv_stay_numbers_and_formulas_do_not[--1-False]",
+    "tests.test_intake_formats::test_plain_numbers_in_a_client_csv_stay_numbers_and_formulas_do_not[-1,2,3-False]",
+    "tests.test_intake_formats::test_plain_numbers_in_a_client_csv_stay_numbers_and_formulas_do_not[-2+3+cmd|' /C calc'!A0-False]",
+    "tests.test_intake_formats::test_plain_numbers_in_a_client_csv_stay_numbers_and_formulas_do_not[=1+1-False]",
+    "tests.test_intake_formats::test_plain_numbers_in_a_client_csv_stay_numbers_and_formulas_do_not[@SUM(A1)-False]"
+   ],
+   "failing_total": 6,
+   "file": "src/intake/csvsafe.py",
+   "name": "CSV intake: treat any leading digit-ish cell as a number",
+   "tests_run": 12
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_formats::test_released_csv_has_every_formula_cell_neutralised_and_nothing_else_changed"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/formats.py",
+   "name": "CSV intake: release formula cells unneutralised",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_sandbox::test_the_parser_has_no_network_at_all"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/_child.py",
+   "name": "Sandbox: no network namespace",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_sandbox::test_the_parser_runs_unprivileged_without_secrets_and_cannot_write_or_read_the_quarantine"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/_child.py",
+   "name": "Sandbox: keep root",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_sandbox::test_the_parser_runs_unprivileged_without_secrets_and_cannot_write_or_read_the_quarantine"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/sandbox.py",
+   "name": "Sandbox: pass the parent's environment (secrets) to the parser",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_sandbox::test_a_parser_that_cannot_drop_root_refuses_to_run"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/_child.py",
+   "name": "Sandbox: crash instead of refusing when root cannot be dropped",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_sandbox::test_the_parser_needs_no_read_access_to_the_code_after_dropping_root"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/_child.py",
+   "name": "Sandbox: drop root before loading the parser code",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_sandbox::test_memory_exhaustion_is_the_files_fault_and_refused"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/_child.py",
+   "name": "Sandbox: no memory limit",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_sandbox::test_cpu_exhaustion_is_refused"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/_child.py",
+   "name": "Sandbox: no CPU limit",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_sandbox::test_environmental_failures_raise_so_the_file_stays_quarantined[exit_code-71-isolation_unavailable]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/sandbox.py",
+   "name": "Sandbox: treat missing isolation as a verdict on the file",
+   "tests_run": 4
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_sandbox::test_environmental_failures_raise_so_the_file_stays_quarantined[accept_without_bytes--bad_output]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/sandbox.py",
+   "name": "Sandbox: trust an 'accepted' answer without released bytes",
+   "tests_run": 4
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_scanner::test_stale_signatures_fail_closed",
+    "tests.test_upload_faults::test_stale_signatures_count_as_no_scanner"
+   ],
+   "failing_total": 2,
+   "file": "src/intake/scanner.py",
+   "name": "Scanner: accept stale signatures",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_scanner::test_anything_but_a_clear_answer_fails_closed[daemon answers something unexpected-kw3-scan_error]",
+    "tests.test_intake_scanner::test_anything_but_a_clear_answer_fails_closed[daemon reports an error-kw2-scan_error]"
+   ],
+   "failing_total": 2,
+   "file": "src/intake/scanner.py",
+   "name": "Scanner: treat an error reply as clean",
+   "tests_run": 7
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_api::test_malware_is_rejected_with_its_signature_and_never_released",
+    "tests.test_intake_api::test_scan_runs_before_the_parser_sees_the_bytes"
+   ],
+   "failing_total": 2,
+   "file": "src/intake/worker.py",
+   "name": "Worker: skip the malware scan",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_api::test_the_same_file_in_another_job_is_a_duplicate_but_never_across_tenants"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/worker.py",
+   "name": "Worker: no duplicate detection",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_upload_faults::test_a_missing_or_altered_quarantine_copy_is_flagged_never_processed[alter-quarantine_corrupt]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/worker.py",
+   "name": "Worker: do not check the quarantined bytes against the recorded hash",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_upload_faults::test_a_worker_that_lost_its_lease_cannot_overwrite_the_result"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/worker.py",
+   "name": "Worker: no lease fencing",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_api::test_needs_attention_is_visible_and_says_the_file_is_held",
+    "tests.test_upload_faults::test_a_scanner_outage_that_outlasts_the_retries_is_visible_and_an_operator_can_retry"
+   ],
+   "failing_total": 2,
+   "file": "src/intake/worker.py",
+   "name": "Worker: retry forever",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_upload_faults::test_an_unavailable_scanner_keeps_the_file_held_and_backs_off_until_it_returns"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/worker.py",
+   "name": "Worker: no backoff",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_upload_faults::test_a_file_that_kills_every_worker_ends_in_needs_attention_not_a_loop"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/worker.py",
+   "name": "Worker: no cap on crash loops",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_upload_faults::test_a_worker_killed_after_writing_the_release_but_before_committing_converges_to_one_release"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/worker.py",
+   "name": "Worker: refuse to reuse a release written before a crash",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_api::test_a_job_refuses_its_twenty_first_file_with_an_actionable_error",
+    "tests.test_intake_db::test_a_job_holds_at_most_twenty_live_files_even_under_concurrency"
+   ],
+   "failing_total": 2,
+   "file": "db/migrations/0005_intake.up.sql",
+   "name": "DB: no per-job file limit",
+   "tests_run": 5
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_db::test_every_upload_gets_exactly_one_job_in_the_same_transaction"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0005_intake.up.sql",
+   "name": "DB: no queue job for a new upload",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_db::test_an_expired_lease_makes_the_job_claimable_again_and_counts_the_attempt"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0005_intake.up.sql",
+   "name": "DB: expired leases are never reclaimed",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_db::test_only_the_service_may_claim_and_a_staff_actor_on_the_service_login_is_refused"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0005_intake.up.sql",
+   "name": "DB: anyone with the service login may claim, whatever the actor",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_db::test_staff_record_uploads_but_can_no_longer_create_a_downloadable_file"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0005_intake.up.sql",
+   "name": "DB: staff keep their direct storage_objects insert",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_uploads_are_disabled_on_a_production_deployment"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0005_intake.up.sql",
+   "name": "DB: uploads accepted on production",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_db::test_read_only_members_cannot_upload_and_other_tenants_cannot_see_uploads"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0005_intake.up.sql",
+   "name": "DB: any member of any tenant can read uploads",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_db::test_a_clean_upload_must_be_released_into_its_own_job"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0005_intake.up.sql",
+   "name": "DB: a clean upload may point at another job's file",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_db::test_needs_attention_cannot_jump_to_clean_without_a_fresh_check"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0005_intake.up.sql",
+   "name": "DB: allow needs_attention -> clean without a fresh check",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0005_intake.up.sql",
+   "name": "DB: uploads table without FORCE RLS",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_api::test_the_api_holds_a_write_only_quarantine_and_never_parses_files"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "API: accept a readable store as the quarantine",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_api::test_a_job_refuses_its_twenty_first_file_with_an_actionable_error"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "API: the job file limit becomes a server error",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_intake_db::test_the_same_bytes_to_the_same_job_are_one_upload"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0005_intake.up.sql",
+   "name": "DB: the same bytes to the same job can be recorded twice",
+   "tests_run": 1
+  }
+ ],
+ "n_mutations": 53,
+ "ok": true,
+ "problems": []
+}

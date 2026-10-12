@@ -1,4 +1,4 @@
-# M0 + M1 + M2 test interface. Every target runs real checks and exits non-zero on failure.
+# M0 + M1 + M2 + M3a test interface. Every target runs real checks and exits non-zero on failure.
 # Evidence is written to artifacts/milestones/M0/. No network access or secrets are required to RUN the checks
 # (`make setup` needs PyPI to download the locked packages).
 SHELL       := /bin/bash
@@ -10,7 +10,7 @@ EVIDENCE := artifacts/milestones/M0
 SETUP_LOG := $(EVIDENCE)/setup_transcript.txt
 
 # M2 needs PostgreSQL 16 SERVER binaries (initdb, pg_ctl) for its throwaway test cluster; it fails loudly if they are missing.
-.PHONY: migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
+.PHONY: test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
 
 # Create the virtualenv and install the hashed lockfile (refuses unhashed or mismatched packages).
 # The full transcript, including `pip check` and the resulting package list, is saved as evidence. Re-running rewrites it.
@@ -106,3 +106,37 @@ negative-check-m2:
 
 verify-m2: migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2
 	$(PY) scripts/m2_audit.py verify
+
+# ------------------------------------------------------------------------------------------------ M3a: secure intake (validation, quarantine, scanning, sandbox, state machine, durable jobs)
+# Needs, besides the M2 requirements, ClamAV with a fresh signature database: `make setup-clamav` (root; network to the Ubuntu mirrors and database.clamav.net).
+# Evidence goes to artifacts/milestones/M3a/. A skipped intake or scanner test is a failure of the milestone.
+M3A_EVIDENCE := artifacts/milestones/M3a
+
+setup-clamav:
+	MDA_CA_BUNDLE=$${MDA_CA_BUNDLE:-$$( [ -r /root/.ccr/ca-bundle.crt ] && echo /root/.ccr/ca-bundle.crt )} sh scripts/setup_clamav.sh
+
+# Format validation (every fixture), parser sandbox, scanner client (fail closed), the database state machine and queue, and the API flow end to end.
+test-intake:
+	mkdir -p $(M3A_EVIDENCE)
+	MDA_INTAKE_MATRIX_OUT=$(M3A_EVIDENCE)/intake_matrix.json $(M2_PYTEST) tests/test_intake_formats.py tests/test_intake_sandbox.py tests/test_intake_scanner.py tests/test_intake_db.py tests/test_intake_api.py --junitxml=$(M3A_EVIDENCE)/intake_junit.xml 2>&1 | tee $(M3A_EVIDENCE)/intake.log
+
+# Real crashes at chosen points, lost connections and responses, scanner/sandbox outages, damaged quarantine copies, competing workers, lost leases, database restart.
+test-upload-faults:
+	mkdir -p $(M3A_EVIDENCE)
+	$(M2_PYTEST) tests/test_upload_faults.py --junitxml=$(M3A_EVIDENCE)/upload_faults_junit.xml 2>&1 | tee $(M3A_EVIDENCE)/upload_faults.log
+
+# The real clamd with the real signature database: EICAR detected, ordinary files clean, fresh signatures, a stopped daemon fails closed.
+test-scanner:
+	mkdir -p $(M3A_EVIDENCE)
+	$(M2_PYTEST) tests/test_scanner_clamav.py --junitxml=$(M3A_EVIDENCE)/scanner_junit.xml 2>&1 | tee $(M3A_EVIDENCE)/scanner.log
+
+# Real CLIs, a real API server process, a real clamd and real HTTP uploads of hostile files, a scanner outage and recovery, rollback and forward recovery.
+evidence-m3a:
+	$(PY) scripts/m3a_audit.py lifecycle
+
+# Plant defects in formats, sandbox, scanner, worker, migration and API one at a time in a throwaway copy; require the tests to notice each one.
+negative-check-m3a:
+	$(PY) scripts/m3a_audit.py negative-check
+
+verify-m3a: test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a
+	$(PY) scripts/m3a_audit.py verify

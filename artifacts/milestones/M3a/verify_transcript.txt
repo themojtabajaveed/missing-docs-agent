@@ -1,0 +1,97 @@
+mkdir -p artifacts/milestones/M3a
+MDA_INTAKE_MATRIX_OUT=artifacts/milestones/M3a/intake_matrix.json .venv/bin/python -m pytest -q -p no:cacheprovider -rs tests/test_intake_formats.py tests/test_intake_sandbox.py tests/test_intake_scanner.py tests/test_intake_db.py tests/test_intake_api.py --junitxml=artifacts/milestones/M3a/intake_junit.xml 2>&1 | tee artifacts/milestones/M3a/intake.log
+........................................................................ [ 24%]
+........................................................................ [ 49%]
+........................................................................ [ 73%]
+........................................................................ [ 98%]
+....                                                                     [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/user/missing-docs-agent/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_intake_formats.py::test_fixture_reaches_its_named_outcome[pdf_javascript_via_pypdf]
+tests/test_intake_sandbox.py::test_the_sandbox_reaches_the_same_verdict_as_in_process[pdf_javascript_via_pypdf]
+tests/test_intake_api.py::test_every_fixture_reaches_its_outcome_through_the_api_and_the_worker[pdf_javascript_via_pypdf]
+  /home/user/missing-docs-agent/tests/intake_fixtures.py:161: DeprecationWarning: add_js is deprecated and will be removed in pypdf 7.0.0. Use add_open_action instead.
+    ("pdf_javascript_via_pypdf", lambda: pypdf_with(lambda w: w.add_js("app.alert(1);")), False, "active_content"),
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+292 passed, 4 warnings in 71.19s (0:01:11)
+mkdir -p artifacts/milestones/M3a
+.venv/bin/python -m pytest -q -p no:cacheprovider -rs tests/test_upload_faults.py --junitxml=artifacts/milestones/M3a/upload_faults_junit.xml 2>&1 | tee artifacts/milestones/M3a/upload_faults.log
+.................                                                        [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/user/missing-docs-agent/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+17 passed, 1 warning in 20.33s
+mkdir -p artifacts/milestones/M3a
+.venv/bin/python -m pytest -q -p no:cacheprovider -rs tests/test_scanner_clamav.py --junitxml=artifacts/milestones/M3a/scanner_junit.xml 2>&1 | tee artifacts/milestones/M3a/scanner.log
+.......                                                                  [100%]
+7 passed in 26.69s
+.venv/bin/python scripts/m3a_audit.py lifecycle
+/home/user/missing-docs-agent/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+lifecycle: PASS (43 steps)
+.venv/bin/python scripts/m3a_audit.py negative-check
+negative-check-m3a: 53/53 planted defects detected; control passes
+  [x] Formats: accept ZIP archives  (3 failing tests)
+  [x] Formats: accept Office/OLE files  (2 failing tests)
+  [x] Formats: accept executables  (4 failing tests)
+  [x] Formats: skip the raw PDF name scan  (1 failing tests)
+  [x] Formats: do not decode #xx escapes in PDF names  (1 failing tests)
+  [x] Formats: skip the structural PDF walk  (3 failing tests)
+  [x] Formats: ignore dangerous PDF action types  (1 failing tests)
+  [x] Formats: allow embedded file specifications  (1 failing tests)
+  [x] Formats: accept encrypted PDFs  (1 failing tests)
+  [x] Formats: raise the page limit  (1 failing tests)
+  [x] Formats: raise the pixel limit  (1 failing tests)
+  [x] Formats: no check for an archive inside the file  (1 failing tests)
+  [x] Formats: allow data after the end of a PDF  (1 failing tests)
+  [x] Formats: allow data after the end of a PNG  (1 failing tests)
+  [x] Formats: allow data after the end of a JPEG  (1 failing tests)
+  [x] Formats: no scan for scripts or documents hidden in an image  (1 failing tests)
+  [x] Formats: accept one-column text as CSV  (1 failing tests)
+  [x] Formats: accept ragged rows (prose with a comma)  (1 failing tests)
+  [x] Formats: raise the CSV column limit  (1 failing tests)
+  [x] CSV intake: treat any leading digit-ish cell as a number  (6 failing tests)
+  [x] CSV intake: release formula cells unneutralised  (1 failing tests)
+  [x] Sandbox: no network namespace  (1 failing tests)
+  [x] Sandbox: keep root  (1 failing tests)
+  [x] Sandbox: pass the parent's environment (secrets) to the parser  (1 failing tests)
+  [x] Sandbox: crash instead of refusing when root cannot be dropped  (1 failing tests)
+  [x] Sandbox: drop root before loading the parser code  (1 failing tests)
+  [x] Sandbox: no memory limit  (1 failing tests)
+  [x] Sandbox: no CPU limit  (1 failing tests)
+  [x] Sandbox: treat missing isolation as a verdict on the file  (1 failing tests)
+  [x] Sandbox: trust an 'accepted' answer without released bytes  (1 failing tests)
+  [x] Scanner: accept stale signatures  (2 failing tests)
+  [x] Scanner: treat an error reply as clean  (2 failing tests)
+  [x] Worker: skip the malware scan  (2 failing tests)
+  [x] Worker: no duplicate detection  (1 failing tests)
+  [x] Worker: do not check the quarantined bytes against the recorded hash  (1 failing tests)
+  [x] Worker: no lease fencing  (1 failing tests)
+  [x] Worker: retry forever  (2 failing tests)
+  [x] Worker: no backoff  (1 failing tests)
+  [x] Worker: no cap on crash loops  (1 failing tests)
+  [x] Worker: refuse to reuse a release written before a crash  (1 failing tests)
+  [x] DB: no per-job file limit  (2 failing tests)
+  [x] DB: no queue job for a new upload  (1 failing tests)
+  [x] DB: expired leases are never reclaimed  (1 failing tests)
+  [x] DB: anyone with the service login may claim, whatever the actor  (1 failing tests)
+  [x] DB: staff keep their direct storage_objects insert  (1 failing tests)
+  [x] DB: uploads accepted on production  (1 failing tests)
+  [x] DB: any member of any tenant can read uploads  (1 failing tests)
+  [x] DB: a clean upload may point at another job's file  (1 failing tests)
+  [x] DB: allow needs_attention -> clean without a fresh check  (1 failing tests)
+  [x] DB: uploads table without FORCE RLS  (1 failing tests)
+  [x] API: accept a readable store as the quarantine  (1 failing tests)
+  [x] API: the job file limit becomes a server error  (1 failing tests)
+  [x] DB: the same bytes to the same job can be recorded twice  (1 failing tests)
+.venv/bin/python scripts/m3a_audit.py verify
+verify-m3a: PASS
+.venv/bin/python scripts/m3a_audit.py verify   # re-run after raising the intake floor to the current 292
+verify-m3a: PASS

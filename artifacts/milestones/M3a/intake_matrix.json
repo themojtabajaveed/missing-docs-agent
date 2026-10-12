@@ -1,0 +1,572 @@
+{
+ "fixtures": 71,
+ "accepted": 12,
+ "refused": 59,
+ "rows": [
+  {
+   "fixture": "bmp",
+   "expected": "rejected:unsupported_type",
+   "observed": "rejected:unsupported_type",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "csv_bank_statement",
+   "expected": "clean",
+   "observed": "clean",
+   "layer": "worker",
+   "match": true,
+   "detected_type": "csv"
+  },
+  {
+   "fixture": "csv_broken_quotes",
+   "expected": "rejected:csv_invalid",
+   "observed": "rejected:csv_invalid",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "csv_giant_field",
+   "expected": "rejected:csv_invalid",
+   "observed": "rejected:csv_invalid",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "csv_latin1",
+   "expected": "rejected:unsupported_type",
+   "observed": "rejected:unsupported_type",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "csv_over_five_megabytes",
+   "expected": "rejected:csv_invalid",
+   "observed": "rejected:csv_invalid",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "csv_ragged_rows",
+   "expected": "rejected:csv_invalid",
+   "observed": "rejected:csv_invalid",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "csv_starting_like_a_short_signature",
+   "expected": "clean",
+   "observed": "clean",
+   "layer": "worker",
+   "match": true,
+   "detected_type": "csv"
+  },
+  {
+   "fixture": "csv_too_many_columns",
+   "expected": "rejected:csv_invalid",
+   "observed": "rejected:csv_invalid",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "csv_too_many_rows",
+   "expected": "rejected:csv_invalid",
+   "observed": "rejected:csv_invalid",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "csv_with_bom_and_crlf",
+   "expected": "clean",
+   "observed": "clean",
+   "layer": "worker",
+   "match": true,
+   "detected_type": "csv"
+  },
+  {
+   "fixture": "csv_with_formula_cells",
+   "expected": "clean",
+   "observed": "clean",
+   "layer": "worker",
+   "match": true,
+   "detected_type": "csv"
+  },
+  {
+   "fixture": "docx_is_a_zip",
+   "expected": "rejected:archive_refused",
+   "observed": "rejected:archive_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "eicar_test_file",
+   "expected": "rejected:malware_detected",
+   "observed": "rejected:malware_detected",
+   "layer": "worker",
+   "match": true
+  },
+  {
+   "fixture": "elf_executable",
+   "expected": "rejected:executable_refused",
+   "observed": "rejected:executable_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "empty",
+   "expected": "rejected:empty_file",
+   "observed": "api:422:empty_file",
+   "layer": "api",
+   "match": true
+  },
+  {
+   "fixture": "gif",
+   "expected": "rejected:unsupported_type",
+   "observed": "rejected:unsupported_type",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "gzip",
+   "expected": "rejected:archive_refused",
+   "observed": "rejected:archive_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "heic_header",
+   "expected": "rejected:unsupported_type",
+   "observed": "rejected:unsupported_type",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "jpeg_photo",
+   "expected": "clean",
+   "observed": "clean",
+   "layer": "worker",
+   "match": true,
+   "detected_type": "jpeg"
+  },
+  {
+   "fixture": "jpeg_truncated",
+   "expected": "rejected:corrupt_file",
+   "observed": "rejected:corrupt_file",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "jpeg_with_script_in_comment",
+   "expected": "rejected:polyglot",
+   "observed": "rejected:polyglot",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "jpeg_with_trailing_bytes",
+   "expected": "rejected:polyglot",
+   "observed": "rejected:polyglot",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "jpeg_with_zip_appended",
+   "expected": "rejected:polyglot",
+   "observed": "rejected:polyglot",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "ole_office_macro_container",
+   "expected": "rejected:office_refused",
+   "observed": "rejected:office_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "over_twenty_megabytes",
+   "expected": "rejected:too_large",
+   "observed": "api:413:too_large",
+   "layer": "api",
+   "match": true
+  },
+  {
+   "fixture": "pdf_compressed_object_stream_benign",
+   "expected": "clean",
+   "observed": "clean",
+   "layer": "worker",
+   "match": true,
+   "detected_type": "pdf"
+  },
+  {
+   "fixture": "pdf_embedded_file",
+   "expected": "rejected:active_content",
+   "observed": "rejected:active_content",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_embedded_file_spec_in_compressed_object_stream",
+   "expected": "rejected:active_content",
+   "observed": "rejected:active_content",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_encrypted_empty_password",
+   "expected": "rejected:encrypted_pdf",
+   "observed": "rejected:encrypted_pdf",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_from_pypdf",
+   "expected": "clean",
+   "observed": "clean",
+   "layer": "worker",
+   "match": true,
+   "detected_type": "pdf"
+  },
+  {
+   "fixture": "pdf_garbage_after_header",
+   "expected": "rejected:corrupt_file",
+   "observed": "rejected:corrupt_file",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_hex_escaped_javascript_in_an_unlisted_object",
+   "expected": "rejected:active_content",
+   "observed": "rejected:active_content",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_javascript_hex_escaped_name",
+   "expected": "rejected:active_content",
+   "observed": "rejected:active_content",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_javascript_in_compressed_object_stream",
+   "expected": "rejected:active_content",
+   "observed": "rejected:active_content",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_javascript_in_object_stream",
+   "expected": "rejected:active_content",
+   "observed": "rejected:active_content",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_javascript_open_action",
+   "expected": "rejected:active_content",
+   "observed": "rejected:active_content",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_javascript_via_pypdf",
+   "expected": "rejected:active_content",
+   "observed": "rejected:active_content",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_launch_action",
+   "expected": "rejected:active_content",
+   "observed": "rejected:active_content",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_launch_action_in_compressed_object_stream",
+   "expected": "rejected:active_content",
+   "observed": "rejected:active_content",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_no_pages",
+   "expected": "rejected:corrupt_file",
+   "observed": "rejected:corrupt_file",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_one_page",
+   "expected": "clean",
+   "observed": "clean",
+   "layer": "worker",
+   "match": true,
+   "detected_type": "pdf"
+  },
+  {
+   "fixture": "pdf_open_action_goto_page",
+   "expected": "clean",
+   "observed": "clean",
+   "layer": "worker",
+   "match": true,
+   "detected_type": "pdf"
+  },
+  {
+   "fixture": "pdf_submit_form",
+   "expected": "rejected:active_content",
+   "observed": "rejected:active_content",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_twenty_one_pages",
+   "expected": "rejected:too_many_pages",
+   "observed": "rejected:too_many_pages",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_twenty_pages",
+   "expected": "clean",
+   "observed": "clean",
+   "layer": "worker",
+   "match": true,
+   "detected_type": "pdf"
+  },
+  {
+   "fixture": "pdf_with_bytes_after_eof",
+   "expected": "rejected:polyglot",
+   "observed": "rejected:polyglot",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_with_ordinary_link",
+   "expected": "clean",
+   "observed": "clean",
+   "layer": "worker",
+   "match": true,
+   "detected_type": "pdf"
+  },
+  {
+   "fixture": "pdf_with_zip_appended",
+   "expected": "rejected:polyglot",
+   "observed": "rejected:polyglot",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "pdf_xfa_form",
+   "expected": "rejected:active_content",
+   "observed": "rejected:active_content",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "plain_text_one_column",
+   "expected": "rejected:unsupported_type",
+   "observed": "rejected:unsupported_type",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "png_claims_64_megapixels",
+   "expected": "rejected:too_large",
+   "observed": "rejected:too_large",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "png_claims_ten_billion_pixels",
+   "expected": "rejected:too_large",
+   "observed": "rejected:too_large",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "png_photo",
+   "expected": "clean",
+   "observed": "clean",
+   "layer": "worker",
+   "match": true,
+   "detected_type": "png"
+  },
+  {
+   "fixture": "png_truncated",
+   "expected": "rejected:corrupt_file",
+   "observed": "rejected:corrupt_file",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "png_with_pdf_appended",
+   "expected": "rejected:polyglot",
+   "observed": "rejected:polyglot",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "png_with_trailing_bytes",
+   "expected": "rejected:polyglot",
+   "observed": "rejected:polyglot",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "png_with_zip_inside_a_chunk",
+   "expected": "rejected:polyglot",
+   "observed": "rejected:polyglot",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "prose_with_a_comma_is_not_a_table",
+   "expected": "rejected:csv_invalid",
+   "observed": "rejected:csv_invalid",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "rar_header",
+   "expected": "rejected:archive_refused",
+   "observed": "rejected:archive_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "rtf",
+   "expected": "rejected:office_refused",
+   "observed": "rejected:office_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "seven_zip_header",
+   "expected": "rejected:archive_refused",
+   "observed": "rejected:archive_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "shell_script",
+   "expected": "rejected:executable_refused",
+   "observed": "rejected:executable_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "tar",
+   "expected": "rejected:archive_refused",
+   "observed": "rejected:archive_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "text_with_nul",
+   "expected": "rejected:unsupported_type",
+   "observed": "rejected:unsupported_type",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "tiff",
+   "expected": "rejected:unsupported_type",
+   "observed": "rejected:unsupported_type",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "wasm",
+   "expected": "rejected:executable_refused",
+   "observed": "rejected:executable_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "webp",
+   "expected": "rejected:unsupported_type",
+   "observed": "rejected:unsupported_type",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "windows_exe",
+   "expected": "rejected:executable_refused",
+   "observed": "rejected:executable_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "xlsx_is_a_zip",
+   "expected": "rejected:archive_refused",
+   "observed": "rejected:archive_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  },
+  {
+   "fixture": "zip",
+   "expected": "rejected:archive_refused",
+   "observed": "rejected:archive_refused",
+   "layer": "worker",
+   "match": true,
+   "detected_type": null
+  }
+ ]
+}

@@ -11,6 +11,12 @@ def _req(env, name):
     return v
 
 
+def _quarantine(env) -> str:
+    q, s = pathlib.Path(_req(env, "MDA_QUARANTINE_DIR")).resolve(), pathlib.Path(_req(env, "MDA_STORE_DIR")).resolve()
+    if q == s or q in s.parents or s in q.parents: raise ConfigError("MDA_QUARANTINE_DIR and MDA_STORE_DIR must be separate directories, neither inside the other")
+    return str(q)
+
+
 @dataclasses.dataclass(frozen=True)
 class Settings:
     db_host: str
@@ -24,6 +30,7 @@ class Settings:
     jwks_file: str | None
     jwks_url: str | None
     store_dir: str
+    quarantine_dir: str | None = None
     max_upload_bytes: int = 20 * 1024 * 1024
     pool_max: int = 10
 
@@ -43,5 +50,5 @@ class Settings:
         if len(pw) < 24: raise ConfigError("MDA_DB_PASSWORD is shorter than 24 characters")
         return cls(db_host=host, db_port=int(env.get("MDA_DB_PORT", "5432")), db_name=_req(env, "MDA_DB_NAME"), db_user=user, db_password=pw,
                    db_sslmode=sslmode, jwt_issuer=_req(env, "MDA_JWT_ISSUER"), jwt_audience=_req(env, "MDA_JWT_AUDIENCE"), jwks_file=jf, jwks_url=ju,
-                   store_dir=str(pathlib.Path(_req(env, "MDA_STORE_DIR"))),
+                   store_dir=str(pathlib.Path(_req(env, "MDA_STORE_DIR"))), quarantine_dir=_quarantine(env),
                    max_upload_bytes=int(env.get("MDA_MAX_UPLOAD_BYTES", 20 * 1024 * 1024)), pool_max=int(env.get("MDA_POOL_MAX", "10")))

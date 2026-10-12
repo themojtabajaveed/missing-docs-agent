@@ -1,10 +1,10 @@
 """Pre-flight classification of an input file, by CONTENT (signature), never by extension or name.
 This is the evaluation harness' view of 'supported'. Production intake validation (quarantine, malware scanning, parser isolation) is M3;
-this module only decides what the evaluator may hand to a model adapter, and why it refused anything else. It never executes or renders active content."""
-import io, logging, pathlib
+this module only decides what the evaluator may hand to a model adapter (the PNG/JPEG/PDF checks are the shared ones in src/intake/formats.py; plain text is accepted here for evaluation only), and why it refused anything else. It never executes or renders active content."""
+import pathlib
 from dataclasses import dataclass
+from intake import formats
 
-logging.getLogger("pypdf").setLevel(logging.CRITICAL)   # pypdf logs parse warnings for the deliberately broken test files; the refusal reason is returned instead
 MAX_BYTES = 20 * 1024 * 1024          # proposed pilot limits from the build brief: 20 MB per file, 20 PDF pages
 MAX_PDF_PAGES = 20
 MAX_TEXT_BYTES = 1 * 1024 * 1024
@@ -30,24 +30,12 @@ def check_bytes(data: bytes) -> Checked:
     if len(data) > MAX_BYTES: return _no("too_large", f"{len(data)} bytes > {MAX_BYTES}")
     if data.startswith(b"\x89PNG\r\n\x1a\n") or data.startswith(b"\xff\xd8\xff"):
         mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
-        from PIL import Image
-        try:
-            img = Image.open(io.BytesIO(data))
-            if img.width * img.height > MAX_IMAGE_PIXELS: return _no("too_large", f"{img.width}x{img.height} pixels")
-            img.load()                                    # full decode: a truncated file raises here
-        except Exception as e:                            # PIL raises many types (OSError, SyntaxError, DecompressionBombError...)
-            return _no("corrupt_file", f"{type(e).__name__}: {str(e)[:120]}")
+        p = formats.image_problem(data, MAX_IMAGE_PIXELS)            # shared with intake: same checks, same reasons and details
+        if p: return _no(*p)
         return Checked(True, "image", mime)
     if data.startswith(b"%PDF-"):
-        from pypdf import PdfReader
-        try:
-            reader = PdfReader(io.BytesIO(data), strict=False)
-            if reader.is_encrypted: return _no("encrypted_pdf")       # any encryption is refused, even if it opens with an empty password
-            pages = len(reader.pages)
-        except Exception as e:
-            return _no("corrupt_file", f"{type(e).__name__}: {str(e)[:120]}")
-        if pages == 0: return _no("corrupt_file", "no pages")
-        if pages > MAX_PDF_PAGES: return _no("too_many_pages", f"{pages} pages > {MAX_PDF_PAGES}")
+        _, pages, p = formats.open_pdf(data, MAX_PDF_PAGES)
+        if p: return _no(*p)
         return Checked(True, "pdf", "application/pdf", pages=pages)
     if len(data) <= MAX_TEXT_BYTES and b"\x00" not in data:
         try: txt = data.decode("utf-8")

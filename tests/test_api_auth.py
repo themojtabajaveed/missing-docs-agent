@@ -181,7 +181,7 @@ def test_jwks_outage_is_a_503_not_an_open_door(env):
     from mdb.store import LocalObjectStore
     from fastapi.testclient import TestClient
     db = Database(env.settings()); env._dbs.append(db)
-    app = M.create_app(env.settings(), TokenVerifier(j, M.ISS, M.AUD), db, LocalObjectStore(env.store_dir))
+    app = M.create_app(env.settings(), TokenVerifier(j, M.ISS, M.AUD), db, LocalObjectStore(env.store_dir), M.QuarantineWriter(env.quarantine()))
     r = TestClient(app, raise_server_exceptions=False).get("/v1/me", headers=M.bearer(SUB))
     assert r.status_code == 503 and r.json() == {"error": "unavailable"}
 
@@ -294,7 +294,7 @@ def test_token_cannot_choose_the_tenant(env):
 
 
 # ------------------------------------------------------------------------------------------------ configuration
-GOOD = {"MDA_DB_HOST": "db.internal", "MDA_DB_NAME": "mda", "MDA_DB_PASSWORD": "p" * 30, "MDA_JWT_ISSUER": M.ISS, "MDA_JWT_AUDIENCE": M.AUD, "MDA_JWKS_URL": "https://idp.example.test/jwks", "MDA_STORE_DIR": "/var/lib/mda"}
+GOOD = {"MDA_DB_HOST": "db.internal", "MDA_DB_NAME": "mda", "MDA_DB_PASSWORD": "p" * 30, "MDA_JWT_ISSUER": M.ISS, "MDA_JWT_AUDIENCE": M.AUD, "MDA_JWKS_URL": "https://idp.example.test/jwks", "MDA_STORE_DIR": "/var/lib/mda", "MDA_QUARANTINE_DIR": "/var/lib/mda-quarantine"}
 
 
 def test_settings_validate_and_never_print_secrets():
@@ -308,6 +308,7 @@ def test_settings_validate_and_never_print_secrets():
     ({"MDA_DB_SSLMODE": "disable"}, "verify-full"), ({"MDA_DB_SSLMODE": "require"}, "verify-full"), ({"MDA_DB_USER": "postgres"}, "mda_authenticator"),
     ({"MDA_JWKS_URL": "http://idp/jwks"}, "https"), ({"MDA_JWKS_FILE": "/k.json"}, "exactly one"), ({"MDA_JWKS_URL": ""}, "exactly one"),
     ({"MDA_JWT_ISSUER": ""}, "MDA_JWT_ISSUER"), ({"MDA_JWT_AUDIENCE": ""}, "MDA_JWT_AUDIENCE"), ({"MDA_STORE_DIR": ""}, "MDA_STORE_DIR"),
+    ({"MDA_QUARANTINE_DIR": ""}, "MDA_QUARANTINE_DIR"), ({"MDA_QUARANTINE_DIR": "/var/lib/mda"}, "separate"), ({"MDA_QUARANTINE_DIR": "/var/lib/mda/q"}, "separate"),
 ])
 def test_bad_settings_fail_at_startup_with_the_variable_name(change, msg):
     with pytest.raises(ConfigError, match=msg): Settings.from_env({**GOOD, **change})
