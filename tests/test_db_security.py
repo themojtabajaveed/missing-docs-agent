@@ -72,12 +72,12 @@ def test_every_table_in_the_schema_forces_row_level_security_and_has_policies(en
     rows = q(env, "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity, (SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid) FROM pg_class c WHERE c.relnamespace = 'mda'::regnamespace AND c.relkind IN ('r','p') ORDER BY 1")
     assert {r[0] for r in rows} == {"audit_events", "clients", "deployment", "jobs", "memberships", "storage_objects", "tenants", "users", "uploads", "intake_jobs", "upload_links", "link_sessions", "document_previews", "model_configs", "model_config_blocks", "tenant_extraction_policy", "extraction_results", "extraction_fields", "field_reviews", "extraction_attempts", "extraction_raw_replies", "extraction_usage", "extraction_jobs",
                                     "requirement_templates", "job_checklists", "job_facts", "evidence_links", "requirement_decisions", "job_manual_items", "client_aliases",
-                                    "tenant_checklist_policy", "checklist_snapshots"}
+                                    "tenant_checklist_policy", "checklist_snapshots", "chase_drafts", "draft_decisions", "draft_exports"}
     for name, rls, force, n in rows:
         assert rls and force, f"{name}: row-level security must be enabled AND forced"
         assert n >= 2, f"{name}: expected explicit policies, found {n}"
     tenant_tables = [r[0] for r in q(env, "SELECT table_name FROM information_schema.columns WHERE table_schema = 'mda' AND column_name = 'tenant_id' ORDER BY 1")]
-    assert tenant_tables == ["audit_events", "checklist_snapshots", "client_aliases", "clients", "document_previews", "evidence_links", "extraction_attempts", "extraction_fields",
+    assert tenant_tables == ["audit_events", "chase_drafts", "checklist_snapshots", "client_aliases", "clients", "document_previews", "draft_decisions", "draft_exports", "evidence_links", "extraction_attempts", "extraction_fields",
                             "extraction_jobs", "extraction_raw_replies", "extraction_results", "extraction_usage", "field_reviews", "intake_jobs", "job_checklists",
                             "job_facts", "job_manual_items", "jobs", "link_sessions", "memberships", "requirement_decisions", "requirement_templates", "storage_objects",
                             "tenant_checklist_policy", "tenant_extraction_policy", "upload_links", "uploads"]

@@ -1,0 +1,486 @@
+{
+ "control": {
+  "failing": [],
+  "name": "control: unmutated copy passes the same test selection",
+  "ok": true,
+  "tests_run": 126
+ },
+ "mutations": [
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_properties::test_adding_a_bad_document_never_changes_completeness",
+    "tests.test_checklist_properties::test_only_good_evidence_completes_anything",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[tax_year_boundary-auto]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[tax_year_boundary-person]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[wrong_year-auto]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[wrong_year-person]",
+    "tests.test_checklist_units::test_the_tax_year_boundary_5_and_6_april"
+   ],
+   "failing_total": 7,
+   "file": "src/requirements/engine.py",
+   "name": "engine: an out-of-period date passes",
+   "tests_run": 50
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_properties::test_adding_a_bad_document_never_changes_completeness",
+    "tests.test_checklist_properties::test_only_good_evidence_completes_anything",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[uncertain_identity-auto]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[wrong_client-auto]",
+    "tests.test_checklist_units::test_wrong_client_and_ocr_damaged_names_are_never_accepted_automatically"
+   ],
+   "failing_total": 5,
+   "file": "src/requirements/engine.py",
+   "name": "engine: any addressee counts as the client",
+   "tests_run": 49
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_units::test_an_ambiguous_date_across_the_boundary_goes_to_a_person_and_one_inside_does_not"
+   ],
+   "failing_total": 1,
+   "file": "src/requirements/engine.py",
+   "name": "engine: an ambiguous date is placed by its first reading",
+   "tests_run": 48
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_properties::test_only_good_evidence_completes_anything",
+    "tests.test_checklist_units::test_an_unchecked_date_is_never_accepted_automatically"
+   ],
+   "failing_total": 2,
+   "file": "src/requirements/engine.py",
+   "name": "engine: an unchecked date is trusted",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_properties::test_only_good_evidence_completes_anything",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[checked_but_wrong_value-person]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[complete_pack-person]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[overlapping_statements-person]",
+    "tests.test_checklist_units::test_with_the_policy_off_nothing_completes_without_a_person"
+   ],
+   "failing_total": 5,
+   "file": "src/requirements/engine.py",
+   "name": "engine: the policy is always on",
+   "tests_run": 48
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_api::test_people_accept_and_reject_documents_and_the_latest_word_wins",
+    "tests.test_checklist_units::test_an_amended_document_replaces_the_original_through_people_not_by_guessing"
+   ],
+   "failing_total": 2,
+   "file": "src/requirements/engine.py",
+   "name": "engine: a rejection is ignored",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_units::test_a_complete_pack_completes_coverage_but_sets_wait_for_a_practitioner"
+   ],
+   "failing_total": 1,
+   "file": "src/requirements/engine.py",
+   "name": "engine: a set completes from a count",
+   "tests_run": 50
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_properties::test_a_changed_item_ignores_what_was_decided_on_its_old_definition",
+    "tests.test_checklist_units::test_a_rule_update_keeps_decisions_only_for_identical_items"
+   ],
+   "failing_total": 2,
+   "file": "src/requirements/engine.py",
+   "name": "engine: decisions from another item version apply",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_properties::test_a_changed_item_ignores_what_was_decided_on_its_old_definition",
+    "tests.test_checklist_units::test_a_link_to_a_duplicate_or_from_another_item_version_counts_for_nothing"
+   ],
+   "failing_total": 2,
+   "file": "src/requirements/engine.py",
+   "name": "engine: links from another item version apply",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_properties::test_unknown_stays_unclear",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[unanswered_question-auto]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[unanswered_question-person]",
+    "tests.test_checklist_units::test_an_unanswered_question_is_unclear_never_silently_not_applicable"
+   ],
+   "failing_total": 4,
+   "file": "src/requirements/engine.py",
+   "name": "engine: an unanswered question means not applicable",
+   "tests_run": 48
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_api::test_from_uploads_to_a_precise_checklist",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[still_processing-auto]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[still_processing-person]",
+    "tests.test_checklist_units::test_documents_still_being_read_or_unreadable_stop_a_missing_item_being_chased"
+   ],
+   "failing_total": 4,
+   "file": "src/requirements/engine.py",
+   "name": "engine: unread documents do not hold items back",
+   "tests_run": 48
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_units::test_a_document_a_person_has_decided_about_no_longer_holds_items_back",
+    "tests.test_checklist_units::test_documents_still_being_read_or_unreadable_stop_a_missing_item_being_chased"
+   ],
+   "failing_total": 2,
+   "file": "src/requirements/engine.py",
+   "name": "engine: unreadable documents do not hold items back",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_properties::test_unknown_stays_unclear",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[wrong_tax_year_shape-auto]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[wrong_tax_year_shape-person]",
+    "tests.test_checklist_units::test_a_nonstandard_vat_period_needs_a_stated_reason"
+   ],
+   "failing_total": 4,
+   "file": "src/requirements/engine.py",
+   "name": "engine: a period of the wrong shape still completes",
+   "tests_run": 50
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_units::test_unknown_bank_accounts_cap_full_coverage_at_unclear"
+   ],
+   "failing_total": 1,
+   "file": "src/requirements/engine.py",
+   "name": "engine: unknown accounts are taken as one",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[two_accounts-auto]",
+    "tests.test_checklist_units::test_two_accounts_need_a_person_to_say_which_statement_is_which"
+   ],
+   "failing_total": 2,
+   "file": "src/requirements/engine.py",
+   "name": "engine: one statement serves every account",
+   "tests_run": 47
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[checked_but_wrong_value-person]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[complete_pack-person]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[overlapping_statements-person]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[statement_without_period-auto]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[statement_without_period-person]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[still_processing-auto]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[still_processing-person]",
+    "tests.test_checklist_safety::test_each_named_scenario_gives_exactly_the_expected_checklist[two_accounts-auto]"
+   ],
+   "failing_total": 14,
+   "file": "src/requirements/engine.py",
+   "name": "engine: a waiting statement no longer protects a gap",
+   "tests_run": 48
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_units::test_a_link_to_a_duplicate_or_from_another_item_version_counts_for_nothing"
+   ],
+   "failing_total": 1,
+   "file": "src/requirements/engine.py",
+   "name": "engine: a link to a duplicate or unreleased document counts",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_properties::test_coverage_arithmetic_is_exact",
+    "tests.test_checklist_units::test_a_statement_running_past_the_period_counts_only_inside_it"
+   ],
+   "failing_total": 2,
+   "file": "src/requirements/engine.py",
+   "name": "engine: a statement's period is not clipped to the job",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_units::test_a_missing_vat_number_is_information_and_never_changes_the_state_r10"
+   ],
+   "failing_total": 1,
+   "file": "src/requirements/engine.py",
+   "name": "engine: the VAT-number flag changes the state",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_properties::test_gaps_and_merge_agree_with_counting_days",
+    "tests.test_checklist_units::test_gaps_are_exact_to_the_day_and_touching_ranges_merge"
+   ],
+   "failing_total": 2,
+   "file": "src/requirements/periods.py",
+   "name": "periods: touching ranges do not merge",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_units::test_a_tax_year_is_6_april_to_5_april_and_nothing_else[start5-end5-False]"
+   ],
+   "failing_total": 1,
+   "file": "src/requirements/periods.py",
+   "name": "periods: a tax year may start on 5 April",
+   "tests_run": 6
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_units::test_months_clip_to_their_last_day"
+   ],
+   "failing_total": 1,
+   "file": "src/requirements/periods.py",
+   "name": "periods: a VAT quarter ignores leap Februaries",
+   "tests_run": 8
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_units::test_names_match_exactly_after_tidying_never_fuzzily[Marlowe Trading-Marlowe Trading Ltd-False]"
+   ],
+   "failing_total": 1,
+   "file": "src/requirements/names.py",
+   "name": "names: fuzzy matching",
+   "tests_run": 52
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_api::test_a_bad_template_is_refused_with_every_problem_listed",
+    "tests.test_checklist_units::test_a_template_with_any_defect_is_refused_whole[<lambda>-tax conclusion]"
+   ],
+   "failing_total": 2,
+   "file": "src/requirements/template.py",
+   "name": "template: advice wording allowed",
+   "tests_run": 14
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_api::test_a_bad_template_is_refused_with_every_problem_listed",
+    "tests.test_checklist_units::test_a_template_with_any_defect_is_refused_whole[<lambda>-not types the extractor can return]"
+   ],
+   "failing_total": 2,
+   "file": "src/requirements/template.py",
+   "name": "template: any document type may be matched",
+   "tests_run": 14
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_db::test_a_tampered_template_row_is_refused_by_the_engine"
+   ],
+   "failing_total": 1,
+   "file": "src/requirements/store.py",
+   "name": "store: the template integrity check is gone",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_api::test_a_stale_checklist_version_is_a_conflict"
+   ],
+   "failing_total": 1,
+   "file": "src/requirements/store.py",
+   "name": "store: facts are not part of the version",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_api::test_a_stale_checklist_version_is_a_conflict"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: no version check on decisions",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_api::test_requests_that_make_no_sense_are_refused_with_a_reason"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: a set may be confirmed with nothing accepted",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_api::test_requests_that_make_no_sense_are_refused_with_a_reason"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: any item key is accepted",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_api::test_roles_and_other_practices"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: history answers for a job you cannot see",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_db::test_practitioner_history_is_append_only_tenant_scoped_and_reviewer_written[job_facts-INSERT INTO mda.job_facts (tenant_id, job_id, key, value) VALUES (%s, %s, 'vat_scheme', '\"standard\"')]",
+    "tests.test_checklist_db::test_practitioner_history_is_append_only_tenant_scoped_and_reviewer_written[job_manual_items-INSERT INTO mda.job_manual_items (tenant_id, job_id, item_key, label, request, reason) VALUES (%s, %s, 'manual_van', 'Van finance agreement', 'the van finance agreement', 'asked by the partner')]",
+    "tests.test_checklist_db::test_practitioner_history_is_append_only_tenant_scoped_and_reviewer_written[requirement_decisions-INSERT INTO mda.requirement_decisions (tenant_id, job_id, item_key, action, item_sha256, reason) VALUES (%s, %s, 'sales_invoices', 'waive', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'no sales this quarter')]"
+   ],
+   "failing_total": 3,
+   "file": "db/migrations/0008_checklist.up.sql",
+   "name": "db: decisions can be edited",
+   "tests_run": 3
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_db::test_practitioner_history_is_append_only_tenant_scoped_and_reviewer_written[job_facts-INSERT INTO mda.job_facts (tenant_id, job_id, key, value) VALUES (%s, %s, 'vat_scheme', '\"standard\"')]",
+    "tests.test_checklist_db::test_practitioner_history_is_append_only_tenant_scoped_and_reviewer_written[job_manual_items-INSERT INTO mda.job_manual_items (tenant_id, job_id, item_key, label, request, reason) VALUES (%s, %s, 'manual_van', 'Van finance agreement', 'the van finance agreement', 'asked by the partner')]",
+    "tests.test_checklist_db::test_practitioner_history_is_append_only_tenant_scoped_and_reviewer_written[requirement_decisions-INSERT INTO mda.requirement_decisions (tenant_id, job_id, item_key, action, item_sha256, reason) VALUES (%s, %s, 'sales_invoices', 'waive', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'no sales this quarter')]"
+   ],
+   "failing_total": 3,
+   "file": "db/migrations/0008_checklist.up.sql",
+   "name": "db: read-only members may write history",
+   "tests_run": 4
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_db::test_an_evidence_link_must_name_a_document_of_the_same_job"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0008_checklist.up.sql",
+   "name": "db: a link may name another job's document",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_db::test_builtins_are_published_once_per_content_and_only_by_the_operator"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0008_checklist.up.sql",
+   "name": "db: any service user may publish a built-in",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_db::test_the_template_guard_holds_even_where_row_level_security_does_not_apply"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0008_checklist.up.sql",
+   "name": "db: a job may use another practice's template",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_db::test_snapshots_are_content_addressed_immutable_and_never_cross_practices"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0008_checklist.up.sql",
+   "name": "db: snapshots can be rewritten",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_db::test_the_acceptance_policy_is_admin_only_with_a_reason_and_a_version"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0008_checklist.up.sql",
+   "name": "db: reviewers may switch on automatic acceptance",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_checklist_eval::test_the_gate_fails_on_a_single_false_complete_or_weak_recall"
+   ],
+   "failing_total": 1,
+   "file": "src/requirements/evalset.py",
+   "name": "eval: a false complete passes the gate",
+   "tests_run": 2
+  }
+ ],
+ "n_mutations": 39,
+ "ok": true,
+ "problems": []
+}
