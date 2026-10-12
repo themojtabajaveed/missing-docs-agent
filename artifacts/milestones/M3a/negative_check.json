@@ -548,7 +548,7 @@
     "tests.test_intake_db::test_a_clean_upload_must_be_released_into_its_own_job"
    ],
    "failing_total": 1,
-   "file": "db/migrations/0005_intake.up.sql",
+   "file": "db/migrations/0006_links_previews.up.sql",
    "name": "DB: a clean upload may point at another job's file",
    "tests_run": 1
   },
@@ -559,7 +559,7 @@
     "tests.test_intake_db::test_needs_attention_cannot_jump_to_clean_without_a_fresh_check"
    ],
    "failing_total": 1,
-   "file": "db/migrations/0005_intake.up.sql",
+   "file": "db/migrations/0006_links_previews.up.sql",
    "name": "DB: allow needs_attention -> clean without a fresh check",
    "tests_run": 1
   },

@@ -69,9 +69,11 @@ def test_who_may_create_list_and_revoke(api):
 
 
 def test_an_access_code_is_eight_easy_characters_shown_once(api):
-    link = new_link(api, access_code=True)
-    assert re.fullmatch(r"[A-HJKMNP-Z2-9]{8}", link["access_code"])
-    assert link["access_code"] not in str(api.get(LINKS, headers=H()).json())
+    codes = [new_link(api, access_code=True, max_files=1)["access_code"] for _ in range(25)]     # 200 characters: a look-alike would show up
+    assert all(re.fullmatch(r"[A-HJKMNP-Z2-9]{8}", c) for c in codes), codes
+    assert len(set(codes)) == 25
+    listed = str(api.get(LINKS, headers=H()).json())
+    assert not any(c in listed for c in codes)
 
 
 # ---------------------------------------------------------------------------------------------- the client page
