@@ -16,7 +16,9 @@ def _isolate(cfg):
         except (OSError, AttributeError) as e:
             if cfg["netns"]: sys.stderr.write(f"network isolation unavailable: {type(e).__name__}"); sys.exit(EXIT_ISOLATION)
     if os.geteuid() == 0:                                               # never parse as root: drop to nobody (cannot read the 0700 quarantine/object store)
-        os.setgroups([]); os.setgid(65534); os.setuid(65534)
+        try: os.setgroups([]); os.setgid(65534); os.setuid(65534)
+        except OSError as e:                                            # e.g. 'root' inside a user namespace, where setgroups is denied: refuse, never parse as root
+            sys.stderr.write(f"could not drop root: {type(e).__name__}"); sys.exit(EXIT_ISOLATION)
         if os.geteuid() == 0 or os.getuid() == 0: sys.stderr.write("could not drop root"); sys.exit(EXIT_ISOLATION)
 
 

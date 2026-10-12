@@ -1,5 +1,5 @@
 """Static and hygiene guards. Part of: make test-isolation
- * no SQL is ever assembled from variable text in src/api or src/mdb (the database trusts identity set by the API, so injection must be impossible)
+ * no SQL is ever assembled from variable text in src/api, src/mdb or src/intake (the database trusts identity set by the API, so injection must be impossible)
  * the service/owner database credentials are unreachable from the API code, the dashboard and any browser-deliverable asset
  * API responses, logs and settings never contain secrets, tokens, SQL or file-system paths."""
 import ast, pathlib, re, subprocess
@@ -9,7 +9,7 @@ from mdb import seed
 from test_isolation import TA, TB, A_CLIENT, A_JOB, A_OBJ
 
 ROOT = M.ROOT
-SCOPES = ("src/api", "src/mdb")
+SCOPES = ("src/api", "src/mdb", "src/intake")
 EXEC_NAMES = {"execute", "executemany", "mogrify", "copy_expert"}
 # Executing the CONTENT of a migration file is the one place a non-literal reaches execute(); the files are version-controlled and checksum-verified.
 ALLOWED_EXEC = {("src/mdb/migrate.py", "m.up"), ("src/mdb/migrate.py", "m.down"),

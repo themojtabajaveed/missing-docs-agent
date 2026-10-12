@@ -15,6 +15,7 @@
 Logs carry ids and reason codes only: never file names or content."""
 import argparse, dataclasses, hashlib, logging, os, socket, sys, threading, time, uuid
 import psycopg2
+from psycopg2 import sql
 from mdb.session import Identity, transaction
 from mdb.store import ObjectNotFound, ObjectStore, StoreError, object_key
 from . import sandbox
@@ -25,6 +26,7 @@ from .sandbox import SandboxError
 log = logging.getLogger("mda.intake")
 INTAKE_WORKER = uuid.UUID("00000000-0000-4000-8000-000000000002")
 RELEASE_NS = uuid.UUID("2b1f8f5e-6a43-4f2e-9a63-6f3c1b8d0e57")
+DECISION_COLUMNS = frozenset({"state", "reason", "detected_type", "pages", "formula_cells", "scan_engine", "scan_signature", "duplicate_of", "released_object_id"})
 
 
 def released_object_id(upload_id: uuid.UUID) -> uuid.UUID: return uuid.uuid5(RELEASE_NS, str(upload_id))
@@ -167,9 +169,10 @@ class Worker:
 
     def _decide(self, cur, c: Claim, state, **cols):
         names = ["state"] + list(cols)
-        sets = ", ".join(f"{n} = %s" for n in names)                       # column names come from this module only, never from input
-        cur.execute(f"UPDATE mda.uploads SET {sets} WHERE tenant_id = %s AND id = %s AND state = 'quarantined'",
-                    [state] + [str(x) if isinstance(x, uuid.UUID) else x for x in cols.values()] + [str(c.tenant_id), str(c.upload_id)])
+        if not set(names) <= DECISION_COLUMNS: raise ValueError(f"not a decision column: {sorted(set(names) - DECISION_COLUMNS)}")
+        q = sql.SQL("UPDATE mda.uploads SET {} WHERE tenant_id = %s AND id = %s AND state = 'quarantined'").format(
+            sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(n)) for n in names))
+        cur.execute(q, [state] + [str(x) if isinstance(x, uuid.UUID) else x for x in cols.values()] + [str(c.tenant_id), str(c.upload_id)])
         if cur.rowcount != 1: raise LostLease()
 
     def _give_up(self, c: Claim, code: str) -> str:

@@ -6,7 +6,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 EICAR = rb"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"     # the industry-standard harmless antivirus test string
 
 
-def mini_pdf(pages=1, catalog_extra=b"", extra_objects=(), tail=b"", page_extra=b""):
+def mini_pdf(pages=1, catalog_extra=b"", extra_objects=(), tail=b"", page_extra=b"", unlisted=b""):
     """A minimal, correct PDF built by hand so a test controls every byte (offsets in the xref table are computed)."""
     objs = [b"<< /Type /Catalog /Pages 2 0 R " + catalog_extra + b" >>"]
     kids = b" ".join(b"%d 0 R" % (3 + i) for i in range(pages))
@@ -16,6 +16,7 @@ def mini_pdf(pages=1, catalog_extra=b"", extra_objects=(), tail=b"", page_extra=
     out, offs = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n"), []
     for i, o in enumerate(objs, 1):
         offs.append(len(out)); out += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    out += unlisted                                         # bytes the cross-reference table does not point at (a reader may still recover them)
     x = len(out)
     out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offs)
     out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, x)
@@ -29,6 +30,12 @@ def _pil(fmt, size=(64, 48), **kw):
 
 def png(): return _pil("PNG")
 def jpeg(): return _pil("JPEG", quality=85)
+
+
+def png_with_chunk(typ, data):
+    """A valid PNG with an extra ancillary chunk inserted before IEND."""
+    b = png(); i = b.rindex(b"IEND") - 4
+    return b[:i] + len(data).to_bytes(4, "big") + typ + data + zlib.crc32(typ + data).to_bytes(4, "big") + b[i:]
 
 
 def png_header_only(w, h):
@@ -132,6 +139,7 @@ FIXTURES = [
     ("pdf_twenty_one_pages", lambda: mini_pdf(pages=21), False, "too_many_pages"),
     ("over_twenty_megabytes", lambda: b"%PDF-1.7\n" + b"0" * (20 * 1024 * 1024), False, "too_large"),
     ("png_claims_ten_billion_pixels", lambda: png_header_only(100_000, 100_000), False, "too_large"),
+    ("png_claims_64_megapixels", lambda: png_header_only(8_000, 8_000), False, "too_large"),            # under Pillow's own bomb limit, over ours
     ("csv_too_many_columns", lambda: csv_rows(2, cols=201), False, "csv_invalid"),
     ("csv_too_many_rows", lambda: csv_rows(100_001, cols=2), False, "csv_invalid"),
     ("csv_over_five_megabytes", lambda: b"a,b\n" + b"1,2\n" * (5 * 1024 * 1024 // 4 + 1), False, "csv_invalid"),
@@ -153,12 +161,17 @@ FIXTURES = [
     ("pdf_javascript_via_pypdf", lambda: pypdf_with(lambda w: w.add_js("app.alert(1);")), False, "active_content"),
     ("pdf_javascript_in_object_stream", lambda: mini_pdf(extra_objects=(JS_STREAM,)), False, "active_content"),
     ("pdf_javascript_in_compressed_object_stream", pdf_compressed_object_stream, False, "active_content"),
+    ("pdf_hex_escaped_javascript_in_an_unlisted_object", lambda: mini_pdf(unlisted=b"9 0 obj\n<< /S /J#61vaScript /J#53 (app.alert(1)) >>\nendobj\n"), False, "active_content"),
     ("pdf_compressed_object_stream_benign", lambda: pdf_compressed_object_stream(b"[3 0 R /Fit]"), True, None),
+    ("pdf_launch_action_in_compressed_object_stream", lambda: pdf_compressed_object_stream(b"<< /S /Launch /F (cmd.exe) >>"), False, "active_content"),        # only the action type gives it away
+    ("pdf_embedded_file_spec_in_compressed_object_stream", lambda: pdf_compressed_object_stream(b"<< /Type /Filespec /F (pay.exe) /EF << /F 3 0 R >> >>"), False, "active_content"),
     # ---- refused: polyglots
     ("pdf_with_zip_appended", lambda: mini_pdf(tail=zip_bytes()), False, "polyglot"),
     ("pdf_with_bytes_after_eof", lambda: mini_pdf(tail=b"<script>alert(1)</script>"), False, "polyglot"),
     ("png_with_pdf_appended", lambda: png() + mini_pdf(), False, "polyglot"),
     ("png_with_trailing_bytes", lambda: png() + b"hidden payload", False, "polyglot"),
     ("jpeg_with_zip_appended", lambda: jpeg() + zip_bytes(), False, "polyglot"),
+    ("jpeg_with_trailing_bytes", lambda: jpeg() + b"hidden payload", False, "polyglot"),
+    ("png_with_zip_inside_a_chunk", lambda: png_with_chunk(b"zzZz", zip_bytes()), False, "polyglot"),
     ("jpeg_with_script_in_comment", lambda: jpeg()[:2] + b"\xff\xfe\x00\x1d<script>alert(1)</script>.." + jpeg()[2:], False, "polyglot"),
 ]

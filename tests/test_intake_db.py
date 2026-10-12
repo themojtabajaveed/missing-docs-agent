@@ -102,6 +102,14 @@ def test_inconsistent_or_skipped_transitions_are_refused(env, bad):
     assert res[0] == "error" and res[1] in ("42501", "23514"), (bad, res)
 
 
+def test_needs_attention_cannot_jump_to_clean_without_a_fresh_check(env):
+    """A file the pipeline could not decide goes back to quarantined (and through every check again) or is rejected; it never becomes clean directly."""
+    uid = new_upload(env)
+    assert svc(env, "UPDATE mda.uploads SET state = 'needs_attention', reason = 'scan_unavailable' WHERE id = %s", (str(uid),)) == ("rowcount", 1)
+    res = svc(env, f"UPDATE mda.uploads SET state = 'clean', reason = NULL, released_object_id = '{release_object(env)}', detected_type = 'pdf', scan_engine = 'X' WHERE id = %s", (str(uid),))
+    assert res == ("error", "42501"), res
+
+
 def test_a_clean_upload_must_be_released_into_its_own_job(env):
     uid = new_upload(env)
     elsewhere = release_object(env, job=seed.job_id(A, "MP02", 1))

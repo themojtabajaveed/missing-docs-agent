@@ -170,7 +170,7 @@
     "tests.test_api_functional::test_safe_cell_neutralises_invisible_prefix_and_dde_payloads[ \\xa0 \\ufeff =x]"
    ],
    "failing_total": 29,
-   "file": "src/api/export.py",
+   "file": "src/intake/csvsafe.py",
    "name": "API: stop neutralising spreadsheet formulas",
    "tests_run": 44
   },
@@ -597,7 +597,7 @@
     "tests.test_api_functional::test_safe_cell_neutralises_invisible_prefix_and_dde_payloads[\\uff20SUM(A1)]"
    ],
    "failing_total": 4,
-   "file": "src/api/export.py",
+   "file": "src/intake/csvsafe.py",
    "name": "CSV: look only past ASCII spaces and not through NBSP, BOM or full-width forms",
    "tests_run": 23
   },

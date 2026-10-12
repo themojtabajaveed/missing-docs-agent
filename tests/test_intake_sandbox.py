@@ -72,3 +72,15 @@ def test_environmental_failures_raise_so_the_file_stays_quarantined(name, data, 
 def test_deployments_require_network_isolation_by_default():
     assert sandbox.DEFAULT.require_network_isolation is True
     assert sandbox.DEFAULT.memory_bytes <= 2 * 2**30 and sandbox.DEFAULT.cpu_seconds <= 60
+
+
+def test_a_parser_that_cannot_drop_root_refuses_to_run():
+    """Inside a user namespace 'root' cannot give up its groups: the child must refuse (isolation unavailable), never parse as root.
+    `unshare -r` makes any caller namespace-root, so this runs the same whoever runs the tests."""
+    import shutil, subprocess, sys
+    assert shutil.which("unshare"), "util-linux unshare is required for this test"
+    code = ("import sys; sys.path.insert(0, %r); from intake import sandbox; import intake_fixtures as X\n"
+            "try: sandbox.inspect(X.mini_pdf()); print('PARSED')\n"
+            "except sandbox.SandboxError as e: print(e.kind)") % str(pathlib.Path(sandbox.SRC))
+    p = subprocess.run(["unshare", "-r", sys.executable, "-c", code], capture_output=True, text=True, timeout=60, cwd=PROBES)
+    assert p.stdout.strip() == "isolation_unavailable", (p.stdout, p.stderr[-300:])

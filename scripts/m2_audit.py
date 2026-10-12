@@ -14,7 +14,7 @@ REQUIRED_CELLS = {                      # actor -> {layer: operations that MUST 
 }
 # Floors, not inventories: each equals the count in the committed evidence when it was last raised (the actual counts live in the junit
 # artifacts and negative_check.json). A floor below the current count would let tests or planted defects silently disappear; raise it with them.
-JUNIT = {"migrate_test_junit.xml": 25, "isolation_junit.xml": 111, "api_persistence_junit.xml": 89}
+JUNIT = {"migrate_test_junit.xml": 25, "isolation_junit.xml": 114, "api_persistence_junit.xml": 89}
 MIN_MUTATIONS = 66
 MIN_MATRIX_ATTEMPTS = 250
 MIN_CONTROLS = 85
@@ -189,6 +189,7 @@ def _junit_failures(path):
 
 def _copy_tree():
     d = pathlib.Path(tempfile.mkdtemp(prefix="m2neg-"))
+    os.chmod(d, 0o755)                     # since M3a the sandboxed parser runs as 'nobody' and must be able to read the copied code (mkdtemp makes 0700)
     for p in ("src", "db", "tests", ".gitignore"):
         s = ROOT / p
         (shutil.copytree(s, d / p, ignore=shutil.ignore_patterns("__pycache__")) if s.is_dir() else shutil.copy(s, d / p))
