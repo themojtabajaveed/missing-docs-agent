@@ -33,18 +33,18 @@ Not modified: any M1 evidence run, the legacy pipeline, `n8n/`, `db_schema.sql`.
 
 | Command | Result |
 |---|---|
-| `make test-links` | PENDING |
-| `make test-preview` | PENDING |
-| `make test-link-faults` | PENDING |
-| `make test-upload-page` | PENDING |
-| `make evidence-m3b` | PENDING |
-| `make negative-check-m3b` | PENDING |
-| `make verify-m3b` | PENDING |
-| `make verify-m3a` (regression) | PENDING |
-| `make verify-m2` (regression) | PENDING |
-| `make verify-m1` (regression) | PENDING |
-| `make verify-m0` (regression) | PENDING |
-| Whole suite, one run on the final code (`pytest tests`) | PENDING |
+| `make test-links` | 57 passed, exit 0 (`links_junit.xml`): the link rules as the real roles (client role holds no table, lockout exact under a burst of guesses, cap exact under concurrency, revocation final, production refusal) and over HTTP (token shown once, page reveals practice and period only, dead links identical, streaming limits, access-code cookie flow, filenames escaped, no token in logs) |
+| `make test-preview` | 21 passed, exit 0 (`preview_junit.xml`) |
+| `make test-link-faults` | 4 passed, exit 0 (`link_faults_junit.xml`) |
+| `make test-upload-page` | 6 passed, exit 0 (`upload_page_junit.xml`); axe-core 4.10.3 on 8 pages at 390 px and 1280 px: 0 violations of any impact (`browser/axe_results.json`); 17 screenshots (`browser/screenshots/`) |
+| `make evidence-m3b` | PASS, 57 real steps (`lifecycle_transcript.txt`): uvicorn with `--no-access-log`, staff and client over real HTTP, real ClamAV, `intake.worker --once`, previews, the access code and its lockout, revocation, `mdb.audit verify`, rollback and forward recovery of 0006, schema dump; no token or code in the server log or the transcript |
+| `make negative-check-m3b` | exit 0; 48 of 48 sampled planted defects detected, control passes (`negative_check.json`) |
+| `make verify-m3b` | PASS (`verify.json`); floors 57 / 21 / 4 / 6 tests, 48 mutations, 57 lifecycle steps, 16 axe page checks with screenshots |
+| `make verify-m3a` (regression) | PASS: 292 / 17 / 7 passed, lifecycle 43 steps, 53 of 53 planted defects detected (two anchors retargeted to 0006, below); M3a evidence regenerated on this branch |
+| `make verify-m2` (regression) | PASS: 25 / 114 / 89 passed, 66 of 66 planted defects detected, lifecycle PASS; M2 evidence regenerated on this branch |
+| `make verify-m1` (regression) | PASS |
+| `make verify-m0` (regression) | PASS: offline baseline 215 passed, 7 known-gap expected failures; the M3b database and browser suites join the baseline's documented exclusion list and run under `make verify-m3b` |
+| Whole suite, one run on the final code (`pytest tests`) | 747 passed, 7 xfailed (the pre-existing known gaps), 0 failed |
 | Fresh clone of the final commit in a 0700 directory: `make setup` + `make verify-m3` | see the PR description |
 
 ## Findings during the work
@@ -55,6 +55,9 @@ Not modified: any M1 evidence run, the legacy pipeline, `n8n/`, `db_schema.sql`.
 - Rendering previews meant the worker's write-once release and the preview writes both needed "if a crashed attempt already wrote this object, keep what is there"; that is now one helper. Rendering is not byte-stable across attempts, so for previews the stored bytes win and their hash is recorded (`tests/test_preview.py::test_a_preview_rendered_twice_after_a_crash_keeps_what_was_stored_first`).
 - A CSV of 150 columns would have produced a preview row of 150 cells; previews now stop at 50 columns and say they are truncated.
 - Three planted-defect anchors in the M2 and M3a negative checks pointed at code this milestone moved; running those checks unchanged would have reported them as stale, not as passing. They were retargeted to the same defect in the new place.
+- The first full `verify-m3` run reported two M3a planted defects as undetected: they were planted in migration 0005's `upload_transition()`, which 0006 replaces, so they changed nothing. They now plant the same defects in 0006's live definition and are detected.
+- The access-code alphabet test looked at one random code; an 8-character code avoids all five look-alike characters about 30% of the time, so the planted defect was caught in one run and missed in the next. The test now checks 25 codes.
+- One `verify-m3b` run errored 20 preview tests before they started: the M2 test helper encoded the EC test key's coordinates without a fixed width and padded the text, which corrupts about 1 key in 80 (measured 7 of 600). Coordinates are now always 32 bytes (0 of 600). It affected every API suite since M2, rarely; this was the first run to hit it.
 - `pypdfium2`'s version lives in `pypdfium2.version.PYPDFIUM_INFO`, not where its older documentation says.
 
 ## Mocked versus live evidence

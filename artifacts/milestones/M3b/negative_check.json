@@ -1,0 +1,557 @@
+{
+ "control": {
+  "failing": [],
+  "name": "control: unmutated copy passes the same test selection",
+  "ok": true,
+  "tests_run": 69
+ },
+ "mutations": [
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_a_link_expires_within_thirty_days[31 days-False]"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: links may last a year",
+   "tests_run": 4
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_a_link_may_allow_at_most_the_jobs_remaining_capacity"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: a link may allow more than the job's remaining capacity",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_revocation_is_final_and_counters_never_go_back"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: a revoked link can be revived",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_revocation_is_final_and_counters_never_go_back"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: link counters can be reset",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_links_cannot_be_created_on_production"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: links can be created on a production deployment",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_staff_never_read_token_or_code_hashes_back"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: staff can read token hashes back",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_reviewers_create_links_read_only_members_and_other_practices_cannot"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: read-only members can create links",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_unknown_expired_revoked_and_malformed_links_get_the_same_page",
+    "tests.test_links_db::test_a_link_revoked_or_expired_while_the_file_arrives_cannot_commit",
+    "tests.test_links_db::test_unknown_expired_and_revoked_links_are_indistinguishable"
+   ],
+   "failing_total": 3,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: expired links still work",
+   "tests_run": 3
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_link_faults::test_a_link_revoked_while_files_are_arriving_takes_nothing_more",
+    "tests.test_links_api::test_a_link_revoked_after_the_page_was_opened_takes_nothing",
+    "tests.test_links_api::test_unknown_expired_revoked_and_malformed_links_get_the_same_page",
+    "tests.test_links_db::test_a_link_revoked_or_expired_while_the_file_arrives_cannot_commit",
+    "tests.test_links_db::test_unknown_expired_and_revoked_links_are_indistinguishable"
+   ],
+   "failing_total": 5,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: revoked links still work",
+   "tests_run": 5
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_the_access_code_flow",
+    "tests.test_links_db::test_a_link_with_a_code_shows_nothing_until_the_code_is_given"
+   ],
+   "failing_total": 2,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: the access code is never actually required",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_five_wrong_codes_lock_the_link_for_good"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: a locked link still accepts the right code",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_simultaneous_guesses_still_lock_at_exactly_five"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: code guesses are not serialised (a burst can beat the lockout)",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_a_link_stops_at_its_file_cap_even_under_concurrency"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: a link takes files past its cap",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_status_shows_only_the_files_sent_through_this_link"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: a link's status shows the whole job",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_the_page_shows_the_practice_and_period_only",
+    "tests.test_links_db::test_the_client_sees_the_practice_name_and_period_only"
+   ],
+   "failing_total": 2,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: link_view returns the job title (the column grant must refuse it too)",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_the_client_role_cannot_touch_any_table[uploads]"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: the client role may read uploads directly",
+   "tests_run": 13
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_the_client_role_can_call_only_the_link_functions"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: the client role may resolve links itself",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_previews_are_isolated_by_the_database_not_only_by_the_api"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: previews readable across tenants",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_a_preview_view_can_only_be_audited_for_a_preview_that_exists_in_the_tenant"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: a preview view can be audited for a preview that does not exist",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_limits_are_enforced_while_the_body_streams_in"
+   ],
+   "failing_total": 1,
+   "file": "src/api/client_pages.py",
+   "name": "Page: no per-file size limit while streaming",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_limits_are_enforced_while_the_body_streams_in"
+   ],
+   "failing_total": 1,
+   "file": "src/api/client_pages.py",
+   "name": "Page: no per-send file count",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_a_form_with_too_many_header_lines_is_refused"
+   ],
+   "failing_total": 1,
+   "file": "src/api/client_pages.py",
+   "name": "Page: unbounded multipart headers",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_the_access_code_flow"
+   ],
+   "failing_total": 1,
+   "file": "src/api/client_pages.py",
+   "name": "Page: the session cookie is readable by scripts",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_the_access_code_flow"
+   ],
+   "failing_total": 1,
+   "file": "src/api/client_pages.py",
+   "name": "Page: the session cookie works on every path",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_the_secure_cookie_flag_is_on_by_default"
+   ],
+   "failing_total": 1,
+   "file": "src/api/config.py",
+   "name": "Config: the Secure cookie flag is off by default",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_filenames_are_escaped_on_the_page"
+   ],
+   "failing_total": 1,
+   "file": "src/api/client_pages.py",
+   "name": "Page: no HTML escaping",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_the_page_shows_the_practice_and_period_only",
+    "tests.test_upload_page_browser::test_the_page_csp_stops_an_injected_script"
+   ],
+   "failing_total": 2,
+   "file": "src/api/client_pages.py",
+   "name": "Page: the CSP allows inline scripts",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_the_token_never_reaches_the_logs"
+   ],
+   "failing_total": 1,
+   "file": "src/api/client_pages.py",
+   "name": "Page: the token is logged",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_upload_page_browser::test_every_client_page_has_no_serious_accessibility_problem[desktop]",
+    "tests.test_upload_page_browser::test_every_client_page_has_no_serious_accessibility_problem[phone]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/templates/upload.html",
+   "name": "Page: the file field loses its label",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_upload_page_browser::test_every_client_page_has_no_serious_accessibility_problem[desktop]",
+    "tests.test_upload_page_browser::test_every_client_page_has_no_serious_accessibility_problem[phone]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/templates/base.html",
+   "name": "Page: no language declared",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_upload_page_browser::test_every_client_page_has_no_serious_accessibility_problem[desktop]",
+    "tests.test_upload_page_browser::test_every_client_page_has_no_serious_accessibility_problem[phone]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/static/upload.css",
+   "name": "Page: hint text with too little contrast",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_upload_page_browser::test_every_control_is_reachable_by_keyboard_with_a_visible_focus_ring"
+   ],
+   "failing_total": 1,
+   "file": "src/api/static/upload.css",
+   "name": "Page: the focus ring is removed",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_upload_page_browser::test_every_client_page_has_no_serious_accessibility_problem[phone]"
+   ],
+   "failing_total": 1,
+   "file": "src/api/static/upload.css",
+   "name": "Page: a fixed-width layout that scrolls sideways on a phone",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_a_clean_pdf_gets_one_png_per_page_served_inline_with_a_locked_down_response",
+    "tests.test_preview::test_a_giant_page_is_scaled_down_to_the_pixel_cap"
+   ],
+   "failing_total": 2,
+   "file": "src/intake/preview.py",
+   "name": "Preview: no pixel cap",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_a_jpeg_preview_is_a_fresh_png_with_the_exif_orientation_applied_and_no_exif",
+    "tests.test_preview::test_image_previews_carry_no_metadata_and_nothing_appended_to_the_original"
+   ],
+   "failing_total": 2,
+   "file": "src/intake/preview.py",
+   "name": "Preview: the original image bytes are passed through",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_a_jpeg_preview_is_a_fresh_png_with_the_exif_orientation_applied_and_no_exif"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/preview.py",
+   "name": "Preview: EXIF orientation ignored",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_the_renderer_neutralises_csv_cells_itself_even_when_given_raw_bytes"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/preview.py",
+   "name": "Preview: CSV cells not neutralised",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_a_csv_preview_is_bounded_neutralised_rows_as_json"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/preview.py",
+   "name": "Preview: CSV rows unbounded",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_a_wide_csv_preview_is_cut_to_fifty_columns"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/preview.py",
+   "name": "Preview: CSV columns unbounded",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_a_preview_failure_leaves_the_file_clean_and_downloadable[sandbox_down]"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/worker.py",
+   "name": "Worker: a preview failure holds the file back",
+   "tests_run": 3
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_the_renderer_only_ever_sees_the_released_bytes"
+   ],
+   "failing_total": 1,
+   "file": "src/intake/worker.py",
+   "name": "Worker: previews rendered from the quarantined original",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_link_faults::test_a_worker_killed_after_writing_previews_converges_to_one_set[after_first_preview_page]",
+    "tests.test_link_faults::test_a_worker_killed_after_writing_previews_converges_to_one_set[after_last_preview_page]",
+    "tests.test_preview::test_a_preview_rendered_twice_after_a_crash_keeps_what_was_stored_first"
+   ],
+   "failing_total": 3,
+   "file": "src/intake/worker.py",
+   "name": "Worker: a preview written before a crash is not reused",
+   "tests_run": 3
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_a_clean_pdf_gets_one_png_per_page_served_inline_with_a_locked_down_response"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "API: previews served without a sandbox CSP",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_tampered_preview_bytes_are_refused_not_served"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "API: preview bytes not checked against their hash",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_viewing_a_preview_is_audited_and_a_missing_page_is_not"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "API: preview views not audited",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_preview::test_previews_stop_at_twenty_pages_and_page_numbers_are_bounded"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "API: preview pages unbounded",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_api::test_an_access_code_is_eight_easy_characters_shown_once"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "API: access codes use look-alike characters (0/O, 1/I/L)",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_links_db::test_unknown_expired_and_revoked_links_are_indistinguishable"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0006_links_previews.up.sql",
+   "name": "DB: an expired or revoked link is told apart from an unknown one",
+   "tests_run": 2
+  }
+ ],
+ "n_mutations": 48,
+ "ok": true,
+ "problems": []
+}
