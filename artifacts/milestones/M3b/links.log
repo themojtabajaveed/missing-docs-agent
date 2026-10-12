@@ -9,4 +9,4 @@ tests/test_links_api.py: 13 warnings
     return super().request(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-57 passed, 14 warnings in 17.93s
+57 passed, 14 warnings in 25.78s
