@@ -253,7 +253,8 @@ def test_live_runs_need_confirmation_pinned_model_and_an_approved_provider(tmp_p
     with pytest.raises(SystemExit, match="pin an explicit model"): chk("gemini")                          # no silent auto-selection
     with pytest.raises(SystemExit, match="not in evals/m1/approved_providers.json"): chk("openai:gpt-x")
     with pytest.raises(SystemExit, match="cannot be mixed"): chk("gemini:a,regex_baseline")
-    assert json.loads(runner.APPROVED.read_text())["approved_for_synthetic_eval"] == ["gemini", "gemini_backup"]   # committed allowlist: free-tier Gemini only
+    assert json.loads(runner.APPROVED.read_text())["approved_for_synthetic_eval"] == ["gemini"]   # committed allowlist: free-tier Gemini, one account (gemini_backup removed 12 Oct)
+    with pytest.raises(SystemExit, match="not in evals/m1/approved_providers.json"): chk("gemini_backup:gemini-3.5-flash-lite")
     from evalkit import cli
     with pytest.raises(SystemExit) as e: cli.main(["run", "--dataset", "x.json"])                         # there is no default provider
     assert e.value.code == 2

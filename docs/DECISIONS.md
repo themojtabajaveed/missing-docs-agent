@@ -93,7 +93,7 @@ Status: **Accepted** (founder confirmed on 12 Oct 2026 during M1 review).
 Status: **Accepted** (free-tier Gemini approved by the founder for a first dev-set run, 12 Oct 2026, with a pinned model ID and the key from the environment only).
 
 - `make eval-live` refuses unless `CONFIRM_SYNTHETIC=1`, the provider is `name:model` with an explicit model ID (no auto-selection), the name is in `evals/m1/approved_providers.json`, and the dataset is a manifest. Held-out sets also need `FINAL=1`; a held-out run cannot override the threshold.
-- The committed allowlist is `gemini` and `gemini_backup` (free tier, synthetic data only, as the founder stated). Groq and OpenAI are **not** listed; adding a name there is a founder decision.
+- The committed allowlist is `gemini` (free tier, synthetic data only, as the founder stated). `gemini_backup` (a second Google account used as extra free quota) was listed at M1 and removed by founder decision on 12 Oct 2026, consistent with ADR-010 decision 1. Groq and OpenAI are **not** listed; adding a name there is a founder decision.
 - A live provider is given **only frozen manifests**: the file must sit in `data/eval/manifests`, be listed in `FROZEN.json` with a matching content hash, and every document path must stay under `data/`. A manifest that declares `synthetic: true` is not enough. This is checked before any credential is read.
 - Live runs ignore `--out` and `--ledger` and always write to `evals/m1/runs` and the committed ledger. The first live run is on `dev_v1` only; held-out is not scored until prompts and the threshold are frozen.
 - Missing credentials are reported by variable name only. Nothing in this repository stores or prints a key.
