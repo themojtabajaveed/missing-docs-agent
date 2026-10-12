@@ -105,7 +105,8 @@ def cmd_lifecycle(a):
         expect(any("not sent by the system" in e["text"] for e in tl["items"]), "the timeline records the export, not a send")
         board = http("the board, outstanding", "get", f"/v1/tenants/{T}/board", 200, params={"view": "all"}, show=lambda b: [(x["title"], x["checklist"] and x["checklist"]["summary"], x["latest_draft"]) for x in b["items"] if x["title"] == "VAT Q1 2026"])
         paths = sorted({getattr(r, "path", "") for r in env.app().routes})
-        expect(not [p for p in paths if "send" in p.lower()], "no route sends anything")
+        sends = [p for p in paths if "send" in p.lower()]
+        expect(all("send-intents" in p or "send-allowlist" in p for p in sends), "no route sends anything here (M7's send-intent routes refuse while sending is off)")
         out.append(f"\n# routes containing 'send': {[p for p in paths if 'send' in p.lower()]}")
         key = os.environ.get("GEMINI_API_KEY", "")
         found = int(bool(key) and key in "\n".join(out)); out.append(f"\n# key values found in it: {found}")

@@ -13,7 +13,7 @@ EVID = ROOT / "artifacts" / "milestones" / "M7"
 JUNIT = {"dispatch_junit.xml": 7, "send_races_junit.xml": 13}
 MIN_MUTATIONS = 18
 MIN_LIFECYCLE_STEPS = 20
-SECRET = "lifecycle-webhook-secret-not-real"
+SECRET = __import__("secrets").token_hex(16)                     # generated per run; never written to the evidence
 
 
 def write(name, data):
