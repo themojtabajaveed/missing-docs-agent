@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M5"
-JUNIT = {"checklist_junit.xml": 150, "checklist_properties_junit.xml": 9}
+JUNIT = {"checklist_junit.xml": 145, "checklist_properties_junit.xml": 9}
 MIN_MUTATIONS = 30
 MIN_LIFECYCLE_STEPS = 30
 
@@ -110,6 +110,8 @@ def cmd_lifecycle(a):
             pi = item(ck, "purchase_invoices")
             expect(pi["state"] == "unclear" and not pi["evidence"], "nothing counts until a person accepts it")
             probs = {c_["filename"]: c_["problems"] for c_ in pi["candidates"]}
+            out.append(f"  bank statements: state {bank['state']}, nothing received for {bank['nothing_received_for']}; request: \"{bank['request']}\"")
+            out.append(f"  purchase invoice candidates and why none counts yet: {probs}")
             expect(probs.get("invoice-dec-2025.pdf") == ["outside_period"] and "possible_wrong_client" in probs.get("invoice-other-client.pdf", []), "out-of-period and wrong-client documents are named and never evidence")
             ck = http("the reviewer accepts the February invoice", "post", J("/requirements/links"), 200,
                       json={"item_key": "purchase_invoices", "upload_id": inv, "action": "accept", "reason": "checked supplier, date and total", "checklist_version": ck["checklist_version"]}, show=summary)
@@ -155,6 +157,7 @@ def cmd_lifecycle(a):
             http("a template stating a tax conclusion is refused (R10)", "post", f"/v1/tenants/{T}/requirement-templates", 422, tok("admin"), json={"content": bad})
             ck2 = http("the job moves to the new version (explicitly, with the version seen)", "put", J("/checklist"), 200, json={"template_id": nt["id"], "version": ck["checklist"]["version"]}, show=summary)
             expect(item(ck2, "sales_invoices")["state"] == "missing" and item(ck2, "purchase_invoices")["state"] == "complete", "the waiver on the changed item no longer applies; the unchanged item keeps its confirmation")
+            out.append(f"  notices: {[n['code'] + ':' + n.get('item', '') for n in ck2['notices']]}")
             expect(any(n["code"] == "decision_from_other_item_version_not_applied" for n in ck2["notices"]), "and the checklist says so")
             h = http("the full history: answers, links, decisions, snapshots", "get", J("/requirements/history"), 200,
                      show=lambda b: {k: len(v) for k, v in b.items()})

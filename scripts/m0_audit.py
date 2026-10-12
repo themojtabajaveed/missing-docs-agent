@@ -27,7 +27,9 @@ M2_DB_TESTS = ("test_migrations", "test_isolation", "test_db_security", "test_ap
                # M3b: client links (database and HTTP), previews (database, worker, sandbox), link faults, and the real-browser page tests. Run under `make verify-m3b`.
                "test_links_db", "test_links_api", "test_preview", "test_link_faults", "test_upload_page_browser",
                # M4: extraction against a real database, the sandbox and a loopback fake provider (the pure unit tests stay in the baseline). Run under `make verify-m4`.
-               "test_extraction_db", "test_extraction_worker", "test_extraction_api", "test_provider_faults", "test_evalkit_v3")
+               "test_extraction_db", "test_extraction_worker", "test_extraction_api", "test_provider_faults", "test_evalkit_v3",
+               # M5: the checklist tables as the real roles, and the checklist API on real uploads (the engine, safety and property tests stay in the baseline). Run under `make verify-m5`.
+               "test_checklist_db", "test_checklist_api")
 
 
 def now():
