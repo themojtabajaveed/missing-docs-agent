@@ -11,6 +11,12 @@ def _req(env, name):
     return v
 
 
+def _base_url(env) -> str | None:
+    u = (env.get("MDA_PUBLIC_BASE_URL") or "").rstrip("/")
+    if u and not u.startswith("https://"): raise ConfigError("MDA_PUBLIC_BASE_URL must be an https:// URL")
+    return u or None
+
+
 def _quarantine(env) -> str:
     q, s = pathlib.Path(_req(env, "MDA_QUARANTINE_DIR")).resolve(), pathlib.Path(_req(env, "MDA_STORE_DIR")).resolve()
     if q == s or q in s.parents or s in q.parents: raise ConfigError("MDA_QUARANTINE_DIR and MDA_STORE_DIR must be separate directories, neither inside the other")
@@ -33,6 +39,8 @@ class Settings:
     quarantine_dir: str | None = None
     max_upload_bytes: int = 20 * 1024 * 1024
     pool_max: int = 10
+    public_base_url: str | None = None          # e.g. https://upload.example; used to show staff the full link once (the path alone otherwise)
+    link_cookie_secure: bool = True             # the access-code session cookie is Secure unless a local test server runs over plain http
 
     @classmethod
     def from_env(cls, env=os.environ) -> "Settings":
@@ -51,4 +59,5 @@ class Settings:
         return cls(db_host=host, db_port=int(env.get("MDA_DB_PORT", "5432")), db_name=_req(env, "MDA_DB_NAME"), db_user=user, db_password=pw,
                    db_sslmode=sslmode, jwt_issuer=_req(env, "MDA_JWT_ISSUER"), jwt_audience=_req(env, "MDA_JWT_AUDIENCE"), jwks_file=jf, jwks_url=ju,
                    store_dir=str(pathlib.Path(_req(env, "MDA_STORE_DIR"))), quarantine_dir=_quarantine(env),
-                   max_upload_bytes=int(env.get("MDA_MAX_UPLOAD_BYTES", 20 * 1024 * 1024)), pool_max=int(env.get("MDA_POOL_MAX", "10")))
+                   max_upload_bytes=int(env.get("MDA_MAX_UPLOAD_BYTES", 20 * 1024 * 1024)), pool_max=int(env.get("MDA_POOL_MAX", "10")),
+                   public_base_url=_base_url(env), link_cookie_secure=env.get("MDA_LINK_COOKIE_INSECURE", "") != "1")

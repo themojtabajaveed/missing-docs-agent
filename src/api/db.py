@@ -50,6 +50,11 @@ class Database:
         with self.connection() as conn, transaction(conn, "mda_anon", readonly=True) as cur: yield cur
 
     @contextlib.contextmanager
+    def link(self):
+        """Transaction for a CLIENT request through an upload link: mda_link has no table privileges, only the link functions (migration 0006)."""
+        with self.connection() as conn, transaction(conn, "mda_link") as cur: yield cur
+
+    @contextlib.contextmanager
     def staff(self, principal: Principal, tenant_id=None, readonly=False):
         """Transaction as signed-in staff. First statement re-checks the session against the database (existence, disabled, revocation watermark)."""
         ident = Identity(principal.user_id, tenant_id, principal.mfa, principal.issued_at)
