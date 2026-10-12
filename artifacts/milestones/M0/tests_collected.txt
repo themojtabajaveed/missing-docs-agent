@@ -221,6 +221,9 @@ tests/test_evalkit_manifest.py::test_schema_accepts_good_and_rejects_bad_replies
 tests/test_evalkit_manifest.py::test_schema_accepts_good_and_rejects_bad_replies[change13-schema_invalid]
 tests/test_evalkit_manifest.py::test_schema_accepts_good_and_rejects_bad_replies[change14-schema_invalid]
 tests/test_evalkit_manifest.py::test_schema_rejects_non_json_and_missing_keys
+tests/test_evalkit_manifest.py::test_reviewed_label_corrections_are_recorded_on_the_document_and_the_manifest
+tests/test_evalkit_manifest.py::test_the_manifest_a_run_was_made_on_is_archived_byte_for_byte
+tests/test_evalkit_manifest.py::test_a_run_is_rescored_against_the_labels_it_was_made_on_and_never_silently_against_others
 tests/test_evalkit_metrics.py::test_hand_calculated_field_outcomes_and_accounting
 tests/test_evalkit_metrics.py::test_hand_calculated_issue_confusion_precision_recall
 tests/test_evalkit_metrics.py::test_hand_calculated_review_silent_errors_latency_cost
@@ -264,7 +267,7 @@ tests/test_evalkit_v3.py::test_a_hallucinating_model_is_never_auto_accepted
 tests/test_evalkit_v3.py::test_the_report_can_approve_a_config_only_as_a_test_endpoint_config
 tests/test_evalkit_v3.py::test_v3_refuses_what_it_cannot_measure_honestly[regex_baseline-offline baselines stay on v2]
 tests/test_evalkit_v3.py::test_v3_refuses_what_it_cannot_measure_honestly[gemini:gemini-3.5-flash-lite,gemini:gemini-3.5-flash-no fallback chain]
-tests/test_evalkit_v3.py::test_v3_refuses_what_it_cannot_measure_honestly[gemini_backup:gemini-3.5-flash-lite-no M4 adapter]
+tests/test_evalkit_v3.py::test_v3_refuses_what_it_cannot_measure_honestly[gemini_backup:gemini-3.5-flash-lite-not in evals/m1/approved_providers.json]
 tests/test_evalkit_v3.py::test_v3_refuses_what_it_cannot_measure_honestly[groq:openai/gpt-oss-120b-not in evals/m1/approved_providers.json]
 tests/test_evalkit_v3.py::test_v3_refuses_what_it_cannot_measure_honestly[gemini-pin an explicit model]
 tests/test_evalset.py::test_labels_consistent
