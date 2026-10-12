@@ -23,8 +23,9 @@ ISS, AUD = "https://idp.example.test/", "missing-docs-api"
 UTC = dt.timezone.utc
 
 
-def _b64(i: int) -> str:
-    return base64.urlsafe_b64encode(i.to_bytes((i.bit_length() + 7) // 8, "big")).rstrip(b"=").decode()
+def _b64(i: int, size: int | None = None) -> str:
+    """base64url of a big-endian integer; `size` fixes the byte length (EC coordinates are always 32 bytes for P-256, RFC 7518 6.2.1.2)."""
+    return base64.urlsafe_b64encode(i.to_bytes(size or (i.bit_length() + 7) // 8, "big")).rstrip(b"=").decode()
 
 
 class Keys:
@@ -37,7 +38,7 @@ class Keys:
     def jwks(self) -> dict:
         n = self.rsa.public_key().public_numbers(); e = self.ec.public_key().public_numbers()
         return {"keys": [{"kty": "RSA", "kid": "rsa1", "alg": "RS256", "use": "sig", "n": _b64(n.n), "e": _b64(n.e)},
-                         {"kty": "EC", "kid": "ec1", "alg": "ES256", "use": "sig", "crv": "P-256", "x": _b64(e.x).rjust(43, "A"), "y": _b64(e.y).rjust(43, "A")}]}
+                         {"kty": "EC", "kid": "ec1", "alg": "ES256", "use": "sig", "crv": "P-256", "x": _b64(e.x, 32), "y": _b64(e.y, 32)}]}
 
     def mint(self, sub, *, mfa=True, iat=None, ttl=3600, iss=ISS, aud=AUD, kid="rsa1", alg="RS256", key=None, extra=None, drop=()):
         now = iat or dt.datetime.now(UTC) - dt.timedelta(seconds=1)
