@@ -24,17 +24,23 @@ def cmd_run(a):
     if a.final and a.tau is not None: raise SystemExit("--tau cannot be set on a held-out run: thresholds are chosen on the development set only")
     kind = runner.check_provider_spec(a.provider, a.confirm_synthetic)
     if kind == "live": runner.check_live_dataset(m, path)             # before any credential is read: only frozen manifests may reach a live provider
-    provider = runner.build_provider(a.provider, m)
+    if a.schema == "v3":
+        if kind != "live": raise SystemExit("--schema v3 runs a pinned model through the M4 extraction path; offline baselines stay on v2")
+        from . import v3
+        provider = v3.V3Provider(a.provider)
+    else: provider = runner.build_provider(a.provider, m)
     prices = json.loads(pathlib.Path(a.prices).read_text()) if a.prices else None
     rid = a.run_id or f"{m['name']}__{re.sub(r'[^A-Za-z0-9._-]+', '-', a.provider)}__{dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
     tau, src = (a.tau, "cli_override") if a.tau is not None else (None, None)
+    if a.schema == "v3": rid = a.run_id or rid.replace("__", "__v3__", 1)
     rep = runner.run(m, str(path), provider, a.provider, kind, rid, out_dir=ROOT / a.out if a.out else None, tau=tau, tau_source=src, final=a.final, repeat_reason=a.repeat_reason,
-                     sleep=a.sleep, prices=prices, ledger_path=pathlib.Path(a.ledger) if a.ledger else None)
+                     sleep=a.sleep, prices=prices, ledger_path=pathlib.Path(a.ledger) if a.ledger else None, v3=a.schema == "v3")
     mt = rep["metrics"]; c = mt["counts"]
     print(f"run {rid} [{kind}] on {m['name']} ({len(m['docs'])} docs)")
     print(f"  processed {c['processed']} + failed {c['failed']} + unsupported {c['unsupported']} = {c['manifest_total']}; reconciled={mt['reconciliation']['ok']}")
     print(f"  coverage {mt['processing_coverage']['rate']}  all-fields end-to-end {mt['all_fields']['end_to_end']}  review rate {mt['review']['review_rate']}  silent errors {mt['review']['silent_errors']}")
-    print(f"  report: {(a.out if a.out and kind != 'live' else 'evals/m1/runs')}/{rid}/report.md")
+    if "evidence" in mt: print(f"  v3 states {mt['evidence']['states']}  (auto-accepted only when every value was verified against the document's own text)")
+    print(f"  report: {(a.out if a.out and kind != 'live' else 'evals/m4/runs' if a.schema == 'v3' else 'evals/m1/runs')}/{rid}/report.md")
     return 0 if mt["reconciliation"]["ok"] else 2
 
 
@@ -52,6 +58,7 @@ def main(argv=None):
     r.add_argument("--tau", type=float, help="auto-accept confidence floor (development runs only)"); r.add_argument("--sleep", type=float, default=7.0, help="seconds between live calls (free Gemini tier is 10 requests a minute)")
     r.add_argument("--ledger", help="alternative held-out ledger file (offline runs only; ignored for live runs)")
     r.add_argument("--prices", help="json {input_per_mtok_usd, output_per_mtok_usd}; omit and no cost is computed")
+    r.add_argument("--schema", choices=["v2", "v3"], default="v2", help="v3: the M4 extraction path (text layer, strict schema, evidence checks); live pinned models only")
     s = sub.add_parser("rescore", help="recompute metrics from raw.jsonl + manifest and compare with the stored report"); s.add_argument("run_dir"); s.set_defaults(fn=cmd_rescore)
     a = ap.parse_args(argv)
     try: return a.fn(a)

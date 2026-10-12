@@ -52,12 +52,13 @@ def test_every_rule_doc_type_is_extractable():
     assert not gaps, gaps
 
 
-@known_gap("R3", "a model reply with doc_type null crashes the whole pipeline run instead of routing the file to review")
-def test_null_doc_type_does_not_crash_pipeline(tmp_path, monkeypatch):
-    try:
-        run_pipeline(tmp_path, monkeypatch, "vat02", lambda got: {**got, "doc_type": None})
-    except Exception as e:
-        raise AssertionError(f"pipeline crashed: {type(e).__name__}: {e}") from e
+@pytest.mark.parametrize("tweak", [lambda got: {**got, "doc_type": None}, lambda got: {**got, "doc_type": 7}, lambda got: {**got, "date": "03/02/2026"},
+                                   lambda got: {**got, "total": "lots"}, lambda got: {k: v for k, v in got.items() if k != "total"}],
+                         ids=["doc_type_null", "doc_type_number", "date_not_iso", "total_text", "total_missing"])
+def test_null_doc_type_does_not_crash_pipeline(tmp_path, monkeypatch, tweak):
+    """R3, fixed in M4: an invalid reply sends that file to review; the run completes and nothing invalid reaches the checklist."""
+    out = run_pipeline(tmp_path, monkeypatch, "vat02", tweak)
+    assert out["errors"] and all(e["error"].startswith(("schema_invalid", "malformed_json", "not_an_object")) for e in out["errors"]), out["errors"]
 
 
 @known_gap("R4", "every 'unclear' item is worded as a missing VAT number, even for rules that have nothing to do with VAT")

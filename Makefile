@@ -10,7 +10,7 @@ EVIDENCE := artifacts/milestones/M0
 SETUP_LOG := $(EVIDENCE)/setup_transcript.txt
 
 # M2 needs PostgreSQL 16 SERVER binaries (initdb, pg_ctl) for its throwaway test cluster; it fails loudly if they are missing.
-.PHONY: test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
+.PHONY: test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
 
 # Create the virtualenv and install the hashed lockfile (refuses unhashed or mismatched packages).
 # The full transcript, including `pip check` and the resulting package list, is saved as evidence. Re-running rewrites it.
@@ -56,7 +56,7 @@ eval-live:
 	@test "$(CONFIRM_SYNTHETIC)" = "1" || { echo "REFUSED: set CONFIRM_SYNTHETIC=1 to confirm every document in DATASET is synthetic" >&2; exit 2; }
 	@test -n "$(PROVIDER)" || { echo "REFUSED: PROVIDER=<name:model> is required; there is no default provider" >&2; exit 2; }
 	@test -n "$(DATASET)" || { echo "REFUSED: DATASET=<path to a frozen manifest> is required" >&2; exit 2; }
-	$(EVALKIT) run --dataset "$(DATASET)" --provider "$(PROVIDER)" --confirm-synthetic $(if $(FINAL),--final) $(if $(REPEAT_REASON),--repeat-reason "$(REPEAT_REASON)") $(if $(PRICES),--prices "$(PRICES)")
+	$(EVALKIT) run --dataset "$(DATASET)" --provider "$(PROVIDER)" --confirm-synthetic $(if $(FINAL),--final) $(if $(REPEAT_REASON),--repeat-reason "$(REPEAT_REASON)") $(if $(PRICES),--prices "$(PRICES)") $(if $(SCHEMA),--schema "$(SCHEMA)")
 
 # Deliberate regeneration of the committed evidence runs (regex baseline + oracle on all three sets), the regression snapshot and the legacy-eval hash list.
 evidence-m1:
@@ -177,3 +177,29 @@ verify-m3b: test-links test-preview test-link-faults test-upload-page evidence-m
 # The whole of M3: part a (intake) and part b (links, page, previews).
 verify-m3: verify-m3a verify-m3b
 
+
+
+# ---------------------------------------------------------------------------------------------- M4: evidence-backed extraction with bounded failover
+# Evidence goes to artifacts/milestones/M4/. Offline: the provider is a loopback fake (tests/fake_provider.py); no key, no network, no model.
+M4_EVIDENCE := artifacts/milestones/M4
+
+# Normalisation (with property tests), the strict v3 schema, evidence checks, adapters, the chain; the database rules as the real roles; the worker
+# end to end; the staff API and the eval gate; the eval kit on v3 (harness only).
+test-extraction:
+	mkdir -p $(M4_EVIDENCE)
+	$(M2_PYTEST) tests/test_extraction_units.py tests/test_extraction_db.py tests/test_extraction_worker.py tests/test_extraction_api.py tests/test_evalkit_v3.py \
+	  --junitxml=$(M4_EVIDENCE)/extraction_junit.xml 2>&1 | tee $(M4_EVIDENCE)/extraction.log
+
+# 429 per minute and per day, Retry-After, 401/403/404, model mismatch, resets, timeouts, truncated bodies, malformed output, budgets, a real crash.
+test-provider-faults:
+	mkdir -p $(M4_EVIDENCE)
+	$(M2_PYTEST) tests/test_provider_faults.py --junitxml=$(M4_EVIDENCE)/provider_faults_junit.xml 2>&1 | tee $(M4_EVIDENCE)/provider_faults.log
+
+evidence-m4:
+	$(PY) scripts/m4_audit.py lifecycle
+
+negative-check-m4:
+	$(PY) scripts/m4_audit.py negative-check
+
+verify-m4: test-extraction test-provider-faults evidence-m4 negative-check-m4
+	$(PY) scripts/m4_audit.py verify

@@ -1,9 +1,9 @@
 # M0 verification summary
 
-Result: **PASS** (generated 2026-10-12T08:05:57+00:00)
+Result: **PASS** (generated 2026-10-12T12:00:55+00:00)
 
-- Baseline commit `ca735a1d97` on `m3b-intake` (dirty: False), Python 3.12.3, pytest 9.1.1
-- Offline pytest: 215 passed, 0 failed, 0 errors, 7 expected-failures (known gaps), 0 skipped
+- Baseline commit `aac082f6b3` on `m4-extraction` (dirty: False), Python 3.12.3, pytest 9.1.1
+- Offline pytest: 330 passed, 0 failed, 0 errors, 6 expected-failures (known gaps), 0 skipped
 - Network isolated: True; secret-like environment variables scrubbed: 23
 - Evalset: 53 attempted; label denominators {'counterparty': 49, 'date': 49, 'doc_type': 53, 'total': 49}; 8 image files sent as bytes; 0 PDFs
 - REPORT.md sections with no raw JSON behind them: ['evalset/chain(gemini,gemini_backup,groq)']

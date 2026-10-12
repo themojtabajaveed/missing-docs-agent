@@ -1,16 +1,17 @@
-# M3b lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, 2026-10-12 08:22 UTC
+# M3b lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, 2026-10-12 11:53 UTC
 
 $ python -m mdb.roles provision   # provision the runtime roles (incl. the new NOLOGIN roles mda_link and mda_linkdef)
 roles provisioned on database links
 exit status: 0
 $ python -m mdb.migrate up   # upgrade to latest (0006: upload links, access codes, link sessions, previews)
-{'applied_now': [1, 2, 3, 4, 5, 6]}
+{'applied_now': [1, 2, 3, 4, 5, 6, 7]}
 applying 0001_identity
 applying 0002_audit
 applying 0003_clients_jobs
 applying 0004_storage_objects
 applying 0005_intake
 applying 0006_links_previews
+applying 0007_extraction
 exit status: 0
 $ python -m mdb.migrate declare-environment demo   # declare this database a DEMO deployment
 {'environment': 'demo'}
@@ -22,11 +23,11 @@ exit status: 0
 # API server process started: uvicorn --factory api.app:app_from_env --no-access-log on 127.0.0.1 (the link token is in the URL path, so the
 # access log stays off; the cookie Secure flag is off only because this local server speaks plain http: MDA_LINK_COOKIE_INSECURE=1)
 $ POST /v1/tenants/<A>/jobs/<job>/links   # a reviewer creates a link: 14 days by default, the job's remaining capacity, token shown once
-HTTP 201 {"id": "ad3ae568-1a00-42b8-9402-236bf4a3e8a9", "expires_at": "2026-10-26T08:22:27.004130+00:00", "max_files": 20, "files_received": 0, "status": "active", "url_path": "/u/<token>", "access_code": null, "shown_once": "Copy the link (and the access code, sent by a separate channel) now: neither can be shown again."}
+HTTP 201 {"id": "7041e88b-6865-4067-bec2-5cfd52704e25", "expires_at": "2026-10-26T11:53:15.652254+00:00", "max_files": 20, "files_received": 0, "status": "active", "url_path": "/u/<token>", "access_code": null, "shown_once": "Copy the link (and the access code, sent by a separate channel) now: neither can be shown again."}
 $ POST /v1/tenants/<A>/jobs/<job>/links   # a link WITH an access code (sent to the client separately): shown once
-HTTP 201 {"id": "49bd53f8-b14f-46f4-bef5-c60f2f3e8e16", "expires_at": "2026-10-26T08:22:27.019147+00:00", "max_files": 3, "files_received": 0, "status": "active", "url_path": "/u/<token>", "access_code": "<code>", "shown_once": "Copy the link (and the access code, sent by a separate channel) now: neither can be shown again."}
+HTTP 201 {"id": "221f5036-34d9-44d3-a4d9-2a8705a101b2", "expires_at": "2026-10-26T11:53:15.667477+00:00", "max_files": 3, "files_received": 0, "status": "active", "url_path": "/u/<token>", "access_code": "<code>", "shown_once": "Copy the link (and the access code, sent by a separate channel) now: neither can be shown again."}
 $ POST /v1/tenants/<A>/jobs/<job>/links   # a second coded link, to show the lockout
-HTTP 201 {"id": "36c1b9d1-fb2c-4320-a1b4-661cdcec0330", "expires_at": "2026-10-26T08:22:27.028049+00:00", "max_files": 1, "files_received": 0, "status": "active", "url_path": "/u/<token>", "access_code": "<code>", "shown_once": "Copy the link (and the access code, sent by a separate channel) now: neither can be shown again."}
+HTTP 201 {"id": "c5627ec0-4653-4c19-a73d-e2eaee089b31", "expires_at": "2026-10-26T11:53:15.678842+00:00", "max_files": 1, "files_received": 0, "status": "active", "url_path": "/u/<token>", "access_code": "<code>", "shown_once": "Copy the link (and the access code, sent by a separate channel) now: neither can be shown again."}
 $ POST /v1/tenants/<A>/jobs/<job>/links   # 31 days is refused (30 at most)
 HTTP 422 {"error": "invalid_request"}
 $ POST /v1/tenants/<A>/jobs/<job>/links   # 21 files is refused (20 at most)
@@ -62,46 +63,59 @@ HTTP 200 <html> title='Send documents to Alder Row Accountancy (SYNTHETIC)' h1='
 $ GET /v1/tenants/<A>/jobs/<job>/uploads   # staff see the uploads in the job, quarantined, attributed to the link
 HTTP 200 {"items": [{"filename": "receipt.pdf", "state": "quarantined", "reason": null}, {"filename": "photo.png", "state": "quarantined", "reason": null}, {"filename": "statement.csv", "state": "quarantined", "reason": null}, {"filename": "invoice.pdf", "state": "quarantined", "reason": null}, {"filename": "receipts.zip", "state": "quarantined", "reason": null}, {"filename": "p0.csv", "state": "quarantined", "reason": null}, {"filename": "p1.csv", "state": "quarantined", "reason": null}, {"filename": "p2.csv", "state": "quarantined", "reason": null}, {"filename": "p3.csv", "state": "quarantined", "reason": null}, {"filename": "p4.csv", "state": "quarantined", "reason": null}, {"filename": "p5.csv", 
 $ python -m intake.worker --once   # intake worker: scan, validate, release and render previews (real ClamAV, real sandbox)
-{'processed': {'clean': 13, 'rejected:malware_detected': 1, 'rejected:archive_refused': 1}}
-2026-10-12 08:22:28,638 INFO mda.intake job=6fbd7775-637a-4586-a5f2-a2ae4e0470db upload=887e3023-e6bb-4137-8147-b542bed50a15 attempt=1 outcome=clean
-2026-10-12 08:22:29,041 INFO mda.intake job=4c52a791-c0e0-4373-9499-07ff5a7bcfb9 upload=a47a4ecd-7cd3-40b5-9c4b-a7a08c7a1f15 attempt=1 outcome=clean
-2026-10-12 08:22:29,419 INFO mda.intake job=5f329032-e67a-4bdc-890c-aa4e6919bde3 upload=aa2fa183-238d-47e3-b5c1-62307c25f9cc attempt=1 outcome=clean
-2026-10-12 08:22:29,430 INFO mda.intake job=8df442a4-da1f-4855-8862-5a60a3f83d24 upload=1704ce3b-0c3e-4210-a8f3-ef7a2eb82fc1 attempt=1 outcome=rejected:malware_detected
-2026-10-12 08:22:29,601 INFO mda.intake job=9217d7bb-d26b-4f44-9d5f-e128dc7e3ddc upload=d4aeec48-1c5f-4423-82a6-8f1e10886901 attempt=1 outcome=rejected:archive_refused
-2026-10-12 08:22:29,969 INFO mda.intake job=8dd435d8-7ac0-4e85-b991-1f513dc011cc upload=396e4f0d-fdae-4fa6-8709-8165f37d35df attempt=1 outcome=clean
-2026-10-12 08:22:30,338 INFO mda.intake job=ce65bab8-8ca1-4b4a-852f-a973fd12de10 upload=c7ec7da0-3646-4ffc-a190-47473b0285da attempt=1 outcome=clean
-2026-10-12 08:22:30,773 INFO mda.intake job=99e0dc65-7bab-4135-adc5-83a5058ef057 upload=ddc73bf4-f209-4166-99d7-97c9049b3544 attempt=1 outcome=clean
-2026-10-12 08:22:31,269 INFO mda.intake job=cce71e8d-e357-45e0-8866-7c86fb147a02 upload=ff3ef082-dd1d-4409-beb6-cc01b7e41928 attempt=1 outcome=clean
-2026-10-12 08:22:31,757 INFO mda.intake job=f008d135-01d8-49af-afe5-775a33b11dfd upload=e9776a7f-ba01-49d7-b131-47d2c175f237 attempt=1 outcome=clean
-2026-10-12 08:22:32,156 INFO mda.intake job=e72740f1-4733-428b-97b4-28696a07858c upload=68c38c4f-d2e8-4382-ad0c-e3fed31eea1e attempt=1 outcome=clean
-2026-10-12 08:22:32,511 INFO mda.intake job=7caff43a-fe76-49d7-8bc1-e9d465d3e2cb upload=fb149bc8-37d8-4724-a8dd-301d301af485 attempt=1 outcome=clean
-2026-10-12 08:22:32,949 INFO mda.intake job=852d1f6b-22d2-42f8-a8a9-5a57ccf91a4c upload=fd0a21f5-b71c-4c98-bf85-6ef6170897b3 attempt=1 outcome=clean
-2026-10-12 08:22:33,330 INFO mda.intake job=42ccb4e1-5928-4c12-9d06-5891fd3aefe9 upload=943654f9-7202-4a94-b27b-38b4a19f47a3 attempt=1 outcome=clean
-2026-10-12 08:22:33,719 INFO mda.intake job=39e379ab-dd62-477a-8ddc-dbbd9a139902 upload=b4120865-ce4c-444a-9bfc-8bcad06ab761 attempt=1 outcome=clean
+{'processed': {'clean': 13, 'rejected:malware_detected': 1, 'rejected:archive_refused': 1}, 'extracted': {'failed:no_extraction_policy': 13}}
+2026-10-12 11:53:17,631 INFO mda.intake job=b18d4da5-8a63-49e3-9374-89f91f4453aa upload=f422e18d-9763-4cab-a8fb-eb1ec0247fd4 attempt=1 outcome=clean
+2026-10-12 11:53:17,658 INFO mda.extraction job=7cfb55a0-5b06-4193-b06f-89f996de0415 upload=f422e18d-9763-4cab-a8fb-eb1ec0247fd4 attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 11:53:18,080 INFO mda.intake job=fe7ca2e4-8955-4ea5-ae11-842a89278955 upload=4a577892-c3de-4b71-8f43-e1352da987f6 attempt=1 outcome=clean
+2026-10-12 11:53:18,088 INFO mda.extraction job=270b9f21-4769-445b-83c1-f4951ca7a4af upload=4a577892-c3de-4b71-8f43-e1352da987f6 attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 11:53:18,559 INFO mda.intake job=0e37edaf-c24a-410d-a33f-99de9011b715 upload=97815919-9cb5-4301-924a-02abc5afea3d attempt=1 outcome=clean
+2026-10-12 11:53:18,568 INFO mda.extraction job=86f9ae14-f7c0-4897-b933-e703275f8255 upload=97815919-9cb5-4301-924a-02abc5afea3d attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 11:53:18,582 INFO mda.intake job=de7a4db0-16a4-4abf-9cac-2ab87c9e81a6 upload=deb352fb-5754-42fc-9f8e-93b03c21c840 attempt=1 outcome=rejected:malware_detected
+2026-10-12 11:53:18,831 INFO mda.intake job=c57f4b0b-7282-42e9-aeac-621b331be8e4 upload=45a0fcbd-84e6-4a2d-9290-f7c5ced27f59 attempt=1 outcome=rejected:archive_refused
+2026-10-12 11:53:19,238 INFO mda.intake job=872e5ccf-d9e9-4c64-abf3-121c34aeebe7 upload=0ce738f6-4e9e-42c1-ba17-e26cdbe30d96 attempt=1 outcome=clean
+2026-10-12 11:53:19,243 INFO mda.extraction job=f27a2f09-bd14-4421-b6c1-ba5fd4551fc9 upload=0ce738f6-4e9e-42c1-ba17-e26cdbe30d96 attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 11:53:19,741 INFO mda.intake job=477b7587-62af-49ef-905a-de9b695f7f0f upload=c7e75dca-0676-4489-b690-1351a7d42dc3 attempt=1 outcome=clean
+2026-10-12 11:53:19,747 INFO mda.extraction job=de520ae1-4370-4e88-a4d6-3a5a33906368 upload=c7e75dca-0676-4489-b690-1351a7d42dc3 attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 11:53:20,119 INFO mda.intake job=02862ef4-6c36-4d24-8705-7e1804c2a3c8 upload=00b3af22-8877-4a54-8d4d-dad6bebf8ba8 attempt=1 outcome=clean
+2026-10-12 11:53:20,125 INFO mda.extraction job=149b391a-1140-46b5-9505-e68be72c0a82 upload=00b3af22-8877-4a54-8d4d-dad6bebf8ba8 attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 11:53:20,524 INFO mda.intake job=d7d6123b-bab1-4589-8cb6-0f76bfa1fe20 upload=60204ffe-0fa2-4563-82fe-ade1bd83ab4d attempt=1 outcome=clean
+2026-10-12 11:53:20,531 INFO mda.extraction job=da0151ef-9e54-4a44-91dc-601706b089bb upload=60204ffe-0fa2-4563-82fe-ade1bd83ab4d attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 11:53:20,943 INFO mda.intake job=7c1d0e9a-1f71-4a4c-9d0a-db63808cc7c7 upload=d692900c-ed39-4ded-b7ce-cba27a33f783 attempt=1 outcome=clean
+2026-10-12 11:53:20,949 INFO mda.extraction job=32b40d71-fb85-4acc-bd39-52a031c4aaea upload=d692900c-ed39-4ded-b7ce-cba27a33f783 attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 11:53:21,339 INFO mda.intake job=d29c154b-1f97-497f-8d09-612596c6bc09 upload=d1031198-44d9-4ab4-a9c4-4f6d4699b701 attempt=1 outcome=clean
+2026-10-12 11:53:21,346 INFO mda.extraction job=cf37ebde-6ec9-4b7d-a3eb-4ae5b5e0e54b upload=d1031198-44d9-4ab4-a9c4-4f6d4699b701 attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 11:53:21,729 INFO mda.intake job=5c1a2353-ae71-4c4d-8e5f-b5613edcf579 upload=0dc58418-380f-493d-8875-5d0dad65aa3a attempt=1 outcome=clean
+2026-10-12 11:53:21,735 INFO mda.extraction job=94500b81-f591-41da-bc40-1fc77c86f14a upload=0dc58418-380f-493d-8875-5d0dad65aa3a attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 11:53:22,150 INFO mda.intake job=17c452e5-bf2d-481b-878b-2d1ac74368a7 upload=f42f64d5-9d0a-4ae9-96e8-ff06038bdd3e attempt=1 outcome=clean
+2026-10-12 11:53:22,157 INFO mda.extraction job=ee572ca0-d21a-4596-8fbd-67ecbecc7da5 upload=f42f64d5-9d0a-4ae9-96e8-ff06038bdd3e attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 11:53:22,530 INFO mda.intake job=43dde4dc-bd7e-4a29-a9fa-a42c4054ebd7 upload=669e6d6f-395d-49f9-a929-3cc5b5509ffa attempt=1 outcome=clean
+2026-10-12 11:53:22,536 INFO mda.extraction job=5aad3bc2-3b17-4c02-8c89-5fc51bcbd0c4 upload=669e6d6f-395d-49f9-a929-3cc5b5509ffa attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 11:53:22,994 INFO mda.intake job=46b7fa1c-f9c7-45df-b06f-4ff22affbde8 upload=b215e4d3-82af-4a20-862f-7ea7dbf60f1c attempt=1 outcome=clean
+2026-10-12 11:53:23,000 INFO mda.extraction job=d3df3eb4-e82a-4ac3-b23e-a6341c2cb013 upload=b215e4d3-82af-4a20-862f-7ea7dbf60f1c attempt=1 outcome=failed:no_extraction_policy
 exit status: 0
 $ GET /u/<token>   # the client's page after checking: each state in words
 HTTP 200 <html> title='Send documents to Alder Row Accountancy (SYNTHETIC)' h1='Send documents to Alder Row Accountancy (SYNTHETIC)'
    files: [('receipt.pdf', 'Accepted'), ('photo.png', 'Accepted'), ('statement.csv', 'Accepted'), ('invoice.pdf', 'Not accepted'), ('receipts.zip', 'Not accepted'), ('p0.csv', 'Accepted'), ('p1.csv', 'Accepted'), ('p2.csv', 'Accepted'), ('p3.csv', 'Accepted'), ('p4.csv', 'Accepted'), ('p5.csv', 'Accepted'), ('p6.csv', 'Accepted'), ('p7.csv', 'Accepted'), ('p8.csv', 'Accepted'), ('p9.csv', 'Accepted')]
-$ GET /v1/tenants/<A>/uploads/887e3023-e6bb-4137-8147-b542bed50a15   # status of receipt.pdf: clean, preview ready
-HTTP 200 {"id": "887e3023-e6bb-4137-8147-b542bed50a15", "state": "clean", "reason": null, "pages": 2, "preview_status": "ready", "preview_pages": 2, "preview_reason": null, "message": "Checked and accepted."}
-$ GET /v1/tenants/<A>/uploads/a47a4ecd-7cd3-40b5-9c4b-a7a08c7a1f15   # status of photo.png: clean, preview ready
-HTTP 200 {"id": "a47a4ecd-7cd3-40b5-9c4b-a7a08c7a1f15", "state": "clean", "reason": null, "pages": null, "preview_status": "ready", "preview_pages": 1, "preview_reason": null, "message": "Checked and accepted."}
-$ GET /v1/tenants/<A>/uploads/aa2fa183-238d-47e3-b5c1-62307c25f9cc   # status of statement.csv: clean, preview ready
-HTTP 200 {"id": "aa2fa183-238d-47e3-b5c1-62307c25f9cc", "state": "clean", "reason": null, "pages": null, "preview_status": "ready", "preview_pages": 1, "preview_reason": null, "message": "Checked and accepted."}
-$ GET /v1/tenants/<A>/uploads/887e3023-e6bb-4137-8147-b542bed50a15/previews   # the PDF's previews: one PNG per page
+$ GET /v1/tenants/<A>/uploads/f422e18d-9763-4cab-a8fb-eb1ec0247fd4   # status of receipt.pdf: clean, preview ready
+HTTP 200 {"id": "f422e18d-9763-4cab-a8fb-eb1ec0247fd4", "state": "clean", "reason": null, "pages": 2, "preview_status": "ready", "preview_pages": 2, "preview_reason": null, "message": "Checked and accepted."}
+$ GET /v1/tenants/<A>/uploads/4a577892-c3de-4b71-8f43-e1352da987f6   # status of photo.png: clean, preview ready
+HTTP 200 {"id": "4a577892-c3de-4b71-8f43-e1352da987f6", "state": "clean", "reason": null, "pages": null, "preview_status": "ready", "preview_pages": 1, "preview_reason": null, "message": "Checked and accepted."}
+$ GET /v1/tenants/<A>/uploads/97815919-9cb5-4301-924a-02abc5afea3d   # status of statement.csv: clean, preview ready
+HTTP 200 {"id": "97815919-9cb5-4301-924a-02abc5afea3d", "state": "clean", "reason": null, "pages": null, "preview_status": "ready", "preview_pages": 1, "preview_reason": null, "message": "Checked and accepted."}
+$ GET /v1/tenants/<A>/uploads/f422e18d-9763-4cab-a8fb-eb1ec0247fd4/previews   # the PDF's previews: one PNG per page
 HTTP 200 {"status": "ready", "pages": 2, "reason": null, "items": [{"page": 1, "kind": "png", "width": 1131, "height": 1600}, {"page": 2, "kind": "png", "width": 1131, "height": 1600}]}
-$ GET /v1/tenants/<A>/uploads/887e3023-e6bb-4137-8147-b542bed50a15/previews/2   # view page 2 of the PDF: a fresh PNG, inline, nosniff, sandboxed
+$ GET /v1/tenants/<A>/uploads/f422e18d-9763-4cab-a8fb-eb1ec0247fd4/previews/2   # view page 2 of the PDF: a fresh PNG, inline, nosniff, sandboxed
 HTTP 200 <8687 bytes image/png>
    Content-Type: image/png; X-Content-Type-Options: nosniff; CSP: default-src 'none'; sandbox; starts b'\x89PNG\r\n\x1a\n'
-$ GET /v1/tenants/<A>/uploads/a47a4ecd-7cd3-40b5-9c4b-a7a08c7a1f15/previews/1   # view the photo's preview
+$ GET /v1/tenants/<A>/uploads/4a577892-c3de-4b71-8f43-e1352da987f6/previews/1   # view the photo's preview
 HTTP 200 <140 bytes image/png>
    Content-Type: image/png; X-Content-Type-Options: nosniff; CSP: default-src 'none'; sandbox; starts b'\x89PNG\r\n\x1a\n'
-$ GET /v1/tenants/<A>/uploads/aa2fa183-238d-47e3-b5c1-62307c25f9cc/previews/1   # view the CSV's preview: neutralised rows as JSON
+$ GET /v1/tenants/<A>/uploads/97815919-9cb5-4301-924a-02abc5afea3d/previews/1   # view the CSV's preview: neutralised rows as JSON
 HTTP 200 {}
    rows: [['date', 'payee', 'amount'], ['2025-04-07', '\'=HYPERLINK("http://x.test")', '-12.50'], ['2025-04-08', 'Bakery', '3.20']]
-$ GET /v1/tenants/<A>/uploads/1704ce3b-0c3e-4210-a8f3-ef7a2eb82fc1/previews/1   # the malware file has no preview
+$ GET /v1/tenants/<A>/uploads/deb352fb-5754-42fc-9f8e-93b03c21c840/previews/1   # the malware file has no preview
 HTTP 404 {"error": "not_found"}
-$ GET /v1/tenants/<B>/uploads/887e3023-e6bb-4137-8147-b542bed50a15/previews/1   # another practice cannot view a preview
+$ GET /v1/tenants/<B>/uploads/f422e18d-9763-4cab-a8fb-eb1ec0247fd4/previews/1   # another practice cannot view a preview
 HTTP 404 {"error": "not_found"}
 $ GET /u/<token>/previews/1   # the client page has no route to previews
 HTTP 404 {}
@@ -135,8 +149,8 @@ $ POST /u/<token>/code   # the RIGHT code after five wrong ones: still locked
 HTTP 403 <html> title='This link is locked' h1='This link is locked'
 $ GET /v1/tenants/<A>/jobs/<job>/links   # staff see the link as locked
 HTTP 200 {"items": [{"status": "locked", "max_files": 1, "files_received": 0}, {"status": "active", "max_files": 3, "files_received": 1}, {"status": "active", "max_files": 20, "files_received": 15}]}
-$ POST /v1/tenants/<A>/links/ad3ae568-1a00-42b8-9402-236bf4a3e8a9/revoke   # staff revoke the first link
-HTTP 200 {"id": "ad3ae568-1a00-42b8-9402-236bf4a3e8a9", "expires_at": "2026-10-26T08:22:27.004130+00:00", "max_files": 20, "files_received": 15, "status": "revoked"}
+$ POST /v1/tenants/<A>/links/7041e88b-6865-4067-bec2-5cfd52704e25/revoke   # staff revoke the first link
+HTTP 200 {"id": "7041e88b-6865-4067-bec2-5cfd52704e25", "expires_at": "2026-10-26T11:53:15.652254+00:00", "max_files": 20, "files_received": 15, "status": "revoked"}
 $ GET /u/<token>   # the client opens it again: the same page as an unknown link
 HTTP 404 <html> title='This link is not valid any more' h1='This link is not valid any more'
 $ POST /u/<token>/files   # and cannot send
@@ -145,13 +159,14 @@ $ GET /v1/tenants/<A>/audit?limit=200   # the audit log: link creation, revocati
 HTTP 200 {"items": [{"action": "upload_links.update"}, {"action": "upload_links.update"}, {"action": "upload_links.update"}, {"action": "upload_links.update"}, {"action": "upload_links.update"}, {"action": "upload_links.update"}, {"action": "upload_links.update"}, {"action": "uploads.insert"}, {"action": "upload_links.update"}, {"action": "object.preview"}, {"action": "object.preview"}, {"action": "object.preview"}]}
    actions counted: object.preview=3, upload_links.insert=3, upload_links.update=23
 $ python -m intake.worker --once   # intake worker: the coded link's file
-{'processed': {'clean': 1}}
-2026-10-12 08:22:35,249 INFO mda.intake job=4455e822-1d7a-41f7-807c-6777e4a7ead0 upload=03cda949-59f3-47d7-bbbc-ed68062dcc44 attempt=1 outcome=clean
+{'processed': {'clean': 1}, 'extracted': {'failed:no_extraction_policy': 1}}
+2026-10-12 11:53:24,770 INFO mda.intake job=0e51ee09-85b7-4b98-a395-20adad3ffb75 upload=c65aba8e-7a63-4bf7-80cf-20322cc55f56 attempt=1 outcome=clean
+2026-10-12 11:53:24,795 INFO mda.extraction job=38107d6b-36fe-415e-a703-fff6bb50a256 upload=c65aba8e-7a63-4bf7-80cf-20322cc55f56 attempt=1 outcome=failed:no_extraction_policy
 exit status: 0
 $ python -m mdb.audit verify   # verify the audit hash chain of every tenant
-OK   chain=74d228e6-9427-5a41-8306-578249010ef2 events=17 head_seq=17 head_hash=a2f604b7bd1b4f39cd9dc63a495be3b6bf8d968c642d3505da922354ffc0c27e
-OK   chain=de08fe03-ad56-56ee-9f6d-fc460950f5ec events=92 head_seq=92 head_hash=d66eeffe6a97bdb7ae283789a1b4987b42c0364cc90e1090085714705c08591a
-OK   chain=system events=11 head_seq=11 head_hash=68d887c47cf18eff7635e9bf56905824fe66aac27743146571fd61307cc979b2
+OK   chain=74d228e6-9427-5a41-8306-578249010ef2 events=17 head_seq=17 head_hash=0e93f2a2f606db136491bd64eb2f67f9685d8b1e0874bc6a17d07ec4e5ea0b53
+OK   chain=de08fe03-ad56-56ee-9f6d-fc460950f5ec events=120 head_seq=120 head_hash=9e1bcd1f54efb87301faaf0070b2c41cd9c83d8b71ba50874498394287648798
+OK   chain=system events=12 head_seq=12 head_hash=848c1c4e8670f41d57f24064b67c027645595551b6fa83a0abfe5f2e32ed1683
 3 of 3 chains verified
 exit status: 0
 $ python -m intake.ops health   # operator: queue health
@@ -159,7 +174,7 @@ $ python -m intake.ops health   # operator: queue health
  {
   "state": "done",
   "jobs": 16,
-  "oldest_run_after": "2026-10-12T08:22:27.143912+00:00",
+  "oldest_run_after": "2026-10-12T11:53:15.821014+00:00",
   "expired_leases": 0
  }
 ]
@@ -171,15 +186,17 @@ $ python -m intake.ops sweep   # operator: sweep the quarantine for orphaned fil
 }
 exit status: 0
 $ python -m mdb.migrate status   # migration status
-{'applied': [1, 2, 3, 4, 5, 6], 'pending': [], 'latest': 6}
+{'applied': [1, 2, 3, 4, 5, 6, 7], 'pending': [], 'latest': 7}
 exit status: 0
 $ python -m mdb.migrate down --to 5 --confirm-destroy   # rollback the links/previews migration on this disposable database
-{'rolled_back': [6]}
+{'rolled_back': [7, 6]}
+rolling back 0007_extraction
 rolling back 0006_links_previews
 exit status: 0
 $ python -m mdb.migrate up   # forward recovery
-{'applied_now': [6]}
+{'applied_now': [6, 7]}
 applying 0006_links_previews
+applying 0007_extraction
 exit status: 0
 
 ########## LINK AND PREVIEW SCHEMA AS IT EXISTS AFTER THE LIFECYCLE ##########
@@ -194,6 +211,7 @@ mda_linkdef | False | False | False
 mda_owner | False | False | False
 mda_policy | False | False | False
 mda_queue | False | False | False
+mda_review | False | False | False
 mda_service | False | False | True
 
 == RLS enabled and forced, policies ==
@@ -201,7 +219,7 @@ relname | rls | forced | policies
 document_previews | True | True | 4
 link_sessions | True | True | 2
 upload_links | True | True | 6
-uploads | True | True | 6
+uploads | True | True | 7
 
 == policies ==
 tablename | policyname | cmd | roles
@@ -219,6 +237,7 @@ upload_links | upload_links_staff_read | SELECT | ['mda_authenticated']
 upload_links | upload_links_staff_revoke | UPDATE | ['mda_authenticated']
 uploads | uploads_linkdef_insert | INSERT | ['mda_linkdef']
 uploads | uploads_linkdef_read | SELECT | ['mda_linkdef']
+uploads | uploads_queue_read | SELECT | ['mda_queue']
 uploads | uploads_service_read | SELECT | ['mda_service']
 uploads | uploads_service_update | UPDATE | ['mda_service']
 uploads | uploads_staff_insert | INSERT | ['mda_authenticated']

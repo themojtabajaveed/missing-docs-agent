@@ -233,7 +233,8 @@ class Worker:
 
 
 def main(argv=None) -> int:
-    """python -m intake.worker [--once]   Environment: MDA_DB_HOST/PORT/NAME, MDA_SERVICE_PASSWORD, MDA_QUARANTINE_DIR, MDA_STORE_DIR, MDA_CLAMD_SOCKET."""
+    """python -m intake.worker [--once]   Runs intake AND extraction (one deployment). Environment: MDA_DB_HOST/PORT/NAME, MDA_SERVICE_PASSWORD, MDA_QUARANTINE_DIR,
+    MDA_STORE_DIR, MDA_CLAMD_SOCKET, and the key variables the approved model configs name (e.g. GEMINI_API_KEY)."""
     from mdb.conn import ConfigError, service_connection_from_env
     from mdb.store import LocalObjectStore
     from .scanner import ClamdScanner
@@ -241,6 +242,7 @@ def main(argv=None) -> int:
     ap.add_argument("--once", action="store_true", help="process the jobs that are due now, then exit")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)                  # no per-request lines (URLs) in the worker's log: ids and outcome codes only
     try:
         q, s, sock = (os.environ.get(k, "") for k in ("MDA_QUARANTINE_DIR", "MDA_STORE_DIR", "MDA_CLAMD_SOCKET"))
         for k, v in (("MDA_QUARANTINE_DIR", q), ("MDA_STORE_DIR", s), ("MDA_CLAMD_SOCKET", sock)):
@@ -250,14 +252,23 @@ def main(argv=None) -> int:
         sandbox.self_test()                                                # a host that cannot sandbox correctly takes no jobs at all
     except (ConfigError, psycopg2.Error, sandbox.SelfTestFailed) as e:
         print(f"REFUSED: {e if not isinstance(e, psycopg2.Error) else type(e).__name__}", file=sys.stderr); return 2
+    from extraction.worker import Worker as ExtractionWorker              # one worker deployment runs intake and extraction (ADR-010)
     w = Worker(service_connection_from_env, LocalObjectStore(q), LocalObjectStore(s), ClamdScanner(sock))
-    counts = {}
+    x = ExtractionWorker(service_connection_from_env, LocalObjectStore(s))
+    counts, xcounts = {}, {}
     try:
         if a.once:
-            while (out := w.run_once()) is not None: counts[out] = counts.get(out, 0) + 1
-            print({"processed": counts}); return 0
-        w.run(threading.Event())
-    finally: w.close()
+            while True:
+                out, xout = w.run_once(), x.run_once()
+                if out is not None: counts[out] = counts.get(out, 0) + 1
+                if xout is not None: xcounts[xout] = xcounts.get(xout, 0) + 1
+                if out is None and xout is None: break
+            print({"processed": counts, "extracted": xcounts}); return 0
+        stop = threading.Event()
+        t = threading.Thread(target=x.run, args=(stop,), daemon=True); t.start()
+        try: w.run(stop)
+        finally: stop.set(); t.join(30)
+    finally: w.close(); x.close()
     return 0
 
 

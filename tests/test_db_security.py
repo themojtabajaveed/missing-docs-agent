@@ -32,14 +32,14 @@ def test_no_role_is_privileged(env):
 
 def test_the_api_login_has_no_privileges_of_its_own(env):
     """mda_authenticator can only SET ROLE to the two runtime roles; on its own it can touch nothing."""
-    for t in ("tenants", "users", "memberships", "clients", "jobs", "storage_objects", "audit_events", "deployment", "uploads", "intake_jobs", "upload_links", "link_sessions", "document_previews"):
+    for t in ("tenants", "users", "memberships", "clients", "jobs", "storage_objects", "audit_events", "deployment", "uploads", "intake_jobs", "upload_links", "link_sessions", "document_previews", "model_configs", "model_config_blocks", "tenant_extraction_policy", "extraction_results", "extraction_fields", "field_reviews", "extraction_attempts", "extraction_raw_replies", "extraction_usage", "extraction_jobs"):
         assert q(env, "SELECT has_table_privilege('mda_authenticator', %s, 'SELECT') OR has_table_privilege('mda_authenticator', %s, 'INSERT') OR has_table_privilege('mda_authenticator', %s, 'UPDATE') OR has_table_privilege('mda_authenticator', %s, 'DELETE')", *([f"mda.{t}"] * 4)) == [(False,)], t
     assert q(env, "SELECT has_schema_privilege('mda_authenticator', 'mda', 'USAGE')") == [(False,)]
     c = env.conn("mda_authenticator")
     try:
         c.autocommit = True
         with c.cursor() as cur:
-            for r in ("mda_owner", "mda_service", "mda_policy", "mda_audit", "mda_queue", "mda_linkdef"):
+            for r in ("mda_owner", "mda_service", "mda_policy", "mda_audit", "mda_queue", "mda_linkdef", "mda_review"):
                 with pytest.raises(psycopg2.Error) as ei: cur.execute(f"SET ROLE {r}")
                 assert ei.value.pgcode == "42501", f"mda_authenticator must not be able to become {r}"
             cur.execute("SET ROLE mda_authenticated"); cur.execute("RESET ROLE")
@@ -56,6 +56,9 @@ def test_runtime_roles_own_nothing_and_public_has_nothing(env):
     assert {fn_owners[f] for f in ("enqueue_upload", "claim_intake_job", "intake_queue_health")} == {"mda_queue"}
     assert {fn_owners[f] for f in ("link_resolve", "link_session_ok", "link_files_remaining", "link_view", "link_unlock", "link_add_upload", "link_status")} == {"mda_linkdef"}
     assert fn_owners["audit_preview"] == "mda_audit"
+    assert {fn_owners[f] for f in ("enqueue_extraction", "claim_extraction_job", "reserve_extraction_call", "request_extraction_retry", "extraction_queue_health",
+                                   "extraction_policy_guard")} == {"mda_queue"}
+    assert fn_owners["review_extraction"] == "mda_review"
     assert not [n for n, o in fn_owners.items() if o in RUNTIME]
     public_tbl = q(env, "SELECT c.relname FROM pg_class c, aclexplode(c.relacl) a WHERE c.relnamespace = 'mda'::regnamespace AND a.grantee = 0")
     assert public_tbl == [], "PUBLIC must hold no privileges on any table"
@@ -67,12 +70,14 @@ def test_runtime_roles_own_nothing_and_public_has_nothing(env):
 
 def test_every_table_in_the_schema_forces_row_level_security_and_has_policies(env):
     rows = q(env, "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity, (SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid) FROM pg_class c WHERE c.relnamespace = 'mda'::regnamespace AND c.relkind IN ('r','p') ORDER BY 1")
-    assert {r[0] for r in rows} == {"audit_events", "clients", "deployment", "jobs", "memberships", "storage_objects", "tenants", "users", "uploads", "intake_jobs", "upload_links", "link_sessions", "document_previews"}
+    assert {r[0] for r in rows} == {"audit_events", "clients", "deployment", "jobs", "memberships", "storage_objects", "tenants", "users", "uploads", "intake_jobs", "upload_links", "link_sessions", "document_previews", "model_configs", "model_config_blocks", "tenant_extraction_policy", "extraction_results", "extraction_fields", "field_reviews", "extraction_attempts", "extraction_raw_replies", "extraction_usage", "extraction_jobs"}
     for name, rls, force, n in rows:
         assert rls and force, f"{name}: row-level security must be enabled AND forced"
         assert n >= 2, f"{name}: expected explicit policies, found {n}"
     tenant_tables = [r[0] for r in q(env, "SELECT table_name FROM information_schema.columns WHERE table_schema = 'mda' AND column_name = 'tenant_id' ORDER BY 1")]
-    assert tenant_tables == ["audit_events", "clients", "document_previews", "intake_jobs", "jobs", "link_sessions", "memberships", "storage_objects", "upload_links", "uploads"]
+    assert tenant_tables == ["audit_events", "clients", "document_previews", "extraction_attempts", "extraction_fields", "extraction_jobs", "extraction_raw_replies",
+                            "extraction_results", "extraction_usage", "field_reviews", "intake_jobs", "jobs", "link_sessions", "memberships", "storage_objects",
+                            "tenant_extraction_policy", "upload_links", "uploads"]     # model_configs and model_config_blocks are deployment-wide by design (ADR-010)
 
 
 def test_security_definer_functions_pin_search_path_and_belong_to_the_narrow_definer_roles(env):
@@ -82,10 +87,13 @@ def test_security_definer_functions_pin_search_path_and_belong_to_the_narrow_def
     names = {r[0]: r for r in rows}
     assert set(names) == {"actor_role", "actor_is_service", "audit_row", "record_event", "audit_export", "audit_download", "verify_audit_chain",
                           "enqueue_upload", "claim_intake_job", "intake_queue_health", "audit_preview",
-                          "link_resolve", "link_session_ok", "link_files_remaining", "link_view", "link_unlock", "link_add_upload", "link_status"}, sorted(names)
+                          "link_resolve", "link_session_ok", "link_files_remaining", "link_view", "link_unlock", "link_add_upload", "link_status",
+                          "enqueue_extraction", "claim_extraction_job", "reserve_extraction_call", "request_extraction_retry", "extraction_queue_health",
+                          "extraction_policy_guard", "review_extraction"}, sorted(names)
     for name, (_, owner, config) in names.items():
         assert config and any(c.startswith("search_path=pg_catalog, mda") or c.startswith("search_path=pg_catalog,mda") for c in config), f"{name} does not pin search_path: {config}"
-        assert owner == ("mda_policy" if name in ("actor_role", "actor_is_service") else "mda_queue" if "intake" in name or name == "enqueue_upload"
+        assert owner == ("mda_policy" if name in ("actor_role", "actor_is_service") else "mda_review" if name == "review_extraction"
+                         else "mda_queue" if "intake" in name or "extraction" in name or name == "enqueue_upload"
                          else "mda_linkdef" if name.startswith("link_") else "mda_audit"), (name, owner)
     invoker = q(env, "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'mda' AND NOT p.prosecdef AND p.proname IN ('actor_role','actor_is_service','audit_row','record_event','audit_export','audit_download','verify_audit_chain')")
     assert invoker == [(0,)]

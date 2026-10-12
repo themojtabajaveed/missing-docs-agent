@@ -109,7 +109,11 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
             confusion[truth_issue][issue_pred or "no_prediction"] += 1
             rec.update(issue_truth=truth_issue, issue_pred=issue_pred, all_fields_correct=all(o in CORRECT for o in rec["outcomes"].values()))
             rec["ambiguous"] = bool(d.get("flags", {}).get("ambiguous_fields"))
-            if answered and auto_accept(pred, issue_pred, tau):
+            v3 = row.get("v3")
+            accepted = (v3 is not None and v3.get("state") == "extracted" and issue_pred == "none" and (pred or {}).get("doc_type") not in (None, "other")) if v3 is not None \
+                else auto_accept(pred, issue_pred, tau)                 # v3 (M4): only deterministic evidence verification accepts; confidence is never used
+            if v3 is not None: rec["v3_state"] = v3.get("state")          # an invalid v3 reply is already a failed row (its scoring view fails the v2 parse)
+            if answered and accepted:
                 rec["auto_accepted"] = True
                 # founder rule (M1 review): a document whose own content is ambiguous is "unclear" and must never be auto-completed, even if the model's reading happens to match the label
                 rec["silent_error"] = (not rec["all_fields_correct"]) or issue_pred != truth_issue or rec["ambiguous"]
@@ -155,10 +159,24 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
                          false_alarm=dict(count=false_alarm, of=good_proc, rate=rate(false_alarm, good_proc)))
 
     acc_n = sum(r["auto_accepted"] for r in per); silent = sum(r["silent_error"] for r in per)
+    v3_rows = [by_id[d["id"]] for d in docs if d["id"] in by_id and by_id[d["id"]].get("v3")]
+    evidence = None
+    if v3_rows:
+        st = {}; fst = {}; flags = {}
+        for r in v3_rows:
+            st[r["v3"]["state"]] = st.get(r["v3"]["state"], 0) + 1
+            for name, f in (r["v3"].get("fields") or {}).items():
+                fst.setdefault(name, {}); fst[name][f["status"]] = fst[name].get(f["status"], 0) + 1
+                for fl in f["flags"]: flags[fl] = flags.get(fl, 0) + 1
+        evidence = dict(documents=len(v3_rows), states=st, field_statuses=fst, flags=dict(sorted(flags.items(), key=lambda kv: -kv[1])),
+                        auto_accepted_ids=sorted(r["id"] for r in per if r["auto_accepted"]),
+                        rule="a value is verified only if its quote is on the cited page of the document's own text, contains the value, and the value reads one way")
     amb = [r for r in per if r.get("ambiguous")]
     review = dict(tau=tau, auto_accepted=acc_n, ambiguous_unclear=dict(docs=len(amb), auto_accepted=sum(r["auto_accepted"] for r in amb), rule="documents flagged ambiguous in the manifest are 'unclear': auto-accepting one counts as a silent error even if the value matches"), needs_review=n_total - acc_n, review_rate=rate(n_total - acc_n, n_total), silent_errors=silent,
                   silent_error_rate_of_auto_accepted=rate(silent, acc_n), silent_error_rate_of_all=rate(silent, n_total),
-                  definition="auto-accepted = processed, doc_type not 'other', date/total/counterparty all non-null, issue check says none, min confidence >= tau; everything else (incl. failures and refusals) goes to a person. silent error = auto-accepted but any field wrong or issue wrong")
+                  definition=("auto-accepted (v3) = every reported value verified against the document's own text (state 'extracted'), doc_type not 'other', issue check says none; "
+                              "confidence is not used. " if v3_rows else "auto-accepted = processed, doc_type not 'other', date/total/counterparty all non-null, issue check says none, min confidence >= tau; ")
+                             + "everything else (incl. failures and refusals) goes to a person. silent error = auto-accepted but any field wrong or issue wrong")
 
     called = [by_id[d["id"]] for d in docs if d["id"] in by_id and by_id[d["id"]].get("latency_ms") is not None]      # one row per document: a duplicate row never adds latency, tokens or cost
     lat = sorted(r["latency_ms"] for r in called)
@@ -184,7 +202,7 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
     return dict(schema_version=SCHEMA_VERSION, counts=counts,
                 reconciliation=dict(ok=not problems, problems=problems, identity=f"processed {statuses['processed']} + failed {statuses['failed']} + unsupported {statuses['unsupported']} = {sum(statuses.values())} vs manifest total {n_total}"),
                 processing_coverage=dict(processed=n_proc, of=n_ext, rate=rate(n_proc, n_ext), ci95=wilson(n_proc, n_ext)),
-                fields=fields, all_fields=all_fields, issues=issue_summary, review=review, latency=latency, tokens_and_cost=cost, by_category=cats,
+                fields=fields, all_fields=all_fields, issues=issue_summary, review=review, **({"evidence": evidence} if evidence else {}), latency=latency, tokens_and_cost=cost, by_category=cats,
                 failures=[dict(id=r["id"], category=r["category"], status=r["status"], reason=r["reason"], expected=r["expected"], detail=r["detail"]) for r in per if r["status"] != "processed"],
                 field_errors=[dict(id=r["id"], category=r["category"], **e) for r in ext for e in r.get("field_errors", [])],
                 issue_errors=[dict(id=r["id"], category=r["category"], truth=r["issue_truth"], predicted=r["issue_pred"]) for r in ext if r["status"] == "processed" and r["issue_truth"] != r["issue_pred"]],

@@ -25,7 +25,9 @@ M2_DB_TESTS = ("test_migrations", "test_isolation", "test_db_security", "test_ap
                # and the real ClamAV suite (needs the system clamd and signatures). They run under `make verify-m3a`.
                "test_intake_db", "test_intake_api", "test_upload_faults", "test_intake_sandbox", "test_scanner_clamav",
                # M3b: client links (database and HTTP), previews (database, worker, sandbox), link faults, and the real-browser page tests. Run under `make verify-m3b`.
-               "test_links_db", "test_links_api", "test_preview", "test_link_faults", "test_upload_page_browser")
+               "test_links_db", "test_links_api", "test_preview", "test_link_faults", "test_upload_page_browser",
+               # M4: extraction against a real database, the sandbox and a loopback fake provider (the pure unit tests stay in the baseline). Run under `make verify-m4`.
+               "test_extraction_db", "test_extraction_worker", "test_extraction_api", "test_provider_faults", "test_evalkit_v3")
 
 
 def now():

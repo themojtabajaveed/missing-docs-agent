@@ -203,7 +203,7 @@ def cmd_verify(a):
     th = json.loads((ROOT / "evals/m1/thresholds.json").read_text())
     if th["status"] == "set_on_dev" and th.get("chosen_on") != "dev_v1": problems.append("threshold not chosen on dev")
     status = (ROOT / "docs/STATUS.md").read_text()
-    cited = set(re.findall(r"tests/test_evalkit_\w+\.py::(\w+)", status))
+    cited = set(re.findall(r"tests/test_evalkit_(?!v3\b)\w+\.py::(\w+)", status))      # test_evalkit_v3.py is M4 evidence (verify-m4)
     if not cited: problems.append("docs/STATUS.md cites no M1 test ids")
     for t in cited - names: problems.append(f"docs/STATUS.md cites a test that is not in the junit evidence: {t}")
     m1 = (ROOT / "docs/milestones/M1.md").read_text()

@@ -5,8 +5,9 @@ Writes outputs/<client_id>.json. Never sends anything."""
 import argparse, json, pathlib, sys, hashlib, re
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 for sub in ("checklist", "chase", "extract"): sys.path.insert(0, str(ROOT / "src" / sub))
-sys.path.insert(0, str(ROOT / "src" / "companies_house"))
+sys.path.insert(0, str(ROOT / "src" / "companies_house")); sys.path.insert(0, str(ROOT / "src"))
 import engine, chase, ch, os
+from evalkit.schema import parse_reply                                   # the same strict v2 validation the evaluation uses (R3)
 from providers import get_chain, load_input
 from prompt import SYSTEM
 
@@ -21,10 +22,15 @@ def process(client_dir, provider="regex_baseline"):
         if f.name.startswith("bank_") and f.suffix == ".csv":
             docs.append(dict(file=f.name, doc_type="bank_statement", period=re.search(r"(\d{4}-\d{2})", f.name).group(1), flags=[])); continue
         text, img, mime = load_input(f)
-        try: got = json.loads(prov.extract(SYSTEM, text or "Extract the fields from the attached document.", img, mime))
+        try: raw = prov.extract(SYSTEM, text or "Extract the fields from the attached document.", img, mime)
         except Exception as e: audit.append(dict(file=f.name, error=str(e)[:200])); docs.append(dict(file=f.name, doc_type="other", flags=["extraction_failed"])); continue
+        parsed = parse_reply(raw)
+        if parsed.value is None:                                          # an invalid reply never reaches the checklist: the file goes to review (R3)
+            audit.append(dict(file=f.name, error=f"{parsed.error}: {parsed.detail}"[:200]))
+            docs.append(dict(file=f.name, doc_type="other", flags=["needs_review:" + parsed.error])); continue
+        got = parsed.value
         flags = []
-        if got.get("doc_type", "").endswith("invoice") and not got.get("vat_number_present") and profile["client_type"] == "vat_quarterly": flags.append("no_vat_number")
+        if got["doc_type"].endswith("invoice") and not got.get("vat_number_present") and profile["client_type"] == "vat_quarterly": flags.append("no_vat_number")
         key = hashlib.sha1(re.sub(r"\s+", " ", text or "").encode()).hexdigest()
         if text and key in seen: flags.append("duplicate_of:" + seen[key])
         elif text: seen[key] = f.name

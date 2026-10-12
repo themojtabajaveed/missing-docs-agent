@@ -106,3 +106,87 @@ class LinkCreate(_Strict):
     def _m(cls, v):
         if v is not None and not 1 <= v <= 20: raise ValueError("max_files must be between 1 and 20")
         return v
+
+
+# ---------------------------------------------------------------- extraction review and policy (M4)
+FIELD_NAMES = Literal["document_date", "total", "counterparty", "addressed_to", "period_start", "period_end"]
+
+
+class ReviewChange(_Strict):
+    field: FIELD_NAMES
+    action: Literal["confirm", "correct", "clear"]
+    date: dt.date | None = None
+    amount: str | None = None
+    currency: str | None = None
+    text: str | None = None
+
+    @field_validator("amount")
+    @classmethod
+    def _a(cls, v):
+        if v is not None and not re.fullmatch(r"-?\d{1,13}(\.\d{1,4})?", v): raise ValueError("amount must be a decimal number written as text, e.g. \"1234.50\"")
+        return v
+
+    @field_validator("currency")
+    @classmethod
+    def _c(cls, v):
+        if v is not None and not re.fullmatch(r"[A-Z]{3}", v): raise ValueError("currency must be a three-letter code such as GBP")
+        return v
+
+    @field_validator("text")
+    @classmethod
+    def _t(cls, v): return None if v is None else clean_text(v, "text", 200)
+
+    @model_validator(mode="after")
+    def _shape(self):
+        dates = ("document_date", "period_start", "period_end")
+        if self.action == "correct":
+            if self.field in dates and self.date is None: raise ValueError(f"{self.field} needs a date")
+            if self.field == "total" and (self.amount is None or self.currency is None): raise ValueError("total needs amount and currency")
+            if self.field in ("counterparty", "addressed_to") and self.text is None: raise ValueError(f"{self.field} needs text")
+        given = [k for k in ("date", "amount", "currency", "text") if getattr(self, k) is not None]
+        allowed = {"date"} if self.field in dates else {"amount", "currency"} if self.field == "total" else {"text"}
+        if self.action != "correct" and given: raise ValueError(f"{self.action} takes no value")
+        if not set(given) <= allowed: raise ValueError(f"{self.field} does not take {sorted(set(given) - allowed)}")
+        return self
+
+
+class ReviewBody(_Strict):
+    version: int
+    changes: list[ReviewChange]
+    reason: str
+
+    @field_validator("version")
+    @classmethod
+    def _v(cls, v):
+        if v < 1: raise ValueError("version must be at least 1")
+        return v
+
+    @field_validator("changes")
+    @classmethod
+    def _ch(cls, v):
+        if not 1 <= len(v) <= 6: raise ValueError("between 1 and 6 changes")
+        if len({c.field for c in v}) != len(v): raise ValueError("each field once")
+        return v
+
+    @field_validator("reason")
+    @classmethod
+    def _r(cls, v):
+        v = clean_text(v, "reason", 500)
+        if len(v) < 3: raise ValueError("reason must be at least 3 characters")
+        return v
+
+
+class PolicyBody(_Strict):
+    config_ids: list[uuid.UUID]
+    max_calls_per_document: int = 3
+    max_calls_per_job_day: int = 60
+    max_calls_per_tenant_day: int = 300
+    deadline_seconds: int = 90
+    version: int | None = None              # required to change an existing policy (the version you loaded)
+
+    @model_validator(mode="after")
+    def _bounds(self):
+        if not 1 <= len(self.config_ids) <= 3 or len(set(self.config_ids)) != len(self.config_ids): raise ValueError("one to three distinct configs")
+        for k, lo, hi in (("max_calls_per_document", 1, 3), ("max_calls_per_job_day", 1, 60), ("max_calls_per_tenant_day", 1, 300), ("deadline_seconds", 10, 90)):
+            if not lo <= getattr(self, k) <= hi: raise ValueError(f"{k} must be between {lo} and {hi}")
+        return self
