@@ -1,0 +1,29 @@
+$ python scripts/demo.py --check
+building a throwaway synthetic database and putting three jobs through intake and extraction (fake scanner, fake model)...
+{
+ "ok": true,
+ "jobs": {
+  "VAT Q1 2026 - Fenwick Bakery Ltd": {
+   "complete": 0,
+   "missing": 2,
+   "unclear": 1,
+   "not_applicable": 3,
+   "waived": 0
+  },
+  "VAT Q1 2026 - Marlow Plumbing Services": {
+   "complete": 0,
+   "missing": 1,
+   "unclear": 2,
+   "not_applicable": 3,
+   "waived": 0
+  },
+  "VAT Q1 2026 - Quill & Co Design": {
+   "complete": 0,
+   "missing": 0,
+   "unclear": 3,
+   "not_applicable": 3,
+   "waived": 0
+  }
+ }
+}
+exit status: 0

@@ -182,6 +182,32 @@ Status: **Accepted** for M5 (reviewer decisions of 12 Oct 2026, all thirteen rec
 - **Measured.** On the held-out checklist set (120 synthetic jobs), with people reviewing (the default policy), the gate is at least 0.95 precision and recall on "missing" and zero false completes. The named safety suite has 23 scenarios, each run under both policies. One recorded known limit: with automatic acceptance on, a value that was checked against the page but is still wrong is trusted (R39).
 - **Known limits.** R39 (verified is not correct). R23 (labels by construction). The issuer of a sales invoice is not extracted (v4 prompt work). Bank account numbers are not extracted. Completeness cannot see invoices that were never sent.
 
+## ADR-012 The staff screen and draft approval: a plain script over the API, drafts from structured facts only, approval bound to what would be sent
+
+Status: **Accepted under the reviewer's standing overnight approval** of 12 Oct 2026, following `docs/milestones/M6_PLAN.md`. The decisions in that plan were taken by Claude inside that approval and are listed there for the reviewer to confirm or overturn.
+
+- **Screen.** One HTML shell and one vanilla script (`src/api/static/staff/`), served from the API's own origin.
+  - CSP: `script-src 'self'`, no inline script, no third party, no build step.
+  - All data comes from the JSON API, and every string from a document or a client is inserted as text, never as HTML.
+  - The sign-in token arrives in the URL fragment (never sent to the server, so never logged), lives in `sessionStorage`, and is removed from the address bar at once.
+  - Keyboard: a skip link, focus moved to new content on every navigation, a visible focus ring, and states written as words.
+- **Sign-in for the demo.** `scripts/demo.py` signs tokens with a key generated for that run and prints one link per synthetic user. The API itself never mints tokens. A real identity provider is still open (R28).
+- **Drafts.** Built only from the checklist's `missing` items: their structured request text, the client's name, the period and the practice's name. No model writes or rewrites a draft, and nothing a document says reaches it (tested with an injection document).
+  - Each edit is a new immutable version.
+  - The recipient is the client's contact address, and an edit cannot change it. There is no CC.
+  - The database computes the hash of exactly what would be sent (recipient, subject and body).
+- **Approval.** One decision per draft version. Admins need MFA, read-only members cannot decide, and a concurrent second approval is a conflict. An approval records the message hash, recipient and checklist version, and the database refuses any that do not match the draft.
+  - It is usable only while all of these hold: the draft is the latest version, the checklist version is unchanged, the contact address is unchanged, and the approver is still an active reviewer or admin.
+  - Any document arrival, decision, answer, alias or rule change moves the checklist version, so it stales the approval (invariant 3).
+- **No sending.** The only way out is an export for a person to send from their own email account. It is refused unless the approval is valid, and it is audited.
+  - No route sends, and no module imports a mail or messaging library (tested).
+  - The job timeline records "exported for manual sending (not sent by the system)".
+- **Known limits.**
+  - Four-eyes approval (the author may also approve) is a founder decision.
+  - The manual screen-reader check is a human acceptance step and has not been done.
+  - The demo uses a fake scanner and a fake model.
+  - Previews show page 1 only.
+
 ## Open decisions for the founder
 
 | Decision | Needed by | Default if unanswered |
