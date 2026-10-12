@@ -152,13 +152,18 @@ def test_reviewed_label_corrections_are_recorded_on_the_document_and_the_manifes
         assert d["labels"]["counterparty"] == name and d["labels"]["doc_type"] == "other" and d["labels"]["issue"] == "not_a_business_doc"
         assert d["review"]["status"] == "reviewer_corrected" and d["review"]["previous"] == {"counterparty": None}
         assert "counterparty" not in d["flags"]["null_fields"]
-    assert all(d["review"]["status"] != "reviewer_corrected" for m in ("regression_v1", "heldout_v1") for d in ms[m]["docs"]), "no decision covers the other splits"
+    held = {d["id"]: d for d in ms["heldout_v1"]["docs"]}
+    assert ms["heldout_v1"]["manifest_version"] == 2 and [c["id"] for c in ms["heldout_v1"]["label_changes"][0]["changes"]] == ["heldout-219"]
+    assert held["heldout-219"]["labels"]["counterparty"] == "Anatolia Grill" and held["heldout-219"]["review"]["status"] == "reviewer_corrected"
+    assert held["heldout-221"]["labels"]["counterparty"] is None, "a property is not a business"
+    assert [d["id"] for d in ms["heldout_v1"]["docs"] if d["review"]["status"] == "reviewer_corrected"] == ["heldout-219"]
+    assert all(d["review"]["status"] != "reviewer_corrected" for d in ms["regression_v1"]["docs"]), "no decision covers the regression set"
 
 
-def test_the_manifest_a_run_was_made_on_is_archived_byte_for_byte():
-    old = ROOT / "data/eval/manifests/history/dev_v1@7a159017f7ddee2c.json"
-    m = manifest.load(old)
-    assert m["manifest_version"] == 1 and m["content_sha256"].startswith("7a159017f7ddee2c") and manifest.content_sha256(m["docs"]) == m["content_sha256"]
+@pytest.mark.parametrize("name,sha", [("dev_v1", "7a159017f7ddee2c"), ("heldout_v1", "fd7b2c7ad7232c78")])
+def test_the_manifest_a_run_was_made_on_is_archived_byte_for_byte(name, sha):
+    m = manifest.load(ROOT / f"data/eval/manifests/history/{name}@{sha}.json")
+    assert m["manifest_version"] == 1 and m["content_sha256"].startswith(sha) and manifest.content_sha256(m["docs"]) == m["content_sha256"]
     assert manifest.validate(m) == []
 
 

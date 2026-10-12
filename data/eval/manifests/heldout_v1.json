@@ -1,6 +1,6 @@
 {
  "client": "Harlow Heldout Services (SYNTHETIC)",
- "content_sha256": "fd7b2c7ad7232c78a265beb52edc08e87284cf5603c225285fecd82596333b52",
+ "content_sha256": "1f9bc4406d6788e53e3a603efe3d7d448fee858c1fa4f96236146c3aedfe28d1",
  "docs": [
   {
    "bytes": 217,
@@ -5624,7 +5624,6 @@
     "null_fields": [
      "date",
      "total",
-     "counterparty",
      "addressed_to"
     ]
    },
@@ -5632,7 +5631,7 @@
    "id": "heldout-219",
    "labels": {
     "addressed_to": null,
-    "counterparty": null,
+    "counterparty": "Anatolia Grill",
     "date": null,
     "doc_type": "other",
     "issue": "not_a_business_doc",
@@ -5644,7 +5643,13 @@
    "pages": null,
    "path": "data/eval/heldout_v1/219_junk.txt",
    "review": {
-    "status": "generator_by_construction"
+    "decided_by": "the reviewer, relayed by the founder (same rule as dev-111/dev-113)",
+    "decided_on": "2026-10-12",
+    "evidence": "no run: the held-out set has never been run with a model; the rule was set on dev_v1",
+    "previous": {
+     "counterparty": null
+    },
+    "status": "reviewer_corrected"
    },
    "sha256": "b80e33d8f75056061ee51dea149f0dfa3445c2ae16859c02cdf94a966e3194d8"
   },
@@ -6321,8 +6326,29 @@
   "script": "scripts/generate_eval_sets.py",
   "seed": 20261012
  },
+ "label_changes": [
+  {
+   "changes": [
+    {
+     "corrected": {
+      "counterparty": "Anatolia Grill"
+     },
+     "field": "counterparty",
+     "id": "heldout-219",
+     "previous": {
+      "counterparty": null
+     }
+    }
+   ],
+   "decided_by": "the reviewer, relayed by the founder (same rule as dev-111/dev-113)",
+   "decided_on": "2026-10-12",
+   "evidence": "no run: the held-out set has never been run with a model; the rule was set on dev_v1",
+   "manifest_version": 2,
+   "why": "Same rule as dev_v1 v2: counterparty is the other business named on the document, without the '(SYN)' document tag. Of the ten held-out junk documents only heldout-219 (a kebab shop flyer) names a business. heldout-221 ('Holiday rental confirmation - Cornwall cottage') names a property, not a business, so it stays null; the other eight name no business."
+  }
+ ],
  "label_provenance": "generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md",
- "manifest_version": 1,
+ "manifest_version": 2,
  "name": "heldout_v1",
  "period": [
   "2025-04-06",

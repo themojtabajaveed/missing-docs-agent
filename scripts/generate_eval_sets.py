@@ -59,6 +59,12 @@ LABEL_CORRECTIONS = {
                      "not the business: the same template writes 'Birthday card list (SYN) - Mum...' and 'Park run results 2025 (SYN)'. So the label is the name without it, "
                      "unlike invoice names such as 'Halden Tools (SYN)', where the tag is part of the generated business name."),
                 docs={"dev-111": dict(counterparty="Luigi's Corner"), "dev-113": dict(counterparty="Odeon Riverside")}),
+    "heldout": dict(manifest_version=2, decided_on="2026-10-12", decided_by="the reviewer, relayed by the founder (same rule as dev-111/dev-113)",
+                    evidence="no run: the held-out set has never been run with a model; the rule was set on dev_v1",
+                    why=("Same rule as dev_v1 v2: counterparty is the other business named on the document, without the '(SYN)' document tag. Of the ten held-out junk "
+                         "documents only heldout-219 (a kebab shop flyer) names a business. heldout-221 ('Holiday rental confirmation - Cornwall cottage') names a "
+                         "property, not a business, so it stays null; the other eight name no business."),
+                    docs={"heldout-219": dict(counterparty="Anatolia Grill")}),
 }
 
 
