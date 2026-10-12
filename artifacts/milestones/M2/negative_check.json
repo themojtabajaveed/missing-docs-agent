@@ -1,0 +1,772 @@
+{
+ "control": {
+  "failing": [],
+  "name": "control: unmutated copy passes the same test selection",
+  "ok": true,
+  "tests_run": 121
+ },
+ "mutations": [
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_multi_tenant_user_is_scoped_per_request_tenant"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0003_clients_jobs.up.sql",
+   "name": "RLS: drop the tenant-context clause from the clients read policy",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_db_cross_tenant_substitution[cross_tenant_admin-admin]",
+    "tests.test_isolation::test_db_cross_tenant_substitution[cross_tenant_reviewer-reviewer]",
+    "tests.test_isolation::test_revoked_member_api_and_db"
+   ],
+   "failing_total": 3,
+   "file": "db/migrations/0003_clients_jobs.up.sql",
+   "name": "RLS: drop the membership check from the clients read policy",
+   "tests_run": 3
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_read_only_api_and_db"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0003_clients_jobs.up.sql",
+   "name": "RLS: let read-only members insert and update",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies",
+    "tests.test_db_security::test_the_table_owner_cannot_read_data_even_though_it_owns_the_tables"
+   ],
+   "failing_total": 2,
+   "file": "db/migrations/0003_clients_jobs.up.sql",
+   "name": "RLS: stop FORCING row-level security on clients and jobs",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_database_denies_a_revoked_membership_immediately",
+    "tests.test_isolation::test_revoked_member_api_and_db"
+   ],
+   "failing_total": 2,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "Authorization: ignore membership revocation",
+   "tests_run": 3
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_database_requires_mfa_for_admin_but_not_for_other_roles"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "Authorization: do not require MFA for admins",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_a_session_with_no_issue_time_is_treated_as_revoked",
+    "tests.test_db_security::test_database_denies_disabled_users_and_old_sessions"
+   ],
+   "failing_total": 2,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "Authorization: ignore the session revocation watermark",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_audit_log_is_append_only_for_every_role"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit: make the log mutable (remove the append-only trigger)",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_runtime_roles_own_nothing_and_public_has_nothing"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "Privilege: leave EXECUTE on new functions open to PUBLIC",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_no_role_is_privileged"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/roles.py",
+   "name": "Privilege: provision every runtime role with BYPASSRLS",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_write_without_actor_fails_for_every_role_and_table"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "Actor: allow writes with no actor in the request context",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_demo_deployment_accepts_only_synthetic_tenants"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "Deployment: let a demo database accept real tenants",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_api_cross_tenant_substitution[cross_tenant_admin-admin]",
+    "tests.test_isolation::test_api_cross_tenant_substitution[cross_tenant_reviewer-reviewer]",
+    "tests.test_isolation::test_revoked_member_api_and_db"
+   ],
+   "failing_total": 3,
+   "file": "src/api/app.py",
+   "name": "API: remove the tenant membership gate",
+   "tests_run": 3
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_csv_export_neutralises_formula_injection",
+    "tests.test_api_functional::test_safe_cell[  =x-'  =x]",
+    "tests.test_api_functional::test_safe_cell[+1-'+1]",
+    "tests.test_api_functional::test_safe_cell[-1-'-1]",
+    "tests.test_api_functional::test_safe_cell[=1+1-'=1+1]",
+    "tests.test_api_functional::test_safe_cell[@x-'@x]",
+    "tests.test_api_functional::test_safe_cell[\\t=x-'\\t=x]",
+    "tests.test_api_functional::test_safe_cell_neutralises_invisible_prefix_and_dde_payloads[ \\xa0 \\ufeff =x]"
+   ],
+   "failing_total": 29,
+   "file": "src/api/export.py",
+   "name": "API: stop neutralising spreadsheet formulas",
+   "tests_run": 44
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_filenames_are_reduced_to_a_safe_basename[../../etc/passwd-passwd]",
+    "tests.test_api_functional::test_filenames_are_reduced_to_a_safe_basename[..\\\\..\\\\windows\\\\system32\\\\cmd.exe-cmd.exe]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/export.py",
+   "name": "API: keep path components in uploaded filenames",
+   "tests_run": 6
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_algorithm_confusion_and_none_are_refused"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "Auth: accept any signing algorithm",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_admin_without_mfa_is_refused_everywhere_and_other_roles_are_not",
+    "tests.test_api_auth::test_mfa_is_recognised_only_from_the_amr_claim"
+   ],
+   "failing_total": 2,
+   "file": "src/api/auth.py",
+   "name": "Auth: treat every session as MFA-verified",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_session_revocation_watermark_and_disabled_user_return_401"
+   ],
+   "failing_total": 1,
+   "file": "src/api/db.py",
+   "name": "Auth: do not check the session against the database",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_database_requires_mfa_for_admin_but_not_for_other_roles"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/session.py",
+   "name": "Session: tell the database every request used MFA",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_static_guards::test_no_sql_is_built_from_variable_text_in_the_api_or_the_data_layer"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "Code: build SQL by string interpolation in the API",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_client_declared_content_type_is_only_metadata",
+    "tests.test_api_functional::test_upload_download_roundtrip_serves_safely"
+   ],
+   "failing_total": 2,
+   "file": "src/api/app.py",
+   "name": "Storage: serve stored files with their own content type",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_store_refuses_a_symlink_anywhere_on_the_path"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/store.py",
+   "name": "Store: follow symlinks when opening directories",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_symlink_in_store_is_refused"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/store.py",
+   "name": "Store: follow a symlink when opening the object file",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_store_reads_only_regular_single_link_files"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/store.py",
+   "name": "Store: accept files with extra hard links",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_isolation::test_store_refuses_a_symlink_anywhere_on_the_path"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/store.py",
+   "name": "Store: do not notice a root that was swapped after startup",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_download_detects_missing_and_tampered_bytes"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "Download: skip the SHA-256 check of the stored bytes",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_composite_foreign_keys_reject_cross_tenant_references_on_every_child_table",
+    "tests.test_isolation::test_db_cross_tenant_substitution[cross_tenant_admin-admin]",
+    "tests.test_isolation::test_db_cross_tenant_substitution[cross_tenant_reviewer-reviewer]"
+   ],
+   "failing_total": 3,
+   "file": "db/migrations/0003_clients_jobs.up.sql",
+   "name": "Schema: jobs -> clients foreign key without the tenant column",
+   "tests_run": 3
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_composite_foreign_keys_reject_cross_tenant_references_on_every_child_table"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0004_storage_objects.up.sql",
+   "name": "Schema: storage_objects -> jobs foreign key without the tenant column",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_triggers_refuse_identity_column_changes_even_when_column_grants_would_allow_them"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "Actor: let id, created_* and tenant_id be rewritten on update",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_the_api_login_has_no_privileges_of_its_own"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/roles.py",
+   "name": "Privilege: let the API login inherit the runtime roles' privileges",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_no_role_is_privileged"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/roles.py",
+   "name": "Privilege: drop NOINHERIT from the API login",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_security_definer_functions_pin_search_path_and_belong_to_the_narrow_definer_roles"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "Definer: policy function without a pinned search_path",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_security_definer_functions_pin_search_path_and_belong_to_the_narrow_definer_roles"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Definer: audit function without a pinned search_path",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_bad_tokens_are_rejected[kw0-bad_issuer]"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWT: do not check the issuer",
+   "tests_run": 13
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_bad_tokens_are_rejected[kw1-bad_audience]"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWT: do not check the audience",
+   "tests_run": 13
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_bad_tokens_are_rejected[kw2-expired]"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWT: do not check expiry",
+   "tests_run": 13
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_bad_tokens_are_rejected[kw3-lifetime_not_allowed]",
+    "tests.test_api_auth::test_bad_tokens_are_rejected[kw4-lifetime_not_allowed]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/auth.py",
+   "name": "JWT: allow any token lifetime",
+   "tests_run": 13
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_a_token_without_a_usable_kid_is_refused_before_any_key_lookup"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWT: do not require a kid",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_algorithm_confusion_and_none_are_refused"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWT: do not match the key type to the algorithm",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_sub_must_be_a_canonical_uuid"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWT: accept a non-canonical subject",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_jwks_refuses_weak_rsa_and_non_p256_keys"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWKS: accept RSA keys of any size",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_http_jwks_caches_rotates_and_fails_closed"
+   ],
+   "failing_total": 1,
+   "file": "src/api/auth.py",
+   "name": "JWKS: serve stale keys forever when the provider is down",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "FORCE RLS removed: deployment",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "FORCE RLS removed: users",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "FORCE RLS removed: tenants",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0001_identity.up.sql",
+   "name": "FORCE RLS removed: memberships",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "FORCE RLS removed: audit_events",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_table_in_the_schema_forces_row_level_security_and_has_policies"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0004_storage_objects.up.sql",
+   "name": "FORCE RLS removed: storage_objects",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_record_event_names_the_missing_actor"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "record_event: accept a missing actor",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_uploads_are_disabled_on_a_production_deployment"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0004_storage_objects.up.sql",
+   "name": "Uploads: remove the database rule that refuses uploads in production",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_auth::test_operator_cli_disables_enables_and_revokes_sessions_end_to_end"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/users.py",
+   "name": "Operator tool: disabling a user leaves old tokens alive for after re-enabling",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_csv_export_of_hostile_cells_stays_neutral_after_a_csv_round_trip",
+    "tests.test_api_functional::test_safe_cell_neutralises_invisible_prefix_and_dde_payloads[\\uff0bcmd]",
+    "tests.test_api_functional::test_safe_cell_neutralises_invisible_prefix_and_dde_payloads[\\uff1d1+1]",
+    "tests.test_api_functional::test_safe_cell_neutralises_invisible_prefix_and_dde_payloads[\\uff20SUM(A1)]"
+   ],
+   "failing_total": 4,
+   "file": "src/api/export.py",
+   "name": "CSV: look only past ASCII spaces and not through NBSP, BOM or full-width forms",
+   "tests_run": 23
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_export_over_the_row_cap_is_refused_not_truncated"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "CSV: no row cap on exports",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_audit_events_are_server_originated_and_no_staff_role_can_write_one_of_its_own_choosing"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit: let signed-in staff call record_event with an action of their choosing",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_audit_events_are_server_originated_and_no_staff_role_can_write_one_of_its_own_choosing"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit: record_event stops requiring the service role",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_audit_events_are_server_originated_and_no_staff_role_can_write_one_of_its_own_choosing"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit: the export wrapper accepts a caller with no standing in the tenant",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_audit_events_are_server_originated_and_no_staff_role_can_write_one_of_its_own_choosing"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0004_storage_objects.up.sql",
+   "name": "Audit: the download wrapper does not check the object belongs to the tenant",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_every_event_says_where_it_came_from"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit: events no longer say where they came from (everything tagged 'database')",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_api_functional::test_upload_is_authorised_before_a_single_byte_of_the_body_is_read"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "Upload: read the body before authorising the caller",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[content changed-statements0-does not match its hash]"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit chain: leave the event content out of the hash",
+   "tests_run": 6
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_a_fresh_database_has_a_valid_chain_for_every_tenant_and_the_system",
+    "tests.test_db_security::test_only_tenant_admins_and_the_service_can_verify_and_only_their_own_chain",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[action changed-statements1-does not match its hash]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[actor changed-statements2-does not match its hash]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[content changed-statements0-does not match its hash]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[event inserted with a made-up hash-statements5-sequence gap]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[event removed from the middle-statements3-sequence gap]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[link rewritten-statements4-prev_hash does not match]"
+   ],
+   "failing_total": 9,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit chain: do not link events to their predecessor",
+   "tests_run": 9
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[action changed-statements1-does not match its hash]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[actor changed-statements2-does not match its hash]",
+    "tests.test_db_security::test_tampering_with_the_audit_log_is_detected_by_the_chain[content changed-statements0-does not match its hash]"
+   ],
+   "failing_total": 3,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit chain: verification stops checking the hashes",
+   "tests_run": 6
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_the_chain_stays_valid_under_concurrent_writers"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit chain: no lock between concurrent writers",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_only_tenant_admins_and_the_service_can_verify_and_only_their_own_chain"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0002_audit.up.sql",
+   "name": "Audit chain: any tenant admin may verify any chain",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_db_security::test_no_role_is_privileged",
+    "tests.test_db_security::test_the_table_owner_and_the_definer_roles_cannot_log_in"
+   ],
+   "failing_total": 2,
+   "file": "src/mdb/roles.py",
+   "name": "Roles: let the table owner log in",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_migrations::test_provisioning_keeps_the_owner_nologin_even_when_an_owner_password_is_supplied"
+   ],
+   "failing_total": 1,
+   "file": "src/mdb/roles.py",
+   "name": "Roles: restore the MDA_OWNER_PASSWORD owner-login escape hatch",
+   "tests_run": 1
+  }
+ ],
+ "n_mutations": 66,
+ "ok": true,
+ "problems": []
+}

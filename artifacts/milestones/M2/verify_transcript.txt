@@ -1,0 +1,104 @@
+mkdir -p artifacts/milestones/M2
+.venv/bin/python -m pytest -q -p no:cacheprovider -rs tests/test_migrations.py --junitxml=artifacts/milestones/M2/migrate_test_junit.xml 2>&1 | tee artifacts/milestones/M2/migrate_test.log
+.........................                                                [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/user/missing-docs-agent/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+25 passed, 1 warning in 5.68s
+mkdir -p artifacts/milestones/M2
+MDA_MATRIX_OUT=artifacts/milestones/M2/isolation_matrix.json .venv/bin/python -m pytest -q -p no:cacheprovider -rs tests/test_isolation.py tests/test_db_security.py tests/test_api_auth.py tests/test_static_guards.py --junitxml=artifacts/milestones/M2/isolation_junit.xml 2>&1 | tee artifacts/milestones/M2/isolation.log
+........................................................................ [ 64%]
+.......................................                                  [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/user/missing-docs-agent/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+111 passed, 1 warning in 23.75s
+mkdir -p artifacts/milestones/M2
+.venv/bin/python -m pytest -q -p no:cacheprovider -rs tests/test_api_functional.py tests/test_persistence.py --junitxml=artifacts/milestones/M2/api_persistence_junit.xml 2>&1 | tee artifacts/milestones/M2/api_persistence.log
+........................................................................ [ 80%]
+.................                                                        [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/user/missing-docs-agent/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+89 passed, 1 warning in 19.69s
+.venv/bin/python scripts/m2_audit.py lifecycle
+lifecycle: PASS
+.venv/bin/python scripts/m2_audit.py negative-check
+negative-check-m2: 66/66 planted defects detected; control passes
+  [x] RLS: drop the tenant-context clause from the clients read policy  (1 failing tests)
+  [x] RLS: drop the membership check from the clients read policy  (3 failing tests)
+  [x] RLS: let read-only members insert and update  (1 failing tests)
+  [x] RLS: stop FORCING row-level security on clients and jobs  (2 failing tests)
+  [x] Authorization: ignore membership revocation  (2 failing tests)
+  [x] Authorization: do not require MFA for admins  (1 failing tests)
+  [x] Authorization: ignore the session revocation watermark  (2 failing tests)
+  [x] Audit: make the log mutable (remove the append-only trigger)  (1 failing tests)
+  [x] Privilege: leave EXECUTE on new functions open to PUBLIC  (1 failing tests)
+  [x] Privilege: provision every runtime role with BYPASSRLS  (1 failing tests)
+  [x] Actor: allow writes with no actor in the request context  (1 failing tests)
+  [x] Deployment: let a demo database accept real tenants  (1 failing tests)
+  [x] API: remove the tenant membership gate  (3 failing tests)
+  [x] API: stop neutralising spreadsheet formulas  (29 failing tests)
+  [x] API: keep path components in uploaded filenames  (2 failing tests)
+  [x] Auth: accept any signing algorithm  (1 failing tests)
+  [x] Auth: treat every session as MFA-verified  (2 failing tests)
+  [x] Auth: do not check the session against the database  (1 failing tests)
+  [x] Session: tell the database every request used MFA  (1 failing tests)
+  [x] Code: build SQL by string interpolation in the API  (1 failing tests)
+  [x] Storage: serve stored files with their own content type  (2 failing tests)
+  [x] Store: follow symlinks when opening directories  (1 failing tests)
+  [x] Store: follow a symlink when opening the object file  (1 failing tests)
+  [x] Store: accept files with extra hard links  (1 failing tests)
+  [x] Store: do not notice a root that was swapped after startup  (1 failing tests)
+  [x] Download: skip the SHA-256 check of the stored bytes  (1 failing tests)
+  [x] Schema: jobs -> clients foreign key without the tenant column  (3 failing tests)
+  [x] Schema: storage_objects -> jobs foreign key without the tenant column  (1 failing tests)
+  [x] Actor: let id, created_* and tenant_id be rewritten on update  (1 failing tests)
+  [x] Privilege: let the API login inherit the runtime roles' privileges  (1 failing tests)
+  [x] Privilege: drop NOINHERIT from the API login  (1 failing tests)
+  [x] Definer: policy function without a pinned search_path  (1 failing tests)
+  [x] Definer: audit function without a pinned search_path  (1 failing tests)
+  [x] JWT: do not check the issuer  (1 failing tests)
+  [x] JWT: do not check the audience  (1 failing tests)
+  [x] JWT: do not check expiry  (1 failing tests)
+  [x] JWT: allow any token lifetime  (2 failing tests)
+  [x] JWT: do not require a kid  (1 failing tests)
+  [x] JWT: do not match the key type to the algorithm  (1 failing tests)
+  [x] JWT: accept a non-canonical subject  (1 failing tests)
+  [x] JWKS: accept RSA keys of any size  (1 failing tests)
+  [x] JWKS: serve stale keys forever when the provider is down  (1 failing tests)
+  [x] FORCE RLS removed: deployment  (1 failing tests)
+  [x] FORCE RLS removed: users  (1 failing tests)
+  [x] FORCE RLS removed: tenants  (1 failing tests)
+  [x] FORCE RLS removed: memberships  (1 failing tests)
+  [x] FORCE RLS removed: audit_events  (1 failing tests)
+  [x] FORCE RLS removed: storage_objects  (1 failing tests)
+  [x] record_event: accept a missing actor  (1 failing tests)
+  [x] Uploads: remove the database rule that refuses uploads in production  (1 failing tests)
+  [x] Operator tool: disabling a user leaves old tokens alive for after re-enabling  (1 failing tests)
+  [x] CSV: look only past ASCII spaces and not through NBSP, BOM or full-width forms  (4 failing tests)
+  [x] CSV: no row cap on exports  (1 failing tests)
+  [x] Audit: let signed-in staff call record_event with an action of their choosing  (1 failing tests)
+  [x] Audit: record_event stops requiring the service role  (1 failing tests)
+  [x] Audit: the export wrapper accepts a caller with no standing in the tenant  (1 failing tests)
+  [x] Audit: the download wrapper does not check the object belongs to the tenant  (1 failing tests)
+  [x] Audit: events no longer say where they came from (everything tagged 'database')  (1 failing tests)
+  [x] Upload: read the body before authorising the caller  (1 failing tests)
+  [x] Audit chain: leave the event content out of the hash  (1 failing tests)
+  [x] Audit chain: do not link events to their predecessor  (9 failing tests)
+  [x] Audit chain: verification stops checking the hashes  (3 failing tests)
+  [x] Audit chain: no lock between concurrent writers  (1 failing tests)
+  [x] Audit chain: any tenant admin may verify any chain  (1 failing tests)
+  [x] Roles: let the table owner log in  (2 failing tests)
+  [x] Roles: restore the MDA_OWNER_PASSWORD owner-login escape hatch  (1 failing tests)
+.venv/bin/python scripts/m2_audit.py verify
+verify-m2: PASS

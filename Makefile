@@ -1,4 +1,4 @@
-# M0 + M1 test interface. Every target runs real checks and exits non-zero on failure.
+# M0 + M1 + M2 test interface. Every target runs real checks and exits non-zero on failure.
 # Evidence is written to artifacts/milestones/M0/. No network access or secrets are required to RUN the checks
 # (`make setup` needs PyPI to download the locked packages).
 SHELL       := /bin/bash
@@ -9,7 +9,8 @@ PY     := $(VENV)/bin/python
 EVIDENCE := artifacts/milestones/M0
 SETUP_LOG := $(EVIDENCE)/setup_transcript.txt
 
-.PHONY: setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
+# M2 needs PostgreSQL 16 SERVER binaries (initdb, pg_ctl) for its throwaway test cluster; it fails loudly if they are missing.
+.PHONY: migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
 
 # Create the virtualenv and install the hashed lockfile (refuses unhashed or mismatched packages).
 # The full transcript, including `pip check` and the resulting package list, is saved as evidence. Re-running rewrites it.
@@ -72,3 +73,36 @@ negative-check-m1:
 
 verify-m1: eval-metrics-test eval-regression-offline floor-check-m1 guards-m1 negative-check-m1
 	$(PY) scripts/m1_audit.py verify
+
+# ------------------------------------------------------------------------------------------------ M2: persistent identity and tenant isolation
+# Real PostgreSQL 16 in a throwaway cluster (unix socket only, nothing listens on the network), real runtime roles, real signed tokens. No mocks of the database layer.
+# Evidence goes to artifacts/milestones/M2/. A skipped test is a failure of the milestone, so pytest is run with -p no:cacheprovider and verify-m2 rejects skips.
+M2_EVIDENCE := artifacts/milestones/M2
+M2_PYTEST := $(PY) -m pytest -q -p no:cacheprovider -rs
+
+# Migration runner and schema lifecycle: upgrade, idempotence, atomic failure, drift, concurrency, rollback + forward recovery, production guard, provisioning.
+migrate-test:
+	mkdir -p $(M2_EVIDENCE)
+	$(M2_PYTEST) tests/test_migrations.py --junitxml=$(M2_EVIDENCE)/migrate_test_junit.xml 2>&1 | tee $(M2_EVIDENCE)/migrate_test.log
+
+# Isolation attack matrix (API layer AND database layer, real runtime roles), role/policy structure, deployment separation, actor recording,
+# JWT/MFA/revocation, SQL-construction lint and secret hygiene. Writes the attack matrix that verify-m2 audits for coverage.
+test-isolation:
+	mkdir -p $(M2_EVIDENCE)
+	MDA_MATRIX_OUT=$(M2_EVIDENCE)/isolation_matrix.json $(M2_PYTEST) tests/test_isolation.py tests/test_db_security.py tests/test_api_auth.py tests/test_static_guards.py --junitxml=$(M2_EVIDENCE)/isolation_junit.xml 2>&1 | tee $(M2_EVIDENCE)/isolation.log
+
+# API behaviour for authorised users (validation, search, export, files, error hygiene) and restart/crash survival of data, audit log and files.
+test-api-persistence:
+	mkdir -p $(M2_EVIDENCE)
+	$(M2_PYTEST) tests/test_api_functional.py tests/test_persistence.py --junitxml=$(M2_EVIDENCE)/api_persistence_junit.xml 2>&1 | tee $(M2_EVIDENCE)/api_persistence.log
+
+# Real CLIs end to end (provision, migrate, declare environment, seed, rollback, forward recovery) + a dump of roles, RLS flags and policies as they exist.
+evidence-m2:
+	$(PY) scripts/m2_audit.py lifecycle
+
+# Break each control on purpose in a throwaway copy (policies, grants, auth, export, filenames, SQL construction) and require the tests to notice.
+negative-check-m2:
+	$(PY) scripts/m2_audit.py negative-check
+
+verify-m2: migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2
+	$(PY) scripts/m2_audit.py verify

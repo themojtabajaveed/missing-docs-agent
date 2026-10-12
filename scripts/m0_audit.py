@@ -20,6 +20,9 @@ FIELDS = ("doc_type", "date", "total", "counterparty")
 SECRET_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|_PROXY$|^SUPABASE_)", re.I)
 
 
+M2_DB_TESTS = ("test_migrations", "test_isolation", "test_db_security", "test_api_auth", "test_api_functional", "test_persistence", "test_static_guards")
+
+
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
@@ -115,7 +118,9 @@ def cmd_baseline(_):
         s, _p = run([py, "src/extract/make_report.py"], tmp, env, isolate, "baseline_make_report.txt"); steps.append(s)
         report_md_reproducible = (tmp / "evals" / "REPORT.md").read_text() == before_md
         # Existing offline pytest suite, unchanged.
-        s, p = run([py, "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider", f"--junitxml={OUT / 'baseline_junit.xml'}"], tmp, env, isolate, "baseline_pytest.txt")
+        # The PostgreSQL-backed M2 suites need server binaries and their own throwaway cluster (and `unshare -rn` cannot switch to the postgres user): they run under `make verify-m2`.
+        ignore = [f"--ignore=tests/{t}.py" for t in M2_DB_TESTS]
+        s, p = run([py, "-m", "pytest", "tests", *ignore, "-q", "-p", "no:cacheprovider", f"--junitxml={OUT / 'baseline_junit.xml'}"], tmp, env, isolate, "baseline_pytest.txt")
         steps.append(s)
         ver = subprocess.run([py, "-m", "pytest", "--version"], capture_output=True, text=True)
         # Offline evals and engine CLI, using the commands documented in the README.

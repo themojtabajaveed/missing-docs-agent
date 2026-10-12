@@ -1,0 +1,326 @@
+"""FastAPI application. Authorization is enforced twice: the checks here give clear 401/403/404 answers, and row-level security in the
+database independently refuses anything the checks might miss. Cross-tenant identifiers answer 404 (the same as 'does not exist')."""
+import contextlib, hashlib, logging, time, uuid
+import psycopg2
+from psycopg2 import sql
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from mdb.store import ObjectNotFound, ObjectStore
+from .auth import AuthError, Principal, TokenVerifier
+from .config import Settings
+from .db import Database, SessionRejected
+from . import export
+from .export import attachment_header, clean_content_type, clean_filename, to_csv
+from .schemas import ClientCreate, ClientPatch, JobCreate, JobPatch
+
+log = logging.getLogger("mda.api")
+RANK = {"read_only": 0, "reviewer": 1, "admin": 2}
+NEED = {"read": 0, "write": 1, "admin": 2}
+CLIENT_COLS = "id, name, reference, contact_email, created_at, updated_at"
+JOB_COLS = "id, client_id, title, period_start, period_end, status, created_at, updated_at"
+OBJECT_COLS = "id, job_id, filename, content_type, size_bytes, sha256, created_at, created_by"
+
+
+def err(status, code, **headers): return HTTPException(status, detail={"error": code}, headers=headers or None)
+
+
+def rows(cur) -> list[dict]:
+    names = [d.name for d in cur.description]
+    return [dict(zip(names, r)) for r in cur.fetchall()]
+
+
+def one(cur) -> dict | None:
+    r = rows(cur)
+    return r[0] if r else None
+
+
+def like_pattern(q: str) -> str:
+    return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
+def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store: ObjectStore) -> FastAPI:
+    @contextlib.asynccontextmanager
+    async def lifespan(app):
+        yield
+        db.close()                      # return every pooled connection to the server on shutdown
+
+    app = FastAPI(title="Missing-Docs API", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    bearer = HTTPBearer(auto_error=False)
+
+    # ---------------------------------------------------------------- cross-cutting
+    @app.middleware("http")
+    async def envelope(request: Request, call_next):
+        rid, t0 = uuid.uuid4().hex, time.monotonic()
+        request.state.request_id = rid
+        resp = await call_next(request)
+        resp.headers.update({"X-Request-ID": rid, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                             "X-Frame-Options": "DENY", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'"})
+        route = request.scope.get("route")
+        log.info("request id=%s method=%s route=%s status=%s ms=%d", rid, request.method, getattr(route, "path", "-"), resp.status_code, (time.monotonic() - t0) * 1000)
+        return resp
+
+    @app.exception_handler(HTTPException)
+    async def _http(request, exc):
+        body = exc.detail if isinstance(exc.detail, dict) else {"error": "error"}
+        return JSONResponse(body, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation(request, exc):
+        fields = sorted({".".join(str(p) for p in e["loc"][1:]) or "body" for e in exc.errors()})
+        return JSONResponse({"error": "invalid_request", "fields": fields}, status_code=422)       # field names only: never echo submitted values
+
+    @app.exception_handler(SessionRejected)
+    async def _session(request, exc):
+        log.info("session rejected: %s", exc.reason)
+        return JSONResponse({"error": "unauthorized"}, status_code=401, headers={"WWW-Authenticate": "Bearer"})
+
+    @app.exception_handler(psycopg2.Error)
+    async def _pg(request, exc):
+        code = exc.pgcode or ""
+        log.warning("database error id=%s pgcode=%s type=%s", request.state.request_id, code, type(exc).__name__)       # no SQL, no values
+        if code == "42501": return JSONResponse({"error": "forbidden"}, status_code=403)
+        if code == "23505": return JSONResponse({"error": "conflict"}, status_code=409)
+        if code == "23503": return JSONResponse({"error": "invalid_reference"}, status_code=422)
+        if code in ("23514", "22P02", "22023", "22001", "22007", "22008", "23502"): return JSONResponse({"error": "invalid_request"}, status_code=422)
+        if not code or code[:2] in ("08", "53", "57") or isinstance(exc, (psycopg2.OperationalError, psycopg2.InterfaceError)):      # no SQLSTATE = raised by the client library (connection-level)
+            return JSONResponse({"error": "unavailable"}, status_code=503, headers={"Retry-After": "5"})
+        return JSONResponse({"error": "internal", "request_id": request.state.request_id}, status_code=500)
+
+    @app.exception_handler(Exception)
+    async def _any(request, exc):
+        log.error("unhandled id=%s type=%s", request.state.request_id, type(exc).__name__)
+        return JSONResponse({"error": "internal", "request_id": request.state.request_id}, status_code=500)
+
+    def auth(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> Principal:
+        if creds is None or creds.scheme.lower() != "bearer": raise err(401, "unauthorized", **{"WWW-Authenticate": "Bearer"})
+        try: return verifier.verify(creds.credentials)
+        except AuthError as e:
+            log.info("token rejected: %s", e.reason)
+            if e.reason == "jwks_fetch_failed": raise err(503, "unavailable")
+            raise err(401, "unauthorized", **{"WWW-Authenticate": "Bearer"})
+
+    @contextlib.contextmanager
+    def tenant(principal: Principal, tid: uuid.UUID, need: str = "read", readonly: bool | None = None):
+        """Open a transaction scoped to tenant `tid`. 404 if the caller has no active membership (cross-tenant ids look nonexistent), 403 if the role is too weak."""
+        with db.staff(principal, tid, readonly=(need == "read") if readonly is None else readonly) as cur:
+            cur.execute("SELECT role FROM mda.memberships WHERE tenant_id = %s AND user_id = %s AND revoked_at IS NULL", (str(tid), str(principal.user_id)))
+            m = cur.fetchone()
+            if m is None: raise err(404, "not_found")
+            if m[0] == "admin" and not principal.mfa: raise err(403, "mfa_required")
+            cur.execute("SELECT mda.actor_role(%s)", (str(tid),))
+            role = cur.fetchone()[0]
+            if role is None: raise err(404, "not_found")
+            if RANK[role] < NEED[need]: raise err(403, "forbidden")
+            yield cur
+
+    def page(limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0, le=100_000)): return limit, offset
+
+    # ---------------------------------------------------------------- health
+    @app.get("/healthz")
+    def healthz(): return {"status": "ok"}
+
+    @app.get("/readyz")
+    def readyz():
+        with db.anon() as cur: cur.execute("SELECT 1")
+        return {"status": "ready"}
+
+    # ---------------------------------------------------------------- identity
+    @app.get("/v1/me")
+    def me(p: Principal = Depends(auth)):
+        with db.staff(p, readonly=True) as cur:
+            cur.execute("SELECT id, email, display_name FROM mda.users WHERE id = %s", (str(p.user_id),))
+            user = one(cur)
+            cur.execute("""SELECT m.tenant_id, t.name AS tenant_name, m.role FROM mda.memberships m LEFT JOIN mda.tenants t ON t.id = m.tenant_id
+                           WHERE m.user_id = %s AND m.revoked_at IS NULL ORDER BY t.name""", (str(p.user_id),))
+            ms = rows(cur)
+        for m in ms: m["mfa_required"] = m["role"] == "admin" and not p.mfa
+        return {"user": user, "mfa": p.mfa, "memberships": ms, "session_expires_at": p.expires_at}
+
+    # ---------------------------------------------------------------- clients
+    @app.get("/v1/tenants/{tid}/clients")
+    def list_clients(tid: uuid.UUID, pg=Depends(page), p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {CLIENT_COLS} FROM mda.clients WHERE tenant_id = %s ORDER BY lower(name), id LIMIT %s OFFSET %s", (str(tid), pg[0], pg[1]))
+            return {"items": rows(cur)}
+
+    @app.post("/v1/tenants/{tid}/clients", status_code=201)
+    def create_client(tid: uuid.UUID, body: ClientCreate, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            cur.execute(f"INSERT INTO mda.clients (tenant_id, name, reference, contact_email) VALUES (%s, %s, %s, %s) RETURNING {CLIENT_COLS}",
+                        (str(tid), body.name, body.reference, body.contact_email))
+            return one(cur)
+
+    @app.get("/v1/tenants/{tid}/clients/{cid}")
+    def get_client(tid: uuid.UUID, cid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {CLIENT_COLS} FROM mda.clients WHERE tenant_id = %s AND id = %s", (str(tid), str(cid)))
+            r = one(cur)
+        if r is None: raise err(404, "not_found")
+        return r
+
+    def patch(cur, table: str, cols: str, tid, rid, fields: dict):
+        q = sql.SQL("UPDATE {} SET {} WHERE tenant_id = %s AND id = %s RETURNING {}").format(
+            sql.Identifier("mda", table), sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(k)) for k in fields), sql.SQL(cols))
+        cur.execute(q, [*fields.values(), str(tid), str(rid)])
+        r = one(cur)
+        if r is None: raise err(404, "not_found")
+        return r
+
+    @app.patch("/v1/tenants/{tid}/clients/{cid}")
+    def update_client(tid: uuid.UUID, cid: uuid.UUID, body: ClientPatch, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            return patch(cur, "clients", CLIENT_COLS, tid, cid, body.model_dump(exclude_unset=True))
+
+    # ---------------------------------------------------------------- jobs
+    @app.get("/v1/tenants/{tid}/jobs")
+    def list_jobs(tid: uuid.UUID, client_id: uuid.UUID | None = None, pg=Depends(page), p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {JOB_COLS} FROM mda.jobs WHERE tenant_id = %s AND (%s::uuid IS NULL OR client_id = %s::uuid) ORDER BY period_start DESC, id LIMIT %s OFFSET %s",
+                        (str(tid), str(client_id) if client_id else None, str(client_id) if client_id else None, pg[0], pg[1]))
+            return {"items": rows(cur)}
+
+    @app.post("/v1/tenants/{tid}/jobs", status_code=201)
+    def create_job(tid: uuid.UUID, body: JobCreate, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            cur.execute(f"INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end, status) VALUES (%s, %s, %s, %s, %s, %s) RETURNING {JOB_COLS}",
+                        (str(tid), str(body.client_id), body.title, body.period_start, body.period_end, body.status))
+            return one(cur)
+
+    @app.get("/v1/tenants/{tid}/jobs/{jid}")
+    def get_job(tid: uuid.UUID, jid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {JOB_COLS} FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
+            r = one(cur)
+        if r is None: raise err(404, "not_found")
+        return r
+
+    @app.patch("/v1/tenants/{tid}/jobs/{jid}")
+    def update_job(tid: uuid.UUID, jid: uuid.UUID, body: JobPatch, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            return patch(cur, "jobs", JOB_COLS, tid, jid, body.model_dump(exclude_unset=True))
+
+    # ---------------------------------------------------------------- search and export
+    @app.get("/v1/tenants/{tid}/search")
+    def search(tid: uuid.UUID, q: str = Query(..., min_length=1, max_length=100), p: Principal = Depends(auth)):
+        pat = like_pattern(q.strip())
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {CLIENT_COLS} FROM mda.clients WHERE tenant_id = %s AND (lower(name) LIKE lower(%s) ESCAPE '\\' OR lower(coalesce(reference, '')) LIKE lower(%s) ESCAPE '\\') ORDER BY lower(name) LIMIT 50", (str(tid), pat, pat))
+            clients = rows(cur)
+            cur.execute(f"SELECT {JOB_COLS} FROM mda.jobs WHERE tenant_id = %s AND lower(title) LIKE lower(%s) ESCAPE '\\' ORDER BY period_start DESC LIMIT 50", (str(tid), pat))
+            jobs = rows(cur)
+        return {"clients": clients, "jobs": jobs}
+
+    @app.get("/v1/tenants/{tid}/export/jobs.csv")
+    def export_jobs(tid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid, "read", readonly=False) as cur:
+            cur.execute("""SELECT c.name, c.reference, j.title, j.period_start, j.period_end, j.status FROM mda.jobs j
+                           JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s ORDER BY lower(c.name), j.period_start LIMIT %s""", (str(tid), export.MAX_EXPORT_ROWS + 1))
+            data = cur.fetchall()
+            if len(data) > export.MAX_EXPORT_ROWS: raise err(413, "export_too_large")
+            cur.execute("SELECT mda.audit_export(%s)", (len(data),))
+        body = to_csv(["client_name", "client_reference", "job_title", "period_start", "period_end", "status"], data)
+        return Response(body, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="jobs-export.csv"'})
+
+    # ---------------------------------------------------------------- files
+    def _upload_preflight(cur, tid, jid):
+        cur.execute("SELECT mda.current_environment()")
+        if cur.fetchone()[0] == "production": raise err(403, "uploads_disabled")      # real intake validation arrives in M3; until then no uploads against real data
+        cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
+        if cur.fetchone() is None: raise err(404, "not_found")
+
+    def _authorize_upload(tid, jid, p):
+        """Everything that can be decided WITHOUT the file: the caller's membership and role in this tenant, MFA for admins, the environment and the job. Runs before
+        a single byte of the body is read, so a non-member, a read-only member or a request for a missing job cannot make the server buffer anything."""
+        with tenant(p, tid, "write") as cur: _upload_preflight(cur, tid, jid)
+
+    def _store_object(tid, jid, filename, content_type, data, p):
+        oid = uuid.uuid4()
+        written = False
+        try:
+            with tenant(p, tid, "write") as cur:
+                _upload_preflight(cur, tid, jid)                 # again, inside the writing transaction: this check is the authoritative one
+                key = f"{tid}/{oid}"
+                cur.execute(f"INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING {OBJECT_COLS}",
+                            (str(oid), str(tid), str(jid), key, filename, content_type, len(data), hashlib.sha256(data).hexdigest()))
+                row = one(cur)
+                store.put(tid, oid, data); written = True
+            return row
+        except BaseException:
+            if written: store.delete(tid, oid)           # the row did not commit: do not leave an orphan file behind
+            raise
+
+    @app.put("/v1/tenants/{tid}/jobs/{jid}/objects", status_code=201)
+    async def upload_object(tid: uuid.UUID, jid: uuid.UUID, request: Request, filename: str = Query(..., min_length=1, max_length=512), p: Principal = Depends(auth)):
+        await run_in_threadpool(_authorize_upload, tid, jid, p)      # authorise first; only then touch the body
+        limit = settings.max_upload_bytes
+        declared = request.headers.get("content-length")
+        if declared is not None and (not declared.isdigit() or int(declared) > limit): raise err(413, "too_large")
+        chunks, total = [], 0
+        async for c in request.stream():
+            total += len(c)
+            if total > limit: raise err(413, "too_large")
+            chunks.append(c)
+        data = b"".join(chunks)
+        if not data: raise err(422, "empty_file")
+        name = clean_filename(filename)
+        if name is None: raise err(422, "invalid_request")
+        return await run_in_threadpool(_store_object, tid, jid, name, clean_content_type(request.headers.get("content-type")), data, p)
+
+    @app.get("/v1/tenants/{tid}/jobs/{jid}/objects")
+    def list_objects(tid: uuid.UUID, jid: uuid.UUID, pg=Depends(page), p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {OBJECT_COLS} FROM mda.storage_objects WHERE tenant_id = %s AND job_id = %s ORDER BY created_at, id LIMIT %s OFFSET %s", (str(tid), str(jid), pg[0], pg[1]))
+            return {"items": rows(cur)}
+
+    @app.get("/v1/tenants/{tid}/objects/{oid}")
+    def download_object(tid: uuid.UUID, oid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid, "read", readonly=False) as cur:
+            cur.execute("SELECT id, filename, sha256 FROM mda.storage_objects WHERE tenant_id = %s AND id = %s", (str(tid), str(oid)))
+            row = one(cur)
+            if row is None: raise err(404, "not_found")
+            try: data = store.get(tid, oid)
+            except ObjectNotFound:
+                log.error("object bytes missing for a committed row (integrity failure)")
+                raise err(500, "object_missing")
+            if hashlib.sha256(data).hexdigest() != row["sha256"]:
+                log.error("object bytes do not match the recorded hash (integrity failure)")
+                raise err(500, "object_corrupt")
+            cur.execute("SELECT mda.audit_download(%s)", (str(oid),))
+        return Response(data, media_type="application/octet-stream", headers={"Content-Disposition": attachment_header(row["filename"])})
+
+    # ---------------------------------------------------------------- administration
+    @app.get("/v1/tenants/{tid}/members")
+    def members(tid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid, "admin") as cur:
+            cur.execute("""SELECT m.id AS membership_id, m.user_id, u.email, u.display_name, m.role, m.created_at, m.revoked_at FROM mda.memberships m
+                           JOIN mda.users u ON u.id = m.user_id WHERE m.tenant_id = %s ORDER BY m.revoked_at NULLS FIRST, lower(u.email)""", (str(tid),))
+            return {"items": rows(cur)}
+
+    @app.post("/v1/tenants/{tid}/members/{mid}/revoke")
+    def revoke_member(tid: uuid.UUID, mid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid, "admin") as cur:
+            cur.execute("UPDATE mda.memberships SET revoked_at = now() WHERE tenant_id = %s AND id = %s AND revoked_at IS NULL RETURNING id, revoked_at", (str(tid), str(mid)))
+            r = one(cur)
+        if r is None: raise err(404, "not_found")
+        return r
+
+    @app.get("/v1/tenants/{tid}/audit")
+    def audit(tid: uuid.UUID, pg=Depends(page), p: Principal = Depends(auth)):
+        with tenant(p, tid, "admin") as cur:
+            cur.execute("SELECT id, occurred_at, actor_id, action, entity_type, entity_id, detail FROM mda.audit_events WHERE tenant_id = %s ORDER BY id DESC LIMIT %s OFFSET %s", (str(tid), pg[0], pg[1]))
+            return {"items": rows(cur)}
+
+    return app
+
+
+def app_from_env():
+    """Entry point for `uvicorn --factory api.app:app_from_env`. Fails at startup, loudly, on any configuration problem."""
+    from .auth import HttpJwks, StaticJwks
+    from mdb.store import LocalObjectStore
+    import httpx
+    s = Settings.from_env()
+    jwks = StaticJwks.from_file(s.jwks_file) if s.jwks_file else HttpJwks(s.jwks_url, httpx.Client())
+    return create_app(s, TokenVerifier(jwks, s.jwt_issuer, s.jwt_audience), Database(s), LocalObjectStore(s.store_dir))
