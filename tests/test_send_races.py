@@ -154,3 +154,22 @@ def test_the_send_intent_cannot_be_rewritten(env, ready, on):
     from test_extraction_db import superuser
     superuser(env, "UPDATE mda.send_intents SET recipient = 'thief@evil.example', version = version + 1", match="never changes")
     superuser(env, "DELETE FROM mda.send_intents", match="immutable|not allowed|forbid|read-only|cannot")
+
+
+def test_the_database_holds_the_line_without_the_application(env, ready, on, mail):
+    """The guards live in the database: an unsigned event, a forged intent, a resend of an accepted message and a claim by a member all fail there."""
+    api, jid, d, iid = ready
+    from test_extraction_db import superuser
+    rec = "SELECT mda.record_send_event('msg_x', 'evt_x', 'delivered', now(), %s)"
+    assert db(env, rec, ("0" * 64,), role="mda_link") == ("error", "42501"), "an event whose signature nobody checked is refused"
+    ctl = db(env, "WITH v AS (SELECT set_config('app.webhook_verified', 'yes', true)) SELECT mda.record_send_event('msg_x', 'evt_x', 'delivered', now(), %s) FROM v", ("0" * 64,), role="mda_link", rollback=True)
+    assert ctl == ("rows", [("unknown_message",)]), ("control: the same call once the signature is checked", ctl)
+    claim = "SELECT * FROM mda.claim_send_intent('me', 30)"
+    assert db(env, claim, actor=seed.user_id("alder", "admin"), tenant=TA) == ("error", "42501"), "staff cannot claim"
+    assert db(env, claim, actor=seed.user_id("alder", "admin"), tenant=TA, as_service=True) == ("error", "42501"), "nor can the service connection acting for a person"
+    superuser(env, """INSERT INTO mda.send_intents (tenant_id, job_id, draft_id, decision_id, recipient, message_sha256, transport)
+                      SELECT tenant_id, job_id, draft_id, decision_id, 'thief@evil.example', message_sha256, 'fake' FROM mda.send_intents""", match="exactly an approved message")
+    assert run(env, on) == ["accepted"]
+    superuser(env, "UPDATE mda.send_intents SET state = 'queued', version = version + 1", match="not allowed")
+    superuser(env, "UPDATE mda.send_intents SET provider_message_id = 'msg_other', version = version + 1", match="is final")
+    assert len(mail.messages) == 1
