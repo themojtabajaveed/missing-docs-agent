@@ -250,6 +250,7 @@ def main(argv=None) -> int:
     ap.add_argument("--once", action="store_true", help="process the jobs that are due now, then exit")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)                  # no per-request lines (URLs) in the worker's log: ids and outcome codes only
     try:
         s = os.environ.get("MDA_STORE_DIR", "")
         if not s: raise ConfigError("required environment variable MDA_STORE_DIR is not set")

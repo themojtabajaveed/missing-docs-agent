@@ -25,7 +25,8 @@ def reader_reply(user_text: str, has_file: bool) -> dict:
     doc_type = "other"
     for no, text in by_page:
         lines = [l.strip() for l in text.strip().splitlines() if l.strip() and not l.startswith("<<<")]
-        if no == 1 and lines and fields["counterparty"] is None and not re.search(r"\d", lines[0]): fields["counterparty"] = {"text": lines[0], "page": no, "quote": lines[0]}
+        first = lines[1] if lines and "," in lines[0] and len(lines) > 1 else lines[0] if lines else ""        # skip a CSV header line
+        if no == 1 and first and fields["counterparty"] is None and not re.search(r"\d|,", first): fields["counterparty"] = {"text": first, "page": no, "quote": first}
         for l in lines:
             low = l.lower()
             m = re.match(r"(?:invoice date|date|receipt date|statement date)\s*[:,]\s*(.+)$", l, re.I)
