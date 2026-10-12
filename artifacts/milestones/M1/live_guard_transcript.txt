@@ -50,9 +50,9 @@ REFUSED: split 'dev': held-out sets run only with --final, and --final is only f
 make[1]: *** [Makefile:59: eval-live] Error 2
 
 ## live run on a manifest outside data/eval/manifests that merely declares synthetic:true
-$ make -s eval-live PROVIDER=gemini:pinned-model DATASET=/tmp/tmp7p1jos60/my_manifest.json CONFIRM_SYNTHETIC=1
+$ make -s eval-live PROVIDER=gemini:pinned-model DATASET=/tmp/tmpxk0d5uk8/my_manifest.json CONFIRM_SYNTHETIC=1
 exit status: 2
-REFUSED: live runs accept only manifests under /tmp/claude-0/-home-user-missing-docs-agent/9517a823-f357-59cd-bc00-0e644a28a4da/scratchpad/m6wt/data/eval/manifests; got /tmp/tmp7p1jos60/my_manifest.json
+REFUSED: live runs accept only manifests under /tmp/claude-0/-home-user-missing-docs-agent/9517a823-f357-59cd-bc00-0e644a28a4da/scratchpad/m7wt3/data/eval/manifests; got /tmp/tmpxk0d5uk8/my_manifest.json
 make[1]: *** [Makefile:59: eval-live] Error 2
 
 ## tau override on the held-out set

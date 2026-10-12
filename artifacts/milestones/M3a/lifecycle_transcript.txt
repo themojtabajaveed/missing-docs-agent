@@ -1,10 +1,10 @@
-# M3a lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, 2026-10-12 20:04 UTC
+# M3a lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, 2026-10-12 21:21 UTC
 
 $ python -m mdb.roles provision   # provision the runtime roles (incl. the new NOLOGIN queue role mda_queue)
 roles provisioned on database intake
 exit status: 0
 $ python -m mdb.migrate up   # upgrade to latest (0005 intake: uploads, intake_jobs, state machine, queue)
-{'applied_now': [1, 2, 3, 4, 5, 6, 7, 8, 9]}
+{'applied_now': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
 applying 0001_identity
 applying 0002_audit
 applying 0003_clients_jobs
@@ -14,6 +14,7 @@ applying 0006_links_previews
 applying 0007_extraction
 applying 0008_checklist
 applying 0009_drafts
+applying 0010_dispatch
 exit status: 0
 $ python -m mdb.migrate declare-environment demo   # declare this database a DEMO deployment
 {'environment': 'demo'}
@@ -24,93 +25,93 @@ exit status: 0
 # clamd started on a private unix socket: ClamAV 1.5.4/28150, signatures built 2026-10-11 06:26 UTC
 # API server process started: uvicorn --factory api.app:app_from_env on 127.0.0.1 (separate process, real HTTP)
 $ POST /v1/tenants/<A>/jobs/<job1>/uploads   # upload receipt.pdf
-HTTP 202 {"id": "5d154392-f36c-416e-8204-d8a7e03c5b13", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "7efbbe03-bd09-48d2-8534-ccd4ee77eb6e", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job1>/uploads   # upload photo.png
-HTTP 202 {"id": "98817677-11a1-4e8c-85fd-d9bdcede6d77", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "bc569169-94b1-4236-940e-e3fa4a92f4c7", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job1>/uploads   # upload statement.csv
-HTTP 202 {"id": "0e7b3c75-83e4-41fb-a943-1668a17c0e62", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "32a3fbb4-167c-4d54-9078-aa98d506c7e0", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job1>/uploads   # upload invoice.pdf (EICAR test file)
-HTTP 202 {"id": "1c922712-b0e6-4140-97df-1eafb57a1668", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "91c523e5-3991-441c-83d3-015d113ecaaa", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job1>/uploads   # upload receipts.zip
-HTTP 202 {"id": "d85963f3-2961-469f-8c4e-390332326f3f", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "1b68f97c-2155-4b66-b562-9af44033bdd5", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job1>/uploads   # upload locked.pdf
-HTTP 202 {"id": "25906bc8-cc70-4055-bb1c-84b273853aff", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "8b05f3f0-5000-427f-8d5c-e32062fdf658", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job1>/uploads   # upload form.pdf (JavaScript)
-HTTP 202 {"id": "ca879e14-2cec-4af3-9ee8-e7d8ce972216", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "9d2cc298-ca5b-4142-8881-6b8cb02343f1", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job1>/uploads   # upload picture.png (PNG with a PDF appended)
-HTTP 202 {"id": "d2d2acc7-bb07-44ba-a286-f70e95fcc96d", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "50c43b1e-adae-4d23-8ba6-e6fd9198cedf", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job1>/uploads   # the same PDF sent again (a client retry): same upload, nothing new stored
-HTTP 200 {"id": "5d154392-f36c-416e-8204-d8a7e03c5b13", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 200 {"id": "7efbbe03-bd09-48d2-8534-ccd4ee77eb6e", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job2>/uploads   # the same photo to ANOTHER job of the same practice
-HTTP 202 {"id": "b32ed839-b52d-4a01-8baa-fb2d37144482", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "c3b6169f-94be-4fd2-86a0-d7c730e88de6", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ POST /v1/tenants/<A>/jobs/<job1>/uploads   # a read-only member cannot upload
 HTTP 403 {"error": "forbidden"}
 $ POST /v1/tenants/<A>/jobs/<job1>/uploads   # over the 20 MB limit: refused before the body is read
 HTTP 413 {"error": "too_large"}
-$ GET /v1/tenants/<B>/uploads/5d154392-f36c-416e-8204-d8a7e03c5b13   # another practice's admin cannot see this upload
+$ GET /v1/tenants/<B>/uploads/7efbbe03-bd09-48d2-8534-ccd4ee77eb6e   # another practice's admin cannot see this upload
 HTTP 404 {"error": "not_found"}
 $ GET /v1/tenants/<A>/jobs/<job1>/uploads   # every upload starts quarantined; nothing is downloadable yet
 HTTP 200 {"items": [{"filename": "receipt.pdf", "state": "quarantined", "reason": null}, {"filename": "photo.png", "state": "quarantined", "reason": null}, {"filename": "statement.csv", "state": "quarantined", "reason": null}, {"filename": "invoice.pdf", "state": "quarantined", "reason": null}, {"filename": "receipts.zip", "state": "quarantined", "reason": null}, {"filename": "locked.pdf", "state": "quarantined", "reason": null}, {"filename": "form.pdf", "state": "quarantined", "reason": null}, {"filename": "picture.png", "state": "quarantined", "reason": null}]}
 $ python -m intake.worker --once   # intake worker: process everything that is due (real ClamAV, real sandbox)
 {'processed': {'clean': 3, 'rejected:malware_detected': 1, 'rejected:archive_refused': 1, 'rejected:encrypted_pdf': 1, 'rejected:active_content': 1, 'rejected:polyglot': 1, 'duplicate': 1}, 'extracted': {'failed:no_extraction_policy': 3}}
-2026-10-12 20:03:50,723 INFO mda.intake job=a981a76c-2894-4d6a-ae6a-58fbcfb31af0 upload=5d154392-f36c-416e-8204-d8a7e03c5b13 attempt=1 outcome=clean
-2026-10-12 20:03:50,744 INFO mda.extraction job=7226fb62-a15f-4d6e-bc70-de82d601cb79 upload=5d154392-f36c-416e-8204-d8a7e03c5b13 attempt=1 outcome=failed:no_extraction_policy
-2026-10-12 20:03:51,139 INFO mda.intake job=6ca972d2-77b4-40cb-9f0b-cddfa9fa0daf upload=98817677-11a1-4e8c-85fd-d9bdcede6d77 attempt=1 outcome=clean
-2026-10-12 20:03:51,144 INFO mda.extraction job=ad61534e-1ae9-4a11-8346-438dc8d7483c upload=98817677-11a1-4e8c-85fd-d9bdcede6d77 attempt=1 outcome=failed:no_extraction_policy
-2026-10-12 20:03:51,479 INFO mda.intake job=d4f63764-e725-4bdd-918d-482ebd2454f4 upload=0e7b3c75-83e4-41fb-a943-1668a17c0e62 attempt=1 outcome=clean
-2026-10-12 20:03:51,485 INFO mda.extraction job=21596e1c-495d-4f84-8fad-d8264fa9a322 upload=0e7b3c75-83e4-41fb-a943-1668a17c0e62 attempt=1 outcome=failed:no_extraction_policy
-2026-10-12 20:03:51,496 INFO mda.intake job=e2c68849-f983-47c2-91a5-05d0647ea49a upload=1c922712-b0e6-4140-97df-1eafb57a1668 attempt=1 outcome=rejected:malware_detected
-2026-10-12 20:03:51,671 INFO mda.intake job=03732b48-8389-4e4b-89c1-ba5b06a8c060 upload=d85963f3-2961-469f-8c4e-390332326f3f attempt=1 outcome=rejected:archive_refused
-2026-10-12 20:03:51,870 INFO mda.intake job=96e40a98-818a-4ec8-bad6-6845b6fdf70a upload=25906bc8-cc70-4055-bb1c-84b273853aff attempt=1 outcome=rejected:encrypted_pdf
-2026-10-12 20:03:52,083 INFO mda.intake job=4558c3e2-2487-4c4b-a6db-e256cd4c83a1 upload=ca879e14-2cec-4af3-9ee8-e7d8ce972216 attempt=1 outcome=rejected:active_content
-2026-10-12 20:03:52,264 INFO mda.intake job=9a8fb145-6fd5-46cd-aae9-13d22efa340f upload=d2d2acc7-bb07-44ba-a286-f70e95fcc96d attempt=1 outcome=rejected:polyglot
-2026-10-12 20:03:52,270 INFO mda.intake job=93afecc7-c351-414f-9098-19f7fb3f705f upload=b32ed839-b52d-4a01-8baa-fb2d37144482 attempt=1 outcome=duplicate
+2026-10-12 21:21:30,045 INFO mda.intake job=654302aa-1f10-47ee-acdb-d74d0c995998 upload=7efbbe03-bd09-48d2-8534-ccd4ee77eb6e attempt=1 outcome=clean
+2026-10-12 21:21:30,069 INFO mda.extraction job=4e7da494-4865-4721-98e8-7ec10f920913 upload=7efbbe03-bd09-48d2-8534-ccd4ee77eb6e attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 21:21:30,416 INFO mda.intake job=6e25bb7c-a28c-4c37-bf38-4125d15b97da upload=bc569169-94b1-4236-940e-e3fa4a92f4c7 attempt=1 outcome=clean
+2026-10-12 21:21:30,421 INFO mda.extraction job=1c7bea90-5c48-4956-bdd0-6d49bef83d58 upload=bc569169-94b1-4236-940e-e3fa4a92f4c7 attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 21:21:30,755 INFO mda.intake job=a82ecca1-75d7-4002-b38a-3f76f4da3b4e upload=32a3fbb4-167c-4d54-9078-aa98d506c7e0 attempt=1 outcome=clean
+2026-10-12 21:21:30,760 INFO mda.extraction job=8281d9c5-0e37-4061-8ed9-ff230492876c upload=32a3fbb4-167c-4d54-9078-aa98d506c7e0 attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 21:21:30,768 INFO mda.intake job=e2767b4a-06a9-4e63-aa5d-61bebe5d7893 upload=91c523e5-3991-441c-83d3-015d113ecaaa attempt=1 outcome=rejected:malware_detected
+2026-10-12 21:21:30,933 INFO mda.intake job=03dac61e-ba7e-4db5-8a8d-50e9ff8cb007 upload=1b68f97c-2155-4b66-b562-9af44033bdd5 attempt=1 outcome=rejected:archive_refused
+2026-10-12 21:21:31,169 INFO mda.intake job=c85d785c-30a0-4e43-9f98-c6c405e50ecb upload=8b05f3f0-5000-427f-8d5c-e32062fdf658 attempt=1 outcome=rejected:encrypted_pdf
+2026-10-12 21:21:31,403 INFO mda.intake job=580a290d-5c5e-4372-a8f1-c6fe7bf577e6 upload=9d2cc298-ca5b-4142-8881-6b8cb02343f1 attempt=1 outcome=rejected:active_content
+2026-10-12 21:21:31,594 INFO mda.intake job=f1acb971-a7b6-4884-92ef-6b904afdcb66 upload=50c43b1e-adae-4d23-8ba6-e6fd9198cedf attempt=1 outcome=rejected:polyglot
+2026-10-12 21:21:31,599 INFO mda.intake job=8ef2270d-c99e-4c61-8177-b7f776028bd0 upload=c3b6169f-94be-4fd2-86a0-d7c730e88de6 attempt=1 outcome=duplicate
 exit status: 0
-$ GET /v1/tenants/<A>/uploads/5d154392-f36c-416e-8204-d8a7e03c5b13   # status of receipt.pdf
-HTTP 200 {"id": "5d154392-f36c-416e-8204-d8a7e03c5b13", "state": "clean", "reason": null, "detected_type": "pdf", "pages": 2, "formula_cells": null, "duplicate_of": null, "message": "Checked and accepted."}
-$ GET /v1/tenants/<A>/uploads/98817677-11a1-4e8c-85fd-d9bdcede6d77   # status of photo.png
-HTTP 200 {"id": "98817677-11a1-4e8c-85fd-d9bdcede6d77", "state": "clean", "reason": null, "detected_type": "png", "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Checked and accepted."}
-$ GET /v1/tenants/<A>/uploads/0e7b3c75-83e4-41fb-a943-1668a17c0e62   # status of statement.csv
-HTTP 200 {"id": "0e7b3c75-83e4-41fb-a943-1668a17c0e62", "state": "clean", "reason": null, "detected_type": "csv", "pages": null, "formula_cells": 1, "duplicate_of": null, "message": "Checked and accepted."}
-$ GET /v1/tenants/<A>/uploads/1c922712-b0e6-4140-97df-1eafb57a1668   # status of invoice.pdf (EICAR test file)
-HTTP 200 {"id": "1c922712-b0e6-4140-97df-1eafb57a1668", "state": "rejected", "reason": "malware_detected", "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "The file was flagged by the malware scanner and has been blocked. Please contact the practice."}
-$ GET /v1/tenants/<A>/uploads/d85963f3-2961-469f-8c4e-390332326f3f   # status of receipts.zip
-HTTP 200 {"id": "d85963f3-2961-469f-8c4e-390332326f3f", "state": "rejected", "reason": "archive_refused", "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Archives (ZIP, RAR, 7z, gzip and similar) are not accepted. Please send the documents inside it individually."}
-$ GET /v1/tenants/<A>/uploads/25906bc8-cc70-4055-bb1c-84b273853aff   # status of locked.pdf
-HTTP 200 {"id": "25906bc8-cc70-4055-bb1c-84b273853aff", "state": "rejected", "reason": "encrypted_pdf", "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "The PDF is password-protected. Please send a copy without a password."}
-$ GET /v1/tenants/<A>/uploads/ca879e14-2cec-4af3-9ee8-e7d8ce972216   # status of form.pdf (JavaScript)
-HTTP 200 {"id": "ca879e14-2cec-4af3-9ee8-e7d8ce972216", "state": "rejected", "reason": "active_content", "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "The PDF contains active content (scripts, embedded files, forms that submit data or actions that launch programs). Please print it to a new PDF and send that."}
-$ GET /v1/tenants/<A>/uploads/d2d2acc7-bb07-44ba-a286-f70e95fcc96d   # status of picture.png (PNG with a PDF appended)
-HTTP 200 {"id": "d2d2acc7-bb07-44ba-a286-f70e95fcc96d", "state": "rejected", "reason": "polyglot", "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "The file contains data of a second kind hidden inside or after it. Please re-save the document and send it again."}
-$ GET /v1/tenants/<A>/uploads/b32ed839-b52d-4a01-8baa-fb2d37144482   # status of photo.png in job 2
-HTTP 200 {"id": "b32ed839-b52d-4a01-8baa-fb2d37144482", "state": "duplicate", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": "98817677-11a1-4e8c-85fd-d9bdcede6d77", "message": "This exact file was already received for this practice; the earlier copy is used."}
-$ GET /v1/tenants/<A>/objects/a062acf1-19d0-52b5-8b31-5527374f9aee   # download the released PDF: identical bytes, served as an attachment
+$ GET /v1/tenants/<A>/uploads/7efbbe03-bd09-48d2-8534-ccd4ee77eb6e   # status of receipt.pdf
+HTTP 200 {"id": "7efbbe03-bd09-48d2-8534-ccd4ee77eb6e", "state": "clean", "reason": null, "detected_type": "pdf", "pages": 2, "formula_cells": null, "duplicate_of": null, "message": "Checked and accepted."}
+$ GET /v1/tenants/<A>/uploads/bc569169-94b1-4236-940e-e3fa4a92f4c7   # status of photo.png
+HTTP 200 {"id": "bc569169-94b1-4236-940e-e3fa4a92f4c7", "state": "clean", "reason": null, "detected_type": "png", "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Checked and accepted."}
+$ GET /v1/tenants/<A>/uploads/32a3fbb4-167c-4d54-9078-aa98d506c7e0   # status of statement.csv
+HTTP 200 {"id": "32a3fbb4-167c-4d54-9078-aa98d506c7e0", "state": "clean", "reason": null, "detected_type": "csv", "pages": null, "formula_cells": 1, "duplicate_of": null, "message": "Checked and accepted."}
+$ GET /v1/tenants/<A>/uploads/91c523e5-3991-441c-83d3-015d113ecaaa   # status of invoice.pdf (EICAR test file)
+HTTP 200 {"id": "91c523e5-3991-441c-83d3-015d113ecaaa", "state": "rejected", "reason": "malware_detected", "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "The file was flagged by the malware scanner and has been blocked. Please contact the practice."}
+$ GET /v1/tenants/<A>/uploads/1b68f97c-2155-4b66-b562-9af44033bdd5   # status of receipts.zip
+HTTP 200 {"id": "1b68f97c-2155-4b66-b562-9af44033bdd5", "state": "rejected", "reason": "archive_refused", "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Archives (ZIP, RAR, 7z, gzip and similar) are not accepted. Please send the documents inside it individually."}
+$ GET /v1/tenants/<A>/uploads/8b05f3f0-5000-427f-8d5c-e32062fdf658   # status of locked.pdf
+HTTP 200 {"id": "8b05f3f0-5000-427f-8d5c-e32062fdf658", "state": "rejected", "reason": "encrypted_pdf", "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "The PDF is password-protected. Please send a copy without a password."}
+$ GET /v1/tenants/<A>/uploads/9d2cc298-ca5b-4142-8881-6b8cb02343f1   # status of form.pdf (JavaScript)
+HTTP 200 {"id": "9d2cc298-ca5b-4142-8881-6b8cb02343f1", "state": "rejected", "reason": "active_content", "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "The PDF contains active content (scripts, embedded files, forms that submit data or actions that launch programs). Please print it to a new PDF and send that."}
+$ GET /v1/tenants/<A>/uploads/50c43b1e-adae-4d23-8ba6-e6fd9198cedf   # status of picture.png (PNG with a PDF appended)
+HTTP 200 {"id": "50c43b1e-adae-4d23-8ba6-e6fd9198cedf", "state": "rejected", "reason": "polyglot", "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "The file contains data of a second kind hidden inside or after it. Please re-save the document and send it again."}
+$ GET /v1/tenants/<A>/uploads/c3b6169f-94be-4fd2-86a0-d7c730e88de6   # status of photo.png in job 2
+HTTP 200 {"id": "c3b6169f-94be-4fd2-86a0-d7c730e88de6", "state": "duplicate", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": "bc569169-94b1-4236-940e-e3fa4a92f4c7", "message": "This exact file was already received for this practice; the earlier copy is used."}
+$ GET /v1/tenants/<A>/objects/3210dfa8-f825-55cd-915b-bb5f6ba60a6c   # download the released PDF: identical bytes, served as an attachment
 HTTP 200 "<435 bytes>"
-$ GET /v1/tenants/<A>/objects/bf26bb69-b669-57b5-9f9f-6a8142ff90e7   # download the released CSV: the formula cell is neutralised, the negative amount is kept
+$ GET /v1/tenants/<A>/objects/91211fbd-6783-5851-9d23-c0c6b7452d17   # download the released CSV: the formula cell is neutralised, the negative amount is kept
 HTTP 200 "<95 bytes>"   released CSV: 'date,payee,amount\r\n2025-04-07,"\'=HYPERLINK(""http://x.test"")",-12.50\r\n2025-04-08,Bakery,3.20\r\n'
-$ GET /v1/tenants/<A>/objects/37a102fd-481b-5e65-9ae8-2f1d522ab957   # the malware file has no released copy to download
+$ GET /v1/tenants/<A>/objects/65f5f0b5-8962-5040-8803-2fbbf16ad936   # the malware file has no released copy to download
 HTTP 404 {"error": "not_found"}
 $ POST /v1/tenants/<A>/jobs/<job1>/uploads   # upload while the malware scanner is DOWN
-HTTP 202 {"id": "8d3032e6-bb29-477b-9803-ce66cce45a83", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+HTTP 202 {"id": "7fb75408-cde1-41a5-9c68-e97e1342514a", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ python -m intake.worker --once   # intake worker with no scanner: the file stays quarantined and the job is re-queued with backoff
 {'processed': {'retry:scan_unavailable': 1}, 'extracted': {}}
-2026-10-12 20:03:53,530 WARNING mda.intake job=b242a484-037a-42d7-b644-fde41bedf402 scanner unavailable: no_daemon
-2026-10-12 20:03:53,532 INFO mda.intake job=b242a484-037a-42d7-b644-fde41bedf402 upload=8d3032e6-bb29-477b-9803-ce66cce45a83 attempt=1 outcome=retry:scan_unavailable
+2026-10-12 21:21:32,821 WARNING mda.intake job=ec2e4855-7747-4e6f-af9e-f59dd91f8a12 scanner unavailable: no_daemon
+2026-10-12 21:21:32,823 INFO mda.intake job=ec2e4855-7747-4e6f-af9e-f59dd91f8a12 upload=7fb75408-cde1-41a5-9c68-e97e1342514a attempt=1 outcome=retry:scan_unavailable
 exit status: 0
-$ GET /v1/tenants/<A>/uploads/8d3032e6-bb29-477b-9803-ce66cce45a83   # status while the scanner is down: still held
-HTTP 200 {"id": "8d3032e6-bb29-477b-9803-ce66cce45a83", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
+$ GET /v1/tenants/<A>/uploads/7fb75408-cde1-41a5-9c68-e97e1342514a   # status while the scanner is down: still held
+HTTP 200 {"id": "7fb75408-cde1-41a5-9c68-e97e1342514a", "state": "quarantined", "reason": null, "detected_type": null, "pages": null, "formula_cells": null, "duplicate_of": null, "message": "Received. The file is being checked and can be opened once the checks pass."}
 $ python -m intake.ops health   # operator: queue health
 [
  {
   "state": "done",
   "jobs": 9,
-  "oldest_run_after": "2026-10-12T20:03:49.362830+00:00",
+  "oldest_run_after": "2026-10-12T21:21:28.575933+00:00",
   "expired_leases": 0
  },
  {
   "state": "queued",
   "jobs": 1,
-  "oldest_run_after": "2026-10-12T20:03:58.530994+00:00",
+  "oldest_run_after": "2026-10-12T21:21:37.821726+00:00",
   "expired_leases": 0
  }
 ]
@@ -118,12 +119,12 @@ exit status: 0
 # clamd restarted
 $ python -m intake.worker --once   # intake worker after the scanner is back
 {'processed': {'clean': 1}, 'extracted': {'failed:no_extraction_policy': 1}}
-2026-10-12 20:04:10,923 INFO mda.intake job=b242a484-037a-42d7-b644-fde41bedf402 upload=8d3032e6-bb29-477b-9803-ce66cce45a83 attempt=2 outcome=clean
-2026-10-12 20:04:10,942 INFO mda.extraction job=e23b8346-375d-4d70-86dd-87a96067c5ad upload=8d3032e6-bb29-477b-9803-ce66cce45a83 attempt=1 outcome=failed:no_extraction_policy
+2026-10-12 21:21:50,636 INFO mda.intake job=ec2e4855-7747-4e6f-af9e-f59dd91f8a12 upload=7fb75408-cde1-41a5-9c68-e97e1342514a attempt=2 outcome=clean
+2026-10-12 21:21:50,660 INFO mda.extraction job=fc13878e-6b41-4c04-b25e-d660e223a66f upload=7fb75408-cde1-41a5-9c68-e97e1342514a attempt=1 outcome=failed:no_extraction_policy
 exit status: 0
-$ GET /v1/tenants/<A>/uploads/8d3032e6-bb29-477b-9803-ce66cce45a83   # status after recovery
-HTTP 200 {"id": "8d3032e6-bb29-477b-9803-ce66cce45a83", "state": "clean", "reason": null, "detected_type": "csv", "pages": null, "formula_cells": 0, "duplicate_of": null, "message": "Checked and accepted."}
-$ python -m intake.ops retry --tenant de08fe03-ad56-56ee-9f6d-fc460950f5ec --upload 5d154392-f36c-416e-8204-d8a7e03c5b13   # operator: retry is refused for an upload that is not in needs_attention
+$ GET /v1/tenants/<A>/uploads/7fb75408-cde1-41a5-9c68-e97e1342514a   # status after recovery
+HTTP 200 {"id": "7fb75408-cde1-41a5-9c68-e97e1342514a", "state": "clean", "reason": null, "detected_type": "csv", "pages": null, "formula_cells": 0, "duplicate_of": null, "message": "Checked and accepted."}
+$ python -m intake.ops retry --tenant de08fe03-ad56-56ee-9f6d-fc460950f5ec --upload 7efbbe03-bd09-48d2-8534-ccd4ee77eb6e   # operator: retry is refused for an upload that is not in needs_attention
 REFUSED: no upload in needs_attention with that id in that tenant
 exit status: 1
 $ python -m intake.ops sweep   # operator: sweep the quarantine for orphaned files (none expected)
@@ -133,16 +134,17 @@ $ python -m intake.ops sweep   # operator: sweep the quarantine for orphaned fil
 }
 exit status: 0
 $ python -m mdb.audit verify   # verify the audit hash chain of every tenant (all intake decisions are audited)
-OK   chain=74d228e6-9427-5a41-8306-578249010ef2 events=17 head_seq=17 head_hash=bdf12a7b050a3953e0a296cf3794b07717042f4020847ec098a5234c9f4d4cd2
-OK   chain=de08fe03-ad56-56ee-9f6d-fc460950f5ec events=51 head_seq=51 head_hash=bf49c275731941e70716d03104524d83ceb4dafb6a562a9d0cfc4e34ea7638b6
-OK   chain=system events=12 head_seq=12 head_hash=5de756002651536e0dd4799d88b6beaadf22165bb35a36ec5471366adb867323
+OK   chain=74d228e6-9427-5a41-8306-578249010ef2 events=17 head_seq=17 head_hash=663740247a86ba13cf6ef3e1b1daf333c52e5ad408793464c7320ac5fed5515a
+OK   chain=de08fe03-ad56-56ee-9f6d-fc460950f5ec events=51 head_seq=51 head_hash=9505a30f6694f267868e7cd87c085ed990f14bbb91ae866f12a80e48e5f6d49d
+OK   chain=system events=13 head_seq=13 head_hash=9a9198a7c087c8110ce6bc3cd53d4c15576f98530b126b08d823a2cd23a66625
 3 of 3 chains verified
 exit status: 0
 $ python -m mdb.migrate status   # migration status
-{'applied': [1, 2, 3, 4, 5, 6, 7, 8, 9], 'pending': [], 'latest': 9}
+{'applied': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'pending': [], 'latest': 10}
 exit status: 0
 $ python -m mdb.migrate down --to 4 --confirm-destroy   # rollback the intake migration on this disposable database
-{'rolled_back': [9, 8, 7, 6, 5]}
+{'rolled_back': [10, 9, 8, 7, 6, 5]}
+rolling back 0010_dispatch
 rolling back 0009_drafts
 rolling back 0008_checklist
 rolling back 0007_extraction
@@ -150,12 +152,13 @@ rolling back 0006_links_previews
 rolling back 0005_intake
 exit status: 0
 $ python -m mdb.migrate up   # forward recovery
-{'applied_now': [5, 6, 7, 8, 9]}
+{'applied_now': [5, 6, 7, 8, 9, 10]}
 applying 0005_intake
 applying 0006_links_previews
 applying 0007_extraction
 applying 0008_checklist
 applying 0009_drafts
+applying 0010_dispatch
 exit status: 0
 
 ########## INTAKE SCHEMA AS IT EXISTS AFTER THE LIFECYCLE ##########
