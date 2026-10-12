@@ -25,37 +25,20 @@ class Provider:
 class Gemini(Provider):
     name = "gemini"
     BASE = "https://generativelanguage.googleapis.com/v1beta"
-    # Google limits 2.5 models to keys that already used them, so newer keys 404 there; 2.0 is shut down. Newest first.
-    PREFER = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"]
+    DEFAULT_MODEL = "gemini-3.5-flash-lite"      # pinned (R8): no discovery, no silent swap; a 404 is an error, not a cue to pick another model
     REQUEST_TIMEOUT_SECONDS = 20
     MAX_TRANSIENT_RETRIES = 1
     TRANSIENT_RETRY_DELAY_SECONDS = 2
     def __init__(self, model=None, key_env="GEMINI_API_KEY", name="gemini"):
-        """model=None: pick the first PREFER model this key can call (one models.list call, on first use)."""
-        self.model, self.name, self.key = model, name, os.environ[key_env]
-        self._resolved = model is not None   # an explicit model is never swapped silently
+        """model=None means DEFAULT_MODEL. The model is never changed after construction."""
+        if model in ("auto", "latest"): raise ValueError("a Gemini model must be pinned; auto-selection is not allowed (R8)")
+        self.model, self.name, self.key = model or self.DEFAULT_MODEL, name, os.environ[key_env]
         self.unavailable_reason = None
-        if model is None: self.model = "auto"
     def list_models(self):
+        """Diagnostics only (the preflight below); never used to choose a model."""
         r = httpx.get(f"{self.BASE}/models", headers={"x-goog-api-key": self.key}, params={"pageSize": 200}, timeout=30)
         r.raise_for_status()
         return [m["name"].split("/", 1)[1] for m in r.json().get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
-    def _resolve(self):
-        """Called once on a 404: switch to a model this key can actually call."""
-        self._resolved = True
-        try:
-            avail = self.list_models()
-        except Exception:
-            # Model discovery can be unavailable even when generation works.
-            # Fall back to the preferred model and let generateContent validate it.
-            self.model = self.PREFER[0]
-            return True
-
-        for m in self.PREFER:
-            if m in avail: self.model = m; return True
-        flash = [m for m in avail if "flash" in m and not any(x in m for x in ("preview", "image", "tts", "live", "audio", "transcribe", "omni"))]
-        if flash: self.model = flash[0]; return True
-        return False
     @staticmethod
     def _is_quota_exhausted(response):
         """True only for daily/lifetime quota (the key is done for the run).
@@ -79,9 +62,6 @@ class Gemini(Provider):
         body = {"system_instruction": {"parts": [{"text": system}]}, "contents": [{"parts": parts}],
                 "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
 
-        if self.model == "auto" and not self._resolve():
-            raise ProviderError(404, "no usable Gemini model for this key")
-
         for attempt in range(self.MAX_TRANSIENT_RETRIES + 1):
             try:
                 r = httpx.post(
@@ -95,9 +75,6 @@ class Gemini(Provider):
                     time.sleep(self.TRANSIENT_RETRY_DELAY_SECONDS)
                     continue
                 raise RuntimeError(f"{type(e).__name__} while calling model={self.model}") from e
-
-            if r.status_code == 404 and not self._resolved and self._resolve():
-                continue
 
             if r.status_code == 429 and self._is_quota_exhausted(r):
                 self.unavailable_reason = "quota exhausted"

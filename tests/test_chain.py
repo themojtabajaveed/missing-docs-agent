@@ -40,23 +40,26 @@ def test_all_fail_raises_and_images_skip_text_only():
     try: c2.extract("s", None, b"x", "image/png"); assert False
     except RuntimeError: pass
 
-def test_gemini_auto_picks_first_available_model(monkeypatch_env=None):
-    import os, providers
+def test_gemini_is_pinned_and_never_swaps_its_model(monkeypatch_env=None):
+    """R8: a 404 is an error, not a cue to list models and pick another one; an unpinned name is refused."""
+    import os, providers, pytest
     os.environ["GEMINI_API_KEY"] = "test"
     class R:
         def __init__(s, code, data): s.status_code, s.data, s.text = code, data, ""
         def json(s): return s.data
         def raise_for_status(s): pass
-    calls = []
-    def fake_get(url, **k): return R(200, {"models": [{"name": "models/gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"]},
-                                                      {"name": "models/gemini-2.5-flash", "supportedGenerationMethods": ["generateContent"]}]})
-    def fake_post(url, **k):
-        calls.append(url); return R(200, {"candidates": [{"content": {"parts": [{"text": "{}"}]}}]})
+    gets, posts = [], []
+    def fake_get(url, **k): gets.append(url); return R(200, {"models": [{"name": "models/gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"]}]})
+    def fake_post(url, **k): posts.append(url); return R(404, {"error": {"message": "not found"}})
     old = (providers.httpx.get, providers.httpx.post); providers.httpx.get, providers.httpx.post = fake_get, fake_post
     try:
-        g = providers.Gemini(); g.extract("s", "t")
+        g = providers.Gemini()
+        assert g.model == providers.Gemini.DEFAULT_MODEL
+        with pytest.raises(providers.ProviderError) as e: g.extract("s", "t")
+        assert e.value.status == 404
     finally: providers.httpx.get, providers.httpx.post = old
-    assert g.model == "gemini-3.8-flash" and "gemini-3.8-flash:generateContent" in calls[0], (g.model, calls)
+    assert g.model == providers.Gemini.DEFAULT_MODEL and gets == [] and len(posts) == 1 and f"{g.model}:generateContent" in posts[0]
+    with pytest.raises(ValueError, match="pinned"): providers.Gemini("auto")
 
 def test_quota_classifier():
     class R:
