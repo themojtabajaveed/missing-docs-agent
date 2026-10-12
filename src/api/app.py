@@ -1,6 +1,7 @@
 """FastAPI application. Authorization is enforced twice: the checks here give clear 401/403/404 answers, and row-level security in the
 database independently refuses anything the checks might miss. Cross-tenant identifiers answer 404 (the same as 'does not exist')."""
-import contextlib, datetime as dt, hashlib, logging, secrets, time, uuid
+import contextlib, datetime as dt, hashlib, json, logging, secrets, time, uuid
+from decimal import Decimal
 import psycopg2, psycopg2.errors
 from psycopg2 import sql
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response
@@ -16,7 +17,7 @@ from .config import Settings
 from .db import Database, SessionRejected
 from . import export
 from .export import attachment_header, clean_content_type, clean_filename, to_csv
-from .schemas import ClientCreate, ClientPatch, JobCreate, JobPatch, LinkCreate
+from .schemas import ClientCreate, ClientPatch, JobCreate, JobPatch, LinkCreate, PolicyBody, ReviewBody
 from . import client_pages
 
 log = logging.getLogger("mda.api")
@@ -92,6 +93,9 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         if code == "42501": return JSONResponse({"error": "forbidden"}, status_code=403)
         if code == "23505": return JSONResponse({"error": "conflict"}, status_code=409)
         if code == "23503": return JSONResponse({"error": "invalid_reference"}, status_code=422)
+        if code == "40001": return JSONResponse({"error": "version_conflict", "message": "This was changed since you loaded it. Reload and try again."}, status_code=409)
+        if code == "55000": return JSONResponse({"error": "invalid_state"}, status_code=409)
+        if code == "P0002": return JSONResponse({"error": "not_found"}, status_code=404)
         if code == "54000": return JSONResponse({"error": "too_many_files", "message": "This job already holds 20 files. Remove or replace one before sending more."}, status_code=409)
         if code in ("23514", "22P02", "22023", "22001", "22007", "22008", "23502"): return JSONResponse({"error": "invalid_request"}, status_code=422)
         if not code or code[:2] in ("08", "53", "57") or isinstance(exc, (psycopg2.OperationalError, psycopg2.InterfaceError)):      # no SQLSTATE = raised by the client library (connection-level)
@@ -408,6 +412,115 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         return link_status(r)
 
     app.include_router(client_pages.make_router(settings, db, quarantine))
+
+    # ---------------------------------------------------------------- extraction (M4): results with their evidence, review, retry, the tenant's policy
+    # A 'document' here is a clean upload (its id); the extraction belongs to the released copy. Nothing here accepts a document against a requirement.
+    FIELD_COLS = "name, status, source, original_text, page, quote, value_date, value_amount, currency, value_text, evidence_verified, flags, alternatives, updated_at"
+    STATE_MESSAGE = {"pending": "Waiting to be read.", "extracted": "Read, and every value found was checked against the document's own text.",
+                     "needs_review": "Read; some values could not be checked or can be read more than one way. A person needs to look.",
+                     "failed_recoverable": "Could not be read automatically. The file is safe; it can be retried or entered by hand.",
+                     "reviewed": "Checked by a person."}
+
+    def money_text(d: Decimal | None) -> str | None:
+        """Decimal as text: two places unless more are significant (1234.5000 -> '1234.50', 1.2340 -> '1.234'). Never a float."""
+        if d is None: return None
+        n = d.normalize()
+        return f"{d:.2f}" if -n.as_tuple().exponent <= 2 else str(n)
+
+    def present_field(f):
+        out = {k: f[k] for k in ("name", "status", "source", "original_text", "page", "quote", "currency", "value_text", "evidence_verified", "flags", "alternatives")}
+        out["value_date"] = f["value_date"].isoformat() if f["value_date"] else None
+        out["value_amount"] = money_text(f["value_amount"])
+        return out
+
+    @app.get("/v1/tenants/{tid}/documents/{uid}/extraction")
+    def get_extraction(tid: uuid.UUID, uid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute("""SELECT r.state, r.reason, r.doc_type, r.vat_number_present, r.version, r.flags, r.decided_at, r.prompt_version, r.schema_version,
+                                  m.provider, m.model_id FROM mda.extraction_results r LEFT JOIN mda.model_configs m ON m.id = r.config_id
+                           WHERE r.tenant_id = %s AND r.upload_id = %s""", (str(tid), str(uid)))
+            r = one(cur)
+            if r is None: raise err(404, "not_found")
+            cur.execute(f"SELECT {FIELD_COLS} FROM mda.extraction_fields WHERE tenant_id = %s AND upload_id = %s ORDER BY name", (str(tid), str(uid)))
+            fs = [present_field(f) for f in rows(cur)]
+            cur.execute("SELECT outcome, count(*) AS n FROM mda.extraction_attempts WHERE tenant_id = %s AND upload_id = %s GROUP BY outcome ORDER BY outcome", (str(tid), str(uid)))
+            att = {a["outcome"]: a["n"] for a in rows(cur)}
+        model = {"provider": r.pop("provider"), "model_id": r.pop("model_id"), "prompt_version": r.pop("prompt_version"), "schema_version": r.pop("schema_version")}
+        return {**r, "message": STATE_MESSAGE[r["state"]], "model": model if model["provider"] else None, "fields": fs, "attempts": att,
+                "note": "Self-reported model confidence is not used for any decision. Accepting a document against a requirement is a separate step (M5)."}
+
+    @app.get("/v1/tenants/{tid}/documents/{uid}/extraction/attempts")
+    def get_attempts(tid: uuid.UUID, uid: uuid.UUID, include_raw: bool = False, p: Principal = Depends(auth)):
+        with tenant(p, tid, "admin" if include_raw else "read") as cur:
+            cur.execute("""SELECT a.id, a.run, a.seq, a.outcome, a.http_status, a.retry_after, a.model_seen, a.input_tokens, a.output_tokens, a.latency_ms, a.detail,
+                                  a.created_at, m.provider, m.model_id FROM mda.extraction_attempts a LEFT JOIN mda.model_configs m ON m.id = a.config_id
+                           WHERE a.tenant_id = %s AND a.upload_id = %s ORDER BY a.run, a.seq""", (str(tid), str(uid)))
+            items = rows(cur)
+            if include_raw:
+                cur.execute("SELECT attempt_id, raw_reply FROM mda.extraction_raw_replies WHERE tenant_id = %s AND attempt_id = ANY(%s::uuid[])",
+                            (str(tid), [str(i["id"]) for i in items]))
+                raw = {str(k): v for k, v in cur.fetchall()}
+                for i in items: i["raw_reply"] = raw.get(str(i["id"]))
+        for i in items: i["retry_after"] = float(i["retry_after"]) if i["retry_after"] is not None else None
+        return {"items": items}
+
+    @app.get("/v1/tenants/{tid}/documents/{uid}/reviews")
+    def list_reviews(tid: uuid.UUID, uid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute("""SELECT id, field, action, old_value, new_value, reason, result_version, created_at, created_by FROM mda.field_reviews
+                           WHERE tenant_id = %s AND upload_id = %s ORDER BY created_at, id""", (str(tid), str(uid)))
+            return {"items": rows(cur)}
+
+    @app.post("/v1/tenants/{tid}/documents/{uid}/reviews")
+    def post_review(tid: uuid.UUID, uid: uuid.UUID, body: ReviewBody, p: Principal = Depends(auth)):
+        changes = [{k: (v.isoformat() if isinstance(v, dt.date) else v) for k, v in c.model_dump().items() if v is not None} for c in body.changes]
+        with tenant(p, tid, "write") as cur:
+            cur.execute("SELECT mda.review_extraction(%s, %s, %s::jsonb, %s)", (str(uid), body.version, json.dumps(changes), body.reason))
+            version = cur.fetchone()[0]
+            cur.execute("SELECT state FROM mda.extraction_results WHERE tenant_id = %s AND upload_id = %s", (str(tid), str(uid)))
+            state = cur.fetchone()[0]
+        return {"version": version, "state": state}
+
+    @app.post("/v1/tenants/{tid}/documents/{uid}/extraction/retry", status_code=202)
+    def retry_extraction(tid: uuid.UUID, uid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid, "write") as cur:
+            cur.execute("SELECT mda.request_extraction_retry(%s)", (str(uid),))
+            return {"version": cur.fetchone()[0], "state": "pending"}
+
+    POLICY_COLS = "config_ids::text[] AS config_ids, max_calls_per_document, max_calls_per_job_day, max_calls_per_tenant_day, deadline_seconds, version, updated_at, updated_by"
+
+    @app.get("/v1/tenants/{tid}/extraction-policy")
+    def get_policy(tid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {POLICY_COLS} FROM mda.tenant_extraction_policy WHERE tenant_id = %s", (str(tid),))
+            pol = one(cur)
+            cur.execute("SELECT is_synthetic FROM mda.tenants WHERE id = %s", (str(tid),))
+            purpose = "synthetic" if cur.fetchone()[0] else "real"
+            cur.execute("""SELECT id, provider, model_id, supports_pdf, supports_images, prompt_version, schema_version, eval_run_id, test_endpoint, approved_by, created_at
+                           FROM mda.model_configs WHERE status = 'approved' AND purpose = %s ORDER BY created_at""", (purpose,))
+            available = rows(cur)
+        return {"policy": pol, "available_configs": available, "data_purpose": purpose}
+
+    @app.put("/v1/tenants/{tid}/extraction-policy")
+    def put_policy(tid: uuid.UUID, body: PolicyBody, p: Principal = Depends(auth)):
+        vals = (body.max_calls_per_document, body.max_calls_per_job_day, body.max_calls_per_tenant_day, body.deadline_seconds)
+        with tenant(p, tid, "admin") as cur:
+            cur.execute("SELECT version FROM mda.tenant_extraction_policy WHERE tenant_id = %s FOR UPDATE", (str(tid),))
+            cur_v = cur.fetchone()
+            ids = [str(c) for c in body.config_ids]
+            cur.execute("""SELECT count(*) FROM mda.model_configs m, mda.tenants t WHERE t.id = %s AND m.id = ANY(%s::uuid[]) AND m.status = 'approved'
+                           AND m.purpose = CASE WHEN t.is_synthetic THEN 'synthetic' ELSE 'real' END""", (str(tid), ids))
+            if cur.fetchone()[0] != len(ids): raise err(422, "config_not_available")      # the database refuses it too (extraction_policy_guard)
+            if cur_v is None:
+                if body.version not in (None, 0): raise err(409, "version_conflict")
+                cur.execute(f"""INSERT INTO mda.tenant_extraction_policy (tenant_id, config_ids, max_calls_per_document, max_calls_per_job_day, max_calls_per_tenant_day,
+                                deadline_seconds) VALUES (%s, %s::uuid[], %s, %s, %s, %s) RETURNING {POLICY_COLS}""", (str(tid), ids, *vals))
+            else:
+                if body.version != cur_v[0]: raise err(409, "version_conflict")
+                cur.execute(f"""UPDATE mda.tenant_extraction_policy SET config_ids = %s::uuid[], max_calls_per_document = %s, max_calls_per_job_day = %s,
+                                max_calls_per_tenant_day = %s, deadline_seconds = %s, version = %s WHERE tenant_id = %s RETURNING {POLICY_COLS}""",
+                            (ids, *vals, cur_v[0] + 1, str(tid)))
+            return one(cur)
 
     # ---------------------------------------------------------------- administration
     @app.get("/v1/tenants/{tid}/members")
