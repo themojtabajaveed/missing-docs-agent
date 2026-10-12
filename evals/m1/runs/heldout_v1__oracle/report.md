@@ -2,8 +2,8 @@
 
 > **HARNESS SELF-TEST WITH AN ORACLE PROVIDER. It returns the labels it is handed, so it tests the harness, not any model.**
 
-- Run `heldout_v1__oracle` at 2026-10-11T18:45:25+00:00; code commit `5f739c3f8a`
-- Dataset `heldout_v1` (heldout), manifest v1, content sha256 `fd7b2c7ad7232c78`, **248 documents**, synthetic only, client `Harlow Heldout Services (SYNTHETIC)`, period 2025-04-06 to 2026-04-05
+- Run `heldout_v1__oracle` at 2026-10-12T18:32:01+00:00; code commit `a7d3dc97da`
+- Dataset `heldout_v1` (heldout), manifest v2, content sha256 `1f9bc4406d6788e5`, **248 documents**, synthetic only, client `Harlow Heldout Services (SYNTHETIC)`, period 2025-04-06 to 2026-04-05
 - Labels: generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md
 - Provider `oracle`, model IDs `oracle-v1`; prompt v2 (system prompt sha256 `9dbd44ffa056d093`)
 - Auto-accept confidence floor 0.6 (provisional_default_unset)
@@ -24,8 +24,8 @@ End-to-end divides by all expected-extractable documents (a failure counts as wr
 | doc_type | 228 | 100.0% (95% CI 98-100%) | 100.0% | 228 | 0 | 0 | 0 | 0 | 0 |
 | date | 228 | 100.0% (95% CI 98-100%) | 100.0% | 210 | 0 | 0 | 0 | 18 | 0 |
 | total | 228 | 100.0% (95% CI 98-100%) | 100.0% | 210 | 0 | 0 | 0 | 18 | 0 |
-| counterparty | 228 | 100.0% (95% CI 98-100%) | 100.0% | 218 | 0 | 0 | 0 | 10 | 0 |
-| counterparty_as_printed | 216 | 94.7% (95% CI 91-97%) | 94.7% | 206 | 12 | 0 | 0 | 10 | 0 |
+| counterparty | 228 | 100.0% (95% CI 98-100%) | 100.0% | 219 | 0 | 0 | 0 | 9 | 0 |
+| counterparty_as_printed | 216 | 94.7% (95% CI 91-97%) | 94.7% | 207 | 12 | 0 | 0 | 9 | 0 |
 
 **All four fields correct:** 228/228 end-to-end = **100.0%** (95% CI 98-100%); conditional on processed = 100.0%.
 
@@ -58,7 +58,7 @@ Rows are the true issue, columns the predicted one (from the rule check on the e
 
 ## Latency, tokens, cost
 
-- Latency over 228 provider calls: p50 0.0 ms, p95 0.2 ms, max 0.4 ms
+- Latency over 228 provider calls: p50 0.0 ms, p95 0.1 ms, max 0.1 ms
 - Tokens over 0/228 calls that reported usage: 0 in, 0 out
 - Cost: not computed. no prices supplied: cost not computed (nothing is invented)
 
