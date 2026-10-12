@@ -56,7 +56,7 @@ eval-live:
 	@test "$(CONFIRM_SYNTHETIC)" = "1" || { echo "REFUSED: set CONFIRM_SYNTHETIC=1 to confirm every document in DATASET is synthetic" >&2; exit 2; }
 	@test -n "$(PROVIDER)" || { echo "REFUSED: PROVIDER=<name:model> is required; there is no default provider" >&2; exit 2; }
 	@test -n "$(DATASET)" || { echo "REFUSED: DATASET=<path to a frozen manifest> is required" >&2; exit 2; }
-	$(EVALKIT) run --dataset "$(DATASET)" --provider "$(PROVIDER)" --confirm-synthetic $(if $(FINAL),--final) $(if $(REPEAT_REASON),--repeat-reason "$(REPEAT_REASON)") $(if $(PRICES),--prices "$(PRICES)")
+	$(EVALKIT) run --dataset "$(DATASET)" --provider "$(PROVIDER)" --confirm-synthetic $(if $(FINAL),--final) $(if $(REPEAT_REASON),--repeat-reason "$(REPEAT_REASON)") $(if $(PRICES),--prices "$(PRICES)") $(if $(SCHEMA),--schema "$(SCHEMA)")
 
 # Deliberate regeneration of the committed evidence runs (regex baseline + oracle on all three sets), the regression snapshot and the legacy-eval hash list.
 evidence-m1:

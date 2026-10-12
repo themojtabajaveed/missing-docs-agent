@@ -142,7 +142,7 @@ _RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,150}$")
 
 
 def run(m, dataset_path, provider, spec, kind, run_id, out_dir=None, root=ROOT, tau=None, tau_source=None, final=False, repeat_reason=None, sleep=0.0, prices=None,
-        ledger_path=None, log=print):
+        ledger_path=None, log=print, v3=False):
     """Execute and score one run. Returns the report. Raises SystemExit before any call if the manifest is invalid or a guard refuses the run.
     Live runs always write to the committed runs directory and held-out ledger: out_dir and ledger_path are ignored for them (module globals RUNS and
     ledger.LEDGER are the only way to relocate them, which tests do with monkeypatch), so a live held-out look cannot be hidden by pointing elsewhere."""
@@ -151,7 +151,7 @@ def run(m, dataset_path, provider, spec, kind, run_id, out_dir=None, root=ROOT, 
     if kind == "live":
         for name, val in (("out_dir", out_dir), ("ledger_path", ledger_path)):
             if val is not None: print(f"NOTE: {name} is ignored for live runs; results go to the committed evals/m1 locations", file=sys.stderr)
-        out_dir, ledger_path = RUNS, ledger.LEDGER
+        out_dir, ledger_path = (v3mod().RUNS if v3 else RUNS), ledger.LEDGER
         check_live_dataset(m, dataset_path)
         root = ROOT
     else:
@@ -161,8 +161,8 @@ def run(m, dataset_path, provider, spec, kind, run_id, out_dir=None, root=ROOT, 
     if (m["split"] == "heldout") != final: raise SystemExit(f"split '{m['split']}': held-out sets run only with --final, and --final is only for the held-out set")
     if tau is None: tau, tau_source = load_thresholds()
     elif final: raise SystemExit("--tau cannot be set on a held-out run: thresholds are chosen on the development set only")
-    prev = []
-    if final: prev = ledger.check(ledger_path, m["content_sha256"], spec, PROMPT_SHA256, repeat_reason, deterministic_offline=kind != "live")
+    prev, psha = [], (v3mod().p3.PROMPT_SHA256 if v3 else PROMPT_SHA256)
+    if final: prev = ledger.check(ledger_path, m["content_sha256"], spec, psha, repeat_reason, deterministic_offline=kind != "live")
     run_dir = pathlib.Path(out_dir) / run_id
     if run_dir.exists(): raise SystemExit(f"{run_dir} already exists; a run directory is written once and never overwritten")
     run_dir.mkdir(parents=True)
@@ -170,18 +170,24 @@ def run(m, dataset_path, provider, spec, kind, run_id, out_dir=None, root=ROOT, 
     rows = []
     with (run_dir / "raw.jsonl").open("w") as f:
         for i, d in enumerate(m["docs"], 1):
-            row = run_one(d, provider, root, sleep if kind == "live" else 0.0)
+            row = (v3mod().run_one if v3 else run_one)(d, provider, root, sleep if kind == "live" else 0.0)
             rows.append(row); f.write(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n"); f.flush()
             if kind == "live" and i % 10 == 0: log(f"  {i}/{len(m['docs'])} documents")
+    if v3: meta.update(v3mod().meta_extra(provider))
     (run_dir / "run.json").write_text(json.dumps(meta, indent=1, sort_keys=True) + "\n")
     rep = dict(meta=meta, metrics=metrics.score(m, rows, tau, prices))
     (run_dir / "report.json").write_text(json.dumps(rep, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
     (run_dir / "report.md").write_text(report_mod.to_markdown(rep))
     if final:
         mt = rep["metrics"]
-        ledger.record(ledger_path, ledger.entry(run_id, m["content_sha256"], spec, meta["model_ids"], PROMPT_SHA256, kind, repeat_reason, prev,
+        ledger.record(ledger_path, ledger.entry(run_id, m["content_sha256"], spec, meta["model_ids"], psha, kind, repeat_reason, prev,
                                                dict(all_fields_end_to_end=mt["all_fields"]["end_to_end"], coverage=mt["processing_coverage"]["rate"], samples=len(m["docs"]))))
     return rep
+
+
+def v3mod():
+    from . import v3
+    return v3
 
 
 def rescore(run_dir, root=ROOT):
