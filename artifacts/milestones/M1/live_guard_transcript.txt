@@ -5,58 +5,58 @@ Credential-like environment variables were removed from the child environment.
 $ make -s eval-live PROVIDER=gemini:pinned-model DATASET=data/eval/manifests/dev_v1.json
 exit status: 2
 REFUSED: set CONFIRM_SYNTHETIC=1 to confirm every document in DATASET is synthetic
-make[1]: *** [Makefile:55: eval-live] Error 2
+make[1]: *** [Makefile:56: eval-live] Error 2
 
 ## make eval-live without PROVIDER
 $ make -s eval-live DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1
 exit status: 2
 REFUSED: PROVIDER=<name:model> is required; there is no default provider
-make[1]: *** [Makefile:56: eval-live] Error 2
+make[1]: *** [Makefile:57: eval-live] Error 2
 
 ## make eval-live without DATASET
 $ make -s eval-live PROVIDER=gemini:pinned-model CONFIRM_SYNTHETIC=1
 exit status: 2
 REFUSED: DATASET=<path to a frozen manifest> is required
-make[1]: *** [Makefile:57: eval-live] Error 2
+make[1]: *** [Makefile:58: eval-live] Error 2
 
 ## unpinned model (auto-select)
 $ make -s eval-live PROVIDER=gemini DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1
 exit status: 2
 REFUSED: 'gemini': a live evaluation must pin an explicit model (name:model); silent auto-selection is not allowed
-make[1]: *** [Makefile:58: eval-live] Error 2
+make[1]: *** [Makefile:59: eval-live] Error 2
 
 ## provider not approved by the founder
 $ make -s eval-live PROVIDER=openai:gpt-x DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1
 exit status: 2
 REFUSED: provider 'openai' is not in evals/m1/approved_providers.json (approved: ['gemini', 'gemini_backup']). Adding a provider there is a founder decision
-make[1]: *** [Makefile:58: eval-live] Error 2
+make[1]: *** [Makefile:59: eval-live] Error 2
 
 ## approved + pinned + confirmed, but no credential in the environment
 $ make -s eval-live PROVIDER=gemini:pinned-model DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1
 exit status: 2
 REFUSED: missing credential: environment variable GEMINI_API_KEY is not set (name only; values are never printed)
-make[1]: *** [Makefile:58: eval-live] Error 2
+make[1]: *** [Makefile:59: eval-live] Error 2
 
 ## held-out set without FINAL=1
 $ make -s eval-live PROVIDER=gemini:pinned-model DATASET=data/eval/manifests/heldout_v1.json CONFIRM_SYNTHETIC=1
 exit status: 2
 REFUSED: split 'heldout': held-out sets run only with --final, and --final is only for the held-out set
-make[1]: *** [Makefile:58: eval-live] Error 2
+make[1]: *** [Makefile:59: eval-live] Error 2
 
 ## dev set with FINAL=1
 $ make -s eval-live PROVIDER=gemini:pinned-model DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1 FINAL=1
 exit status: 2
 REFUSED: split 'dev': held-out sets run only with --final, and --final is only for the held-out set
-make[1]: *** [Makefile:58: eval-live] Error 2
+make[1]: *** [Makefile:59: eval-live] Error 2
 
 ## live run on a manifest outside data/eval/manifests that merely declares synthetic:true
-$ make -s eval-live PROVIDER=gemini:pinned-model DATASET=/tmp/tmprdsas4j6/my_manifest.json CONFIRM_SYNTHETIC=1
+$ make -s eval-live PROVIDER=gemini:pinned-model DATASET=/tmp/tmp862yyblr/my_manifest.json CONFIRM_SYNTHETIC=1
 exit status: 2
-REFUSED: live runs accept only manifests under /home/claude/missing-docs-agent/data/eval/manifests; got /tmp/tmprdsas4j6/my_manifest.json
-make[1]: *** [Makefile:58: eval-live] Error 2
+REFUSED: live runs accept only manifests under /home/user/missing-docs-agent/data/eval/manifests; got /tmp/tmp862yyblr/my_manifest.json
+make[1]: *** [Makefile:59: eval-live] Error 2
 
 ## tau override on the held-out set
-$ /home/claude/missing-docs-agent/.venv/bin/python -m evalkit run --dataset data/eval/manifests/heldout_v1.json --provider regex_baseline --final --tau 0.4 --out /nonexistent-guard-test
+$ /home/user/missing-docs-agent/.venv/bin/python -m evalkit run --dataset data/eval/manifests/heldout_v1.json --provider regex_baseline --final --tau 0.4 --out /nonexistent-guard-test
 exit status: 2
 REFUSED: --tau cannot be set on a held-out run: thresholds are chosen on the development set only
 

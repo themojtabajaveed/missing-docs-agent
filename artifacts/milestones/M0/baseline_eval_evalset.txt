@@ -1,4 +1,4 @@
-$ unshare -rn /home/claude/missing-docs-agent/.venv/bin/python src/extract/run_eval.py --set evalset --provider regex_baseline
+$ unshare -rn /home/user/missing-docs-agent/.venv/bin/python src/extract/run_eval.py --set evalset --provider regex_baseline
 (exit 0)
 
 --- stdout ---
@@ -18,3 +18,4 @@ not_evaluated (no image support): 8
 by_category {"british_text_date": {"correct": 0, "total": 7, "accuracy": 0.0}, "clean": {"correct": 20, "total": 20, "accuracy": 1.0}, "junk": {"correct": 0, "total": 4, "accuracy": 0.0}, "numeric_date": {"correct": 0, "total": 7, "accuracy": 0.0}, "ocr_noise": {"correct": 0, "total": 7, "accuracy": 0.0}}
 
 --- stderr ---
+WARNING: src/extract/run_eval.py is deprecated and its accuracy accounting is lossy (docs/RISK_REGISTER.md R9). Use python -m evalkit run.
