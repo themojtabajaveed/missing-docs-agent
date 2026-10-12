@@ -69,7 +69,9 @@
     let j, c, drafts, tl;
     try { j = await api("GET", "/jobs/" + jid); } catch (e) { m.replaceChildren(h("h1", { text: "Job not found" }), h("p", { text: e.message })); return; }
     try { c = await api("GET", "/jobs/" + jid + "/requirements"); } catch (e) { c = null; if (e.status !== 409) { m.replaceChildren(h("h1", { text: j.title }), h("p", { class: "error", text: e.message })); return; } }
-    [drafts, tl] = await Promise.all([api("GET", "/jobs/" + jid + "/drafts"), api("GET", "/jobs/" + jid + "/timeline")]);
+    let sends;
+    [drafts, tl, sends] = await Promise.all([api("GET", "/jobs/" + jid + "/drafts"), api("GET", "/jobs/" + jid + "/timeline"), api("GET", "/jobs/" + jid + "/send-intents")]);
+    S.sendMode = sends.send_mode; S.sends = sends.items;
     const parts = [h("p", {}, h("a", { href: "#/board", text: "← All jobs" })), h("h1", { text: j.title }), h("p", { class: "meta", text: "Period " + j.period_start + " to " + j.period_end })];
     if (!c) {
       const t = await api("GET", "/requirement-templates");
@@ -170,6 +172,11 @@
       if (!r.ok) { let e = {}; try { e = await r.json(); } catch (_) {} throw Object.assign(new Error(e.message || "Export refused"), { status: r.status }); }
       const url = URL.createObjectURL(await r.blob()); const a = h("a", { href: url, download: "chase-v" + d.version + ".txt" }); document.body.append(a); a.click(); a.remove(); await job(jid);
     }, "Exported. The system has not sent it.") }, "Export for manual sending"));
+    const mine = (S.sends || []).filter(x => x.draft_id === d.id);
+    if (mine.length) out.append(h("ul", { "aria-label": "Test transport" }, mine.map(x => h("li", { text: "Test transport: " + x.state_text + (x.reason ? " (" + x.reason.replace(/_/g, " ") + ")" : "") }))));
+    else if (d.status === "approved" && S.sendMode === "fake") out.append(h("button", { type: "button", onclick: () => act(async () => {
+      await api("POST", "/drafts/" + d.id + "/send-intents", { message_sha256: d.message_sha256, checklist_version: d.checklist_version }); await job(jid);
+    }, "Handed to the test transport queue. No real email is sent by this system.") }, "Hand to the test transport (no real email)"));
     return out;
   }
 

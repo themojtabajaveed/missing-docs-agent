@@ -12,4 +12,4 @@ tests/test_extraction_db.py::test_a_reviewer_corrects_a_field_with_a_reason_and_
     super().__init__(match=match, check=check)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-227 passed, 2 warnings in 151.98s (0:02:31)
+227 passed, 2 warnings in 135.47s (0:02:15)

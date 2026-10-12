@@ -31,7 +31,9 @@ M2_DB_TESTS = ("test_migrations", "test_isolation", "test_db_security", "test_ap
                # M5: the checklist tables as the real roles, and the checklist API on real uploads (the engine, safety and property tests stay in the baseline). Run under `make verify-m5`.
                "test_checklist_db", "test_checklist_api",
                # M6: drafts and approval on a real database, and the staff screen in a real browser. Run under `make verify-m6`.
-               "test_drafts_db", "test_drafts_api", "test_staff_ui_browser")
+               "test_drafts_db", "test_drafts_api", "test_staff_ui_browser",
+               # M7: send intents and races against a real database and the loopback fake mail provider. Run under `make verify-m7`.
+               "test_dispatch", "test_send_races")
 
 
 def now():

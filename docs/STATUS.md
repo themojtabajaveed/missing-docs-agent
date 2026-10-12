@@ -296,7 +296,7 @@ Evidence: `artifacts/milestones/M6/` (junit, browser screenshots at 390 px and 1
 | Drafts from structured facts only; cannot add recipients or invented obligations | Done: `tests/test_drafts_api.py::test_a_draft_asks_for_exactly_the_missing_items_from_structured_facts`, `tests/test_drafts_api.py::test_drafts_never_carry_document_text` |
 | Approval binds the message, recipient, draft version and checklist version | Done: `tests/test_drafts_db.py::test_a_decision_binds_exactly_the_draft_and_there_is_one_per_version`, `tests/test_drafts_db.py::test_the_database_computes_the_message_hash` |
 | Stale checklist, edited body or recipient, concurrent approvals, revoked role, wrong practice, empty outstanding list | Done: `tests/test_drafts_api.py::test_a_document_arriving_after_approval_makes_it_stale`, `tests/test_drafts_api.py::test_an_edit_is_a_new_version_and_makes_the_old_approval_stale`, `tests/test_drafts_api.py::test_a_contact_change_makes_an_approval_stale_and_blocks_approval`, `tests/test_drafts_api.py::test_concurrent_approvals_record_exactly_one`, `tests/test_drafts_api.py::test_a_revoked_approver_makes_the_approval_stale`, `tests/test_drafts_api.py::test_roles_and_other_practices`, `tests/test_drafts_api.py::test_nothing_to_request_and_no_contact_address_are_refused` |
-| No send path in demo mode | Done: `tests/test_drafts_api.py::test_there_is_no_send_path_at_all` (no route, no mail library); export only |
+| No send path in demo mode | Done: `tests/test_drafts_api.py::test_there_is_no_real_send_path_at_all` (no mail library; M7's send-intent route refuses while sending is off, the default); export only |
 | States without colour, empty and loading and error states, keyboard and mobile | Done: `tests/test_staff_ui_browser.py::test_every_control_is_reachable_by_keyboard_with_a_visible_focus_ring`, `tests/test_staff_ui_browser.py::test_document_text_is_text_and_the_csp_stops_injected_script` |
 | Screenshots at 390 px and desktop; accessibility checks | Done: `artifacts/milestones/M6/browser/` (axe: no serious or critical violation) |
 | Manual keyboard and screen-reader spot checks | **Not done**: a human acceptance step (R45) |
@@ -308,5 +308,32 @@ Evidence: `artifacts/milestones/M6/` (junit, browser screenshots at 390 px and 1
 2. Founder: watch the local demo (`python scripts/demo.py`) and do the manual keyboard and screen-reader spot check (R45); decide on four-eyes approval (R44).
 3. A v4 extraction prompt that reports a sales invoice's issuer and a statement's account, with its own eval.
 4. M8: reminders and stop-on-arrival on top of the outbox.
+5. Founder decisions still open: hosting region and subprocessors, real-data provider terms, identity provider (R28), pilot sponsor (R17).
+
+## 23. Milestone 7 update (send intents through a loopback test transport)
+
+Evidence: `artifacts/milestones/M7/` (junit, lifecycle transcript, negative check). Regenerate with `make verify-m7`. Summary: `docs/milestones/M7.md`. Design: ADR-013 and `docs/milestones/M7_PLAN.md`. Local only: the sole transport is a loopback fake, and no real email can be sent.
+
+| Brief requirement | State and evidence |
+|---|---|
+| Off by default; no live sending | Done: `tests/test_dispatch.py::test_sending_is_off_by_default_and_there_is_no_live_mode`, `tests/test_dispatch.py::test_the_transport_refuses_to_leave_this_machine` |
+| Only an approved, still-valid message to an allowlisted address | Done: `tests/test_dispatch.py::test_only_an_approved_still_valid_message_to_an_allowlisted_address`, `tests/test_dispatch.py::test_a_message_other_than_the_approved_one_is_refused` |
+| Idempotent send (double click, one intent per approval, one key) | Done: `tests/test_dispatch.py::test_a_double_click_is_the_same_intent`, `tests/test_send_races.py::test_429_and_5xx_are_retried_after_the_wait_under_the_same_key` |
+| Crash before or after acceptance | Done: `tests/test_send_races.py::test_a_crash_after_the_provider_accepted_never_sends_twice`, `tests/test_send_races.py::test_a_crash_before_the_provider_call_sends_exactly_once_later` |
+| Timeout after acceptance: unknown and reconciled, not resent | Done: `tests/test_send_races.py::test_a_timeout_after_acceptance_is_unknown_and_reconciled_not_resent`, `tests/test_send_races.py::test_a_dropped_request_that_never_arrived_is_sent_once_after_reconciliation` |
+| Concurrent dispatchers | Done: `tests/test_send_races.py::test_two_dispatchers_racing_send_one_message` |
+| Document arrival, contact change, revoked allowlist entry or sending switched off before dispatch | Done: `tests/test_send_races.py::test_a_document_arriving_before_dispatch_cancels_the_send`, `tests/test_send_races.py::test_a_contact_change_or_revoked_allowlist_entry_before_dispatch_cancels`, `tests/test_send_races.py::test_switching_sending_off_before_dispatch_cancels` |
+| Revoked credential | Done: `tests/test_send_races.py::test_a_revoked_credential_fails_for_good_and_is_escalated` |
+| Repeated, reordered, forged and replayed webhooks; bounce | Done: `tests/test_send_races.py::test_webhooks_are_signed_deduplicated_and_only_move_forward` |
+| Guards hold without the application | Done: `tests/test_send_races.py::test_the_database_holds_the_line_without_the_application`, `tests/test_send_races.py::test_the_send_intent_cannot_be_rewritten` |
+| Roles and other practices | Done: `tests/test_dispatch.py::test_roles_and_other_practices` |
+| A real provider | **Blocked**: needs the founder's choice and authorisation (R46) |
+
+## 24. Next five tasks after M7
+
+1. Founder: choose a mail provider and decide whether to authorise an account. Until then, sending stays the loopback fake (R46).
+2. Founder: watch the local demo (`python scripts/demo.py`), do the manual keyboard and screen-reader spot check (R45), and decide on four-eyes approval (R44) and bounce handling (R47).
+3. M8: reminders and stop-on-arrival on top of the outbox.
+4. A v4 extraction prompt that reports a sales invoice's issuer and a statement's account, with its own eval.
 5. Founder decisions still open: hosting region and subprocessors, real-data provider terms, identity provider (R28), pilot sponsor (R17).
 

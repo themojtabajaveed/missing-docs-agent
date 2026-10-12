@@ -164,7 +164,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
-   "control": "api:b64ff1951d1f",
+   "control": "api:c5a760eeea57",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -371,7 +371,7 @@
   },
   {
    "actor": "cross_tenant_admin",
-   "control": "api:b64ff1951d1f",
+   "control": "api:c5a760eeea57",
    "denied": true,
    "layer": "api",
    "observed": "404",
@@ -542,7 +542,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
-   "control": "db:6f98fdd47be0",
+   "control": "db:f2b7e584434e",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -686,7 +686,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
-   "control": "db:6f98fdd47be0",
+   "control": "db:f2b7e584434e",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -830,7 +830,7 @@
   },
   {
    "actor": "cross_tenant_reviewer",
-   "control": "db:6f98fdd47be0",
+   "control": "db:f2b7e584434e",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -983,7 +983,7 @@
   },
   {
    "actor": "cross_tenant_admin",
-   "control": "db:88c2f9c7205f",
+   "control": "db:2e9333ae4ee2",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1127,7 +1127,7 @@
   },
   {
    "actor": "cross_tenant_admin",
-   "control": "db:88c2f9c7205f",
+   "control": "db:2e9333ae4ee2",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1271,7 +1271,7 @@
   },
   {
    "actor": "cross_tenant_admin",
-   "control": "db:88c2f9c7205f",
+   "control": "db:2e9333ae4ee2",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -1811,7 +1811,7 @@
   },
   {
    "actor": "read_only",
-   "control": "db:ae54d2de90e7",
+   "control": "db:9545b27cb6b0",
    "denied": true,
    "layer": "db",
    "observed": "('error', '42501')",
@@ -2470,20 +2470,20 @@
    "statement": "POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients"
   },
   {
-   "id": "api:b64ff1951d1f",
-   "layer": "api",
-   "legitimate_member": "B admin",
-   "observed": "status=200",
-   "passed": true,
-   "statement": "POST /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/members/7961cf98-9da5-4fc8-a89e-1475153989db/r"
-  },
-  {
    "id": "api:b695e2a0565e",
    "layer": "api",
    "legitimate_member": "B admin",
    "observed": "status=200",
    "passed": true,
    "statement": "PATCH /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/clients/b581c012-bc30-51b4-ace4-70c2d7f5f80e"
+  },
+  {
+   "id": "api:c5a760eeea57",
+   "layer": "api",
+   "legitimate_member": "B admin",
+   "observed": "status=200",
+   "passed": true,
+   "statement": "POST /v1/tenants/74d228e6-9427-5a41-8306-578249010ef2/members/b25856d6-c5b0-42f5-bf6a-05452acbea8f/r"
   },
   {
    "id": "api:c694b04f80f9",
@@ -2604,6 +2604,14 @@
    "observed": "rows=17",
    "passed": true,
    "statement": "SELECT id FROM mda.audit_events"
+  },
+  {
+   "id": "db:2e9333ae4ee2",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256,"
   },
   {
    "id": "db:31d3bf472db3",
@@ -2742,14 +2750,6 @@
    "statement": "UPDATE mda.memberships SET revoked_at = now() WHERE tenant_id = %s AND revoked_at IS NULL"
   },
   {
-   "id": "db:6f98fdd47be0",
-   "layer": "db",
-   "legitimate_member": "B admin",
-   "observed": "rowcount=1",
-   "passed": true,
-   "statement": "INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256,"
-  },
-  {
    "id": "db:80c66f23ac97",
    "layer": "db",
    "legitimate_member": "A admin",
@@ -2766,14 +2766,6 @@
    "statement": "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'Injected')"
   },
   {
-   "id": "db:88c2f9c7205f",
-   "layer": "db",
-   "legitimate_member": "B admin",
-   "observed": "rowcount=1",
-   "passed": true,
-   "statement": "INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256,"
-  },
-  {
    "id": "db:9044eb76969d",
    "layer": "db",
    "legitimate_member": "B admin",
@@ -2788,6 +2780,14 @@
    "observed": "rows=1",
    "passed": true,
    "statement": "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'"
+  },
+  {
+   "id": "db:9545b27cb6b0",
+   "layer": "db",
+   "legitimate_member": "A admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256,"
   },
   {
    "id": "db:986d7d567c70",
@@ -2828,14 +2828,6 @@
    "observed": "rows=1",
    "passed": true,
    "statement": "SELECT id FROM mda.jobs WHERE id = %s"
-  },
-  {
-   "id": "db:ae54d2de90e7",
-   "layer": "db",
-   "legitimate_member": "A admin",
-   "observed": "rowcount=1",
-   "passed": true,
-   "statement": "INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256,"
   },
   {
    "id": "db:afe0efdd9459",
@@ -2956,6 +2948,14 @@
    "observed": "rows=1",
    "passed": true,
    "statement": "SELECT id FROM mda.clients WHERE id = %s"
+  },
+  {
+   "id": "db:f2b7e584434e",
+   "layer": "db",
+   "legitimate_member": "B admin",
+   "observed": "rowcount=1",
+   "passed": true,
+   "statement": "INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256,"
   },
   {
    "id": "db:f3f65da6041b",

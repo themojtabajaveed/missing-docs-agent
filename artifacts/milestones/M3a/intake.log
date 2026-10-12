@@ -11,8 +11,8 @@
 tests/test_intake_formats.py::test_fixture_reaches_its_named_outcome[pdf_javascript_via_pypdf]
 tests/test_intake_sandbox.py::test_the_sandbox_reaches_the_same_verdict_as_in_process[pdf_javascript_via_pypdf]
 tests/test_intake_api.py::test_every_fixture_reaches_its_outcome_through_the_api_and_the_worker[pdf_javascript_via_pypdf]
-  /tmp/claude-0/-home-user-missing-docs-agent/9517a823-f357-59cd-bc00-0e644a28a4da/scratchpad/m6wt/tests/intake_fixtures.py:184: DeprecationWarning: add_js is deprecated and will be removed in pypdf 7.0.0. Use add_open_action instead.
+  /tmp/claude-0/-home-user-missing-docs-agent/9517a823-f357-59cd-bc00-0e644a28a4da/scratchpad/m7wt3/tests/intake_fixtures.py:184: DeprecationWarning: add_js is deprecated and will be removed in pypdf 7.0.0. Use add_open_action instead.
     ("pdf_javascript_via_pypdf", lambda: pypdf_with(lambda w: w.add_js("app.alert(1);")), False, "active_content"),
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-292 passed, 4 warnings in 76.55s (0:01:16)
+292 passed, 4 warnings in 72.48s (0:01:12)

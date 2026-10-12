@@ -1,0 +1,305 @@
+{
+ "control": {
+  "failing": [],
+  "name": "control: unmutated copy passes the same test selection",
+  "ok": true,
+  "tests_run": 17
+ },
+ "mutations": [
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_a_contact_change_or_revoked_allowlist_entry_before_dispatch_cancels",
+    "tests.test_send_races::test_a_document_arriving_before_dispatch_cancels_the_send",
+    "tests.test_send_races::test_switching_sending_off_before_dispatch_cancels"
+   ],
+   "failing_total": 3,
+   "file": "src/dispatch/worker.py",
+   "name": "worker: a stale approval is sent anyway",
+   "tests_run": 3
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_switching_sending_off_before_dispatch_cancels"
+   ],
+   "failing_total": 1,
+   "file": "src/dispatch/worker.py",
+   "name": "worker: switching sending off is ignored at dispatch",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_a_contact_change_or_revoked_allowlist_entry_before_dispatch_cancels"
+   ],
+   "failing_total": 1,
+   "file": "src/dispatch/worker.py",
+   "name": "worker: the allowlist is not re-checked at dispatch",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_a_crash_after_the_provider_accepted_never_sends_twice",
+    "tests.test_send_races::test_a_crash_before_the_provider_call_sends_exactly_once_later"
+   ],
+   "failing_total": 2,
+   "file": "src/dispatch/worker.py",
+   "name": "worker: a dead worker's intent is not reconciled",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_a_crash_after_the_provider_accepted_never_sends_twice",
+    "tests.test_send_races::test_a_timeout_after_acceptance_is_unknown_and_reconciled_not_resent"
+   ],
+   "failing_total": 2,
+   "file": "src/dispatch/worker.py",
+   "name": "worker: reconciliation resends blindly",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_dispatch::test_an_approved_allowlisted_message_is_handed_over_once_and_its_receipt_recorded",
+    "tests.test_send_races::test_429_and_5xx_are_retried_after_the_wait_under_the_same_key"
+   ],
+   "failing_total": 2,
+   "file": "src/dispatch/worker.py",
+   "name": "worker: the idempotency key changes per attempt",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_429_and_5xx_are_retried_after_the_wait_under_the_same_key"
+   ],
+   "failing_total": 1,
+   "file": "src/dispatch/worker.py",
+   "name": "worker: Retry-After is ignored",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_a_revoked_credential_fails_for_good_and_is_escalated"
+   ],
+   "failing_total": 1,
+   "file": "src/dispatch/worker.py",
+   "name": "worker: a failure is not escalated",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_a_timeout_after_acceptance_is_unknown_and_reconciled_not_resent"
+   ],
+   "failing_total": 1,
+   "file": "src/dispatch/transport.py",
+   "name": "transport: a timeout is treated as 'not sent'",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_a_revoked_credential_fails_for_good_and_is_escalated"
+   ],
+   "failing_total": 1,
+   "file": "src/dispatch/transport.py",
+   "name": "transport: a rejected credential is retried",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_dispatch::test_sending_is_off_by_default_and_there_is_no_live_mode",
+    "tests.test_dispatch::test_the_transport_refuses_to_leave_this_machine"
+   ],
+   "failing_total": 2,
+   "file": "src/dispatch/transport.py",
+   "name": "transport: a non-loopback provider is allowed",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_dispatch::test_sending_is_off_by_default_and_there_is_no_live_mode"
+   ],
+   "failing_total": 1,
+   "file": "src/dispatch/transport.py",
+   "name": "transport: a live mode exists",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_dispatch::test_sending_is_off_by_default_and_there_is_no_live_mode"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: sending is on by default",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_dispatch::test_only_an_approved_still_valid_message_to_an_allowlisted_address"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: the allowlist is not checked",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_dispatch::test_a_message_other_than_the_approved_one_is_refused"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: an intent for a message other than the approved one",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_dispatch::test_only_an_approved_still_valid_message_to_an_allowlisted_address"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: a stale approval can be sent",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_webhooks_are_signed_deduplicated_and_only_move_forward"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: webhooks are not signature-checked",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_webhooks_are_signed_deduplicated_and_only_move_forward"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: an old webhook can be replayed",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_dispatch::test_a_double_click_is_the_same_intent"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0010_dispatch.up.sql",
+   "name": "db: two intents for one approval",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_the_database_holds_the_line_without_the_application"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0010_dispatch.up.sql",
+   "name": "db: an unsigned event is recorded",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_webhooks_are_signed_deduplicated_and_only_move_forward"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0010_dispatch.up.sql",
+   "name": "db: a webhook event is applied twice",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_webhooks_are_signed_deduplicated_and_only_move_forward"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0010_dispatch.up.sql",
+   "name": "db: a late 'delivered' undoes a bounce",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_the_database_holds_the_line_without_the_application"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0010_dispatch.up.sql",
+   "name": "db: an intent may name another recipient",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_the_send_intent_cannot_be_rewritten"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0010_dispatch.up.sql",
+   "name": "db: an intent can be rewritten",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_the_database_holds_the_line_without_the_application"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0010_dispatch.up.sql",
+   "name": "db: an accepted message can be queued again",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_send_races::test_the_database_holds_the_line_without_the_application"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0010_dispatch.up.sql",
+   "name": "db: staff can claim send intents",
+   "tests_run": 1
+  }
+ ],
+ "n_mutations": 26,
+ "ok": true,
+ "problems": []
+}

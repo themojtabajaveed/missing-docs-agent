@@ -380,3 +380,32 @@ class RejectBody(_Strict):
         return v
 
     _r = field_validator("reason")(classmethod(lambda cls, v: _reason(v)))
+
+
+
+# ---------------------------------------------------------------- send intents (M7)
+class SendIntentBody(_Strict):
+    message_sha256: str
+    checklist_version: str
+
+    @field_validator("message_sha256")
+    @classmethod
+    def _m(cls, v):
+        if not _SHA.match(v): raise ValueError("message_sha256 is 64 hex characters")
+        return v
+
+    _cv = field_validator("checklist_version")(classmethod(lambda cls, v: _version(v)))
+
+
+class AllowlistBody(_Strict):
+    address: str
+    reason: str
+
+    @field_validator("address")
+    @classmethod
+    def _a(cls, v):
+        v = clean_text(v, "address", 254).lower()
+        if not _EMAIL.match(v): raise ValueError("address is not a valid email address")
+        return v
+
+    _r = field_validator("reason")(classmethod(lambda cls, v: _reason(v)))

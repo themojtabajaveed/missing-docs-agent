@@ -1,4 +1,4 @@
-# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), 2026-10-12 19:59 UTC
+# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), 2026-10-12 21:17 UTC
 
 $ python -m mdb.roles provision   # provisioning refuses when a password is missing
 REFUSED: MDA_SERVICE_PASSWORD is not set
@@ -10,10 +10,10 @@ $ python -m mdb.roles provision   # provision again (idempotent)
 roles provisioned on database lifecycle
 exit status: 0
 $ python -m mdb.migrate status   # status before migrating
-{'applied': [], 'pending': [1, 2, 3, 4, 5, 6, 7, 8, 9], 'latest': 9}
+{'applied': [], 'pending': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'latest': 10}
 exit status: 0
 $ python -m mdb.migrate up   # upgrade to latest
-{'applied_now': [1, 2, 3, 4, 5, 6, 7, 8, 9]}
+{'applied_now': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
 applying 0001_identity
 applying 0002_audit
 applying 0003_clients_jobs
@@ -23,6 +23,7 @@ applying 0006_links_previews
 applying 0007_extraction
 applying 0008_checklist
 applying 0009_drafts
+applying 0010_dispatch
 exit status: 0
 $ python -m mdb.migrate up   # upgrade again: applies nothing
 {'applied_now': []}
@@ -43,9 +44,9 @@ $ python -m mdb.seed --environment demo --store-dir <store-dir>   # seed again: 
 {'tenants': 0, 'users': 0, 'memberships': 0, 'clients': 0, 'jobs': 0, 'objects': 0}
 exit status: 0
 $ python -m mdb.audit verify   # verify the audit hash chain of every tenant
-OK   chain=74d228e6-9427-5a41-8306-578249010ef2 events=17 head_seq=17 head_hash=47983618373722c2b05cff32429154dd9da1cc4a7b66e4f2a56de9dc7766eaef
-OK   chain=de08fe03-ad56-56ee-9f6d-fc460950f5ec events=17 head_seq=17 head_hash=b698cb2e48554fd6a1eeacb56dcdfe0e54d6777d5959d5cf987dfd909348721c
-OK   chain=system events=12 head_seq=12 head_hash=ed3a435f6a2b60741c597291e2c2c3e3ecd540b8580c8952310a8e9872b894e1
+OK   chain=74d228e6-9427-5a41-8306-578249010ef2 events=17 head_seq=17 head_hash=e2d83552ba402e340f432beff4a8a1bf00c37775597e9bc1a644c0a5926e0137
+OK   chain=de08fe03-ad56-56ee-9f6d-fc460950f5ec events=17 head_seq=17 head_hash=56332d4d7a2e12a6190c7ad2b73b00eb76cdb121b7b47b0bc37a40ac25f86ba4
+OK   chain=system events=13 head_seq=13 head_hash=4013c50aee8e11741847b666d18e4dfe4887a54258b98e44fb7e9a618a321168
 3 of 3 chains verified
 exit status: 0
 $ python -m mdb.audit verify --chain no-such-chain   # verify a chain that does not exist is a failure
@@ -58,7 +59,8 @@ $ python -m mdb.migrate down --to 2   # rollback without confirmation is refused
 FAILED: MigrationError: DOWN is destructive: pass confirm=True (CLI: --confirm-destroy)
 exit status: 1
 $ python -m mdb.migrate down --to 2 --confirm-destroy   # rollback to version 2 (drops storage, clients, jobs)
-{'rolled_back': [9, 8, 7, 6, 5, 4, 3]}
+{'rolled_back': [10, 9, 8, 7, 6, 5, 4, 3]}
+rolling back 0010_dispatch
 rolling back 0009_drafts
 rolling back 0008_checklist
 rolling back 0007_extraction
@@ -68,10 +70,10 @@ rolling back 0004_storage_objects
 rolling back 0003_clients_jobs
 exit status: 0
 $ python -m mdb.migrate status   # status after rollback
-{'applied': [1, 2], 'pending': [3, 4, 5, 6, 7, 8, 9], 'latest': 9}
+{'applied': [1, 2], 'pending': [3, 4, 5, 6, 7, 8, 9, 10], 'latest': 10}
 exit status: 0
 $ python -m mdb.migrate up   # forward recovery
-{'applied_now': [3, 4, 5, 6, 7, 8, 9]}
+{'applied_now': [3, 4, 5, 6, 7, 8, 9, 10]}
 applying 0003_clients_jobs
 applying 0004_storage_objects
 applying 0005_intake
@@ -79,12 +81,14 @@ applying 0006_links_previews
 applying 0007_extraction
 applying 0008_checklist
 applying 0009_drafts
+applying 0010_dispatch
 exit status: 0
 $ python -m mdb.seed --environment demo --store-dir <store-dir>   # re-seed after recovery (idempotent, repopulates dropped tables)
 {'tenants': 0, 'users': 0, 'memberships': 0, 'clients': 6, 'jobs': 12, 'objects': 2}
 exit status: 0
 $ python -m mdb.migrate down --to 0 --confirm-destroy   # full rollback to version 0
-{'rolled_back': [9, 8, 7, 6, 5, 4, 3, 2, 1]}
+{'rolled_back': [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]}
+rolling back 0010_dispatch
 rolling back 0009_drafts
 rolling back 0008_checklist
 rolling back 0007_extraction
@@ -96,7 +100,7 @@ rolling back 0002_audit
 rolling back 0001_identity
 exit status: 0
 $ python -m mdb.migrate up   # full upgrade again
-{'applied_now': [1, 2, 3, 4, 5, 6, 7, 8, 9]}
+{'applied_now': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
 applying 0001_identity
 applying 0002_audit
 applying 0003_clients_jobs
@@ -106,12 +110,13 @@ applying 0006_links_previews
 applying 0007_extraction
 applying 0008_checklist
 applying 0009_drafts
+applying 0010_dispatch
 exit status: 0
 $ python -m mdb.roles provision   # [production database] provision
 roles provisioned on database lifecycle_prod
 exit status: 0
 $ python -m mdb.migrate up   # [production database] upgrade
-{'applied_now': [1, 2, 3, 4, 5, 6, 7, 8, 9]}
+{'applied_now': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
 applying 0001_identity
 applying 0002_audit
 applying 0003_clients_jobs
@@ -121,6 +126,7 @@ applying 0006_links_previews
 applying 0007_extraction
 applying 0008_checklist
 applying 0009_drafts
+applying 0010_dispatch
 exit status: 0
 $ python -m mdb.migrate declare-environment production   # [production database] declare production
 {'environment': 'production'}
@@ -129,7 +135,7 @@ $ python -m mdb.migrate down --to 0 --confirm-destroy   # [production database] 
 FAILED: MigrationError: refusing to roll back a production deployment: restore a backup instead
 exit status: 1
 $ python -m mdb.migrate status   # [production database] status unchanged
-{'applied': [1, 2, 3, 4, 5, 6, 7, 8, 9], 'pending': [], 'latest': 9}
+{'applied': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'pending': [], 'latest': 10}
 exit status: 0
 
 ########## SCHEMA, ROLES AND POLICIES AS THEY EXIST AFTER THE LIFECYCLE ##########
@@ -178,7 +184,7 @@ extraction_results | mda_owner | True | True | 8
 extraction_usage | mda_owner | True | True | 5
 field_reviews | mda_owner | True | True | 2
 intake_jobs | mda_owner | True | True | 5
-job_checklists | mda_owner | True | True | 4
+job_checklists | mda_owner | True | True | 5
 job_facts | mda_owner | True | True | 3
 job_manual_items | mda_owner | True | True | 3
 jobs | mda_owner | True | True | 7
@@ -188,13 +194,16 @@ model_config_blocks | mda_owner | True | True | 2
 model_configs | mda_owner | True | True | 5
 requirement_decisions | mda_owner | True | True | 3
 requirement_templates | mda_owner | True | True | 4
+send_allowlist | mda_owner | True | True | 4
+send_events | mda_owner | True | True | 3
+send_intents | mda_owner | True | True | 5
 storage_objects | mda_owner | True | True | 4
 tenant_checklist_policy | mda_owner | True | True | 4
 tenant_extraction_policy | mda_owner | True | True | 5
 tenants | mda_owner | True | True | 5
 upload_links | mda_owner | True | True | 6
 uploads | mda_owner | True | True | 7
-users | mda_owner | True | True | 9
+users | mda_owner | True | True | 10
 
 == policies ==
 tablename | policyname | cmd | roles | qual | with_check
@@ -270,6 +279,7 @@ intake_jobs | intake_jobs_queue_read | SELECT | ['mda_queue'] | true |
 intake_jobs | intake_jobs_queue_update | UPDATE | ['mda_queue'] | true | true
 intake_jobs | intake_jobs_service_read | SELECT | ['mda_service'] | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service()) | 
 intake_jobs | intake_jobs_service_update | UPDATE | ['mda_service'] | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service()) | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service())
+job_checklists | job_checklists_service_lock | UPDATE | ['mda_service'] | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service()) | false
 job_checklists | job_checklists_service_read | SELECT | ['mda_service'] | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service()) | 
 job_checklists | job_checklists_staff_insert | INSERT | ['mda_authenticated'] |  | ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) = ANY (ARRAY['admin'::text, 'reviewer'::text])))
 job_checklists | job_checklists_staff_read | SELECT | ['mda_authenticated'] | ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) IS NOT NULL)) | 
@@ -309,6 +319,18 @@ requirement_templates | requirement_templates_admin_insert | INSERT | ['mda_auth
 requirement_templates | requirement_templates_operator_insert | INSERT | ['mda_service'] |  | ((tenant_id IS NULL) AND (mda.current_actor_id() = '00000000-0000-4000-8000-000000000001'::uuid))
 requirement_templates | requirement_templates_service_read | SELECT | ['mda_service'] | (mda.actor_is_service() AND ((tenant_id IS NULL) OR (tenant_id = mda.current_tenant_id()))) | 
 requirement_templates | requirement_templates_staff_read | SELECT | ['mda_authenticated'] | ((mda.current_tenant_id() IS NOT NULL) AND (mda.actor_role(mda.current_tenant_id()) IS NOT NULL) AND ((tenant_id IS NULL) OR (tenant_id = mda.current_tenant_id()))) | 
+send_allowlist | send_allowlist_admin_insert | INSERT | ['mda_authenticated'] |  | ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) = 'admin'::text))
+send_allowlist | send_allowlist_admin_update | UPDATE | ['mda_authenticated'] | ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) = 'admin'::text)) | ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) = 'admin'::text))
+send_allowlist | send_allowlist_service_read | SELECT | ['mda_service'] | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service()) | 
+send_allowlist | send_allowlist_staff_read | SELECT | ['mda_authenticated'] | ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) IS NOT NULL)) | 
+send_events | send_events_queue_all | ALL | ['mda_queue'] | true | true
+send_events | send_events_service_read | SELECT | ['mda_service'] | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service()) | 
+send_events | send_events_staff_read | SELECT | ['mda_authenticated'] | ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) IS NOT NULL)) | 
+send_intents | send_intents_queue_all | ALL | ['mda_queue'] | true | true
+send_intents | send_intents_service_read | SELECT | ['mda_service'] | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service()) | 
+send_intents | send_intents_service_update | UPDATE | ['mda_service'] | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service()) | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service())
+send_intents | send_intents_staff_insert | INSERT | ['mda_authenticated'] |  | ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) = ANY (ARRAY['admin'::text, 'reviewer'::text])))
+send_intents | send_intents_staff_read | SELECT | ['mda_authenticated'] | ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) IS NOT NULL)) | 
 storage_objects | storage_objects_audit_read | SELECT | ['mda_audit'] | true | 
 storage_objects | storage_objects_service_insert | INSERT | ['mda_service'] |  | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service())
 storage_objects | storage_objects_service_read | SELECT | ['mda_service'] | ((tenant_id = mda.current_tenant_id()) AND mda.actor_is_service()) | 
@@ -341,6 +363,7 @@ uploads | uploads_service_update | UPDATE | ['mda_service'] | ((tenant_id = mda.
 uploads | uploads_staff_insert | INSERT | ['mda_authenticated'] |  | ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) = ANY (ARRAY['admin'::text, 'reviewer'::text])))
 uploads | uploads_staff_read | SELECT | ['mda_authenticated'] | ((tenant_id = mda.current_tenant_id()) AND (mda.actor_role(tenant_id) IS NOT NULL)) | 
 users | users_owner_bootstrap | INSERT | ['mda_owner'] |  | ((id = '00000000-0000-4000-8000-000000000001'::uuid) AND (kind = 'service'::text))
+users | users_owner_bootstrap_dispatch | INSERT | ['mda_owner'] |  | ((id = '00000000-0000-4000-8000-000000000005'::uuid) AND (kind = 'service'::text))
 users | users_owner_bootstrap_extraction | INSERT | ['mda_owner'] |  | ((id = '00000000-0000-4000-8000-000000000004'::uuid) AND (kind = 'service'::text))
 users | users_owner_bootstrap_link | INSERT | ['mda_owner'] |  | ((id = '00000000-0000-4000-8000-000000000003'::uuid) AND (kind = 'service'::text))
 users | users_owner_bootstrap_worker | INSERT | ['mda_owner'] |  | ((id = '00000000-0000-4000-8000-000000000002'::uuid) AND (kind = 'service'::text))
@@ -412,6 +435,14 @@ requirement_decisions | mda_authenticated | SELECT
 requirement_decisions | mda_service | SELECT
 requirement_templates | mda_authenticated | SELECT
 requirement_templates | mda_service | SELECT
+send_allowlist | mda_authenticated | SELECT
+send_allowlist | mda_service | SELECT
+send_events | mda_authenticated | SELECT
+send_events | mda_queue | INSERT,SELECT
+send_events | mda_service | SELECT
+send_intents | mda_authenticated | SELECT
+send_intents | mda_queue | SELECT,UPDATE
+send_intents | mda_service | SELECT
 storage_objects | mda_authenticated | SELECT
 storage_objects | mda_service | INSERT,SELECT
 tenant_checklist_policy | mda_authenticated | SELECT
@@ -442,11 +473,15 @@ extraction_usage | mda_queue | calls
 intake_jobs | mda_queue | attempts,created_at,created_by,id,last_error,lease_owner,lease_until,max_attempts,run_after,state,tenant_id,updated_at,updated_by,upload_id
 intake_jobs | mda_service | attempts,last_error,lease_owner,lease_until,run_after,state
 job_checklists | mda_authenticated | template_id,version
+job_checklists | mda_service | version
 jobs | mda_authenticated | period_end,period_start,status,title
 jobs | mda_service | period_end,period_start,status,title
 memberships | mda_authenticated | revoked_at,role
 memberships | mda_service | revoked_at,role
 model_configs | mda_service | status
+send_allowlist | mda_authenticated | revoked_at
+send_intents | mda_queue | attempts,created_at,created_by,decision_id,draft_id,id,job_id,lease_owner,lease_until,message_sha256,provider_message_id,reason,recipient,run_after,state,tenant_id,transport,updated_at,updated_by,version
+send_intents | mda_service | attempts,lease_owner,lease_until,provider_message_id,reason,run_after,state,version
 tenant_checklist_policy | mda_authenticated | auto_accept,reason,version
 tenant_extraction_policy | mda_authenticated | config_ids,deadline_seconds,max_calls_per_document,max_calls_per_job_day,max_calls_per_tenant_day,version
 upload_links | mda_authenticated | revoked_at
@@ -468,6 +503,7 @@ chase_draft_guard | mda_owner | False | {mda_owner=X/mda_owner,mda_authenticated
 checklist_policy_guard | mda_owner | False | {mda_owner=X/mda_owner,mda_authenticated=X/mda_owner,mda_service=X/mda_owner}
 claim_extraction_job | mda_queue | True | {mda_queue=X/mda_queue,mda_service=X/mda_queue}
 claim_intake_job | mda_queue | True | {mda_queue=X/mda_queue,mda_service=X/mda_queue}
+claim_send_intent | mda_queue | True | {mda_queue=X/mda_queue,mda_service=X/mda_queue}
 client_alias_guard | mda_owner | False | {mda_owner=X/mda_owner,mda_authenticated=X/mda_owner,mda_service=X/mda_owner}
 current_actor_id | mda_owner | False | {mda_owner=X/mda_owner,mda_authenticated=X/mda_owner,mda_service=X/mda_owner,mda_policy=X/mda_owner,mda_audit=X/mda_owner,mda_queue=X/mda_owner,mda_linkdef=X/mda_owner,mda_review=X/mda_owner}
 current_environment | mda_owner | False | {mda_owner=X/mda_owner,mda_authenticated=X/mda_owner,mda_service=X/mda_owner,mda_policy=X/mda_owner,mda_audit=X/mda_owner,mda_linkdef=X/mda_owner}
@@ -498,10 +534,13 @@ link_view | mda_linkdef | True | {mda_linkdef=X/mda_linkdef,mda_link=X/mda_linkd
 membership_revocation | mda_owner | False | {mda_owner=X/mda_owner}
 model_config_guard | mda_owner | False | {mda_owner=X/mda_owner}
 record_event | mda_audit | True | {mda_audit=X/mda_audit,mda_service=X/mda_audit}
+record_send_event | mda_queue | True | {mda_queue=X/mda_queue,mda_link=X/mda_queue}
 refuse_upload_in_production | mda_owner | False | {mda_owner=X/mda_owner}
 request_extraction_retry | mda_queue | True | {mda_queue=X/mda_queue,mda_authenticated=X/mda_queue}
 reserve_extraction_call | mda_queue | True | {mda_queue=X/mda_queue,mda_service=X/mda_queue}
 review_extraction | mda_review | True | {mda_review=X/mda_review,mda_authenticated=X/mda_review}
+send_allowlist_guard | mda_owner | False | {mda_owner=X/mda_owner,mda_authenticated=X/mda_owner,mda_service=X/mda_owner,mda_queue=X/mda_owner}
+send_intent_guard | mda_owner | False | {mda_owner=X/mda_owner,mda_authenticated=X/mda_owner,mda_service=X/mda_owner,mda_queue=X/mda_owner}
 stamp_actor | mda_owner | False | {mda_owner=X/mda_owner}
 tenant_environment_guard | mda_owner | False | {mda_owner=X/mda_owner}
 upload_job_limit | mda_owner | False | {mda_owner=X/mda_owner}
@@ -524,3 +563,4 @@ version | name | up_sha | applied_by
 7 | extraction | f73d833d6be3 | postgres
 8 | checklist | 2d6d8ff31c7e | postgres
 9 | drafts | f5af3371c3d6 | postgres
+10 | dispatch | 414f30c6575b | postgres

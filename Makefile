@@ -10,7 +10,7 @@ EVIDENCE := artifacts/milestones/M0
 SETUP_LOG := $(EVIDENCE)/setup_transcript.txt
 
 # M2 needs PostgreSQL 16 SERVER binaries (initdb, pg_ctl) for its throwaway test cluster; it fails loudly if they are missing.
-.PHONY: test-approval test-ui demo evidence-m6 negative-check-m6 verify-m6 test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
+.PHONY: test-dispatch test-send-races evidence-m7 negative-check-m7 verify-m7 test-approval test-ui demo evidence-m6 negative-check-m6 verify-m6 test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
 
 # Create the virtualenv and install the hashed lockfile (refuses unhashed or mismatched packages).
 # The full transcript, including `pip check` and the resulting package list, is saved as evidence. Re-running rewrites it.
@@ -264,3 +264,26 @@ negative-check-m6:
 
 verify-m6: test-approval test-ui evidence-m6 negative-check-m6
 	$(PY) scripts/m6_audit.py verify
+
+# ------------------------------------------------------------------------------------------------ M7: send intents through the loopback test transport
+# Evidence goes to artifacts/milestones/M7/. Sending is off by default; the only transport is the loopback fake mail provider (tests/fake_mail_provider.py).
+M7_EVIDENCE := artifacts/milestones/M7
+
+# Send intents over HTTP and the dispatcher: off by default, approved + still valid + allowlisted only, one intent per approval, a signed receipt.
+test-dispatch:
+	mkdir -p $(M7_EVIDENCE)
+	$(M2_PYTEST) tests/test_dispatch.py --junitxml=$(M7_EVIDENCE)/dispatch_junit.xml 2>&1 | tee $(M7_EVIDENCE)/dispatch.log
+
+# Crashes before/after acceptance, timeouts, 429/5xx/401, racing dispatchers, staleness before dispatch, forged/replayed/reordered webhooks, DB guards.
+test-send-races:
+	mkdir -p $(M7_EVIDENCE)
+	$(M2_PYTEST) tests/test_send_races.py --junitxml=$(M7_EVIDENCE)/send_races_junit.xml 2>&1 | tee $(M7_EVIDENCE)/send_races.log
+
+evidence-m7:
+	$(PY) scripts/m7_audit.py lifecycle
+
+negative-check-m7:
+	$(PY) scripts/m7_audit.py negative-check
+
+verify-m7: test-dispatch test-send-races evidence-m7 negative-check-m7
+	$(PY) scripts/m7_audit.py verify

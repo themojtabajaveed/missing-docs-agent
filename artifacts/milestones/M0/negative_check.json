@@ -5,7 +5,7 @@
     "failed_baseline": true,
     "tested_row_without_test_id": true
   },
-  "generated_utc": "2026-10-12T19:58:07+00:00",
+  "generated_utc": "2026-10-12T21:15:59+00:00",
   "note": "Problems not listed in expected_detections (e.g. 'baseline commit is not an ancestor') come from the copy having no .git; they are irrelevant here.",
   "ok": true,
   "problems_reported": [

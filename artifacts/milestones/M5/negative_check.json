@@ -53,9 +53,10 @@
    "applied": true,
    "detected": true,
    "failing": [
+    "tests.test_checklist_properties::test_only_good_evidence_completes_anything",
     "tests.test_checklist_units::test_an_unchecked_date_is_never_accepted_automatically"
    ],
-   "failing_total": 1,
+   "failing_total": 2,
    "file": "src/requirements/engine.py",
    "name": "engine: an unchecked date is trusted",
    "tests_run": 2
@@ -232,10 +233,9 @@
    "applied": true,
    "detected": true,
    "failing": [
-    "tests.test_checklist_properties::test_coverage_arithmetic_is_exact",
     "tests.test_checklist_units::test_a_statement_running_past_the_period_counts_only_inside_it"
    ],
-   "failing_total": 2,
+   "failing_total": 1,
    "file": "src/requirements/engine.py",
    "name": "engine: a statement's period is not clipped to the job",
    "tests_run": 2

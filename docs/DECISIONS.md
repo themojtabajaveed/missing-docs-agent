@@ -208,6 +208,31 @@ Status: **Accepted under the reviewer's standing overnight approval** of 12 Oct 
   - The demo uses a fake scanner and a fake model.
   - Previews show page 1 only.
 
+## ADR-013 Sending: an outbox through a loopback test transport only, off by default, re-checked at dispatch
+
+Status: **Accepted under the reviewer's standing overnight approval** of 12 Oct 2026, following `docs/milestones/M7_PLAN.md`. The decisions in that plan were taken by Claude inside that approval and are listed there for the reviewer to confirm or overturn.
+
+- **No real provider.** The only adapter, `FakeTransport`, refuses anything but `http://127.0.0.1` or `http://localhost`.
+  - `MDA_SEND_MODE` is `off` (the default) or `fake`; any other value is an error, and there is no live mode in code.
+  - Adding a real provider, an account and a live mode is a separate change that needs the founder's authorisation.
+- **What may be sent.** A send intent is created only when all of these hold:
+  - the draft's approval is still valid (M6 rules);
+  - the request names the approved message hash and checklist version;
+  - the recipient is on the practice's send allowlist (admin with MFA, audited, revoke-only).
+  - The database refuses an intent that does not equal the approved message and recipient. There is one intent per approval, so a double click returns the same one.
+- **Dispatch.** The worker claims an intent across practices through `mda.claim_send_intent` (SKIP LOCKED, owned by `mda_queue`), then in the practice's transaction:
+  - it locks the job's checklist row and re-checks everything (staleness, allowlist, mode), cancelling with a `stale_before_dispatch` reason if anything changed;
+  - it commits a lease, then calls the provider outside any transaction, with the intent id as the idempotency key;
+  - it records the answer only if it still holds the lease (a fence).
+- **Unknown outcomes.** A timeout or dropped connection after the request is `unknown`. So is an expired lease, meaning a worker died. Both are reconciled by asking the provider by idempotency key, never by sending again.
+  - 429 and 5xx are retried after Retry-After, under the same key.
+  - 401, 403 and other 4xx are final, and escalated by an audit event.
+- **Webhooks.** `POST /v1/webhooks/mail`: HMAC-SHA256 over `<timestamp>.<body>` with `MDA_MAIL_WEBHOOK_SECRET` (never logged), within 5 minutes, compared in constant time.
+  - It runs as `mda_link`, and `mda.record_send_event` refuses unless the API has marked the signature as checked.
+  - Events are deduped by provider event id and move a status only forward (accepted → delivered or bounced; delivered → bounced). An event that cannot is kept, marked not applied.
+- **Words.** `accepted` is "handed to the provider, not proof of delivery", and `delivered` is "the provider says so, not proof it was read". Nothing says "read".
+- **Known limits.** No real provider (R46). A bounce is a status, not an alert (R47). One webhook secret, with no rotation.
+
 ## Open decisions for the founder
 
 | Decision | Needed by | Default if unanswered |

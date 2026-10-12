@@ -86,6 +86,7 @@ Requires Python 3.12 (pinned in `.python-version`).
     make verify-m4                           # M4: extraction (units with property tests, database, worker, API, eval kit v3), provider faults incl. a real crash, lifecycle, 57-defect negative check
     make verify-m5                           # M5: checklist (units, named safety suite, eval harness, database, API), properties, lifecycle, planted-defect negative check
     make verify-m6                           # M6: drafts and approval (API, database), the staff screen in Chromium (axe, keyboard, CSP, 390 px and desktop), lifecycle, demo self-check, negative check
+    make verify-m7                           # M7: send intents through the loopback test transport (off by default; no real email possible), send races, webhooks, lifecycle, negative check
     make demo                                # M6: the local end-to-end demo (synthetic, this machine only); prints sign-in links
     make eval-live PROVIDER=gemini:<pinned-model-id> DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1   # LIVE, frozen manifests only, synthetic only; needs GEMINI_API_KEY in the environment
     .venv/bin/python -m pytest tests -q      # run the tests directly (several write into outputs/)

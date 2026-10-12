@@ -1,7 +1,7 @@
 {
   "env_vars_scrubbed_count": 23,
   "failed_steps": [],
-  "finished_utc": "2026-10-12T19:58:03+00:00",
+  "finished_utc": "2026-10-12T21:15:55+00:00",
   "milestone": "M0",
   "network_isolated": true,
   "ok": true,
@@ -10,11 +10,11 @@
   "python": "3.12.3",
   "repo": {
     "branch": "HEAD",
-    "commit": "b443a18feb2c101290cf7df614a0c3add862d310",
+    "commit": "6fff3409c7533409dec740a88ae30b475d71e7dc",
     "dirty": false,
     "dirty_paths": []
   },
-  "started_utc": "2026-10-12T19:57:24+00:00",
+  "started_utc": "2026-10-12T21:15:18+00:00",
   "steps": [
     {
       "command": "unshare -rn /home/user/missing-docs-agent/.venv/bin/python src/extract/make_report.py",
@@ -23,16 +23,16 @@
       "seconds": 0.03
     },
     {
-      "command": "unshare -rn /home/user/missing-docs-agent/.venv/bin/python -m pytest tests --ignore=tests/test_migrations.py --ignore=tests/test_isolation.py --ignore=tests/test_db_security.py --ignore=tests/test_api_auth.py --ignore=tests/test_api_functional.py --ignore=tests/test_persistence.py --ignore=tests/test_static_guards.py --ignore=tests/test_intake_db.py --ignore=tests/test_intake_api.py --ignore=tests/test_upload_faults.py --ignore=tests/test_intake_sandbox.py --ignore=tests/test_scanner_clamav.py --ignore=tests/test_links_db.py --ignore=tests/test_links_api.py --ignore=tests/test_preview.py --ignore=tests/test_link_faults.py --ignore=tests/test_upload_page_browser.py --ignore=tests/test_extraction_db.py --ignore=tests/test_extraction_worker.py --ignore=tests/test_extraction_api.py --ignore=tests/test_provider_faults.py --ignore=tests/test_evalkit_v3.py --ignore=tests/test_checklist_db.py --ignore=tests/test_checklist_api.py --ignore=tests/test_drafts_db.py --ignore=tests/test_drafts_api.py --ignore=tests/test_staff_ui_browser.py -q -p no:cacheprovider --junitxml=/tmp/claude-0/-home-user-missing-docs-agent/9517a823-f357-59cd-bc00-0e644a28a4da/scratchpad/m6wt/artifacts/milestones/M0/baseline_junit.xml",
+      "command": "unshare -rn /home/user/missing-docs-agent/.venv/bin/python -m pytest tests --ignore=tests/test_migrations.py --ignore=tests/test_isolation.py --ignore=tests/test_db_security.py --ignore=tests/test_api_auth.py --ignore=tests/test_api_functional.py --ignore=tests/test_persistence.py --ignore=tests/test_static_guards.py --ignore=tests/test_intake_db.py --ignore=tests/test_intake_api.py --ignore=tests/test_upload_faults.py --ignore=tests/test_intake_sandbox.py --ignore=tests/test_scanner_clamav.py --ignore=tests/test_links_db.py --ignore=tests/test_links_api.py --ignore=tests/test_preview.py --ignore=tests/test_link_faults.py --ignore=tests/test_upload_page_browser.py --ignore=tests/test_extraction_db.py --ignore=tests/test_extraction_worker.py --ignore=tests/test_extraction_api.py --ignore=tests/test_provider_faults.py --ignore=tests/test_evalkit_v3.py --ignore=tests/test_checklist_db.py --ignore=tests/test_checklist_api.py --ignore=tests/test_drafts_db.py --ignore=tests/test_drafts_api.py --ignore=tests/test_staff_ui_browser.py --ignore=tests/test_dispatch.py --ignore=tests/test_send_races.py -q -p no:cacheprovider --junitxml=/tmp/claude-0/-home-user-missing-docs-agent/9517a823-f357-59cd-bc00-0e644a28a4da/scratchpad/m7wt3/artifacts/milestones/M0/baseline_junit.xml",
       "exit_code": 0,
       "log": "baseline_pytest.txt",
-      "seconds": 37.91
+      "seconds": 36.7
     },
     {
       "command": "unshare -rn /home/user/missing-docs-agent/.venv/bin/python src/extract/run_eval.py --set clean --provider regex_baseline",
       "exit_code": 0,
       "log": "baseline_eval_clean.txt",
-      "seconds": 0.13
+      "seconds": 0.16
     },
     {
       "command": "unshare -rn /home/user/missing-docs-agent/.venv/bin/python src/extract/run_eval.py --set evalset --provider regex_baseline",
@@ -44,7 +44,7 @@
       "command": "unshare -rn /home/user/missing-docs-agent/.venv/bin/python src/checklist/engine.py",
       "exit_code": 0,
       "log": "baseline_engine_cli.txt",
-      "seconds": 0.11
+      "seconds": 0.08
     }
   ],
   "tests": {

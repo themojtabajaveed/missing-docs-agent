@@ -18,7 +18,9 @@ from .db import Database, SessionRejected
 from . import export
 from .export import attachment_header, clean_content_type, clean_filename, to_csv
 from .schemas import (AliasBody, ChecklistAssign, ChecklistPolicyBody, ClientCreate, ClientPatch, DecisionBody, FactBody, JobCreate, JobPatch, LinkBody, LinkCreate,
-                      ManualItemBody, PolicyBody, ReviewBody, TemplateBody, DraftCreate, DraftEdit, ApprovalBody, RejectBody)
+                      ManualItemBody, PolicyBody, ReviewBody, TemplateBody, DraftCreate, DraftEdit, ApprovalBody, RejectBody, SendIntentBody, AllowlistBody)
+from dispatch import transport as sending
+import hmac, os
 from drafts import compose as drafting
 from requirements import engine as req_engine, store as req_store, template as req_template
 from . import client_pages, staff_pages
@@ -906,6 +908,106 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                                                   (view == "pending" and (ck["still_being_read"] or ck["could_not_be_read"]))))
                 if keep: out.append(row)
         return {"view": view, "items": out}
+
+    # ---------------------------------------------------------------- send intents (M7): only through the loopback test transport; off by default
+    INTENT_COLS = "id, job_id, draft_id, decision_id, recipient, message_sha256, transport, state, reason, provider_message_id, attempts, created_at, created_by, updated_at"
+    STATE_WORDS = {"queued": "Waiting to be handed to the test transport", "dispatching": "Being handed to the test transport", "accepted": "Accepted by the test transport (not proof of delivery)",
+                   "delivered": "The test transport reports it delivered (not proof it was read)", "bounced": "Bounced: a person needs to check the address",
+                   "failed": "Failed: a person needs to look", "unknown": "Outcome unknown: being reconciled, it will not be sent again blindly", "cancelled": "Cancelled before sending"}
+
+    def present_intent(r):
+        return {**r, "state_text": STATE_WORDS[r["state"]], "real_email_sent": False,
+                "note": "Only the loopback test transport exists: no real message is ever sent by this system."}
+
+    @app.post("/v1/tenants/{tid}/drafts/{did}/send-intents")
+    def create_send_intent(tid: uuid.UUID, did: uuid.UUID, body: SendIntentBody, response: Response, p: Principal = Depends(auth)):
+        try: m = sending.mode(os.environ)
+        except sending.TransportError: m = "off"
+        if m == "off": raise HTTPException(409, detail={"error": "sending_disabled", "message": "Sending is off. Export the approved message and send it yourself."})
+        with tenant(p, tid, "write") as cur:
+            d = load_draft(cur, tid, did)
+            cur.execute("SELECT 1 FROM mda.job_checklists WHERE tenant_id = %s AND job_id = %s FOR UPDATE", (str(tid), str(d["job_id"])))
+            st = draft_state(cur, tid, d)
+            dec = st["decision"]
+            if dec is not None:
+                cur.execute(f"SELECT {INTENT_COLS} FROM mda.send_intents WHERE tenant_id = %s AND decision_id = %s", (str(tid), str(dec["id"])))
+                existing = one(cur)
+                if existing: response.status_code = 200; return present_intent(existing)          # a double click is the same intent
+            if st["status"] != "approved":
+                raise HTTPException(409, detail={"error": "not_sendable", "status": st["status"], "reasons": st["stale_reasons"], "message": " ".join(st["stale_text"]) or "Approve the latest draft first."})
+            if body.message_sha256 != d["message_sha256"] or body.checklist_version != d["checklist_version"]:
+                raise HTTPException(409, detail={"error": "message_changed", "message": "This is not the message you approved. Reload the draft."})
+            cur.execute("SELECT 1 FROM mda.send_allowlist WHERE tenant_id = %s AND address = lower(%s) AND revoked_at IS NULL", (str(tid), d["recipient"]))
+            if cur.fetchone() is None: raise HTTPException(409, detail={"error": "not_allowlisted", "message": "This address is not on the practice's send allowlist (test transport only)."})
+            cur.execute(f"""INSERT INTO mda.send_intents (tenant_id, job_id, draft_id, decision_id, recipient, message_sha256, transport) VALUES (%s, %s, %s, %s, %s, %s, 'fake')
+                            ON CONFLICT (tenant_id, decision_id) DO NOTHING RETURNING {INTENT_COLS}""", (str(tid), str(d["job_id"]), str(did), str(dec["id"]), d["recipient"], d["message_sha256"]))
+            r = one(cur)
+            if r is None:
+                cur.execute(f"SELECT {INTENT_COLS} FROM mda.send_intents WHERE tenant_id = %s AND decision_id = %s", (str(tid), str(dec["id"])))
+                response.status_code = 200; return present_intent(one(cur))
+            response.status_code = 201
+            return present_intent(r)
+
+    @app.get("/v1/tenants/{tid}/send-intents/{iid}")
+    def get_send_intent(tid: uuid.UUID, iid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute(f"SELECT {INTENT_COLS} FROM mda.send_intents WHERE tenant_id = %s AND id = %s", (str(tid), str(iid)))
+            r = one(cur)
+            if r is None: raise err(404, "not_found")
+            cur.execute("SELECT provider_event_id, event_type, occurred_at, applied, received_at FROM mda.send_events WHERE tenant_id = %s AND intent_id = %s ORDER BY received_at", (str(tid), str(iid)))
+            return {**present_intent(r), "events": rows(cur)}
+
+    @app.get("/v1/tenants/{tid}/jobs/{jid}/send-intents")
+    def list_send_intents(tid: uuid.UUID, jid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
+            if cur.fetchone() is None: raise err(404, "not_found")
+            cur.execute(f"SELECT {INTENT_COLS} FROM mda.send_intents WHERE tenant_id = %s AND job_id = %s ORDER BY created_at DESC", (str(tid), str(jid)))
+            return {"items": [present_intent(r) for r in rows(cur)], "send_mode": os.environ.get("MDA_SEND_MODE", "off")}
+
+    @app.get("/v1/tenants/{tid}/send-allowlist")
+    def list_allowlist(tid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute("SELECT id, address, reason, revoked_at, created_at, created_by FROM mda.send_allowlist WHERE tenant_id = %s ORDER BY created_at", (str(tid),))
+            return {"items": rows(cur)}
+
+    @app.post("/v1/tenants/{tid}/send-allowlist", status_code=201)
+    def add_allowlist(tid: uuid.UUID, body: AllowlistBody, p: Principal = Depends(auth)):
+        with tenant(p, tid, "admin") as cur:
+            cur.execute("INSERT INTO mda.send_allowlist (tenant_id, address, reason) VALUES (%s, %s, %s) RETURNING id, address, reason, revoked_at, created_at", (str(tid), body.address, body.reason))
+            return one(cur)
+
+    @app.post("/v1/tenants/{tid}/send-allowlist/{aid}/revoke")
+    def revoke_allowlist(tid: uuid.UUID, aid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid, "admin") as cur:
+            cur.execute("UPDATE mda.send_allowlist SET revoked_at = now() WHERE tenant_id = %s AND id = %s AND revoked_at IS NULL RETURNING id, address, revoked_at", (str(tid), str(aid)))
+            r = one(cur)
+        if r is None: raise err(404, "not_found")
+        return r
+
+    @app.post("/v1/webhooks/mail")
+    async def mail_webhook(request: Request):
+        """A provider event. Authenticated by HMAC-SHA256 over '<timestamp>.<body>' with MDA_MAIL_WEBHOOK_SECRET (never logged), within 5 minutes.
+        Recorded once per event id; it can only move a status forward."""
+        secret = os.environ.get("MDA_MAIL_WEBHOOK_SECRET", "")
+        raw = await request.body()
+        if not secret or len(raw) > 16384: raise err(401, "unauthorized")
+        ts, sig = request.headers.get("x-mail-timestamp", ""), request.headers.get("x-mail-signature", "")
+        try: age = abs(time.time() - int(ts))
+        except ValueError: raise err(401, "unauthorized")
+        good = hmac.new(secret.encode(), ts.encode() + b"." + raw, hashlib.sha256).hexdigest()
+        if age > 300 or not hmac.compare_digest(good, sig): raise err(401, "unauthorized")
+        try:
+            ev = json.loads(raw); eid, kind, mid = str(ev["id"]), str(ev["type"]), str(ev["message_id"])
+            at = dt.datetime.fromisoformat(str(ev["occurred_at"]).replace("Z", "+00:00"))
+        except (ValueError, KeyError, TypeError): raise err(422, "invalid_request")
+        if kind not in ("delivered", "bounced", "failed") or not (1 <= len(eid) <= 200) or not (1 <= len(mid) <= 200): raise err(422, "invalid_request")
+        def record():
+            with db.webhook() as cur:
+                cur.execute("SELECT mda.record_send_event(%s, %s, %s, %s, %s)", (mid, eid, kind, at, hashlib.sha256(raw).hexdigest()))
+                return cur.fetchone()[0]
+        outcome = await run_in_threadpool(record)
+        return {"outcome": outcome}
 
     # ---------------------------------------------------------------- administration
     @app.get("/v1/tenants/{tid}/members")
