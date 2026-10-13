@@ -125,6 +125,9 @@ def cmd_lifecycle(a):
 def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
 
 
+def ML(name, file, pairs, tests, expect): return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect)
+
+
 HO, CO, AP, MG, JS = "src/drafts/handoff.py", "src/drafts/compose.py", "src/api/app.py", "db/migrations/0011_handoffs.up.sql", "src/api/static/staff/app.js"
 TL, TA, TD, TU = ("tests/test_" + f + ".py" for f in ("handoff_links", "handoff_api", "handoff_db", "handoff_ui_browser"))
 MUT = [
@@ -152,7 +155,8 @@ MUT = [
     M("db: a hand-off of another message", MG, "     OR k.message_sha256 IS DISTINCT FROM NEW.message_sha256 OR d.message_sha256 IS DISTINCT FROM NEW.message_sha256\n", "\n", [TD], ["binds_exactly"]),
     M("db: a system send after a hand-off", MG, "  IF EXISTS (SELECT 1 FROM mda.draft_handoffs h WHERE h.tenant_id = NEW.tenant_id AND h.decision_id = NEW.decision_id) THEN", "  IF false THEN", [TD], ["exclude_each_other_in_the_database"]),
     M("db: a report without a hand-off", MG, "  IF NOT EXISTS (SELECT 1 FROM mda.draft_handoffs h WHERE h.tenant_id = NEW.tenant_id AND h.decision_id = NEW.decision_id) THEN\n    RAISE EXCEPTION 'a send can be reported", "  IF false THEN\n    RAISE EXCEPTION 'a send can be reported", [TD], ["needs_a_hand_off"]),
-    M("db: a correction without a note", MG, "IF NEW.seq = 2 AND NEW.note IS NULL THEN RAISE", "IF false THEN RAISE", [TD], ["needs_a_hand_off"]),
+    ML("db: a correction without a note (the trigger and the table check: two layers)", MG, [("IF NEW.seq = 2 AND NEW.note IS NULL THEN RAISE", "IF false THEN RAISE"),
+       ("  CHECK (seq = 1 OR note IS NOT NULL)                                  -- a correction says why\n", "  CHECK (true)\n")], [TD], ["needs_a_hand_off"]),
     M("db: a report corrected again and again", MG, "IF n >= 2 THEN RAISE EXCEPTION 'a send report can be corrected once'", "IF false THEN RAISE EXCEPTION 'a send report can be corrected once'", [TD], ["needs_a_hand_off"]),
     M("db: four-eyes is not enforced", MG, "    IF author = NEW.created_by THEN RAISE EXCEPTION 'four-eyes approval", "    IF false THEN RAISE EXCEPTION 'four-eyes approval", [TD], ["enforced_by_the_database"]),
     M("db: switching four-eyes off revives old approvals", MG, "NEW.last_enabled_at := CASE WHEN NEW.four_eyes AND NOT OLD.four_eyes THEN clock_timestamp() ELSE OLD.last_enabled_at END;",

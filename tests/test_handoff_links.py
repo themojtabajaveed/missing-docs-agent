@@ -80,7 +80,7 @@ def test_the_links_have_no_cc_bcc_or_from_and_point_only_where_they_say():
     with pytest.raises(H.NoLink): H.build("sms", TO, "S", "B")
 
 
-def test_the_demo_takes_the_founders_address_only_from_the_environment_and_only_one_plain_address():
+def test_the_demo_reads_the_founders_address_from_the_environment_and_refuses_anything_but_a_single_address():
     import pathlib, sys
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
     import demo
