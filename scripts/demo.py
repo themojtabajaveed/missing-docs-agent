@@ -383,7 +383,8 @@ def main(argv=None):
                            for j in jobs if j["plan"] not in ("gaps", "nearly", "pending")}
                 ages = {k: v["age_days"] for k, (_, v) in by_plan.items()}
                 assert all(v["age_days"] == j["days"] for j, v in by_plan.values()), ("each job's age is its days in that state", ages)
-                print(json.dumps({"ok": True, "dense": True, "jobs_total": len(ids), "titles": sorted(x["title"] for x in q["items"]), "counts": q["counts"],
+                base = {x["title"]: [x["group"], x["exception"]["code"]] for x in q["items"] if x["id"] in {j["id"] for j in jobs if j["plan"] in ("gaps", "nearly", "pending")}}
+                print(json.dumps({"ok": True, "dense": True, "jobs_total": len(ids), "titles": sorted(x["title"] for x in q["items"]), "counts": q["counts"], "base": base,
                                   "plans": {k: [v["group"], v["exception"]["code"], v["age_days"], v["age_basis"]] for k, (_, v) in by_plan.items()}}, indent=1))
                 return 0
             T, hdr = seed.tenant_id("alder"), M.bearer(seed.user_id("alder", "reviewer"))

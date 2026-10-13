@@ -83,7 +83,10 @@ def test_the_most_specific_problem_wins_and_the_choice_is_stable():
     assert (e["code"], e["item"], e["document"]) == ("wrong_period", "b", "u1"), "a named problem beats a plain review, whatever the item order"
     assert Q.classify(ck(*reversed(c["items"])), None, None)["exception"] == e, "and the choice does not depend on the order items arrive in"
     one = ck(item("a", "unclear", candidates=[cand("u3", "possible_wrong_client"), cand("u1", "outside_period")]))
-    assert Q.classify(one, None, None)["exception"]["document"] == "u1", "ties on severity break on the document id"
+    assert Q.classify(one, None, None)["exception"]["document"] == "u1", "ties on severity break on the file name"
+    named = lambda doc, fn, *p: {**cand(doc, *p), "filename": fn}
+    two = ck(item("a", "unclear", candidates=[named("u1", "z-invoice.pdf", "outside_period"), named("u9", "a-invoice.pdf", "possible_wrong_client")]))
+    assert Q.classify(two, None, None)["exception"]["document"] == "u9", "the file name decides before the random document id, so every run picks the same"
 
 
 def test_initials_and_the_sort_order():

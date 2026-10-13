@@ -61,8 +61,9 @@ def classify(checklist: dict | None, draft: dict | None, delivery: dict | None) 
         for c in it.get("candidates") or []:
             codes = [PROBLEM_CODE[p] for p in c["problems"] if p in PROBLEM_CODE]
             flagged.append((0 if codes else 1, codes[0] if codes else "needs_review", it, c))      # a named problem beats a plain "check this"
+    # ties: the item key, then the file name (the same on every run of the same data), then the document id
     if flagged:
-        _, code, it, c = sorted(flagged, key=lambda f: (f[0], SEVERITY[f[1]], f[2]["key"], f[3]["document"]))[0]
+        _, code, it, c = sorted(flagged, key=lambda f: (f[0], SEVERITY[f[1]], f[2]["key"], f[3]["filename"] or "", f[3]["document"]))[0]
         return out("needs_decision", _exception(code, item=it["key"], document=c["document"]))
     unclear = [it for it in items if it["state"] == "unclear"]
     # an item that is unclear only because a document is still being read waits for the reader, not for a person

@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M9"
 JUNIT = {"review_junit.xml": 40, "review_ui_junit.xml": 15}
-MIN_MUTATIONS = 24
+MIN_MUTATIONS = 25
 MIN_LIFECYCLE_STEPS = 25
 
 
@@ -169,7 +169,8 @@ MUT = [
     M("queue: a 'not sent' report shows as waiting on the client", QU, 'if outcome in ("handed_off", "sent_unchanged", "sent_changed") or system_send:', 'if outcome in ("handed_off", "sent_unchanged", "sent_changed", "not_sent") or system_send:', [TQ], ["exactly_one_lane", "every_lane"]),
     M("queue: green for something that is not complete", QU, '"ready_to_send": "neutral", "waiting_on_client"', '"ready_to_send": "green", "waiting_on_client"', [TQ], ["exactly_one_lane", "every_lane"]),
     M("queue: an unreadable document is not a decision", QU, '    if docs.get("could_not_be_read"): return out("needs_decision", _exception("unreadable_document", document=docs["could_not_be_read"][0]))\n', "\n", [TQ], ["exactly_one_lane"]),
-    M("queue: a plain review hides a named problem", QU, 'sorted(flagged, key=lambda f: (f[0], SEVERITY[f[1]], f[2]["key"], f[3]["document"]))[0]', 'sorted(flagged, key=lambda f: (f[2]["key"], f[3]["document"]))[0]', [TQ], ["most_specific"]),
+    M("queue: a plain review hides a named problem", QU, 'sorted(flagged, key=lambda f: (f[0], SEVERITY[f[1]], f[2]["key"], f[3]["filename"] or "", f[3]["document"]))[0]', 'sorted(flagged, key=lambda f: (f[2]["key"], f[3]["document"]))[0]', [TQ], ["most_specific"]),
+    M("queue: a tie is broken by the random document id", QU, 'f[2]["key"], f[3]["filename"] or "", f[3]["document"]))[0]', 'f[2]["key"], f[3]["document"]))[0]', [TQ], ["most_specific"]),
     M("queue: an item waiting only for the reader needs a person", QU, "plain = [it for it in unclear if not it.get(\"question\") and not reading(it)]", "plain = [it for it in unclear if not it.get(\"question\")]", [TQ], ["exactly_one_lane"]),
     M("queue: the due date has no seven days", QU, "    return base + dt.timedelta(days=7)", "    return base", [TQ], ["vat_due_date"]),
     M("queue: the month-end rule is lost", QU, "base = dt.date(y, m, last_next if month_end else min(period_end.day, last_next))", "base = dt.date(y, m, min(period_end.day, last_next))", [TQ], ["vat_due_date"]),
@@ -286,7 +287,7 @@ def cmd_demo_check(a):
         except ValueError: j = {"ok": False, "stdout_tail": text[-2000:], "stderr_tail": r.stderr[-2000:]}
         j["exit_code"] = r.returncode; runs.append(j)
     first, second = runs
-    same = all(first.get(k) == second.get(k) for k in ("jobs_total", "titles", "counts", "plans"))
+    same = all(first.get(k) == second.get(k) for k in ("jobs_total", "titles", "counts", "plans", "base"))
     ok = all(x["exit_code"] == 0 and x.get("ok") for x in runs) and same and first.get("jobs_total") == 20
     write("demo_dense_check.json", {**first, "ok": ok, "runs": 2, "second_run_identical": same, "second_run_exit_code": second["exit_code"]})
     print("demo-check (dense, run twice):", "PASS" if ok else "FAIL", first.get("jobs_total"), json.dumps(first.get("counts")), "identical" if same else "DIFFERENT")
