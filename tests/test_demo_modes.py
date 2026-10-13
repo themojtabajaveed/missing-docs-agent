@@ -6,7 +6,7 @@ apply are lowered or skipped, and listed), PostgreSQL found where macOS puts it,
 
 macOS is simulated on Linux by a stub that runs before the sandbox child: no os.unshare / CLONE_*, setrlimit(RLIMIT_AS) refused with the exact error
 the founder's Mac gave ("current limit exceeds maximum limit"), and a CPU hard limit below what the sandbox asks for."""
-import dataclasses, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+import dataclasses, json, os, pathlib, re, shutil, subprocess, sys, tempfile, uuid
 import pytest
 from intake import sandbox
 
@@ -233,3 +233,50 @@ def test_with_the_switch_but_no_dyld_library_path_nothing_is_passed(tmp_path, mo
     lines = demo.prepare_machine({**os.environ}, platform="darwin", euid=501)
     assert sandbox.CHILD == demo.DEMO_CHILD and not any("DYLD_LIBRARY_PATH" in l for l in lines)
     assert child_env(tmp_path, dataclasses.replace(sandbox.DEFAULT, require_network_isolation=False)) == {"LANG": "C.UTF-8"}
+
+
+# ============================================================================================ a symlinked TMPDIR (macOS: /var -> /private/var), switch only
+@pytest.fixture
+def symlinked_tmp(tmp_path):
+    real = tmp_path / "private" / "var" / "folders" / "T"; real.mkdir(parents=True)
+    link = tmp_path / "var"; link.symlink_to(tmp_path / "private" / "var")        # like macOS: /var is a symlink to /private/var
+    for d in (tmp_path, tmp_path / "private", tmp_path / "private" / "var", tmp_path / "private" / "var" / "folders", real): os.chmod(d, 0o755)
+    return link / "folders" / "T", real
+
+
+def test_the_workdir_is_resolved_only_where_a_symlink_is_in_the_way(symlinked_tmp):
+    through_link, real = symlinked_tmp
+    w = through_link / "mda-demo-x"; w.mkdir()
+    got, line = demo.resolve_workdir(w)
+    assert got == real / "mda-demo-x" and line == f"demo workdir: {w} resolved to {real / 'mda-demo-x'} (a symlink in the path; the object store refuses those)"
+    assert demo.resolve_workdir(real / "mda-demo-x") == (real / "mda-demo-x", None), "nothing to say when the path is already real"
+
+
+def test_the_object_store_still_refuses_a_symlinked_root_and_accepts_the_resolved_one(symlinked_tmp):
+    from mdb.store import LocalObjectStore, StoreError
+    through_link, real = symlinked_tmp
+    with pytest.raises(StoreError, match="symlink"): LocalObjectStore(through_link / "store").put(seed_tenant(), uuid.uuid4(), b"x")
+    assert (ROOT / "src/mdb/store.py").read_text().count("O_NOFOLLOW") >= 1, "the store's check is unchanged"
+    LocalObjectStore(demo.resolve_workdir(through_link)[0] / "store").put(seed_tenant(), uuid.uuid4(), b"x")
+
+
+def seed_tenant():
+    from mdb import seed
+    return seed.tenant_id("alder")
+
+
+def test_with_a_symlinked_tmpdir_the_demo_fails_as_before_without_the_switch_and_runs_with_it(symlinked_tmp):
+    through_link, real = symlinked_tmp
+    runs = {}
+    for mode in ("", "1"):
+        env = {k: v for k, v in os.environ.items() if k not in ("MDA_DEMO_CONTACT_EMAIL", "MDA_DEMO_NO_NETNS", "MDA_PG_TMP")}
+        env["TMPDIR"] = str(through_link)
+        env["MDA_PG_TMP"] = "/tmp"           # the cluster outside pytest's private tmp (as root the server runs as 'postgres'); the store stays under TMPDIR
+        if mode: env["MDA_DEMO_NO_NETNS"] = mode
+        runs[mode] = subprocess.run([sys.executable, str(ROOT / "scripts/demo.py"), "--check", "--port", "8795"], capture_output=True, text=True, env=env, cwd=ROOT, timeout=900)
+    off, on = runs[""], runs["1"]
+    assert off.returncode != 0 and "object store root path contains a symlink" in off.stderr, "without the switch: exactly today's behaviour (the store refuses)"
+    assert "resolved to" not in off.stdout
+    assert on.returncode == 0, on.stdout[-600:] + on.stderr[-600:]
+    assert re.search(r"demo workdir: \S+/var/folders/T/mda-demo-\S+ resolved to \S+/private/var/folders/T/mda-demo-\S+", on.stdout), on.stdout[:800]
+    assert json.loads(on.stdout[on.stdout.index("{"):])["ok"] is True

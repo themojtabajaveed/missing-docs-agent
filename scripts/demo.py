@@ -12,7 +12,9 @@ human approval -> hand-off to the reviewer's own mailbox (M8: "Open in Gmail", "
                                       unenforced and the demo prints each such limit. It also finds Homebrew/Postgres.app PostgreSQL 16, uses a
                                       short socket directory and the C locale where C.UTF-8 is missing, and refuses to run as root off Linux. The
                                       demo prints "network isolation OFF" and every adjustment. If DYLD_LIBRARY_PATH is set (macOS, e.g. Homebrew
-                                      expat), that one variable, and nothing else, is passed to the parser child. Never on by default; no deployment uses it.
+                                      expat), that one variable, and nothing else, is passed to the parser child. The demo's work directory is
+                                      resolved to its real path (macOS: /var -> /private/var), because the object store refuses symlinked roots.
+                                      Never on by default; no deployment uses it.
 
   python scripts/demo.py              build a throwaway PostgreSQL 16, seed two fictional practices, put three VAT jobs through the real intake and
                                       extraction workers, start the API on http://127.0.0.1:8765 and print one sign-in link per synthetic user
@@ -131,6 +133,14 @@ def demo_cluster(off: bool):
     return c, "PostgreSQL locale: C (this machine has no C.UTF-8 locale)"
 
 
+def resolve_workdir(work: pathlib.Path) -> tuple[pathlib.Path, str | None]:
+    """Switch on only. The object store refuses a root path with a symlink in it (a security check, src/mdb/store.py, unchanged). On macOS the
+    default temporary directory is under /var, a symlink to /private/var, so the demo hands the store the real path instead. Returns
+    (path, the line to print when it changed)."""
+    real = pathlib.Path(os.path.realpath(work))
+    return real, (f"demo workdir: {work} resolved to {real} (a symlink in the path; the object store refuses those)" if real != work else None)
+
+
 def preflight(intake_kw: dict) -> str | None:
     """With the switch on, push one tiny CSV through the relaxed sandbox before building anything, and say exactly why if it cannot run (the intake
     worker logs only the error kind, then retries, so a machine-specific failure would otherwise just leave every upload quarantined). None = it ran."""
@@ -221,7 +231,8 @@ def main(argv=None):
         off = no_netns()
         if off:
             print(NO_NETNS_LINE, flush=True)
-            for line in prepare_machine() + limit_report(): print(line, flush=True)
+            work, moved = resolve_workdir(work)
+            for line in prepare_machine() + limit_report() + ([moved] if moved else []): print(line, flush=True)
             why = preflight(sandbox_overrides(True)[0])
             if why: print("STOPPED: " + why, file=sys.stderr, flush=True); return 2
         print("building a throwaway synthetic database and putting three jobs through intake and extraction (fake scanner, fake model)...", flush=True)

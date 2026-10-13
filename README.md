@@ -175,6 +175,7 @@ Sources used for the rules:
     - the socket directory is `/tmp`;
     - PostgreSQL uses the C locale if the Mac has no C.UTF-8;
     - it refuses to run as root.
+    - the demo's work directory is resolved to its real path (macOS: `/var` is a symlink to `/private/var`, and the object store refuses symlinked roots), so no `TMPDIR` export is needed;
     - if `DYLD_LIBRARY_PATH` is set (for example `$(brew --prefix expat)/lib`), that one variable, and nothing else, is passed to the parser child. The sandbox otherwise starts the parser with `LANG` only.
 
     If the sandbox still cannot run, the demo stops and prints the exact reason.
