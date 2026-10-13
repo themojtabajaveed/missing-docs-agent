@@ -193,3 +193,43 @@ def test_the_demo_self_check_says_which_mode_it_ran_in_and_what_it_relaxed():
         outs[mode] = json.loads(r.stdout[r.stdout.index("{"):])
     assert outs[""]["network_isolation_required"] is True and outs["1"]["network_isolation_required"] is False
     assert outs[""]["jobs"] == outs["1"]["jobs"] and outs[""]["first_job_draft"] == outs["1"]["first_job_draft"]
+
+
+# ============================================================================================ DYLD_LIBRARY_PATH (macOS loader path), switch only
+ENVPROBE = "import os, json\ndef process(data):\n    return {'verdict': {'ok': False, 'reason': 'env', 'detail': json.dumps(dict(os.environ))}, 'released': None}\n"
+
+
+def child_env(tmp_path, limits=None):
+    """The environment the parser child actually sees, read from inside the sandbox by a probe target."""
+    d = tmp_path / "probe_mod"; d.mkdir(exist_ok=True); os.chmod(tmp_path, 0o755); os.chmod(d, 0o755)
+    (d / "envprobe.py").write_text(ENVPROBE); os.chmod(d / "envprobe.py", 0o644)
+    return json.loads(sandbox.run(b"x", limits or sandbox.DEFAULT, target="envprobe:process", extra_path=str(d))["verdict"]["detail"])
+
+
+SHELL = {"DYLD_LIBRARY_PATH": "/opt/homebrew/opt/expat/lib", "DYLD_INSERT_LIBRARIES": "/tmp/evil.dylib", "LD_LIBRARY_PATH": "/tmp/x",
+         "GEMINI_API_KEY": "not-a-real-key", "PGPASSWORD": "not-a-real-password", "HOME": "/Users/founder"}
+
+
+def test_without_the_switch_the_parser_child_gets_only_lang(tmp_path, monkeypatch):
+    for k, v in SHELL.items(): monkeypatch.setenv(k, v)
+    assert child_env(tmp_path) == {"LANG": "C.UTF-8"}, "the deployed spawn environment, whatever the shell holds"
+    assert 'env={"LANG": "C.UTF-8"}, cwd="/"' in (ROOT / "src/intake/sandbox.py").read_text(), "sandbox.py's spawn environment is unchanged"
+
+
+def test_with_the_switch_dyld_library_path_and_nothing_else_reaches_the_parser(tmp_path, monkeypatch):
+    for k, v in SHELL.items(): monkeypatch.setenv(k, v)
+    lax = dataclasses.replace(sandbox.DEFAULT, require_network_isolation=False)
+    lines = demo.prepare_machine({**os.environ}, platform="darwin", euid=501)
+    assert "parser child environment: DYLD_LIBRARY_PATH passed through (/opt/homebrew/opt/expat/lib); nothing else from this shell reaches the parser" in lines
+    assert sandbox.CHILD.name == "launch_demo_child.py" and sandbox.CHILD.parent != ROOT / "scripts"
+    assert child_env(tmp_path, lax) == {"LANG": "C.UTF-8", "DYLD_LIBRARY_PATH": "/opt/homebrew/opt/expat/lib"}, "one variable, not DYLD_INSERT_LIBRARIES, keys or HOME"
+    v, rel = sandbox.inspect(CSV, lax)
+    assert v.ok and rel is not None, "the parser runs through the launcher"
+    assert any("all applied" in l for l in demo.limit_report(env={**os.environ})), "the limit probe runs with the same environment"
+
+
+def test_with_the_switch_but_no_dyld_library_path_nothing_is_passed(tmp_path, monkeypatch):
+    monkeypatch.delenv("DYLD_LIBRARY_PATH", raising=False); monkeypatch.setenv("GEMINI_API_KEY", "not-a-real-key")
+    lines = demo.prepare_machine({**os.environ}, platform="darwin", euid=501)
+    assert sandbox.CHILD == demo.DEMO_CHILD and not any("DYLD_LIBRARY_PATH" in l for l in lines)
+    assert child_env(tmp_path, dataclasses.replace(sandbox.DEFAULT, require_network_isolation=False)) == {"LANG": "C.UTF-8"}

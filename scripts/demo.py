@@ -11,7 +11,8 @@ human approval -> hand-off to the reviewer's own mailbox (M8: "Open in Gmail", "
                                       limit is still asked for, but one the machine cannot apply (macOS refuses RLIMIT_AS) is lowered or left
                                       unenforced and the demo prints each such limit. It also finds Homebrew/Postgres.app PostgreSQL 16, uses a
                                       short socket directory and the C locale where C.UTF-8 is missing, and refuses to run as root off Linux. The
-                                      demo prints "network isolation OFF" and every adjustment. Never on by default; no deployment uses it.
+                                      demo prints "network isolation OFF" and every adjustment. If DYLD_LIBRARY_PATH is set (macOS, e.g. Homebrew
+                                      expat), that one variable, and nothing else, is passed to the parser child. Never on by default; no deployment uses it.
 
   python scripts/demo.py              build a throwaway PostgreSQL 16, seed two fictional practices, put three VAT jobs through the real intake and
                                       extraction workers, start the API on http://127.0.0.1:8765 and print one sign-in link per synthetic user
@@ -39,6 +40,12 @@ NO_NETNS_LINE = "network isolation OFF (developer machine, MDA_DEMO_NO_NETNS=1):
 
 
 DEMO_CHILD = ROOT / "scripts" / "demo_sandbox_child.py"
+PASSTHROUGH = "DYLD_LIBRARY_PATH"            # the ONE variable the switch may hand to the parser child (macOS loader path, e.g. Homebrew expat)
+LAUNCHER = """import os, sys
+# DEMO ONLY (MDA_DEMO_NO_NETNS=1), written by scripts/demo.py for this run. The sandbox starts this file with env={{LANG}} only; the macOS loader
+# reads {name} only when a process starts, so this re-executes the demo sandbox child with exactly LANG and {name}, nothing else.
+os.execve(sys.executable, [sys.executable, "-I", {child!r}, *sys.argv[1:]], {{"LANG": "C.UTF-8", {name!r}: {value!r}}})
+"""
 MAC_PG_BINS = ("/opt/homebrew/opt/postgresql@16/bin", "/usr/local/opt/postgresql@16/bin", "/Applications/Postgres.app/Contents/Versions/16/bin")
 
 
@@ -81,6 +88,12 @@ def prepare_machine(env=os.environ, platform=sys.platform, euid=None, packaged_p
         raise SystemExit("run the demo as your own user, not root: off Linux there is no runuser to start PostgreSQL as another user")
     sandbox.CHILD = DEMO_CHILD
     lines.append("sandbox child: scripts/demo_sandbox_child.py (the real parser child, with limits this machine cannot apply lowered or skipped, listed below)")
+    if env.get(PASSTHROUGH):
+        d = pathlib.Path(tempfile.mkdtemp(prefix="mda-demo-child-")); os.chmod(d, 0o755)
+        launcher = d / "launch_demo_child.py"
+        launcher.write_text(LAUNCHER.format(name=PASSTHROUGH, child=str(DEMO_CHILD), value=env[PASSTHROUGH])); os.chmod(launcher, 0o644)
+        sandbox.CHILD = launcher
+        lines.append(f"parser child environment: {PASSTHROUGH} passed through ({env[PASSTHROUGH]}); nothing else from this shell reaches the parser")
     if not shutil.which("initdb", path=env.get("PATH")) and not glob.glob(packaged_pg):         # where the PostgreSQL harness already looks
         for d in MAC_PG_BINS:
             if (pathlib.Path(d) / "initdb").is_file():
@@ -90,14 +103,15 @@ def prepare_machine(env=os.environ, platform=sys.platform, euid=None, packaged_p
     return lines
 
 
-def limit_report(limits_list=None, child=None) -> list[str]:
+def limit_report(limits_list=None, child=None, env=os.environ) -> list[str]:
     """What the demo sandbox child does with each set of limits on THIS machine (lowered, soft only, or not enforced), from a throwaway probe."""
     import subprocess
     from intake import sandbox
     out = []
     for name, lim in (limits_list or (("inspect", sandbox.DEFAULT), ("preview", sandbox.PREVIEW_LIMITS), ("text layer", sandbox.TEXT_LIMITS))):
         cfg = json.dumps({"mem": lim.memory_bytes, "cpu": lim.cpu_seconds, "netns": False})
-        r = subprocess.run([sys.executable, "-I", str(child or DEMO_CHILD), "--probe", cfg], capture_output=True, text=True, timeout=60, env={"LANG": "C.UTF-8"}, cwd="/")
+        penv = {"LANG": "C.UTF-8", **({PASSTHROUGH: env[PASSTHROUGH]} if env.get(PASSTHROUGH) else {})}       # what the parser child gets
+        r = subprocess.run([sys.executable, "-I", str(child or DEMO_CHILD), "--probe", cfg], capture_output=True, text=True, timeout=60, env=penv, cwd="/")
         if r.returncode != 0: out.append(f"sandbox limits ({name}): the probe failed: {r.stderr.strip()[-300:]}"); continue
         notes = json.loads(r.stdout or "[]")
         out += [f"sandbox limit ({name}): {n}" for n in notes] or [f"sandbox limits ({name}): all applied as in a deployment"]
