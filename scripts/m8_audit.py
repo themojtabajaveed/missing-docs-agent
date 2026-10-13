@@ -73,7 +73,7 @@ def cmd_lifecycle(a):
         expect(decode_gmail(g["url"]) == (EMAIL, d1["subject"], d1["body"]), "the Gmail link decodes to exactly the approved recipient, subject and body")
         m = http("Open in mail app", "post", D(d1["id"], "/handoffs"), 201, json={"kind": "mailto"}, show=lambda b: {k: b.get(k) for k in ("kind", "url", "opened_count", "warning")})
         expect(decode_mailto(m["url"]) == (EMAIL, d1["subject"], d1["body"]) and m["warning"] == "You opened this 2 times. Send it only once.", "the mailto: link too, and a second opening warns")
-        t = http("Copy text", "post", D(d1["id"], "/handoffs"), 201, json={"kind": "text"}, show=lambda b: {"kind": b["kind"], "text_starts": b["text"][:60]})
+        t = http("Copy text", "post", D(d1["id"], "/handoffs"), 201, json={"kind": "text"}, show=lambda b: {"kind": b["kind"], "text_starts": b["text"][:60], "footer": next((l for l in b["text"].splitlines() if "NOT SENT" in l), None)})
         expect("NOT SENT" in t["text"], "the copied text says it was not sent by the system")
         os.environ["MDA_SEND_MODE"] = "fake"
         r = http("the test transport refuses a handed-off approval (one message per approval)", "post", D(d1["id"], "/send-intents"), 409, json=bind(d1))
