@@ -122,11 +122,17 @@ def cmd_lifecycle(a):
 
 
 def cmd_demo_check(a):
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "demo.py"), "--check", "--port", "8797"], capture_output=True, text=True, cwd=ROOT, timeout=900)
-    text = "\n".join(l for l in (r.stdout + r.stderr).splitlines() if not l.startswith("applying ") and "Deprecation" not in l and "testclient" not in l)
-    write("demo_check.txt", f"$ python scripts/demo.py --check\n{text}\nexit status: {r.returncode}\n")
-    print(f"demo check: {'PASS' if r.returncode == 0 else 'FAIL'}")
-    return r.returncode
+    """The demo self-check twice: as on Linux (network isolation required), and with the developer-machine switch MDA_DEMO_NO_NETNS=1 (macOS)."""
+    parts, rcs = [], []
+    for mode in ("", "1"):
+        env = {k: v for k, v in os.environ.items() if k not in ("MDA_DEMO_NO_NETNS", "MDA_DEMO_CONTACT_EMAIL")}
+        if mode: env["MDA_DEMO_NO_NETNS"] = mode
+        r = subprocess.run([sys.executable, str(ROOT / "scripts" / "demo.py"), "--check", "--port", "8797"], capture_output=True, text=True, cwd=ROOT, timeout=900, env=env)
+        text = "\n".join(l for l in (r.stdout + r.stderr).splitlines() if not l.startswith("applying ") and "Deprecation" not in l and "testclient" not in l)
+        parts.append(f"$ {'MDA_DEMO_NO_NETNS=1 ' if mode else ''}python scripts/demo.py --check\n{text}\nexit status: {r.returncode}\n"); rcs.append(r.returncode)
+    write("demo_check.txt", "\n".join(parts))
+    print(f"demo check: {'PASS' if not any(rcs) else 'FAIL'} (isolation required: {rcs[0]}; MDA_DEMO_NO_NETNS=1: {rcs[1]})")
+    return 1 if any(rcs) else 0
 
 
 def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
@@ -206,7 +212,8 @@ def cmd_verify(a):
     if nc["n_mutations"] < MIN_MUTATIONS or not nc["control"]["ok"] or any(not m["detected"] for m in nc["mutations"]): problems.append("negative check incomplete or a defect went undetected")
     lc = json.loads((EVID / "lifecycle.json").read_text())
     if lc.get("steps", 0) < MIN_LIFECYCLE_STEPS: problems.append(f"lifecycle ran {lc.get('steps')} steps (expected at least {MIN_LIFECYCLE_STEPS})")
-    if "exit status: 0" not in (EVID / "demo_check.txt").read_text(): problems.append("the demo self-check did not pass")
+    dc = (EVID / "demo_check.txt").read_text()
+    if dc.count("exit status: 0") != 2 or "network isolation OFF (developer machine, MDA_DEMO_NO_NETNS=1)" not in dc: problems.append("the demo self-check did not pass in both modes")
     names = set()
     for fn, minimum in JUNIT.items():
         cases = list(ET.parse(EVID / fn).getroot().iter("testcase"))

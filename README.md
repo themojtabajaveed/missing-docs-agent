@@ -168,6 +168,7 @@ Sources used for the rules:
 ## Staff screen, drafts and approval (M6)
 
 - **Run the demo:** `python scripts/demo.py` (or `make demo`).
+  - **On macOS** (no network namespaces) run `MDA_DEMO_NO_NETNS=1 python scripts/demo.py`. It is demo-only: the parser sandbox keeps its memory, CPU, file and privilege limits but no longer requires an empty network namespace, and the demo prints "network isolation OFF". It is never on by default and no deployment uses it. If the sandbox still cannot run, the demo stops and prints the exact reason.
   - It builds a throwaway database and puts three fictional VAT jobs through the real intake and extraction workers, with a fake scanner and a fake model.
   - It serves the staff screen at `http://127.0.0.1:8765/staff` (this machine only) and prints one sign-in link per fictional person.
   - Everything is deleted when it stops.

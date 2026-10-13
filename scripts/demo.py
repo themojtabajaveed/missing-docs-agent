@@ -5,6 +5,10 @@ human approval -> hand-off to the reviewer's own mailbox (M8: "Open in Gmail", "
                                       the same, with the first fictional client's contact address set to YOUR address, for the founder's
                                       acceptance test (M8 plan section 7): you approve the draft, open it in Gmail and press Send yourself.
                                       The address is read at run time and never written to the repository or the evidence.
+  MDA_DEMO_NO_NETNS=1 python scripts/demo.py
+                                      DEMO ONLY, for a developer machine whose OS has no network namespaces (macOS): the parser sandbox no longer
+                                      REQUIRES an empty network namespace (sandbox.Limits(require_network_isolation=False)). Every other sandbox
+                                      limit stays. The demo prints "network isolation OFF" when it is set. Never on by default; no deployment uses it.
 
   python scripts/demo.py              build a throwaway PostgreSQL 16, seed two fictional practices, put three VAT jobs through the real intake and
                                       extraction workers, start the API on http://127.0.0.1:8765 and print one sign-in link per synthetic user
@@ -28,7 +32,39 @@ def demo_contact(env=os.environ):
     except handoff.NoLink: raise SystemExit("MDA_DEMO_CONTACT_EMAIL must be one plain email address")
 
 
-def build(work: pathlib.Path):
+NO_NETNS_LINE = "network isolation OFF (developer machine, MDA_DEMO_NO_NETNS=1): the parser sandbox does not require a network namespace"
+
+
+def no_netns(env=os.environ) -> bool:
+    """The demo-only escape hatch for a machine without network namespaces. Only the exact value '1' turns it on; unset or empty leaves it off;
+    anything else is refused, so a typo never silently changes what the demo proves."""
+    v = env.get("MDA_DEMO_NO_NETNS", "")
+    if v == "": return False
+    if v == "1": return True
+    raise SystemExit("MDA_DEMO_NO_NETNS must be 1 (or unset)")
+
+
+def sandbox_overrides(off: bool) -> tuple[dict, dict]:
+    """(intake worker kwargs, extraction worker kwargs). Off: nothing (the workers use the sandbox exactly as a deployment does). On: the same three
+    sandbox calls with their own limits, except that network isolation is not required."""
+    if not off: return {}, {}
+    import dataclasses, functools
+    from intake import sandbox
+    lax = lambda lim: dataclasses.replace(lim, require_network_isolation=False)
+    return ({"inspect": functools.partial(sandbox.inspect, limits=lax(sandbox.DEFAULT)), "preview": functools.partial(sandbox.preview, limits=lax(sandbox.PREVIEW_LIMITS))},
+            {"text_layer": functools.partial(sandbox.text_layer, limits=lax(sandbox.TEXT_LIMITS))})
+
+
+def preflight(intake_kw: dict) -> str | None:
+    """With the switch on, push one tiny CSV through the relaxed sandbox before building anything, and say exactly why if it cannot run (the intake
+    worker logs only the error kind, then retries, so a machine-specific failure would otherwise just leave every upload quarantined). None = it ran."""
+    from intake import sandbox
+    try: v, _ = intake_kw["inspect"](b"a,b\n1,2\n")
+    except sandbox.SandboxError as e: return f"the parser sandbox cannot run on this machine ({e.kind}): {e.detail.strip()[-300:]}"
+    return None if v.ok else f"the parser sandbox refused a known-good file: {v.reason}"
+
+
+def build(work: pathlib.Path, off: bool = False):
     import intake_fixtures as X
     import mda_support as M
     from fake_provider import FakeProvider
@@ -53,6 +89,7 @@ def build(work: pathlib.Path):
     stmt = lambda name, a, b: (["NORTHGATE BANK PLC", f"Statement date: {b}", f"Billed to: {name}", f"Statement period: {a} to {b}", "Balance: £1,000.00"])
     inv = lambda name, d, total, sup="ACME SUPPLIES LTD": [sup, f"Invoice date: {d}", f"Billed to: {name}", f"Total due: {total}", "VAT number: GB123456789"]
     jobs = []
+    intake_kw, extract_kw = sandbox_overrides(off)
     mine = demo_contact()
     for (cname, ref), plan in zip(seed.CLIENTS, ("gaps", "nearly", "pending")):
         cid = seed.client_id("alder", ref)
@@ -75,7 +112,7 @@ def build(work: pathlib.Path):
             ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": name}, headers=H(), content=X.text_pdf([lines])), 202)
         if plan != "pending":
             with FakeProvider() as fake:
-                env.drain(); env.drain_extraction(fake.url)
+                env.drain(**intake_kw); env.drain_extraction(fake.url, **extract_kw)
         jobs.append({"id": j, "title": f"VAT Q1 2026 - {short}", "plan": plan, "contact_is_yours": bool(mine and plan == "gaps")})
     return c, env, jobs
 
@@ -104,8 +141,13 @@ def main(argv=None):
     work = pathlib.Path(tempfile.mkdtemp(prefix="mda-demo-"))
     c = env = srv = t = None
     try:
+        off = no_netns()
+        if off:
+            print(NO_NETNS_LINE, flush=True)
+            why = preflight(sandbox_overrides(True)[0])
+            if why: print("STOPPED: " + why, file=sys.stderr, flush=True); return 2
         print("building a throwaway synthetic database and putting three jobs through intake and extraction (fake scanner, fake model)...", flush=True)
-        c, env, jobs = build(work)
+        c, env, jobs = build(work, off)
         srv, t = serve(env, a.port)
         base = f"http://127.0.0.1:{a.port}"
         L = links(base)
@@ -116,7 +158,13 @@ def main(argv=None):
             b = httpx.get(f"{base}/v1/tenants/{seed.tenant_id('alder')}/board", headers=M.bearer(seed.user_id("alder", "reviewer"))).json()
             got = {x["title"]: x["checklist"]["summary"] for x in b["items"] if x["title"].startswith("VAT Q1 2026")}
             assert len(got) == 3 and all(s["missing"] + s["unclear"] > 0 for s in got.values()), got
-            print(json.dumps({"ok": True, "jobs": got}, indent=1))
+            T, hdr = seed.tenant_id("alder"), M.bearer(seed.user_id("alder", "reviewer"))
+            first = next(j for j in jobs if j["plan"] == "gaps")
+            read = httpx.get(f"{base}/v1/tenants/{T}/jobs/{first['id']}/requirements", headers=hdr).json()
+            d = httpx.post(f"{base}/v1/tenants/{T}/jobs/{first['id']}/drafts", headers=hdr, json={"checklist_version": read["checklist_version"]}).json()
+            ups = httpx.get(f"{base}/v1/tenants/{T}/jobs/{first['id']}/uploads", headers=hdr).json()["items"]
+            print(json.dumps({"ok": True, "network_isolation_required": not off, "jobs": got, "first_job_uploads": sorted(u["state"] for u in ups),
+                              "first_job_draft": {"subject": d["subject"], "message_sha256": d["message_sha256"]}}, indent=1))
             return 0
         print(f"\nThe staff screen is at {base}/staff (this machine only). Open one of these links in a browser; each signs in one fictional person for 8 hours:")
         for who, url in L.items(): print(f"\n  {who:8} {url}")
