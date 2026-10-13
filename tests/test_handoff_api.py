@@ -111,7 +111,7 @@ def test_a_send_is_reported_once_and_corrected_at_most_once_with_a_note(world):
     assert report(api, d, "sent_changed").status_code == 422, "sent with changes needs a note"
     r = report(api, d, "sent_unchanged")
     assert r.status_code == 201 and r.json()["handoff"]["outcome"] == "sent_unchanged" and "reported by staff" in r.json()["handoff"]["outcome_text"]
-    assert report(api, d, "not_sent").status_code == 422, "a correction needs a note"
+    assert report(api, d, "not_sent").json()["error"] == "correction_needs_a_note"
     r = report(api, d, "sent_changed", "I fixed a typo before sending")
     assert r.status_code == 201 and r.json()["handoff"]["outcome"] == "sent_changed" and [x["seq"] for x in r.json()["handoff"]["reports"]] == [1, 2]
     assert report(api, d, "not_sent", "changed my mind").json()["error"] == "already_reported"

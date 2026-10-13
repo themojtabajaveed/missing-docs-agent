@@ -976,7 +976,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             if body.kind != "not_delivered":
                 n = len([k for k in prior if k != "not_delivered"])
                 if n >= 2: raise HTTPException(409, detail={"error": "already_reported", "message": "This report was already corrected once."})
-                if n == 1 and not body.note: raise HTTPException(422, detail={"error": "invalid_request", "message": "A correction needs a note saying why."})
+                if n == 1 and not body.note: raise HTTPException(422, detail={"error": "correction_needs_a_note", "message": "A correction needs a note saying why."})
             cur.execute("INSERT INTO mda.staff_send_reports (tenant_id, job_id, draft_id, decision_id, kind, note) VALUES (%s, %s, %s, %s, %s, %s)",
                         (str(tid), str(d["job_id"]), str(did), dec_id, body.kind, body.note))
             return draft_state(cur, tid, d)

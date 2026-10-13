@@ -78,3 +78,13 @@ def test_the_links_have_no_cc_bcc_or_from_and_point_only_where_they_say():
         assert "cc=" not in low and "bcc=" not in low and "from=" not in low and "authuser=" not in low
     assert url.startswith("https://mail.google.com/mail/?view=cm&fs=1&to=") and uri.startswith("mailto:" + TO + "?subject=")
     with pytest.raises(H.NoLink): H.build("sms", TO, "S", "B")
+
+
+def test_the_demo_takes_the_founders_address_only_from_the_environment_and_only_one_plain_address():
+    import pathlib, sys
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+    import demo
+    assert demo.demo_contact({}) is None, "without it the demo keeps .example.test addresses"
+    assert demo.demo_contact({"MDA_DEMO_CONTACT_EMAIL": " founder@example.test "}) == "founder@example.test"
+    for bad in ("a@b.example,c@d.example", "founder@example.test?bcc=x@y.example", "Name <a@b.example>"):
+        with pytest.raises(SystemExit): demo.demo_contact({"MDA_DEMO_CONTACT_EMAIL": bad})
