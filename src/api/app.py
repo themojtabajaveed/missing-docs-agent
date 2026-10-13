@@ -1068,6 +1068,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         (SELECT max(created_at) FROM mda.draft_handoffs x WHERE x.tenant_id = j.tenant_id AND x.job_id = j.id),
         (SELECT max(created_at) FROM mda.staff_send_reports x WHERE x.tenant_id = j.tenant_id AND x.job_id = j.id)) FROM mda.jobs j WHERE j.tenant_id = %s AND j.id = %s"""
 
+    QUEUE_MAX = 500                   # the most recent jobs by period end; the response says when there are more
+
     @app.get("/v1/tenants/{tid}/queue")
     def review_queue(tid: uuid.UUID, p: Principal = Depends(auth)):
         """READ-ONLY (M9). Every job with its lane, severity and one-line exception for the split-triage screen, computed from the checklist (by the
@@ -1075,8 +1077,9 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         out, now = [], dt.datetime.now(dt.timezone.utc)
         with tenant(p, tid) as cur:
             cur.execute("""SELECT j.id, j.title, j.period_start, j.period_end, j.status, j.created_by, c.id, c.name FROM mda.jobs j
-                           JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s ORDER BY j.period_end DESC, lower(j.title) LIMIT 500""", (str(tid),))
-            for jid, title, ps, pe, status, owner, cid, cname in cur.fetchall():
+                           JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s ORDER BY j.period_end DESC, lower(j.title) LIMIT %s""", (str(tid), QUEUE_MAX + 1))
+            jobs = cur.fetchall(); truncated = len(jobs) > QUEUE_MAX
+            for jid, title, ps, pe, status, owner, cid, cname in jobs[:QUEUE_MAX]:
                 r = None
                 try:
                     inp = req_store.gather(cur, tid, jid); t_, job_ = req_store.to_engine(inp); r = req_engine.evaluate(t_, job_)
@@ -1111,7 +1114,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                             "latest_draft": latest, "delivery": delivery})
         out.sort(key=queue_rules.sort_key)
         counts = {g: sum(1 for x in out if x["group"] == g) for g in queue_rules.GROUPS}
-        return {"items": out, "counts": counts, "lanes": list(queue_rules.LANES), "read_only": True,
+        return {"items": out, "counts": counts, "lanes": list(queue_rules.LANES), "read_only": True, "truncated": truncated, "max_jobs": QUEUE_MAX,
                 "note": "Computed on request from the checklist, drafts and hand-offs; nothing here is stored. Due dates are derived for VAT jobs only."}
 
     @app.get("/v1/tenants/{tid}/drafts/{did}/proof-chain")

@@ -78,9 +78,12 @@ def test_a_missing_item_names_what_is_missing():
 
 
 def test_the_most_specific_problem_wins_and_the_choice_is_stable():
-    c = ck(item("b", "unclear", candidates=[cand("u2")]), item("a", "unclear", candidates=[cand("u3", "possible_wrong_client"), cand("u1", "outside_period")]))
+    c = ck(item("a", "unclear", candidates=[cand("u0")]), item("b", "unclear", candidates=[cand("u3", "possible_wrong_client"), cand("u1", "outside_period")]))
     e = Q.classify(c, None, None)["exception"]
-    assert (e["code"], e["item"], e["document"]) == ("wrong_period", "a", "u1")
+    assert (e["code"], e["item"], e["document"]) == ("wrong_period", "b", "u1"), "a named problem beats a plain review, whatever the item order"
+    assert Q.classify(ck(*reversed(c["items"])), None, None)["exception"] == e, "and the choice does not depend on the order items arrive in"
+    one = ck(item("a", "unclear", candidates=[cand("u3", "possible_wrong_client"), cand("u1", "outside_period")]))
+    assert Q.classify(one, None, None)["exception"]["document"] == "u1", "ties on severity break on the document id"
 
 
 def test_initials_and_the_sort_order():
@@ -112,7 +115,7 @@ def row_for(api, jid, who="reviewer"):
 def test_the_queue_follows_a_job_through_every_lane_on_the_real_api(world):
     api, jid, c = world
     r, q = row_for(api, jid)
-    assert q["read_only"] is True and set(q["counts"]) == set(Q.GROUPS) and q["lanes"] == list(Q.LANES)
+    assert q["read_only"] is True and set(q["counts"]) == set(Q.GROUPS) and q["lanes"] == list(Q.LANES) and q["truncated"] is False and q["max_jobs"] == 500
     assert (r["group"], r["exception"]["code"], r["exception"]["chip"]) == ("needs_decision", "missing", "Missing invoices")
     assert r["due_date"] == "2026-05-07" and "derived" in r["due_rule"] and r["template"]["key"] == "vat_quarterly"
     assert r["owner"]["initials"] == "RA" and r["checklist_version"] == c["checklist_version"] and len(r["missing"]) == 3

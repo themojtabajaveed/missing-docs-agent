@@ -88,7 +88,9 @@ Requires Python 3.12 (pinned in `.python-version`).
     make verify-m6                           # M6: drafts and approval (API, database), the staff screen in Chromium (axe, keyboard, CSP, 390 px and desktop), lifecycle, demo self-check, negative check
     make verify-m7                           # M7: send intents through the loopback test transport (off by default; no real email possible), send races, webhooks, lifecycle, negative check
     make verify-m8                           # M8: hand-off to the accountant's own mailbox (Gmail compose link, mailto:, copy), send reports, four-eyes, "not delivered", Chromium, lifecycle, negative check
+    make verify-m9                           # M9: the review screen (/review): queue rules, the two read-only endpoints, Chromium at 390 px and desktop (axe), lifecycle, dense demo check, negative check
     make demo                                # M6: the local end-to-end demo (synthetic, this machine only); prints sign-in links
+    make demo-dense                          # M9: the same demo with seventeen more fictional jobs in every review-queue state
     make eval-live PROVIDER=gemini:<pinned-model-id> DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1   # LIVE, frozen manifests only, synthetic only; needs GEMINI_API_KEY in the environment
     .venv/bin/python -m pytest tests -q      # run the tests directly (several write into outputs/)
     .venv/bin/python scripts/generate_synthetic.py   # optional: regenerate the pack
@@ -188,6 +190,15 @@ Sources used for the rules:
 - **No sending:** an approved draft is **exported for a person to send**. The system sends nothing.
 - **Hand-off (M8):** an approved draft opens pre-filled in Gmail or your mail app (or copies as text); you press Send in your own mailbox. Staff say whether it was sent; a bounce flags the job "not delivered" and is never retried. Four-eyes approval is an optional per-practice setting. Design in ADR-014 and `docs/milestones/M8.md`.
 - **More:** design in `docs/DECISIONS.md` ADR-012 and `docs/milestones/M6.md`; evidence, including screenshots, in `artifacts/milestones/M6/`.
+
+## The accountant review screen (M9)
+
+- **Run it:** `python scripts/demo.py --dense` (or `make demo-dense`; on macOS add `MDA_DEMO_NO_NETNS=1`). It is the M6 demo plus seventeen fictional VAT jobs in every state: not delivered, wrong period, wrong client, unreadable, waiting for a person, a question, missing, awaiting approval, approval no longer valid, ready to send, reported not sent, waiting on the client, being read, complete. Open the printed `/review` link (this machine only; the `/staff` link signs in the same way).
+- **Queue (the default home):** lanes on the left, the job list sorted by severity then due date in the middle, the selected job on the right. Keys: `J`/`K` move, `Enter` reviews evidence, `D` opens the chase draft, `/` searches, `1`–`4` pick a lane, `0` shows all, `Esc` goes back. Keys only move; every decision needs a typed reason. The only bulk action is a CSV export.
+- **Evidence review:** the document's own words pinned beside the finding (Expected against Observed), with explicit verbs that each need a reason. "This decision does not approve an email."
+- **Chase draft:** built from checklist facts only. Open in Gmail stays disabled until you approve this exact message, and any edit locks it again. The proof chain shows Draft, Approved (with the full fingerprint), Opened in Gmail and Reported sent. Opening Gmail is not proof of sending, and a report is not a delivery receipt.
+- **Due dates** are derived for VAT jobs (period end + 1 month + 7 days) and labelled "(derived)"; they are not tax advice (R51).
+- **Demo-ready, not deployed.** The two new endpoints are read-only (`GET /queue`, `GET /drafts/{id}/proof-chain`). More: ADR-015 and `docs/milestones/M9.md`.
 
 ## Companies House and Supabase (built, not yet run live)
 Both need keys you create yourself. Keys live only in environment variables; never commit them.

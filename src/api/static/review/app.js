@@ -127,7 +127,8 @@
       h("p", { class: "keys" }, h("kbd", {}, "J"), " / ", h("kbd", {}, "K"), " move · ", h("kbd", {}, "Enter"), " review evidence · ", h("kbd", {}, "D"), " chase draft · ",
         h("kbd", {}, "/"), " search · ", h("kbd", {}, "1"), "–", h("kbd", {}, "4"), " lanes · ", h("kbd", {}, "0"), " all · ", h("kbd", {}, "?"), " keys"));
     renderList();
-    say(rows.length + " of " + all + " jobs shown. Computed now from the checklist; nothing in this view is stored.");
+    say(rows.length + " of " + all + " jobs shown. Computed now from the checklist; nothing in this view is stored." +
+      (q.truncated ? " Only the " + q.max_jobs + " most recent jobs are listed; use the staff screen for older ones." : ""));
   }
   function renderList() {
     const ol = document.getElementById("rows"); if (!ol) return;

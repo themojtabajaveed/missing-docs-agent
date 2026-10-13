@@ -261,6 +261,18 @@ Status: **Accepted.** The reviewer approved `docs/milestones/M8_PLAN.md` revisio
 - **A colleague's role and name.** `mda.member_role` and `mda.member_name` (definer functions owned by `mda_policy`) let any member see whether a colleague's approval still counts and whose it was, inside their own practice only. This fixes an M6 defect: reviewers saw admins' approvals as stale.
 - **Later phase (M9, not built).** Per-accountant mailbox connection (OAuth `gmail.send`, or Microsoft Graph `Mail.Send`), designed in M8_PLAN section 9. It reuses the hand-off and send exclusion and the M7 dispatcher.
 
+## ADR-015 The accountant review screen: a split-triage queue over the existing API, two read-only views, no new write path
+
+Status: **Accepted for the build.** The founder approved the build on 13 Oct 2026 ("Build it"); the four agreed mockups are the spec (`docs/milestones/M9_PLAN.md`). Merge, deploy and publish each need his fresh approval.
+
+- **A second screen, not a replacement.** `/review` is a new accountant screen. `/staff` (M6) is unchanged and stays the fallback for templates, aliases, links and the admin policy. Same safety pattern: one shell, one script, one stylesheet, strict CSP (`script-src 'self'`, `font-src 'self'`, nothing from another origin), every API string inserted as text, the sign-in token moved out of the address bar.
+- **Two read-only views, computed on request.** `GET /queue` and `GET /drafts/{id}/proof-chain` run in a read-only transaction under the existing roles and row-level security. They store nothing: no snapshot, no audit row. A test counts every table before and after.
+- **The lane is a pure function** (`src/api/queue.py`) of what the API already computes: the engine's checklist, the latest draft's status and hand-off outcome, and the M8 delivery flag. First match wins: not delivered, then needs decision, then ready to send, then waiting on client; "being read" and "complete" sit outside the lanes. Severity, then the derived due date, then age order the list.
+- **No new write path.** Every button calls an M4–M8 endpoint unchanged: evidence links, decisions, facts, document reviews, extraction retry, drafts, versions, approvals, hand-offs, send reports. Approval, the message fingerprint, staleness, hand-off and the checklist-only draft rule are untouched. Single keys only navigate; every decision needs a typed reason. The only bulk action is a CSV export built in the browser.
+- **Gmail locks to one exact message.** Open in Gmail is enabled only while the latest version is approved and still valid; an edit is a new version and locks it again. The proof chain shows the full fingerprint and says that opening is not sending and a report is not a receipt.
+- **The VAT due date is derived for display** (period end + 1 calendar month + 7 days, the usual HMRC deadline for online returns), labelled "(derived)", never stored, and shown for VAT templates only (R51).
+- **Self-hosted fonts:** IBM Plex Sans, Source Serif 4 and IBM Plex Mono, SIL OFL 1.1, with their licences beside them.
+
 ## Open decisions for the founder
 
 | Decision | Needed by | Default if unanswered |
