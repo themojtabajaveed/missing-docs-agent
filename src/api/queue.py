@@ -90,6 +90,37 @@ def classify(checklist: dict | None, draft: dict | None, delivery: dict | None) 
     return out("complete", _exception("complete"))
 
 
+# Age is how long the job has been in its CURRENT state, counted from the event that put it there (not from the latest activity of any kind, so
+# answering an unrelated question or reading a document does not make an old problem look new). Each exception names its starting event.
+AGE_BASIS = {
+    "not_delivered": ("last_report", "since the bounce was reported"),
+    "unreadable_document": ("document", "since the document arrived"),
+    "needs_review": ("document", "since the document arrived"),
+    "wrong_period": ("document", "since the document arrived"),
+    "wrong_client": ("document", "since the document arrived"),
+    "no_checklist": ("job_created", "since the job was opened"),
+    "question": ("job_created", "since the job was opened"),
+    "missing": ("job_created", "since the job was opened"),
+    "awaiting_approval": ("draft_created", "since this draft was made"),
+    "approval_stale": ("last_activity", "since the change that made the approval stale"),
+    "ready_to_send": ("approved", "since it was approved"),
+    "reported_not_sent": ("last_report", "since it was reported not sent"),
+    "waiting_on_client": ("first_opened", "since the chase was first opened"),
+    "being_read": ("latest_upload", "since the latest document arrived"),
+    "complete": ("last_activity", "since the last change"),
+}
+
+
+def age(code: str, events: dict, now):
+    """(days, since, basis) for an exception code. `events` maps event names to timestamps; a missing event falls back to the latest activity,
+    and a job never has a negative age."""
+    event, text = AGE_BASIS[code]
+    since = events.get(event)
+    if since is None: since, text = events.get("last_activity"), "since the last change"
+    if since is None: return None, None, None
+    return max(0, (now - since).days), since, text
+
+
 def initials(name: str | None) -> str:
     words = [w for w in (name or "").replace("(SYNTHETIC)", "").split() if w[:1].isalpha()]
     return "".join(w[0].upper() for w in words[:2]) or "—"

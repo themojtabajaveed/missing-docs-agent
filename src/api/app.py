@@ -1068,6 +1068,21 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         (SELECT max(created_at) FROM mda.draft_handoffs x WHERE x.tenant_id = j.tenant_id AND x.job_id = j.id),
         (SELECT max(created_at) FROM mda.staff_send_reports x WHERE x.tenant_id = j.tenant_id AND x.job_id = j.id)) FROM mda.jobs j WHERE j.tenant_id = %s AND j.id = %s"""
 
+    def queue_events(cur, tid, jid, doc, did, last):
+        """The timestamps an exception's age can start from (src/api/queue.py AGE_BASIS). Reads only."""
+        t, j = str(tid), str(jid)
+        cur.execute("""SELECT j.created_at,
+                (SELECT created_at FROM mda.uploads WHERE tenant_id = %s AND id = %s),
+                (SELECT max(created_at) FROM mda.uploads WHERE tenant_id = %s AND job_id = %s),
+                (SELECT created_at FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s),
+                (SELECT max(created_at) FROM mda.draft_decisions WHERE tenant_id = %s AND draft_id = %s AND action = 'approve'),
+                (SELECT min(created_at) FROM mda.draft_handoffs WHERE tenant_id = %s AND draft_id = %s),
+                (SELECT max(created_at) FROM mda.staff_send_reports WHERE tenant_id = %s AND draft_id = %s)
+            FROM mda.jobs j WHERE j.tenant_id = %s AND j.id = %s""", (t, str(doc) if doc else None, t, j, t, str(did) if did else None, t, str(did) if did else None,
+                                                                    t, str(did) if did else None, t, str(did) if did else None, t, j))
+        names = ("job_created", "document", "latest_upload", "draft_created", "approved", "first_opened", "last_report")
+        return {**dict(zip(names, cur.fetchone())), "last_activity": last}
+
     QUEUE_MAX = 500                   # the most recent jobs by period end; the response says when there are more
 
     @app.get("/v1/tenants/{tid}/queue")
@@ -1095,6 +1110,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                 c = queue_rules.classify(r, latest, delivery)
                 cur.execute(LAST_ACTIVITY, (str(tid), str(jid)))
                 last = cur.fetchone()[0]
+                events = queue_events(cur, tid, jid, c["exception"]["document"], d[0] if d else None, last)
+                age_days, since, basis = queue_rules.age(c["exception"]["code"], events, now)
                 cur.execute("SELECT mda.member_name(%s, %s)", (str(tid), str(owner)))
                 oname = cur.fetchone()[0]
                 tkey = r["template"]["key"] if r else None
@@ -1105,7 +1122,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                             "template": {"key": tkey, "title": r["template"]["title"]} if r else None,
                             "due_date": queue_rules.vat_due(pe).isoformat() if tkey and tkey.startswith("vat") else None,
                             "due_rule": "VAT due (derived: period end + 1 month + 7 days)" if tkey and tkey.startswith("vat") else None,
-                            "last_activity": last.isoformat(), "age_days": max(0, (now - last).days),
+                            "last_activity": last.isoformat(), "age_days": age_days, "age_since": since.isoformat() if since else None, "age_basis": basis,
                             "owner": {"id": str(owner), "name": oname, "initials": queue_rules.initials(oname)},
                             "summary": r["summary"] if r else None, "checklist_version": req_store.inputs_sha256(inp) if r else None,
                             "lane": c["lane"], "group": c["group"], "tone": c["tone"],

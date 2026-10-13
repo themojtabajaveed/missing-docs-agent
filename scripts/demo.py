@@ -19,7 +19,10 @@ human approval -> hand-off to the reviewer's own mailbox (M8: "Open in Gmail", "
   python scripts/demo.py              build a throwaway PostgreSQL 16, seed two fictional practices, put three VAT jobs through the real intake and
                                       extraction workers, start the API on http://127.0.0.1:8765 and print one sign-in link per synthetic user
   python scripts/demo.py --dense      the same, plus seventeen more fictional jobs in every state of the M9 review queue (not delivered, needs a
-                                      decision, ready to send, waiting on the client, being read, complete), each put there through the API
+                                      decision, ready to send, waiting on the client, being read, complete), each put there through the API.
+                                      Exactly 20 jobs on every run: the practice is seeded without its year-end jobs, the "[alder]" tag is taken
+                                      off the three demo clients, and each dense job's synthetic history is moved back by its days in that state
+                                      (this throwaway database only) so the queue shows real ages
   python scripts/demo.py --check      the same, then check the screen and the API answer, and stop (used by the tests)
 
 What is real: the database, row-level security, the intake state machine, the parser sandbox, the extraction worker and its evidence checks, the
@@ -161,7 +164,7 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
     from requirements import store
     c, note = demo_cluster(off)
     if note: print(note, flush=True)
-    env = M.build_database(c, "demo", work / "store")
+    env = M.build_database(c, "demo", work / "store", seed_jobs=not dense)          # --dense: no seeded year-end jobs, only the jobs built below
     svc = env.conn("mda_service")
     try:
         with S.transaction(svc, "mda_service", S.Identity(S.SYSTEM_PRINCIPAL), switch_role=False) as cur: store.publish_builtins(cur)
@@ -180,6 +183,11 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
     jobs, unread = [], []
     intake_kw, extract_kw = sandbox_overrides(off)
     mine = demo_contact()
+    if dense:
+        n = len(ok(api.get(f"/v1/tenants/{T}/queue", headers=H()), 200).json()["items"])
+        if n: raise RuntimeError(f"the dense demo needs an empty practice, but this fresh database already has {n} jobs")
+        for cname, ref in seed.CLIENTS:                                            # the seed tags names with the practice ("[alder]"); the dense demo does not
+            ok(api.patch(f"/v1/tenants/{T}/clients/{seed.client_id('alder', ref)}", headers=H(), json={"name": cname}), 200)
     for (cname, ref), plan in zip(seed.CLIENTS, ("gaps", "nearly", "pending")):
         cid = seed.client_id("alder", ref)
         short = cname
@@ -204,7 +212,10 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
             with FakeProvider() as fake:
                 env.drain(**intake_kw); env.drain_extraction(fake.url, **extract_kw)
         jobs.append({"id": j, "title": f"VAT Q1 2026 - {short}", "plan": plan, "contact_is_yours": bool(mine and plan == "gaps")})
-    if dense: jobs += seed_dense(env, api, ok, T, H, vat, stmt, inv, intake_kw, extract_kw)
+    if dense:
+        extra = seed_dense(env, api, ok, T, H, vat, stmt, inv, intake_kw, extract_kw)
+        backdate(env, [(x["id"], x["client_id"], x["days"]) for x in extra])
+        jobs += extra
     for j, name, lines in unread:
         ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": name}, headers=H(), content=X.text_pdf([lines])), 202)
     return c, env, jobs
@@ -215,32 +226,63 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
 # Names and addresses are invented; every contact is an .example.test address, which goes nowhere. The default demo does not run this.
 QUARTERS = {"Q4 2025": ("2025-10-01", "2025-12-31", "1 October 2025", "31 December 2025"), "Q1 2026": ("2026-01-01", "2026-03-31", "1 January 2026", "31 March 2026"),
             "Q2 2026": ("2026-04-01", "2026-06-30", "1 April 2026", "30 June 2026"), "Q3 2026": ("2026-07-01", "2026-09-30", "1 July 2026", "30 September 2026")}
-DENSE = (  # (client, reference, quarter, owner, plan)
-    ("Harrowgate Joinery", "HJ10", "Q2 2026", "reviewer", "not_delivered"),
-    ("Pellow & Daughters Florists", "PD11", "Q3 2026", "admin", "not_delivered"),
-    ("Saltmarsh Veterinary Practice", "SV12", "Q3 2026", "reviewer", "wrong_period"),
-    ("Corbel Architects", "CA13", "Q3 2026", "admin", "wrong_client"),
-    ("Linden Lane Nursery", "LL14", "Q2 2026", "reviewer", "unreadable"),
-    ("Brackwater Cycles", "BC15", "Q3 2026", "reviewer", "needs_review"),
-    ("Tolland Coffee Roasters", "TC16", "Q3 2026", "admin", "question"),
-    ("Ember & Oak Kitchens", "EO17", "Q2 2026", "reviewer", "missing"),
-    ("Greyfriars Print Studio", "GP18", "Q3 2026", "reviewer", "awaiting_approval"),
-    ("Moorcroft Dental Care", "MD19", "Q2 2026", "admin", "approval_stale"),
-    ("Kestrel Lane Removals", "KL20", "Q3 2026", "reviewer", "ready"),
-    ("Whitlow Garden Design", "WG21", "Q2 2026", "admin", "ready"),
-    ("Fernhill Yoga Studio", "FY22", "Q3 2026", "reviewer", "reported_not_sent"),
-    ("Ashdown Electrical", "AE23", "Q2 2026", "reviewer", "waiting"),
-    ("Penrose Tailoring", "PT24", "Q4 2025", "admin", "waiting_changed"),
-    ("Calder Bridge Bakehouse", "CB25", "Q3 2026", "reviewer", "being_read"),
-    ("Orchard Row Physiotherapy", "OR26", "Q1 2026", "admin", "complete"),
+DENSE = (  # (client, reference, quarter, owner, plan, days in that state: the job's synthetic history is moved this far back, see backdate())
+    ("Harrowgate Joinery", "HJ10", "Q2 2026", "reviewer", "not_delivered", 9),
+    ("Pellow & Daughters Florists", "PD11", "Q3 2026", "admin", "not_delivered", 3),
+    ("Saltmarsh Veterinary Practice", "SV12", "Q3 2026", "reviewer", "wrong_period", 2),
+    ("Corbel Architects", "CA13", "Q3 2026", "admin", "wrong_client", 5),
+    ("Linden Lane Nursery", "LL14", "Q2 2026", "reviewer", "unreadable", 1),
+    ("Brackwater Cycles", "BC15", "Q3 2026", "reviewer", "needs_review", 0),
+    ("Tolland Coffee Roasters", "TC16", "Q3 2026", "admin", "question", 12),
+    ("Ember & Oak Kitchens", "EO17", "Q2 2026", "reviewer", "missing", 21),
+    ("Greyfriars Print Studio", "GP18", "Q3 2026", "reviewer", "awaiting_approval", 1),
+    ("Moorcroft Dental Care", "MD19", "Q2 2026", "admin", "approval_stale", 4),
+    ("Kestrel Lane Removals", "KL20", "Q3 2026", "reviewer", "ready", 2),
+    ("Whitlow Garden Design", "WG21", "Q2 2026", "admin", "ready", 6),
+    ("Fernhill Yoga Studio", "FY22", "Q3 2026", "reviewer", "reported_not_sent", 3),
+    ("Ashdown Electrical", "AE23", "Q2 2026", "reviewer", "waiting", 14),
+    ("Penrose Tailoring", "PT24", "Q4 2025", "admin", "waiting_changed", 27),
+    ("Calder Bridge Bakehouse", "CB25", "Q3 2026", "reviewer", "being_read", 0),
+    ("Orchard Row Physiotherapy", "OR26", "Q1 2026", "admin", "complete", 8),
 )
+
+DENSE_PLANS = [d[4] for d in DENSE]
+
+
+def backdate(env, plan):
+    """DENSE DEMO ONLY, on its throwaway database: move each dense job's whole synthetic history back by its number of days, so the queue shows
+    how long each job has been in its state (otherwise everything happened a minute ago and every age is "today"). Every timestamp of the job,
+    its client and every row hanging off it moves by the same amount, so their order, and every approval and staleness rule (which compare
+    versions and hashes, not clocks; four-eyes is off), are unchanged. The audit log is not
+    touched. Run as the database owner with triggers off for this one transaction, because those rows are otherwise append-only."""
+    con = env.admin()
+    try:
+        with con.cursor() as cur:
+            cur.execute("SET LOCAL session_replication_role = replica")
+            cur.execute("""SELECT c.table_name, array_agg(c.column_name::text) FILTER (WHERE c.data_type = 'timestamp with time zone'),
+                                  array_agg(c.column_name::text) FROM information_schema.columns c JOIN information_schema.tables t USING (table_schema, table_name)
+                           WHERE c.table_schema = 'mda' AND t.table_type = 'BASE TABLE' AND c.table_name NOT LIKE 'audit%' GROUP BY c.table_name""")
+            tables = {t: (ts or [], cols) for t, ts, cols in cur.fetchall()}
+            def shift(table, where, params, days):
+                ts = tables[table][0]
+                if ts: cur.execute(f'UPDATE mda."{table}" SET ' + ", ".join(f'"{x}" = "{x}" - make_interval(days => %s)' for x in ts) + f" WHERE {where}", [days] * len(ts) + params)
+            for jid, cid, days in plan:
+                for table, (ts, cols) in tables.items():
+                    if table in ("jobs", "clients"): continue
+                    if "job_id" in cols: shift(table, "job_id = %s", [jid], days)
+                    elif "upload_id" in cols: shift(table, "upload_id IN (SELECT id FROM mda.uploads WHERE job_id = %s)", [jid], days)
+                    elif "draft_id" in cols: shift(table, "draft_id IN (SELECT id FROM mda.chase_drafts WHERE job_id = %s)", [jid], days)
+                shift("jobs", "id = %s", [jid], days)
+                shift("clients", "id = %s", [cid], days)
+        con.commit()
+    finally: con.close()
 
 
 def seed_dense(env, api, ok, T, H, vat, stmt, inv, intake_kw, extract_kw):
     import intake_fixtures as X
     from fake_provider import FakeProvider
     out, later = [], []
-    for name, ref, quarter, owner, plan in DENSE:
+    for name, ref, quarter, owner, plan, days in DENSE:
         ps, pe, a, b = QUARTERS[quarter]
         cid = ok(api.post(f"/v1/tenants/{T}/clients", headers=H(), json={"name": name, "reference": ref, "contact_email": f"accounts@{ref.lower()}.example.test"}), 201).json()["id"]
         ok(api.post(f"/v1/tenants/{T}/clients/{cid}/aliases", headers=H("admin"), json={"alias": name}), 201)
@@ -280,7 +322,7 @@ def seed_dense(env, api, ok, T, H, vat, stmt, inv, intake_kw, extract_kw):
                 report = {"not_delivered": {"kind": "not_delivered", "note": "synthetic bounce: mailbox unavailable"}, "reported_not_sent": {"kind": "not_sent"},
                           "waiting": {"kind": "sent_unchanged"}, "waiting_changed": {"kind": "sent_changed", "note": "added a line about the deadline"}}[plan]
                 ok(api.post(f"/v1/tenants/{T}/drafts/{d['id']}/send-report", headers=H(), json=report), 201)
-        out.append({"id": j, "title": title, "plan": plan, "contact_is_yours": False})
+        out.append({"id": j, "title": title, "plan": plan, "contact_is_yours": False, "client_id": cid, "days": days})
     for j, fname, lines in later:                                                  # uploaded last and not drained: still being read
         ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": fname}, headers=H(), content=X.text_pdf([lines])), 202)
     return out
@@ -306,7 +348,7 @@ def links(base):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8765); ap.add_argument("--check", action="store_true")
-    ap.add_argument("--dense", action="store_true", help="also seed seventeen more fictional jobs in every review-queue state (M9)")
+    ap.add_argument("--dense", action="store_true", help="exactly 20 fictional jobs in every review-queue state (M9): the three demo jobs and seventeen more")
     a = ap.parse_args(argv)
     work = pathlib.Path(tempfile.mkdtemp(prefix="mda-demo-"))
     c = env = srv = t = None
@@ -334,8 +376,15 @@ def main(argv=None):
             r = httpx.get(f"{base}/review"); assert r.status_code == 200 and "script-src 'self'" in r.headers["content-security-policy"], r.status_code
             if a.dense:
                 q = httpx.get(f"{base}/v1/tenants/{seed.tenant_id('alder')}/queue", headers=M.bearer(seed.user_id("alder", "reviewer"))).json()
-                by_plan = {j["plan"]: next(x for x in q["items"] if x["id"] == j["id"]) for j in jobs if j["plan"] not in ("gaps", "nearly", "pending")}
-                print(json.dumps({"ok": True, "dense": True, "counts": q["counts"], "plans": {k: [v["group"], v["exception"]["code"]] for k, v in by_plan.items()}}, indent=1))
+                ids = [x["id"] for x in q["items"]]
+                assert sorted(ids) == sorted(j["id"] for j in jobs) and len(ids) == 3 + len(DENSE), ("exactly the demo's own jobs", len(ids))
+                assert not [x for x in q["items"] if "[" in x["client"] or x["title"].startswith("Year end")], "no seeded year-end job and no practice tag"
+                by_plan = {j["plan"] + ("" if list(DENSE_PLANS).count(j["plan"]) == 1 else ":" + j["title"].split(" - ")[1]): (j, next(x for x in q["items"] if x["id"] == j["id"]))
+                           for j in jobs if j["plan"] not in ("gaps", "nearly", "pending")}
+                ages = {k: v["age_days"] for k, (_, v) in by_plan.items()}
+                assert all(v["age_days"] == j["days"] for j, v in by_plan.values()), ("each job's age is its days in that state", ages)
+                print(json.dumps({"ok": True, "dense": True, "jobs_total": len(ids), "titles": sorted(x["title"] for x in q["items"]), "counts": q["counts"],
+                                  "plans": {k: [v["group"], v["exception"]["code"], v["age_days"], v["age_basis"]] for k, (_, v) in by_plan.items()}}, indent=1))
                 return 0
             T, hdr = seed.tenant_id("alder"), M.bearer(seed.user_id("alder", "reviewer"))
             first = next(j for j in jobs if j["plan"] == "gaps")

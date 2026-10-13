@@ -93,6 +93,14 @@ label { font-weight: 500; }
 .lanes .n { font-weight: 600; }
 .lanes .dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .4rem; vertical-align: middle; }
 .dot.red { background: var(--red); } .dot.amber { background: var(--amber-edge); } .dot.neutral { background: var(--faint); } .dot.green { background: var(--green); }
+.clients { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); border: 1px solid var(--rule); border-radius: 10px; background: var(--card); min-height: 480px; }
+.rows li.norow { grid-template-columns: minmax(0, 1fr); }
+.rows li.norow .rowbtn { padding-left: .8rem; color: inherit; text-decoration: none; }
+.rows .name.serif { font-weight: 600; }
+ol.jobs { list-style: none; margin: 0; padding: 0; }
+ol.jobs li { border: 1px solid var(--rule); border-radius: 8px; padding: .7rem .85rem; margin: 0 0 .6rem; background: var(--card); }
+ol.jobs .l1 { display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
+ol.jobs .buttons { margin-top: .4rem; }
 .list { border-right: 1px solid var(--rule); min-width: 0; display: flex; flex-direction: column; }
 .list-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem .75rem; border-bottom: 1px solid var(--rule); font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); min-height: 40px; }
 .list-head button { text-transform: none; letter-spacing: 0; font-size: .8rem; min-height: 28px; padding: .2rem .5rem; }
@@ -147,7 +155,7 @@ table.simple th { font-size: .72rem; letter-spacing: .06em; text-transform: uppe
 
 /* narrow screens: stack, never scroll sideways */
 @media (max-width: 1100px) {
-  .queue { grid-template-columns: minmax(0, 1fr); }
+  .queue, .clients { grid-template-columns: minmax(0, 1fr); }
   .lanes { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--rule); border-radius: 10px 10px 0 0; }
   .lanes button { width: auto; flex: 1 1 45%; }
   .lanes p.keys { flex: 1 1 45%; margin: .2rem .5rem; }

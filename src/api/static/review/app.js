@@ -46,6 +46,9 @@
   function dayShort(iso) { if (!iso) return "—"; const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return d + " " + MONTHS[m - 1].slice(0, 3) + " " + y; }
   function when(iso) { if (!iso) return "—"; return dayShort(iso) + ", " + iso.slice(11, 16); }
   const short = (sha) => (sha || "").slice(0, 12);
+  // age = days in the current state, counted from the event that started it (the API says which)
+  const ageShort = (r) => r.age_days === null || r.age_days === undefined ? "age unknown" : r.age_days === 0 ? "today" : r.age_days === 1 ? "1 day" : r.age_days + " days";
+  const ageLong = (r) => r.age_since ? (r.age_days === 0 ? "Today" : (r.age_days === 1 ? "1 day" : r.age_days + " days")) + " in this state, " + r.age_basis + " (" + dayShort(r.age_since) + ")" : "";
   const jobName = (r) => r.title.replace(" - " + r.client, "");
   function reasonForm(label, button, onSubmit, opts) {
     const id = "f" + Math.random().toString(36).slice(2);
@@ -136,7 +139,7 @@
     if (S.sel >= rows.length) S.sel = Math.max(0, rows.length - 1);
     ol.replaceChildren(...(rows.length ? rows.map((r, i) => {
       const box = h("input", { type: "checkbox", "aria-label": "Select " + r.client, checked: S.picked.has(r.id), onchange: (ev) => { ev.target.checked ? S.picked.add(r.id) : S.picked.delete(r.id); renderBulk(); } });
-      const meta = [jobName(r), r.due_date ? "due " + dayShort(r.due_date) : "no due date", r.age_days + "d", r.owner.initials].join(" · ");
+      const meta = [jobName(r), r.due_date ? "due " + dayShort(r.due_date) : "no due date", ageShort(r), r.owner.initials].join(" · ");
       return h("li", { "data-selected": String(i === S.sel), "data-job": r.id }, box,
         h("button", { type: "button", class: "rowbtn", "aria-current": i === S.sel ? "true" : null, onclick: () => { S.sel = i; renderList(); }, ondblclick: () => go("#/job/" + r.id + "/review") },
           h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2", text: meta })));
@@ -153,8 +156,8 @@
     // the only bulk action: a CSV of what is on screen. No bulk decision and no bulk send exist.
     const cell = (v) => { let s = String(v === null || v === undefined ? "" : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     const rows = S.q.items.filter(r => S.picked.has(r.id));
-    const lines = [["client", "job", "period", "lane", "exception", "due_date", "age_days", "owner"].join(",")]
-      .concat(rows.map(r => [r.client, r.title, r.period_text, r.lane ? LANE_TEXT[r.lane] : r.group, r.exception.chip, r.due_date, r.age_days, r.owner.initials].map(cell).join(",")));
+    const lines = [["client", "job", "period", "lane", "exception", "due_date", "age_days", "in_state_since", "owner"].join(",")]
+      .concat(rows.map(r => [r.client, r.title, r.period_text, r.lane ? LANE_TEXT[r.lane] : r.group, r.exception.chip, r.due_date, r.age_days, r.age_since ? r.age_since.slice(0, 10) : "", r.owner.initials].map(cell).join(",")));
     const a = h("a", { href: URL.createObjectURL(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv" })), download: "review-queue.csv" });
     document.body.append(a); a.click(); a.remove(); say("Exported " + rows.length + " row(s). Nothing was changed or sent.");
   }
@@ -167,6 +170,7 @@
       : r.group === "being_read" ? "Documents are still being read" : r.exception.document ? "Evidence needs a decision" : "A decision is needed";
     const parts = [h("h2", { class: "serif", style: null }, h("span", { class: "serif", text: r.client })),
       h("p", { class: "muted", text: [jobName(r), r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : "Unassigned", r.due_date ? "VAT due " + day(r.due_date) + " (derived)" : "no due date"].join(" / ") }),
+      r.age_since ? h("p", { class: "small muted", "data-age": String(r.age_days), text: ageLong(r) }) : null,
       h("div", { class: "qhead" }, chip(r.exception.chip, r.tone), h("span", { class: "sel", text: "Selected " + String(idx + 1).padStart(2, "0") + " / " + String(rows.length).padStart(2, "0") })),
       h("hr"), h("h3", { text: heading })];
     if (r.exception.explanation) parts.push(h("p", { class: "muted", text: r.exception.explanation }));
@@ -175,7 +179,7 @@
     if (r.exception.document) { parts.push(box); box.append(h("p", { class: "muted small", text: "Reading the document's extracted values…" })); }
     parts.push(h("div", { class: "buttons" },
       h("button", { type: "button", class: "primary", onclick: () => go("#/job/" + r.id + "/review") }, "Review evidence"),
-      h("a", { class: "btn", href: "/staff#/job/" + r.id }, "Open client file")));
+      h("a", { class: "btn", href: "#/clients/" + r.client_id }, "Open client file")));
     parts.push(h("hr"), h("h3", { text: "Chase readiness" }),
       h("p", { class: "muted", text: "Checklist " + (r.checklist_version ? short(r.checklist_version) : "—") + ": " + (r.missing.length ? r.missing.map(x => x.label.toLowerCase()).join("; ") + " outstanding." : "nothing outstanding.") }));
     const d = r.latest_draft;
@@ -184,7 +188,7 @@
     parts.push(h("p", { class: "small muted", text: approved ? "This exact message is approved. Gmail opens it pre-filled; you press Send yourself." : "Exact message approval is required before Gmail opens." }));
     parts.push(h("div", { class: "buttons" }, h("button", { type: "button", class: approved ? "primary" : "", disabled: !approved, "aria-disabled": String(!approved), "data-gmail": "preview",
       onclick: () => go("#/job/" + r.id + "/draft") }, "Open in Gmail"), h("button", { type: "button", onclick: () => go("#/job/" + r.id + "/draft") }, d ? "Chase draft" : "Make a chase draft")));
-    p.replaceChildren(...parts);
+    p.replaceChildren(...parts.filter(Boolean));
     if (r.exception.document) {
       const x = await extraction(r.exception.document); const o = observed(r, x);
       if (document.getElementById("pv-box") !== box) return;
@@ -461,6 +465,53 @@
   }
 
   // ---------------------------------------------------------------- drafts and history (lists over the same data)
+  // ---------------------------------------------------------------- clients (in this shell; the M6 staff screen stays the fallback for aliases and links)
+  async function clientsView(cid) {
+    setNav("clients");
+    const m = main(); m.replaceChildren(h("h1", { text: "Clients" }), h("p", { class: "muted", text: "Loading clients…" }));
+    try { await loadQueue(true); S.clients = (await api("GET", "/clients?limit=200")).items; }
+    catch (e) { m.replaceChildren(h("h1", { text: "Clients" }), h("p", { class: "flag", text: "Could not load clients: " + e.message })); return; }
+    renderClients(cid);
+  }
+  function renderClients(cid) {
+    const m = main(), list = S.clients;
+    const jobsOf = (id) => S.q.items.filter(r => r.client_id === id);          // already sorted by severity, then due date
+    const worst = (js) => js[0] || null;
+    const s = S.clientSearch || "";
+    const shown = list.filter(c => !s || (c.name + " " + (c.reference || "")).toLowerCase().includes(s.toLowerCase()))
+      .sort((a, b) => { const wa = worst(jobsOf(a.id)), wb = worst(jobsOf(b.id));
+        return (wa ? wa.exception.severity : 99) - (wb ? wb.exception.severity : 99) || a.name.toLowerCase().localeCompare(b.name.toLowerCase()); });
+    const sel = shown.find(c => c.id === cid) || shown[0] || null;
+    const search = h("input", { type: "search", id: "c-search", placeholder: "Search clients", "aria-label": "Search clients", value: s,
+      oninput: (ev) => { S.clientSearch = ev.target.value; renderClients(cid); const x = document.getElementById("c-search"); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } } });
+    const needs = list.filter(c => jobsOf(c.id).some(r => r.lane === "needs_decision" || r.lane === "not_delivered")).length;
+    const ol = h("ol", { class: "rows", id: "client-rows", "aria-label": "Clients" }, shown.length ? shown.map(c => {
+      const js = jobsOf(c.id), w = worst(js);
+      return h("li", { class: "norow", "data-client": c.id, "data-selected": String(sel && c.id === sel.id) },
+        h("a", { class: "rowbtn", href: "#/clients/" + c.id, "aria-current": sel && c.id === sel.id ? "true" : null },
+          h("span", { class: "l1" }, h("span", { class: "name serif", text: c.name }), w ? chip(w.exception.chip, w.tone) : chip("No jobs", "neutral")),
+          h("span", { class: "l2", text: [c.reference || "no reference", js.length + (js.length === 1 ? " job" : " jobs"), w && w.due_date ? "next due " + dayShort(w.due_date) : null].filter(Boolean).join(" · ") })));
+    }) : [h("li", { class: "empty" }, "No client matches this search.")]);
+    const detail = h("section", { class: "preview", id: "client-detail", "aria-label": "Selected client" });
+    if (sel) {
+      const js = jobsOf(sel.id);
+      detail.append(h("h2", { class: "serif", text: sel.name }),
+        h("p", { class: "muted", text: [sel.reference ? "Reference " + sel.reference : null, sel.contact_email ? "Chases go to " + sel.contact_email : "No contact address yet: a chase cannot be drafted"].filter(Boolean).join(" · ") }),
+        h("hr"), h("h3", { text: js.length ? "Jobs (" + js.length + ")" : "No jobs yet" }),
+        js.length ? h("ol", { class: "jobs" }, js.map(r => h("li", { "data-job": r.id },
+          h("div", { class: "l1" }, h("strong", { text: jobName(r) }), chip(r.exception.chip, r.tone)),
+          h("p", { class: "small muted", text: [r.period_text || (dayShort(r.period_start) + " to " + dayShort(r.period_end)), r.due_date ? "VAT due " + dayShort(r.due_date) + " (derived)" : "no due date", ageShort(r),
+            r.latest_draft ? "draft " + (DRAFT_TEXT[r.latest_draft.status] || r.latest_draft.status).toLowerCase() : "no draft"].join(" · ") }),
+          h("div", { class: "buttons" }, h("a", { class: "btn", href: "#/job/" + r.id + "/review" }, "Review evidence"), h("a", { class: "btn", href: "#/job/" + r.id + "/draft" }, "Chase draft"))))) : null,
+        h("hr"), h("p", { class: "small muted" }, "Names the client trades under, upload links and templates are kept on the ", h("a", { href: "/staff#/board" }, "staff screen"), "."));
+    } else detail.append(h("p", { class: "empty", text: "No clients yet." }));
+    m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Clients" }), h("p", { class: "muted", text: "Every client of this practice, the one needing attention first." })),
+        chip(list.length + (list.length === 1 ? " client" : " clients"), "neutral")),
+      h("div", { class: "filters" }, search, h("span", { class: "small muted", text: needs + " with a job needing a decision" })),
+      h("div", { class: "clients" }, h("div", { class: "list" }, h("div", { class: "list-head" }, h("span", { text: "Client" }), h("span", { text: "Most urgent" })), ol), detail));
+    say(shown.length + " of " + list.length + " clients shown. Job states are computed now from the checklist; nothing in this view is stored.");
+  }
+
   async function draftsList() {
     setNav("drafts");
     const m = main(); m.replaceChildren(h("p", { class: "muted", text: "Loading drafts…" }));
@@ -497,6 +548,7 @@
     say("");
     if (p[0] === "job" && p[1] && p[2] === "review") await review(p[1]);
     else if (p[0] === "job" && p[1] && p[2] === "draft") await draft(p[1]);
+    else if (p[0] === "clients") await clientsView(p[1] || null);
     else if (p[0] === "drafts") await draftsList();
     else if (p[0] === "history") await historyView();
     else await queue(Boolean(S.q));

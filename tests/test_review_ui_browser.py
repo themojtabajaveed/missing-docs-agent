@@ -124,6 +124,56 @@ def test_the_only_bulk_action_is_an_export_and_nothing_can_be_sent_from_the_queu
     finally: ctx.close()
 
 
+# ============================================================================================ clients
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_clients_render_in_the_review_shell_not_the_old_staff_page(rich, browser, width):
+    base, jid, j2, api = rich
+    ctx, net = guarded(browser, width, bypass=True)
+    try:
+        page = ctx.new_page(); open_queue(page, base)
+        assert page.locator(".rail a[data-nav='clients']").get_attribute("href") == "#/clients"
+        page.click(".rail a[data-nav='clients']"); page.wait_for_selector("#client-rows li[data-client]")
+        assert page.url.startswith(base + "/review#/clients") and page.title() == "Missing-Docs: review", "still the review shell"
+        assert page.locator(".rail").count() == 1 and page.locator(".rail a[data-nav='clients']").get_attribute("aria-current") == "page"
+        assert page.locator("table.board").count() == 0 and page.locator("text=Something missing").count() == 0, "not the M6 staff board"
+        clients = api.get(f"/v1/tenants/{TA}/clients?limit=200", headers=H()).json()["items"]
+        assert page.locator("#client-rows li[data-client]").count() == len(clients)
+        first = page.locator("#client-rows li[data-client]").first.get_attribute("data-client")
+        worst = next(r for r in queue_rows(api) if r["client_id"] == first)
+        assert worst["exception"]["severity"] == min(r["exception"]["severity"] for r in queue_rows(api)), "the client needing attention first is listed first"
+        page.click(f"#client-rows li[data-client='{MARLOW}'] a"); page.wait_for_selector(f"#client-detail li[data-job='{j2}']")
+        assert page.url.endswith(f"#/clients/{MARLOW}")
+        card = page.locator(f"#client-detail li[data-job='{j2}']")
+        assert card.locator(".chip").inner_text() == "Wrong period" and "VAT due 7 May 2026 (derived)" in card.inner_text()
+        assert page.locator("#client-detail h2.serif").inner_text() == "Marlow Plumbing Services [alder]" and "accounts@marlow.example.test" in page.locator("#client-detail").inner_text()
+        axe(page, "review-clients", width); no_sideways(page)
+        page.fill("#c-search", "quill"); assert page.locator("#client-rows li[data-client]").count() == 1 and page.evaluate("document.activeElement.id") == "c-search"
+        page.fill("#c-search", "")
+        page.click(f"#client-rows li[data-client='{MARLOW}'] a"); page.wait_for_selector(f"#client-detail li[data-job='{j2}']")
+        page.locator(f"#client-detail li[data-job='{j2}'] a:has-text('Review evidence')").click(); page.wait_for_selector("text=Outside the requested quarter")
+        page.goto(f"{base}/review#/queue"); page.wait_for_selector(f"ol#rows li[data-job='{j2}']")
+        page.locator(f"ol#rows li[data-job='{j2}'] .rowbtn").click()
+        assert page.locator("#preview a:has-text('Open client file')").get_attribute("href") == f"#/clients/{MARLOW}", "the queue's client file is the new page too"
+        assert net["blocked"] == []
+    finally: ctx.close()
+
+
+def test_age_is_shown_as_days_in_the_current_state(env, rich, browser):
+    base, jid, j2, api = rich
+    from test_review_queue import shift
+    doc = next(r for r in queue_rows(api) if r["id"] == j2)["exception"]["document"]
+    shift(env, "uploads", doc, 6)
+    ctx, _ = guarded(browser, "desktop")
+    try:
+        page = ctx.new_page(); open_queue(page, base)
+        row = page.locator(f"ol#rows li[data-job='{j2}']")
+        assert " · 6 days · " in row.locator(".l2").inner_text(), row.inner_text()
+        assert " · today · " in page.locator(f"ol#rows li[data-job='{jid}'] .l2").inner_text()
+        row.locator(".rowbtn").click()
+        assert page.locator("#preview [data-age]").inner_text().startswith("6 days in this state, since the document arrived (")
+    finally: ctx.close()
+
+
 # ============================================================================================ evidence review
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_a_wrong_period_finding_is_confirmed_with_a_required_reason(rich, browser, width):

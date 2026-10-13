@@ -12,8 +12,8 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M9"
-JUNIT = {"review_junit.xml": 39, "review_ui_junit.xml": 12}
-MIN_MUTATIONS = 16
+JUNIT = {"review_junit.xml": 40, "review_ui_junit.xml": 15}
+MIN_MUTATIONS = 24
 MIN_LIFECYCLE_STEPS = 25
 
 
@@ -159,7 +159,7 @@ def M(name, file, old, new, tests, expect): return dict(name=name, file=file, ol
 def ML(name, file, pairs, tests, expect): return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect)
 
 
-QU, AP, JS, RP = "src/api/queue.py", "src/api/app.py", "src/api/static/review/app.js", "src/api/review_pages.py"
+QU, AP, JS, RP, HT = "src/api/queue.py", "src/api/app.py", "src/api/static/review/app.js", "src/api/review_pages.py", "src/api/static/review/index.html"
 TQ, TU = "tests/test_review_queue.py", "tests/test_review_ui_browser.py"
 MUT = [
     # ---- the queue rules
@@ -188,6 +188,11 @@ MUT = [
     M("ui: a read-only member is offered decisions", JS, '    if (S.role !== "read_only") return;\n    for (const el', '    return;\n    for (const el', [TU], ["read_only_member"]),
     M("ui: a too-short reason is accepted", JS, 'const input = h("input", { type: "text", id, required: true, minlength: "3", maxlength: "500", autocomplete: "off" });',
       'const input = h("input", { type: "text", id, maxlength: "500", autocomplete: "off" });', [TU], ["required_reason"]),
+    M("ui: Clients opens the old staff board again", HT, '<a href="#/clients" data-nav="clients">', '<a href="/staff#/board" data-nav="clients">', [TU], ["clients_render"]),
+    M("ui: the queue's client file is the old staff page", JS, 'href: "#/clients/" + r.client_id }, "Open client file")', 'href: "/staff#/job/" + r.id }, "Open client file")', [TU], ["clients_render"]),
+    M("ui: an age of zero reads as 0d", JS, ': r.age_days === 0 ? "today"', ': r.age_days === 0 ? "0d"', [TU], ["age_is_shown"]),
+    M("queue: age counts from any activity", QU, "    since = events.get(event)\n", '    since = events.get("last_activity")\n', [TQ], ["age_counts_from", "needs_a_person_is_the_exception"]),
+    M("api: a document finding's age ignores the document", AP, "(SELECT created_at FROM mda.uploads WHERE tenant_id = %s AND id = %s),", "(SELECT NULL::timestamptz WHERE %s IS NOT NULL OR %s IS NULL),", [TQ, TU], ["needs_a_person_is_the_exception", "age_is_shown"]),
     M("ui: the CSP allows inline script", RP, "CSP = (\"default-src 'none'; script-src 'self';", "CSP = (\"default-src 'none'; script-src 'self' 'unsafe-inline';", [TU], ["csp_holds"]),
 ]
 
@@ -239,11 +244,14 @@ def cmd_verify(a):
     axe = json.loads((EVID / "browser" / "axe_results.json").read_text())
     if {x["width"] for x in axe} != {"phone", "desktop"} or any(v["impact"] in ("serious", "critical") for x in axe for v in x["violations"]): problems.append("axe results are incomplete or show a serious/critical violation")
     shots = {p.stem for p in (EVID / "browser" / "screenshots").glob("*.png")}
-    for s in ("review-queue", "review-evidence", "review-draft-pending", "review-draft-approved"):
+    for s in ("review-queue", "review-clients", "review-evidence", "review-draft-pending", "review-draft-approved"):
         if not {f"{s}-phone", f"{s}-desktop"} <= shots: problems.append(f"screenshots of {s} at both widths are missing")
     dense = json.loads((EVID / "demo_dense_check.json").read_text())
     if not dense.get("ok") or any(dense["counts"].get(g, 0) < 1 for g in ("not_delivered", "needs_decision", "ready_to_send", "waiting_on_client", "being_read", "complete")):
         problems.append("the dense demo check does not show every lane")
+    if dense.get("jobs_total") != 20 or dense.get("runs") != 2 or not dense.get("second_run_identical") or any("[" in t or t.startswith("Year end") for t in dense.get("titles", [])):
+        problems.append("the dense demo does not show exactly its twenty jobs on two runs in a row")
+    if len({v[2] for v in dense.get("plans", {}).values()}) < 5: problems.append("the dense demo's ages do not vary")
     tr = (EVID / "lifecycle_transcript.txt").read_text()
     for must in ("wrong_period", "awaiting_approval", "ready_to_send", "waiting_on_client", "not_delivered", "reading the queue wrote nothing (every table's row count unchanged): ok",
                  "Opening Gmail is not proof of sending.", "key values found in it: 0", "The system sends nothing", "the draft quotes no document text"):
@@ -270,14 +278,18 @@ def cmd_verify(a):
 def cmd_demo_check(a):
     """Run the dense demo's own check (scripts/demo.py --check --dense) and keep its JSON as evidence."""
     import subprocess
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "demo.py"), "--check", "--dense", "--port", os.environ.get("M9_DEMO_PORT", "8799")], capture_output=True, text=True, timeout=1500)
-    text = r.stdout
-    try: j = json.loads(text[text.index("{"):])
-    except ValueError: j = {"ok": False, "stdout_tail": text[-2000:], "stderr_tail": r.stderr[-2000:]}
-    j["exit_code"] = r.returncode
-    write("demo_dense_check.json", j)
-    ok = r.returncode == 0 and j.get("ok")
-    print("demo-check (dense):", "PASS" if ok else "FAIL", json.dumps(j.get("counts")))
+    runs = []
+    for n in (1, 2):                                       # twice: each run must show exactly the same twenty jobs, whatever ran before
+        r = subprocess.run([sys.executable, str(ROOT / "scripts" / "demo.py"), "--check", "--dense", "--port", os.environ.get("M9_DEMO_PORT", "8799")], capture_output=True, text=True, timeout=1500)
+        text = r.stdout
+        try: j = json.loads(text[text.index("{"):])
+        except ValueError: j = {"ok": False, "stdout_tail": text[-2000:], "stderr_tail": r.stderr[-2000:]}
+        j["exit_code"] = r.returncode; runs.append(j)
+    first, second = runs
+    same = all(first.get(k) == second.get(k) for k in ("jobs_total", "titles", "counts", "plans"))
+    ok = all(x["exit_code"] == 0 and x.get("ok") for x in runs) and same and first.get("jobs_total") == 20
+    write("demo_dense_check.json", {**first, "ok": ok, "runs": 2, "second_run_identical": same, "second_run_exit_code": second["exit_code"]})
+    print("demo-check (dense, run twice):", "PASS" if ok else "FAIL", first.get("jobs_total"), json.dumps(first.get("counts")), "identical" if same else "DIFFERENT")
     return 0 if ok else 1
 
 

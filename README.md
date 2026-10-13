@@ -193,10 +193,12 @@ Sources used for the rules:
 
 ## The accountant review screen (M9)
 
-- **Run it:** `python scripts/demo.py --dense` (or `make demo-dense`; on macOS add `MDA_DEMO_NO_NETNS=1`). It is the M6 demo plus seventeen fictional VAT jobs in every state: not delivered, wrong period, wrong client, unreadable, waiting for a person, a question, missing, awaiting approval, approval no longer valid, ready to send, reported not sent, waiting on the client, being read, complete. Open the printed `/review` link (this machine only; the `/staff` link signs in the same way).
+- **Run it:** `python scripts/demo.py --dense` (or `make demo-dense`; on macOS add `MDA_DEMO_NO_NETNS=1`). It shows exactly 20 fictional VAT jobs, on every run (the dense demo seeds no other jobs), in every state: not delivered, wrong period, wrong client, unreadable, waiting for a person, a question, missing, awaiting approval, approval no longer valid, ready to send, reported not sent, waiting on the client, being read, complete. Open the printed `/review` link (this machine only; the `/staff` link signs in the same way).
 - **Queue (the default home):** lanes on the left, the job list sorted by severity then due date in the middle, the selected job on the right. Keys: `J`/`K` move, `Enter` reviews evidence, `D` opens the chase draft, `/` searches, `1`–`4` pick a lane, `0` shows all, `Esc` goes back. Keys only move; every decision needs a typed reason. The only bulk action is a CSV export.
 - **Evidence review:** the document's own words pinned beside the finding (Expected against Observed), with explicit verbs that each need a reason. "This decision does not approve an email."
 - **Chase draft:** built from checklist facts only. Open in Gmail stays disabled until you approve this exact message, and any edit locks it again. The proof chain shows Draft, Approved (with the full fingerprint), Opened in Gmail and Reported sent. Opening Gmail is not proof of sending, and a report is not a delivery receipt.
+- **Clients** (the rail) lists every client in the same shell, the one needing attention first, with each client's jobs.
+- **Age** is how long a job has been in its current state (since the document arrived, the chase was opened, and so on). The dense demo's synthetic history is moved back a few days to weeks so ages vary.
 - **Due dates** are derived for VAT jobs (period end + 1 month + 7 days) and labelled "(derived)"; they are not tax advice (R51).
 - **Demo-ready, not deployed.** The two new endpoints are read-only (`GET /queue`, `GET /drafts/{id}/proof-chain`). More: ADR-015 and `docs/milestones/M9.md`.
 

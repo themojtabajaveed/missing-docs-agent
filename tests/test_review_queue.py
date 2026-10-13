@@ -93,6 +93,23 @@ def test_initials_and_the_sort_order():
     assert [r["id"] for r in sorted(rows, key=Q.sort_key)] == ["1", "2", "3", "4", "5"], "severity, then due date (none last), then the oldest first"
 
 
+
+def test_age_counts_from_the_event_that_started_the_state():
+    now = dt.datetime(2026, 10, 13, 12, tzinfo=dt.timezone.utc)
+    ago = lambda d: now - dt.timedelta(days=d, hours=1)
+    ev = {"job_created": ago(30), "document": ago(5), "latest_upload": ago(2), "draft_created": ago(4), "approved": ago(3), "first_opened": ago(9),
+          "last_report": ago(1), "last_activity": ago(0)}
+    expect = {"not_delivered": 1, "unreadable_document": 5, "needs_review": 5, "wrong_period": 5, "wrong_client": 5, "no_checklist": 30, "question": 30,
+              "missing": 30, "awaiting_approval": 4, "approval_stale": 0, "ready_to_send": 3, "reported_not_sent": 1, "waiting_on_client": 9, "being_read": 2, "complete": 0}
+    assert set(expect) == set(Q.SEVERITY) == set(Q.AGE_BASIS), "every exception has an age rule"
+    for code, days in expect.items():
+        n, since, basis = Q.age(code, ev, now)
+        assert (n, since) == (days, ev[Q.AGE_BASIS[code][0]]) and basis.startswith("since "), code
+    assert Q.age("wrong_period", {"last_activity": ago(6)}, now)[::2] == (6, "since the last change"), "a missing event falls back to the last change, and says so"
+    assert Q.age("missing", {}, now) == (None, None, None)
+    assert Q.age("missing", {"job_created": now + dt.timedelta(hours=3)}, now)[0] == 0, "never negative"
+
+
 # ============================================================================================ the endpoints
 def counts(env):
     """Every table's row count in the mda schema (as the database owner)."""
@@ -143,6 +160,25 @@ def test_a_document_that_needs_a_person_is_the_exception_shown(env, world, fake)
     r = row_for(api, jid)[0]
     assert (r["exception"]["code"], r["exception"]["chip"]) == ("wrong_period", "Wrong period") and r["exception"]["document"]
     assert r["exception"]["item_label"] and r["exception"]["explanation"]
+    assert (r["age_days"], r["age_basis"]) == (0, "since the document arrived") and r["age_since"]
+    shift(env, "uploads", r["exception"]["document"], 5)                     # the document arrived five days ago
+    assert row_for(api, jid)[0]["age_days"] == 5
+    v = api.get(J(jid, "/requirements"), headers=H()).json()["checklist_version"]
+    assert api.post(J(jid, "/requirements/facts"), headers=H(), json={"key": "vat_scheme", "value": "standard", "checklist_version": v}).status_code == 200
+    r = row_for(api, jid)[0]
+    assert r["age_days"] == 5 and r["last_activity"] > r["age_since"], "unrelated activity today does not make a five-day-old problem look new"
+
+
+def shift(env, table, row_id, days):
+    """TEST ONLY: move one row's timestamps back (as the database owner, triggers off for this transaction), to give it an age."""
+    c = env.admin()
+    try:
+        with c.cursor() as cur:
+            cur.execute("SET LOCAL session_replication_role = replica")
+            cur.execute(f"UPDATE mda.{table} SET created_at = created_at - make_interval(days => %s) WHERE id = %s", (days, row_id))
+            assert cur.rowcount == 1
+        c.commit()
+    finally: c.close()
 
 
 def test_the_two_views_write_nothing_and_any_member_may_read_them(env, world):

@@ -379,7 +379,9 @@ Evidence: `artifacts/milestones/M9/` (junit, browser screenshots at 390 px and 1
 | The proof chain: draft, approved (full fingerprint), opened, reported sent; opening is not sending | Done: `tests/test_review_queue.py::test_the_proof_chain_of_one_exact_message`, `tests/test_review_queue.py::test_an_edit_breaks_the_chain_back_to_a_new_draft` |
 | A read-only member is offered no decision | Done: `tests/test_review_ui_browser.py::test_a_read_only_member_is_offered_no_decision` |
 | Document text is text, the CSP holds, fonts are self-hosted, nothing leaves the machine | Done: `tests/test_review_ui_browser.py::test_document_text_is_text_the_csp_holds_and_nothing_leaves_the_machine`, `tests/test_review_ui_browser.py::test_the_review_screen_cannot_reach_a_send_endpoint_and_the_fonts_are_free` |
-| About 20 synthetic jobs in every state for the demo | Done: `scripts/demo.py --dense`; `artifacts/milestones/M9/demo_dense_check.json` |
+| About 20 synthetic jobs in every state for the demo | Done: `scripts/demo.py --dense` shows exactly 20 jobs on every run (no seeded year-end rows); `artifacts/milestones/M9/demo_dense_check.json` (run twice, identical) |
+| The Clients page renders in the new shell (founder's demo finding) | Done: `tests/test_review_ui_browser.py::test_clients_render_in_the_review_shell_not_the_old_staff_page` |
+| Age is days in the current state, not 0 everywhere (founder's demo finding) | Done: `tests/test_review_queue.py::test_age_counts_from_the_event_that_started_the_state`, `tests/test_review_queue.py::test_a_document_that_needs_a_person_is_the_exception_shown`, `tests/test_review_ui_browser.py::test_age_is_shown_as_days_in_the_current_state` |
 | A person's keyboard and screen-reader pass | **Not done**: a human acceptance step (R45) |
 
 ## 28. Next five tasks after M9
