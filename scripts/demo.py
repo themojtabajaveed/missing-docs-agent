@@ -5,6 +5,16 @@ human approval -> hand-off to the reviewer's own mailbox (M8: "Open in Gmail", "
                                       the same, with the first fictional client's contact address set to YOUR address, for the founder's
                                       acceptance test (M8 plan section 7): you approve the draft, open it in Gmail and press Send yourself.
                                       The address is read at run time and never written to the repository or the evidence.
+  MDA_DEMO_NO_NETNS=1 python scripts/demo.py
+                                      DEMO ONLY, for a developer machine whose OS has no network namespaces (macOS): the parser sandbox no longer
+                                      REQUIRES an empty network namespace (sandbox.Limits(require_network_isolation=False)). Every other sandbox
+                                      limit is still asked for, but one the machine cannot apply (macOS refuses RLIMIT_AS) is lowered or left
+                                      unenforced and the demo prints each such limit. It also finds Homebrew/Postgres.app PostgreSQL 16, uses a
+                                      short socket directory and the C locale where C.UTF-8 is missing, and refuses to run as root off Linux. The
+                                      demo prints "network isolation OFF" and every adjustment. If DYLD_LIBRARY_PATH is set (macOS, e.g. Homebrew
+                                      expat), that one variable, and nothing else, is passed to the parser child. The demo's work directory is
+                                      resolved to its real path (macOS: /var -> /private/var), because the object store refuses symlinked roots.
+                                      Never on by default; no deployment uses it.
 
   python scripts/demo.py              build a throwaway PostgreSQL 16, seed two fictional practices, put three VAT jobs through the real intake and
                                       extraction workers, start the API on http://127.0.0.1:8765 and print one sign-in link per synthetic user
@@ -28,14 +38,127 @@ def demo_contact(env=os.environ):
     except handoff.NoLink: raise SystemExit("MDA_DEMO_CONTACT_EMAIL must be one plain email address")
 
 
-def build(work: pathlib.Path):
+NO_NETNS_LINE = "network isolation OFF (developer machine, MDA_DEMO_NO_NETNS=1): the parser sandbox does not require a network namespace"
+
+
+DEMO_CHILD = ROOT / "scripts" / "demo_sandbox_child.py"
+PASSTHROUGH = "DYLD_LIBRARY_PATH"            # the ONE variable the switch may hand to the parser child (macOS loader path, e.g. Homebrew expat)
+LAUNCHER = """import os, sys
+# DEMO ONLY (MDA_DEMO_NO_NETNS=1), written by scripts/demo.py for this run. The sandbox starts this file with env={{LANG}} only; the macOS loader
+# reads {name} only when a process starts, so this re-executes the demo sandbox child with exactly LANG and {name}, nothing else.
+os.execve(sys.executable, [sys.executable, "-I", {child!r}, *sys.argv[1:]], {{"LANG": "C.UTF-8", {name!r}: {value!r}}})
+"""
+MAC_PG_BINS = ("/opt/homebrew/opt/postgresql@16/bin", "/usr/local/opt/postgresql@16/bin", "/Applications/Postgres.app/Contents/Versions/16/bin")
+
+
+def no_netns(env=os.environ) -> bool:
+    """The demo-only escape hatch for a machine without network namespaces. Only the exact value '1' turns it on; unset or empty leaves it off;
+    anything else is refused, so a typo never silently changes what the demo proves."""
+    v = env.get("MDA_DEMO_NO_NETNS", "")
+    if v == "": return False
+    if v == "1": return True
+    raise SystemExit("MDA_DEMO_NO_NETNS must be 1 (or unset)")
+
+
+def sandbox_overrides(off: bool) -> tuple[dict, dict]:
+    """(intake worker kwargs, extraction worker kwargs). Off: nothing (the workers use the sandbox exactly as a deployment does). On: the same three
+    sandbox calls with their own limits, except that network isolation is not required."""
+    if not off: return {}, {}
+    import dataclasses, functools
+    from intake import sandbox
+    lax = lambda lim: dataclasses.replace(lim, require_network_isolation=False)
+    return ({"inspect": functools.partial(sandbox.inspect, limits=lax(sandbox.DEFAULT)), "preview": functools.partial(sandbox.preview, limits=lax(sandbox.PREVIEW_LIMITS))},
+            {"text_layer": functools.partial(sandbox.text_layer, limits=lax(sandbox.TEXT_LIMITS))})
+
+
+def has_locale(name="C.UTF-8") -> bool:
+    import locale
+    old = locale.setlocale(locale.LC_COLLATE)
+    try: locale.setlocale(locale.LC_COLLATE, name); return True
+    except locale.Error: return False
+    finally: locale.setlocale(locale.LC_COLLATE, old)
+
+
+def prepare_machine(env=os.environ, platform=sys.platform, euid=None, packaged_pg="/usr/lib/postgresql/*/bin/initdb") -> list[str]:
+    """Switch on only: make this developer machine able to run the demo, and return one line per thing that differs from a deployment. Swaps the
+    sandbox child for scripts/demo_sandbox_child.py (process-wide, demo process only), finds PostgreSQL 16 where macOS package managers put it,
+    keeps the socket path short, and refuses root off Linux (no runuser there). Never called when the switch is off."""
+    import glob, shutil, tempfile
+    from intake import sandbox
+    lines = []
+    if platform != "linux" and (os.geteuid() if euid is None else euid) == 0:
+        raise SystemExit("run the demo as your own user, not root: off Linux there is no runuser to start PostgreSQL as another user")
+    sandbox.CHILD = DEMO_CHILD
+    lines.append("sandbox child: scripts/demo_sandbox_child.py (the real parser child, with limits this machine cannot apply lowered or skipped, listed below)")
+    if env.get(PASSTHROUGH):
+        d = pathlib.Path(tempfile.mkdtemp(prefix="mda-demo-child-")); os.chmod(d, 0o755)
+        launcher = d / "launch_demo_child.py"
+        launcher.write_text(LAUNCHER.format(name=PASSTHROUGH, child=str(DEMO_CHILD), value=env[PASSTHROUGH])); os.chmod(launcher, 0o644)
+        sandbox.CHILD = launcher
+        lines.append(f"parser child environment: {PASSTHROUGH} passed through ({env[PASSTHROUGH]}); nothing else from this shell reaches the parser")
+    if not shutil.which("initdb", path=env.get("PATH")) and not glob.glob(packaged_pg):         # where the PostgreSQL harness already looks
+        for d in MAC_PG_BINS:
+            if (pathlib.Path(d) / "initdb").is_file():
+                env["PATH"] = d + os.pathsep + env.get("PATH", ""); lines.append(f"PostgreSQL: using {d}"); break
+    if not env.get("MDA_PG_TMP") and len(tempfile.gettempdir()) > 40:
+        env["MDA_PG_TMP"] = "/tmp"; lines.append("PostgreSQL socket directory: /tmp (the default temporary directory is too long for a unix socket path)")
+    return lines
+
+
+def limit_report(limits_list=None, child=None, env=os.environ) -> list[str]:
+    """What the demo sandbox child does with each set of limits on THIS machine (lowered, soft only, or not enforced), from a throwaway probe."""
+    import subprocess
+    from intake import sandbox
+    out = []
+    for name, lim in (limits_list or (("inspect", sandbox.DEFAULT), ("preview", sandbox.PREVIEW_LIMITS), ("text layer", sandbox.TEXT_LIMITS))):
+        cfg = json.dumps({"mem": lim.memory_bytes, "cpu": lim.cpu_seconds, "netns": False})
+        penv = {"LANG": "C.UTF-8", **({PASSTHROUGH: env[PASSTHROUGH]} if env.get(PASSTHROUGH) else {})}       # what the parser child gets
+        r = subprocess.run([sys.executable, "-I", str(child or DEMO_CHILD), "--probe", cfg], capture_output=True, text=True, timeout=60, env=penv, cwd="/")
+        if r.returncode != 0: out.append(f"sandbox limits ({name}): the probe failed: {r.stderr.strip()[-300:]}"); continue
+        notes = json.loads(r.stdout or "[]")
+        out += [f"sandbox limit ({name}): {n}" for n in notes] or [f"sandbox limits ({name}): all applied as in a deployment"]
+    return out
+
+
+def demo_cluster(off: bool):
+    """The throwaway PostgreSQL cluster. Off: exactly the tests' cluster. On: the same, but with the C locale where this machine lacks C.UTF-8."""
+    import mda_support as M
+    if not off or has_locale("C.UTF-8"): return M.new_cluster(), None
+    from mdb.pgharness import Cluster
+
+    class DemoCluster(Cluster):
+        def _run(self, args, *a, **kw):
+            return super()._run(["--locale=C" if str(x) == "--locale=C.UTF-8" else x for x in args], *a, **kw)
+    c = DemoCluster().init().start(); c.new_passwords()
+    return c, "PostgreSQL locale: C (this machine has no C.UTF-8 locale)"
+
+
+def resolve_workdir(work: pathlib.Path) -> tuple[pathlib.Path, str | None]:
+    """Switch on only. The object store refuses a root path with a symlink in it (a security check, src/mdb/store.py, unchanged). On macOS the
+    default temporary directory is under /var, a symlink to /private/var, so the demo hands the store the real path instead. Returns
+    (path, the line to print when it changed)."""
+    real = pathlib.Path(os.path.realpath(work))
+    return real, (f"demo workdir: {work} resolved to {real} (a symlink in the path; the object store refuses those)" if real != work else None)
+
+
+def preflight(intake_kw: dict) -> str | None:
+    """With the switch on, push one tiny CSV through the relaxed sandbox before building anything, and say exactly why if it cannot run (the intake
+    worker logs only the error kind, then retries, so a machine-specific failure would otherwise just leave every upload quarantined). None = it ran."""
+    from intake import sandbox
+    try: v, _ = intake_kw["inspect"](b"a,b\n1,2\n")
+    except sandbox.SandboxError as e: return f"the parser sandbox cannot run on this machine ({e.kind}): {e.detail.strip()[-300:]}"
+    return None if v.ok else f"the parser sandbox refused a known-good file: {v.reason}"
+
+
+def build(work: pathlib.Path, off: bool = False):
     import intake_fixtures as X
     import mda_support as M
     from fake_provider import FakeProvider
     from mdb import seed, session as S
     from extraction import ops as xops
     from requirements import store
-    c = M.new_cluster()
+    c, note = demo_cluster(off)
+    if note: print(note, flush=True)
     env = M.build_database(c, "demo", work / "store")
     svc = env.conn("mda_service")
     try:
@@ -53,6 +176,7 @@ def build(work: pathlib.Path):
     stmt = lambda name, a, b: (["NORTHGATE BANK PLC", f"Statement date: {b}", f"Billed to: {name}", f"Statement period: {a} to {b}", "Balance: £1,000.00"])
     inv = lambda name, d, total, sup="ACME SUPPLIES LTD": [sup, f"Invoice date: {d}", f"Billed to: {name}", f"Total due: {total}", "VAT number: GB123456789"]
     jobs = []
+    intake_kw, extract_kw = sandbox_overrides(off)
     mine = demo_contact()
     for (cname, ref), plan in zip(seed.CLIENTS, ("gaps", "nearly", "pending")):
         cid = seed.client_id("alder", ref)
@@ -75,7 +199,7 @@ def build(work: pathlib.Path):
             ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": name}, headers=H(), content=X.text_pdf([lines])), 202)
         if plan != "pending":
             with FakeProvider() as fake:
-                env.drain(); env.drain_extraction(fake.url)
+                env.drain(**intake_kw); env.drain_extraction(fake.url, **extract_kw)
         jobs.append({"id": j, "title": f"VAT Q1 2026 - {short}", "plan": plan, "contact_is_yours": bool(mine and plan == "gaps")})
     return c, env, jobs
 
@@ -104,8 +228,15 @@ def main(argv=None):
     work = pathlib.Path(tempfile.mkdtemp(prefix="mda-demo-"))
     c = env = srv = t = None
     try:
+        off = no_netns()
+        if off:
+            print(NO_NETNS_LINE, flush=True)
+            work, moved = resolve_workdir(work)
+            for line in prepare_machine() + limit_report() + ([moved] if moved else []): print(line, flush=True)
+            why = preflight(sandbox_overrides(True)[0])
+            if why: print("STOPPED: " + why, file=sys.stderr, flush=True); return 2
         print("building a throwaway synthetic database and putting three jobs through intake and extraction (fake scanner, fake model)...", flush=True)
-        c, env, jobs = build(work)
+        c, env, jobs = build(work, off)
         srv, t = serve(env, a.port)
         base = f"http://127.0.0.1:{a.port}"
         L = links(base)
@@ -116,7 +247,13 @@ def main(argv=None):
             b = httpx.get(f"{base}/v1/tenants/{seed.tenant_id('alder')}/board", headers=M.bearer(seed.user_id("alder", "reviewer"))).json()
             got = {x["title"]: x["checklist"]["summary"] for x in b["items"] if x["title"].startswith("VAT Q1 2026")}
             assert len(got) == 3 and all(s["missing"] + s["unclear"] > 0 for s in got.values()), got
-            print(json.dumps({"ok": True, "jobs": got}, indent=1))
+            T, hdr = seed.tenant_id("alder"), M.bearer(seed.user_id("alder", "reviewer"))
+            first = next(j for j in jobs if j["plan"] == "gaps")
+            read = httpx.get(f"{base}/v1/tenants/{T}/jobs/{first['id']}/requirements", headers=hdr).json()
+            d = httpx.post(f"{base}/v1/tenants/{T}/jobs/{first['id']}/drafts", headers=hdr, json={"checklist_version": read["checklist_version"]}).json()
+            ups = httpx.get(f"{base}/v1/tenants/{T}/jobs/{first['id']}/uploads", headers=hdr).json()["items"]
+            print(json.dumps({"ok": True, "network_isolation_required": not off, "jobs": got, "first_job_uploads": sorted(u["state"] for u in ups),
+                              "first_job_draft": {"subject": d["subject"], "message_sha256": d["message_sha256"]}}, indent=1))
             return 0
         print(f"\nThe staff screen is at {base}/staff (this machine only). Open one of these links in a browser; each signs in one fictional person for 8 hours:")
         for who, url in L.items(): print(f"\n  {who:8} {url}")

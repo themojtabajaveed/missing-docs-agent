@@ -293,10 +293,11 @@ verify-m7: test-dispatch test-send-races evidence-m7 negative-check-m7
 # plain text from an approved chase, and records what staff say happened. Four-eyes (R44, optional per practice) and "not delivered" (R47).
 M8_EVIDENCE := artifacts/milestones/M8
 
-# The link builder (property tests), hand-offs, send reports, four-eyes and "not delivered" over HTTP and as the real database roles.
+# The link builder (property tests), hand-offs, send reports, four-eyes and "not delivered" over HTTP and as the real database roles; the demo's
+# developer-machine switch MDA_DEMO_NO_NETNS=1 (macOS simulated by removing os.unshare from the sandbox child).
 test-handoff:
 	mkdir -p $(M8_EVIDENCE)
-	$(M2_PYTEST) tests/test_handoff_links.py tests/test_handoff_api.py tests/test_handoff_db.py --junitxml=$(M8_EVIDENCE)/handoff_junit.xml 2>&1 | tee $(M8_EVIDENCE)/handoff.log
+	$(M2_PYTEST) tests/test_handoff_links.py tests/test_handoff_api.py tests/test_handoff_db.py tests/test_demo_modes.py --junitxml=$(M8_EVIDENCE)/handoff_junit.xml 2>&1 | tee $(M8_EVIDENCE)/handoff.log
 
 # The hand-off buttons in Chromium at 390 px and 1280 px (axe, keyboard); requests to mail.google.com are answered locally, nothing leaves the machine.
 test-handoff-ui:
