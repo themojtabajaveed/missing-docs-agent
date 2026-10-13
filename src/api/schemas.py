@@ -409,3 +409,33 @@ class AllowlistBody(_Strict):
         return v
 
     _r = field_validator("reason")(classmethod(lambda cls, v: _reason(v)))
+
+
+class ApprovalPolicyBody(_Strict):
+    four_eyes: StrictBool                    # R44: optional per practice; off (a single approver) by default
+    reason: str
+    version: int | None = None              # required to change an existing policy (the version you loaded)
+
+    _r = field_validator("reason")(classmethod(lambda cls, v: _reason(v)))
+
+
+class HandoffBody(_Strict):
+    kind: Literal["gmail", "mailto", "text"]
+
+
+class SendReportBody(_Strict):
+    kind: Literal["sent_unchanged", "sent_changed", "not_sent", "not_delivered"]
+    note: str | None = None                 # required for sent_changed, not_delivered and any correction
+
+    @field_validator("note")
+    @classmethod
+    def _n(cls, v):
+        if v is None: return v
+        v = clean_text(v, "note", 500)
+        if len(v) < 3: raise ValueError("note must be at least 3 characters")
+        return v
+
+    @model_validator(mode="after")
+    def _needs_note(self):
+        if self.kind in ("sent_changed", "not_delivered") and not self.note: raise ValueError(f"a note is required for {self.kind}")
+        return self
