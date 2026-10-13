@@ -12,6 +12,10 @@
   const ITEM_TONE = { missing: "neutral", unclear: "amber", complete: "green", not_applicable: "neutral", waived: "neutral" };
   const DRAFT_TEXT = { awaiting_approval: "Draft", approved: "Approved", approval_stale: "Approval no longer valid", rejected: "Rejected", superseded: "Replaced" };
   const DRAFT_TONE = { awaiting_approval: "neutral", approved: "green", approval_stale: "amber", rejected: "neutral", superseded: "neutral" };
+  // what a person SAID happened to the chase; the system itself never sends, so nothing here is a delivery receipt
+  const SENT = { handed_off: ["Opened, not confirmed", "neutral"], sent_unchanged: ["Reported sent", "neutral"], sent_changed: ["Reported sent (changed)", "neutral"],
+                 not_sent: ["Reported not sent", "neutral"], not_delivered: ["Not delivered", "red"] };
+  const sentChip = (outcome) => chip(...(SENT[outcome] || ["Not sent", "neutral"]));
   const PROOF_NOTE = "Opening Gmail is not proof of sending. Reported sent is an explicit user report, not a delivery receipt.";
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -53,6 +57,15 @@
       extra, h("label", { for: id, text: label }), input,
       h("div", { class: "row-actions" }, h("button", { type: "submit", class: opts && opts.primary ? "primary" : "", text: button }),
         h("button", { type: "button", onclick: (ev) => ev.target.closest("form").remove() }, "Cancel")));
+  }
+  // a read-only member sees everything and decides nothing: the API refuses their writes anyway; the screen does not offer them
+  const READ_ONLY_NOTE = "You have read-only access: you can see this, but deciding, approving and opening a chase are for reviewers and admins.";
+  function readOnly(...els) {
+    if (S.role !== "read_only") return;
+    for (const el of els.filter(Boolean)) {
+      el.querySelectorAll("button:not([data-nav-only]), form").forEach(b => b.remove());
+      if (!el.querySelector(".ro-note")) el.append(h("p", { class: "small ro-note", text: READ_ONLY_NOTE }));
+    }
   }
   function toggleForm(holder, makeForm) {
     const open = holder.querySelector("form"); if (open) { open.remove(); return; }
@@ -98,7 +111,8 @@
     const ownerSel = h("select", { "aria-label": "Owner", onchange: (ev) => { S.owner = ev.target.value; S.sel = 0; queue(true); } },
       h("option", { value: "everyone", text: "Owner · Everyone" }), owners.map(o => h("option", { value: o.id, text: "Owner · " + (o.name ? o.name.replace(" (SYNTHETIC)", "") : "Unassigned"), selected: S.owner === o.id })));
     const search = h("input", { type: "search", id: "q-search", placeholder: "Search clients or jobs", "aria-label": "Search clients or jobs", value: S.search,
-      oninput: (ev) => { S.search = ev.target.value; S.sel = 0; renderList(); } });
+      oninput: (ev) => { S.search = ev.target.value; S.sel = 0; renderList(); },
+      onsearch: (ev) => { S.search = ev.target.value; S.sel = 0; renderList(); } });      // Escape clears a search box without an input event
     const filters = h("div", { class: "filters", role: "group", "aria-label": "Filters" }, fbtn("all", "All · " + all), fbtn("review", "Needs review · " + (all - done)), fbtn("complete", "Complete · " + done), ownerSel, search);
     const lanes = h("div", { class: "lanes", role: "group", "aria-label": "Lanes" }, q.lanes.map((l, i) => h("button", { type: "button", "aria-pressed": String(S.lane === l), "data-lane": l,
       title: "Key " + (i + 1), onclick: () => { S.lane = S.lane === l ? null : l; S.view = "all"; S.sel = 0; queue(true); } },
@@ -122,13 +136,13 @@
     ol.replaceChildren(...(rows.length ? rows.map((r, i) => {
       const box = h("input", { type: "checkbox", "aria-label": "Select " + r.client, checked: S.picked.has(r.id), onchange: (ev) => { ev.target.checked ? S.picked.add(r.id) : S.picked.delete(r.id); renderBulk(); } });
       const meta = [jobName(r), r.due_date ? "due " + dayShort(r.due_date) : "no due date", r.age_days + "d", r.owner.initials].join(" · ");
-      return h("li", { "aria-selected": String(i === S.sel), "data-job": r.id }, box,
-        h("button", { type: "button", class: "rowbtn", onclick: () => { S.sel = i; renderList(); }, ondblclick: () => go("#/job/" + r.id + "/review") },
+      return h("li", { "data-selected": String(i === S.sel), "data-job": r.id }, box,
+        h("button", { type: "button", class: "rowbtn", "aria-current": i === S.sel ? "true" : null, onclick: () => { S.sel = i; renderList(); }, ondblclick: () => go("#/job/" + r.id + "/review") },
           h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2", text: meta })));
     }) : [h("li", { class: "empty" }, "No job matches these filters.")]));
     renderBulk();
     renderPreview(rows[S.sel]);
-    const cur = ol.querySelector('li[aria-selected="true"]'); if (cur) cur.scrollIntoView({ block: "nearest" });
+    const cur = ol.querySelector('li[data-selected="true"]'); if (cur) cur.scrollIntoView({ block: "nearest" });
   }
   function renderBulk() {
     const b = document.querySelector(".list-head .bulk"); if (!b) return;
@@ -164,9 +178,9 @@
     parts.push(h("hr"), h("h3", { text: "Chase readiness" }),
       h("p", { class: "muted", text: "Checklist " + (r.checklist_version ? short(r.checklist_version) : "—") + ": " + (r.missing.length ? r.missing.map(x => x.label.toLowerCase()).join("; ") + " outstanding." : "nothing outstanding.") }));
     const d = r.latest_draft;
-    parts.push(h("div", { class: "buttons" }, chip(d ? DRAFT_TEXT[d.status] || d.status : "No draft yet", d ? DRAFT_TONE[d.status] : "neutral"), chip("Not sent", "neutral")));
-    parts.push(h("p", { class: "small muted", text: "Exact message approval is required before Gmail opens." }));
+    parts.push(h("div", { class: "buttons" }, chip(d ? DRAFT_TEXT[d.status] || d.status : "No draft yet", d ? DRAFT_TONE[d.status] : "neutral"), sentChip(d && d.handoff.outcome)));
     const approved = d && d.status === "approved";
+    parts.push(h("p", { class: "small muted", text: approved ? "This exact message is approved. Gmail opens it pre-filled; you press Send yourself." : "Exact message approval is required before Gmail opens." }));
     parts.push(h("div", { class: "buttons" }, h("button", { type: "button", class: approved ? "primary" : "", disabled: !approved, "aria-disabled": String(!approved), "data-gmail": "preview",
       onclick: () => go("#/job/" + r.id + "/draft") }, "Open in Gmail"), h("button", { type: "button", onclick: () => go("#/job/" + r.id + "/draft") }, d ? "Chase draft" : "Make a chase draft")));
     p.replaceChildren(...parts);
@@ -220,14 +234,16 @@
         h("p", { text: item && item.explanation ? item.explanation : "No document has been received for this item." }));
       if (item && item.gaps && item.gaps.length) left.append(h("p", { class: "muted", text: "Days not covered: " + item.gaps.map(g => g.start === g.end ? dayShort(g.start) : dayShort(g.start) + " to " + dayShort(g.end)).join("; ") }));
     }
-    right.append(...[findingCard(jid, c, r, item, cand, x), factsCard(c, item), draftLink(jid, r)].filter(Boolean));
+    const fc = findingCard(jid, c, r, item, cand, x);
+    right.append(...[fc, factsCard(c, item), draftLink(jid, r)].filter(Boolean));
+    readOnly(fc);
   }
   function findingCard(jid, c, r, item, cand, x) {
     const card = h("section", { class: "card", "aria-label": "Finding" });
     const code = r ? r.exception.code : "needs_review";
     const v = c.checklist_version, period = c.period.text;
     const forms = h("div", {});
-    const done = (msg) => async () => { S.q = null; S.docs = {}; say(msg); go("#/queue"); };
+    const done = (msg) => async () => { S.q = null; S.docs = {}; S.flash = msg; go("#/queue"); };
     if (cand) {
       const o = r ? observed(r, x) : null;
       const quarter = c.template.key && c.template.key.startsWith("vat") ? "quarter" : "period";
@@ -261,6 +277,8 @@
     } else if (item) {
       card.append(h("div", { class: "card-head" }, h("div", {}, h("p", { class: "label", text: "Finding" }), h("h2", { text: (ITEM_STATE[item.state] || item.state) + ": " + item.label })), chip(r ? r.exception.chip : ITEM_STATE[item.state], r ? r.tone : ITEM_TONE[item.state])),
         h("p", { text: item.explanation }));
+      const q = item.question && (c.questions || []).find(x => x.fact === item.question.fact);
+      if (q) card.append(answerForm(jid, c.checklist_version, q, done));
       if (r && r.exception.code === "unreadable_document" && r.exception.document) card.append(h("div", { class: "buttons" },
         h("button", { type: "button", onclick: () => act(async () => { await api("POST", "/documents/" + r.exception.document + "/extraction/retry"); await done("Asked for the document to be read again.")(); }) }, "Retry reading"),
         h("a", { class: "btn", href: "/staff#/job/" + jid }, "Open in the staff screen")));
@@ -272,6 +290,19 @@
       h("button", { type: "button", class: "link", onclick: () => toggleForm(forms, () => reasonForm("Why does “" + item.label + "” not apply?", "Not applicable",
         (why) => act(async () => { await api("POST", "/jobs/" + jid + "/requirements/decisions", { item_key: item.key, action: "not_applicable", reason: why, checklist_version: c.checklist_version }); await done("Item marked not applicable.")(); }))) }, "Not applicable")));
     return card;
+  }
+  function answerForm(jid, v, q, done) {
+    // the same answer types as the staff screen: an answer is a checklist fact, recorded with the checklist version it was given against
+    const id = "a-" + q.fact;
+    let input;
+    if (q.type === "boolean") input = h("select", { id }, h("option", { value: "", text: "Choose…" }), h("option", { value: "true", text: "Yes" }), h("option", { value: "false", text: "No" }));
+    else if (q.type === "choice") input = h("select", { id }, h("option", { value: "", text: "Choose…" }), q.options.map(o => h("option", { value: o, text: o.replace(/_/g, " ") })));
+    else input = h("input", { type: "text", id, placeholder: "Separate names with commas", autocomplete: "off" });
+    return h("form", { class: "form", "data-question": q.fact, onsubmit: (ev) => { ev.preventDefault();
+        const raw = input.value; if (!raw) { say("Choose an answer first.", true); input.focus(); return; }
+        const value = q.type === "boolean" ? raw === "true" : q.type === "list" ? raw.split(",").map(t => t.trim()).filter(Boolean) : raw;
+        act(async () => { await api("POST", "/jobs/" + jid + "/requirements/facts", { key: q.fact, value, checklist_version: v }); await done("Answer recorded; the checklist was worked out again.")(); }); } },
+      h("label", { for: id, text: q.question }), input, h("div", { class: "row-actions" }, h("button", { type: "submit", class: "primary" }, "Record answer")));
   }
   function editForm(jid, uid, o, x, done, note) {
     const id = "e" + Math.random().toString(36).slice(2);
@@ -296,7 +327,7 @@
   }
   function draftLink(jid, r) {
     const approved = r && r.latest_draft && r.latest_draft.status === "approved";
-    return h("div", {}, h("div", { class: "buttons" }, h("button", { type: "button", class: "primary", onclick: () => go("#/job/" + jid + "/draft") }, "Review chase draft"),
+    return h("div", {}, h("div", { class: "buttons" }, h("button", { type: "button", class: "primary", "data-nav-only": true, onclick: () => go("#/job/" + jid + "/draft") }, "Review chase draft"),
       h("button", { type: "button", disabled: !approved, "aria-disabled": String(!approved), "data-gmail": "review", onclick: () => go("#/job/" + jid + "/draft") }, "Open in Gmail")),
       h("p", { class: "small muted", text: "Gmail stays locked until this exact message is approved." }));
   }
@@ -310,7 +341,7 @@
     catch (e) { m.replaceChildren(h("h1", { text: "Not available" }), h("p", { text: e.message })); return; }
     const r = q.items.find(x => x.id === jid);
     const d = drafts[0];
-    const top = h("div", { class: "qhead" }, h("h1", { text: "Chase draft" }), j.delivery && j.delivery.not_delivered ? chip("Not delivered", "red") : chip("Not sent", "neutral"));
+    const top = h("div", { class: "qhead" }, h("h1", { text: "Chase draft" }), j.delivery && j.delivery.not_delivered ? chip("Not delivered", "red") : sentChip(d && d.handoff && d.handoff.outcome));
     const head = [h("a", { class: "crumb", href: "#/queue" }, "← Queue / Chase draft"), top, h("h2", { class: "serif", style: null }, h("span", { class: "serif", text: r ? r.client : j.title })),
       h("p", { class: "muted", text: [r ? jobName(r) : j.title, r && r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : null, r && r.due_date ? "VAT due " + day(r.due_date) + " (derived)" : null].filter(Boolean).join(" / ") })];
     if (j.delivery && j.delivery.not_delivered) head.push(h("p", { class: "flag", text: "⚠ " + j.delivery.text }));
@@ -320,6 +351,7 @@
       m.replaceChildren(...head, h("section", { class: "card" }, h("h2", { text: "No current draft" }),
         h("p", { text: missing.length ? missing.length + " item(s) are outstanding. A draft asks only for those, in words built from the checklist." : "Nothing is outstanding, so there is nothing to ask the client for." }),
         missing.length ? h("div", { class: "buttons" }, h("button", { type: "button", class: "primary", onclick: make }, "Make a draft from the checklist")) : null));
+      readOnly(m.querySelector("section.card"));
       return;
     }
     let chain; try { chain = await api("GET", "/drafts/" + d.id + "/proof-chain"); } catch (e) { say(e.message, true); return; }
@@ -382,6 +414,7 @@
     m.replaceChildren(...head, h("div", { class: "draft" }, h("div", {}, card), h("div", {}, chainCard, source)));
     renderChain(chain);
     if (approved) renderReport(jid, d);
+    readOnly(card);
   }
   async function refreshChain(did) { try { renderChain(await api("GET", "/drafts/" + did + "/proof-chain")); const d = await api("GET", "/drafts/" + did); renderReport(d.job_id, d); } catch (e) { say(e.message, true); } }
   function renderChain(chain) {
@@ -466,11 +499,14 @@
     else if (p[0] === "drafts") await draftsList();
     else if (p[0] === "history") await historyView();
     else await queue(Boolean(S.q));
+    if (S.flash) { say(S.flash); S.flash = null; }                         // what the last decision did, shown on the screen it returned to
     main().focus({ preventScroll: true });
   }
   function onKey(ev) {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    const t = ev.target; if (t && (t.closest("input, textarea, select, [contenteditable]"))) { if (ev.key === "Escape") t.blur(); return; }
+    const t = ev.target;
+    if (t && t.id === "q-search" && ev.key === "Escape") { t.value = ""; S.search = ""; S.sel = 0; renderList(); t.blur(); ev.preventDefault(); return; }
+    if (t && (t.closest("input, textarea, select, [contenteditable]"))) { if (ev.key === "Escape") t.blur(); return; }
     const onQueue = !location.hash || location.hash.startsWith("#/queue");
     const rows = visible(), cur = rows[S.sel];
     const k = ev.key;

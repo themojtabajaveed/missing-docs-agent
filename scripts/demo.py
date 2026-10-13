@@ -18,6 +18,8 @@ human approval -> hand-off to the reviewer's own mailbox (M8: "Open in Gmail", "
 
   python scripts/demo.py              build a throwaway PostgreSQL 16, seed two fictional practices, put three VAT jobs through the real intake and
                                       extraction workers, start the API on http://127.0.0.1:8765 and print one sign-in link per synthetic user
+  python scripts/demo.py --dense      the same, plus seventeen more fictional jobs in every state of the M9 review queue (not delivered, needs a
+                                      decision, ready to send, waiting on the client, being read, complete), each put there through the API
   python scripts/demo.py --check      the same, then check the screen and the API answer, and stop (used by the tests)
 
 What is real: the database, row-level security, the intake state machine, the parser sandbox, the extraction worker and its evidence checks, the
@@ -150,7 +152,7 @@ def preflight(intake_kw: dict) -> str | None:
     return None if v.ok else f"the parser sandbox refused a known-good file: {v.reason}"
 
 
-def build(work: pathlib.Path, off: bool = False):
+def build(work: pathlib.Path, off: bool = False, dense: bool = False):
     import intake_fixtures as X
     import mda_support as M
     from fake_provider import FakeProvider
@@ -175,7 +177,7 @@ def build(work: pathlib.Path, off: bool = False):
     vat = next(t["id"] for t in ok(api.get(f"/v1/tenants/{T}/requirement-templates", headers=H()), 200).json()["items"] if t["builtin"] and t["key"] == "vat_quarterly")
     stmt = lambda name, a, b: (["NORTHGATE BANK PLC", f"Statement date: {b}", f"Billed to: {name}", f"Statement period: {a} to {b}", "Balance: £1,000.00"])
     inv = lambda name, d, total, sup="ACME SUPPLIES LTD": [sup, f"Invoice date: {d}", f"Billed to: {name}", f"Total due: {total}", "VAT number: GB123456789"]
-    jobs = []
+    jobs, unread = [], []
     intake_kw, extract_kw = sandbox_overrides(off)
     mine = demo_contact()
     for (cname, ref), plan in zip(seed.CLIENTS, ("gaps", "nearly", "pending")):
@@ -196,12 +198,92 @@ def build(work: pathlib.Path, off: bool = False):
                             ("sales-invoice-001.pdf", [short.upper(), "SALES INVOICE", "Invoice date: 3 February 2026", "Billed to: Ashby Surveyors", "Total due: £950.00"])],
                  "pending": [("photo-of-receipt.pdf", inv(short, "2 March 2026", "£12.00"))]}[plan]
         for name, lines in files:
+            if plan == "pending": unread.append((j, name, lines)); continue           # uploaded last of all, so no later drain reads it
             ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": name}, headers=H(), content=X.text_pdf([lines])), 202)
         if plan != "pending":
             with FakeProvider() as fake:
                 env.drain(**intake_kw); env.drain_extraction(fake.url, **extract_kw)
         jobs.append({"id": j, "title": f"VAT Q1 2026 - {short}", "plan": plan, "contact_is_yours": bool(mine and plan == "gaps")})
+    if dense: jobs += seed_dense(env, api, ok, T, H, vat, stmt, inv, intake_kw, extract_kw)
+    for j, name, lines in unread:
+        ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": name}, headers=H(), content=X.text_pdf([lines])), 202)
     return c, env, jobs
+
+
+# --dense (M9): seventeen more fictional VAT jobs, every one put in its state through the same API a person would use (uploads through the real
+# intake and extraction workers, drafts, approvals, hand-offs and send reports through their endpoints), so the review queue has a realistic spread.
+# Names and addresses are invented; every contact is an .example.test address, which goes nowhere. The default demo does not run this.
+QUARTERS = {"Q4 2025": ("2025-10-01", "2025-12-31", "1 October 2025", "31 December 2025"), "Q1 2026": ("2026-01-01", "2026-03-31", "1 January 2026", "31 March 2026"),
+            "Q2 2026": ("2026-04-01", "2026-06-30", "1 April 2026", "30 June 2026"), "Q3 2026": ("2026-07-01", "2026-09-30", "1 July 2026", "30 September 2026")}
+DENSE = (  # (client, reference, quarter, owner, plan)
+    ("Harrowgate Joinery", "HJ10", "Q2 2026", "reviewer", "not_delivered"),
+    ("Pellow & Daughters Florists", "PD11", "Q3 2026", "admin", "not_delivered"),
+    ("Saltmarsh Veterinary Practice", "SV12", "Q3 2026", "reviewer", "wrong_period"),
+    ("Corbel Architects", "CA13", "Q3 2026", "admin", "wrong_client"),
+    ("Linden Lane Nursery", "LL14", "Q2 2026", "reviewer", "unreadable"),
+    ("Brackwater Cycles", "BC15", "Q3 2026", "reviewer", "needs_review"),
+    ("Tolland Coffee Roasters", "TC16", "Q3 2026", "admin", "question"),
+    ("Ember & Oak Kitchens", "EO17", "Q2 2026", "reviewer", "missing"),
+    ("Greyfriars Print Studio", "GP18", "Q3 2026", "reviewer", "awaiting_approval"),
+    ("Moorcroft Dental Care", "MD19", "Q2 2026", "admin", "approval_stale"),
+    ("Kestrel Lane Removals", "KL20", "Q3 2026", "reviewer", "ready"),
+    ("Whitlow Garden Design", "WG21", "Q2 2026", "admin", "ready"),
+    ("Fernhill Yoga Studio", "FY22", "Q3 2026", "reviewer", "reported_not_sent"),
+    ("Ashdown Electrical", "AE23", "Q2 2026", "reviewer", "waiting"),
+    ("Penrose Tailoring", "PT24", "Q4 2025", "admin", "waiting_changed"),
+    ("Calder Bridge Bakehouse", "CB25", "Q3 2026", "reviewer", "being_read"),
+    ("Orchard Row Physiotherapy", "OR26", "Q1 2026", "admin", "complete"),
+)
+
+
+def seed_dense(env, api, ok, T, H, vat, stmt, inv, intake_kw, extract_kw):
+    import intake_fixtures as X
+    from fake_provider import FakeProvider
+    out, later = [], []
+    for name, ref, quarter, owner, plan in DENSE:
+        ps, pe, a, b = QUARTERS[quarter]
+        cid = ok(api.post(f"/v1/tenants/{T}/clients", headers=H(), json={"name": name, "reference": ref, "contact_email": f"accounts@{ref.lower()}.example.test"}), 201).json()["id"]
+        ok(api.post(f"/v1/tenants/{T}/clients/{cid}/aliases", headers=H("admin"), json={"alias": name}), 201)
+        title = f"VAT {quarter} - {name}"
+        j = ok(api.post(f"/v1/tenants/{T}/jobs", headers=H(owner), json={"client_id": cid, "title": title, "period_start": ps, "period_end": pe, "status": "open"}), 201).json()["id"]
+        c = ok(api.put(f"/v1/tenants/{T}/jobs/{j}/checklist", headers=H(), json={"template_id": vat}), 200).json()
+        facts = (("bank_accounts", ["Main current account"]), ("issued_credit_notes", False), ("vat_scheme", "standard"))
+        for k, v in (facts if plan != "question" else facts[:1]):
+            c = ok(api.post(f"/v1/tenants/{T}/jobs/{j}/requirements/facts", headers=H(), json={"key": k, "value": v, "checklist_version": c["checklist_version"]}), 200).json()
+        up = lambda fname, lines: ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": fname}, headers=H(), content=X.text_pdf([lines])), 202)
+        mid = f"14 {b.split(' ', 1)[1]}"                                                  # a date inside the quarter's last month
+        if plan == "wrong_period": up("invoice-old.pdf", inv(name, "14 March 2025", "£210.00"))
+        if plan == "wrong_client": up("invoice-elsewhere.pdf", inv("Halvergate Holdings Ltd", mid, "£75.00"))
+        if plan == "needs_review": up("statement-quarter.pdf", stmt(name, a, b))
+        if plan == "being_read": later.append((j, "statement-quarter.pdf", stmt(name, a, b)))
+        if plan in ("wrong_period", "wrong_client", "needs_review"):
+            with FakeProvider() as fake: env.drain(**intake_kw); env.drain_extraction(fake.url, **extract_kw)
+        if plan == "unreadable":
+            up("scan-unclear.pdf", inv(name, mid, "£48.00"))
+            with FakeProvider() as fake:
+                fake.script = [("reply", "not json at all"), ("reply", "not json at all")]   # malformed twice: a recoverable failure, the config keeps working
+                env.drain(**intake_kw); env.drain_extraction(fake.url, **extract_kw)
+        if plan == "complete":
+            c = ok(api.get(f"/v1/tenants/{T}/jobs/{j}/requirements", headers=H()), 200).json()
+            for it in [i for i in c["items"] if i["state"] in ("missing", "unclear")]:
+                c = ok(api.post(f"/v1/tenants/{T}/jobs/{j}/requirements/decisions", headers=H(), json={"item_key": it["key"], "action": "waive",
+                        "reason": "synthetic demo: the client confirmed nothing else exists this quarter", "checklist_version": c["checklist_version"]}), 200).json()
+        if plan in ("not_delivered", "awaiting_approval", "approval_stale", "ready", "reported_not_sent", "waiting", "waiting_changed"):
+            c = ok(api.get(f"/v1/tenants/{T}/jobs/{j}/requirements", headers=H()), 200).json()
+            d = ok(api.post(f"/v1/tenants/{T}/jobs/{j}/drafts", headers=H(), json={"checklist_version": c["checklist_version"]}), 201).json()
+            if plan != "awaiting_approval":
+                ok(api.post(f"/v1/tenants/{T}/drafts/{d['id']}/approvals", headers=H(), json={"message_sha256": d["message_sha256"], "checklist_version": d["checklist_version"]}), 201)
+            if plan == "approval_stale":                                            # the checklist moves on after approval: the approval stops counting
+                ok(api.post(f"/v1/tenants/{T}/jobs/{j}/requirements/facts", headers=H(), json={"key": "issued_credit_notes", "value": True, "checklist_version": c["checklist_version"]}), 200)
+            if plan in ("not_delivered", "reported_not_sent", "waiting", "waiting_changed"):
+                ok(api.post(f"/v1/tenants/{T}/drafts/{d['id']}/handoffs", headers=H(), json={"kind": "gmail"}), 201)
+                report = {"not_delivered": {"kind": "not_delivered", "note": "synthetic bounce: mailbox unavailable"}, "reported_not_sent": {"kind": "not_sent"},
+                          "waiting": {"kind": "sent_unchanged"}, "waiting_changed": {"kind": "sent_changed", "note": "added a line about the deadline"}}[plan]
+                ok(api.post(f"/v1/tenants/{T}/drafts/{d['id']}/send-report", headers=H(), json=report), 201)
+        out.append({"id": j, "title": title, "plan": plan, "contact_is_yours": False})
+    for j, fname, lines in later:                                                  # uploaded last and not drained: still being read
+        ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": fname}, headers=H(), content=X.text_pdf([lines])), 202)
+    return out
 
 
 def serve(env, port):
@@ -224,6 +306,7 @@ def links(base):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8765); ap.add_argument("--check", action="store_true")
+    ap.add_argument("--dense", action="store_true", help="also seed seventeen more fictional jobs in every review-queue state (M9)")
     a = ap.parse_args(argv)
     work = pathlib.Path(tempfile.mkdtemp(prefix="mda-demo-"))
     c = env = srv = t = None
@@ -235,8 +318,8 @@ def main(argv=None):
             for line in prepare_machine() + limit_report() + ([moved] if moved else []): print(line, flush=True)
             why = preflight(sandbox_overrides(True)[0])
             if why: print("STOPPED: " + why, file=sys.stderr, flush=True); return 2
-        print("building a throwaway synthetic database and putting three jobs through intake and extraction (fake scanner, fake model)...", flush=True)
-        c, env, jobs = build(work, off)
+        print("building a throwaway synthetic database and putting " + ("twenty" if a.dense else "three") + " jobs through intake and extraction (fake scanner, fake model)...", flush=True)
+        c, env, jobs = build(work, off, a.dense)
         srv, t = serve(env, a.port)
         base = f"http://127.0.0.1:{a.port}"
         L = links(base)
@@ -245,8 +328,15 @@ def main(argv=None):
             from mdb import seed
             r = httpx.get(f"{base}/staff"); assert r.status_code == 200 and "script-src 'self'" in r.headers["content-security-policy"], r.status_code
             b = httpx.get(f"{base}/v1/tenants/{seed.tenant_id('alder')}/board", headers=M.bearer(seed.user_id("alder", "reviewer"))).json()
-            got = {x["title"]: x["checklist"]["summary"] for x in b["items"] if x["title"].startswith("VAT Q1 2026")}
+            base_titles = {j["title"] for j in jobs if j["plan"] in ("gaps", "nearly", "pending")}
+            got = {x["title"]: x["checklist"]["summary"] for x in b["items"] if x["title"] in base_titles}
             assert len(got) == 3 and all(s["missing"] + s["unclear"] > 0 for s in got.values()), got
+            r = httpx.get(f"{base}/review"); assert r.status_code == 200 and "script-src 'self'" in r.headers["content-security-policy"], r.status_code
+            if a.dense:
+                q = httpx.get(f"{base}/v1/tenants/{seed.tenant_id('alder')}/queue", headers=M.bearer(seed.user_id("alder", "reviewer"))).json()
+                by_plan = {j["plan"]: next(x for x in q["items"] if x["id"] == j["id"]) for j in jobs if j["plan"] not in ("gaps", "nearly", "pending")}
+                print(json.dumps({"ok": True, "dense": True, "counts": q["counts"], "plans": {k: [v["group"], v["exception"]["code"]] for k, v in by_plan.items()}}, indent=1))
+                return 0
             T, hdr = seed.tenant_id("alder"), M.bearer(seed.user_id("alder", "reviewer"))
             first = next(j for j in jobs if j["plan"] == "gaps")
             read = httpx.get(f"{base}/v1/tenants/{T}/jobs/{first['id']}/requirements", headers=hdr).json()
@@ -255,8 +345,9 @@ def main(argv=None):
             print(json.dumps({"ok": True, "network_isolation_required": not off, "jobs": got, "first_job_uploads": sorted(u["state"] for u in ups),
                               "first_job_draft": {"subject": d["subject"], "message_sha256": d["message_sha256"]}}, indent=1))
             return 0
-        print(f"\nThe staff screen is at {base}/staff (this machine only). Open one of these links in a browser; each signs in one fictional person for 8 hours:")
-        for who, url in L.items(): print(f"\n  {who:8} {url}")
+        print(f"\nThe review screen (M9) is at {base}/review and the M6 staff screen at {base}/staff (this machine only). Open one of these links in a browser;\n"
+              "each signs in one fictional person for 8 hours (the /staff links sign in the same way):")
+        for who, url in L.items(): print(f"\n  {who:8} {url.replace('/staff#', '/review#')}\n  {'':8} {url}")
         print("\nJobs: " + "; ".join(f"{j['title']} ({j['plan']})" for j in jobs))
         if any(j["contact_is_yours"] for j in jobs):
             print("\nThe first job's client contact is the address in MDA_DEMO_CONTACT_EMAIL. Approve its draft, open it in Gmail and press Send yourself;\n"

@@ -15,6 +15,7 @@ SEVERITY = {"not_delivered": 0, "unreadable_document": 1, "needs_review": 1, "no
             "missing": 4, "approval_stale": 5, "awaiting_approval": 5, "ready_to_send": 6, "reported_not_sent": 6, "waiting_on_client": 7,
             "being_read": 8, "complete": 9}
 TONE = {"not_delivered": "red", "needs_decision": "amber", "ready_to_send": "neutral", "waiting_on_client": "neutral", "being_read": "neutral", "complete": "green"}
+PERSON_REASONS = {"statements_awaiting_review", "documents_awaiting_review", "awaiting_set_confirmation", "accounts_not_confirmed", "accepted_statement_has_no_period"}
 PROBLEM_CODE = {"outside_period": "wrong_period", "possible_wrong_client": "wrong_client"}
 CHIP = {"not_delivered": "Not delivered", "unreadable_document": "Unreadable document", "needs_review": "Needs review", "no_checklist": "No checklist",
         "wrong_period": "Wrong period", "wrong_client": "Wrong client", "question": "Question to answer", "approval_stale": "Approval no longer valid",
@@ -64,7 +65,12 @@ def classify(checklist: dict | None, draft: dict | None, delivery: dict | None) 
         _, code, it, c = sorted(flagged, key=lambda f: (f[0], f[2]["key"], f[3]["document"]))[0]
         return out("needs_decision", _exception(code, item=it["key"], document=c["document"]))
     unclear = [it for it in items if it["state"] == "unclear"]
-    if unclear: return out("needs_decision", _exception("needs_review", item=unclear[0]["key"]))
+    # an item that is unclear only because a document is still being read waits for the reader, not for a person
+    reading = lambda it: "documents_still_being_read" in (it.get("reasons") or []) and not set(it.get("reasons") or []) & PERSON_REASONS
+    plain = [it for it in unclear if not it.get("question") and not reading(it)]
+    if plain: return out("needs_decision", _exception("needs_review", item=plain[0]["key"]))
+    asked = [it for it in unclear if it.get("question")]
+    if asked: return out("needs_decision", _exception("question", item=asked[0]["key"]))
     if checklist.get("questions"): return out("needs_decision", _exception("question"))
     missing = [it for it in items if it["state"] == "missing"]
     status = draft and draft.get("status")
