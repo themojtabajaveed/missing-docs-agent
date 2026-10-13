@@ -2,39 +2,39 @@
 # provider on 127.0.0.1 that keeps messages in memory. No real email can be sent: the transport refuses any non-loopback address.
 
 > PATCH /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients/b4718b81-db19-52a0-aa6f-2b627df90b0c   # the client's contact address
-< 200 {"id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "name": "Fenwick Bakery Ltd [alder]", "reference": "FB01", "contact_email": "accounts@fenwick-bakery.example.test", "created_at": "2026-10-12T21:08:16.488412+00:00", "updated_at": "2026-10-12T21:08:16.734570+00:00"}
+< 200 {"id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "name": "Fenwick Bakery Ltd [alder]", "reference": "FB01", "contact_email": "accounts@fenwick-bakery.example.test", "created_at": "2026-10-13T05:52:34.280015+00:00", "updated_at": "2026-10-13T05:52:34.534866+00:00"}
 
 > POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs   # a VAT job for Q1 2026
-< 201 {"id": "b5209cb5-8b76-4eae-a0df-32f5ff969264", "client_id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "title": "VAT Q1 2026", "period_start": "2026-01-01", "period_end": "2026-03-31", "status": "open", "created_at": "2026-10-12T21:08:16.752008+00:00", "updated_at": "2026-10-12T21:08:16.752008+00:00"}
+< 201 {"id": "fcc88818-e609-4cb3-ae83-cf5f6ba66acf", "client_id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "title": "VAT Q1 2026", "period_start": "2026-01-01", "period_end": "2026-03-31", "status": "open", "created_at": "2026-10-13T05:52:34.552570+00:00", "updated_at": "2026-10-13T05:52:34.552570+00:00"}
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/requirement-templates   # templates
 < 200 3
 
-> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b5209cb5-8b76-4eae-a0df-32f5ff969264/checklist   # pin the VAT template
+> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/fcc88818-e609-4cb3-ae83-cf5f6ba66acf/checklist   # pin the VAT template
 < 200 {"complete": 0, "missing": 3, "unclear": 3, "not_applicable": 0, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b5209cb5-8b76-4eae-a0df-32f5ff969264/requirements/facts   # answer bank_accounts
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/fcc88818-e609-4cb3-ae83-cf5f6ba66acf/requirements/facts   # answer bank_accounts
 < 200 {"complete": 0, "missing": 3, "unclear": 3, "not_applicable": 0, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b5209cb5-8b76-4eae-a0df-32f5ff969264/requirements/facts   # answer issued_credit_notes
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/fcc88818-e609-4cb3-ae83-cf5f6ba66acf/requirements/facts   # answer issued_credit_notes
 < 200 {"complete": 0, "missing": 3, "unclear": 2, "not_applicable": 1, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b5209cb5-8b76-4eae-a0df-32f5ff969264/requirements/facts   # answer vat_scheme
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/fcc88818-e609-4cb3-ae83-cf5f6ba66acf/requirements/facts   # answer vat_scheme
 < 200 {"complete": 0, "missing": 3, "unclear": 0, "not_applicable": 3, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b5209cb5-8b76-4eae-a0df-32f5ff969264/drafts   # a draft from the checklist
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/fcc88818-e609-4cb3-ae83-cf5f6ba66acf/drafts   # a draft from the checklist
 < 201 {"version": 1, "status": "awaiting_approval"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/ee926eb8-24e7-462b-8693-b53ccf215641/approvals   # the reviewer approves it
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/a06bba14-9c4c-440f-8dbf-cd729a4618db/approvals   # the reviewer approves it
 < 201 approved
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/ee926eb8-24e7-462b-8693-b53ccf215641/send-intents   # sending is off by default
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/a06bba14-9c4c-440f-8dbf-cd729a4618db/send-intents   # sending is off by default
 < 409 {"error": "sending_disabled", "message": "Sending is off. Export the approved message and send it yourself."}
   check: with MDA_SEND_MODE unset there is no send at all: ok
 
 # MDA_SEND_MODE=fake; the transport points at the loopback fake provider
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/ee926eb8-24e7-462b-8693-b53ccf215641/send-intents   # not on the allowlist yet
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/a06bba14-9c4c-440f-8dbf-cd729a4618db/send-intents   # not on the allowlist yet
 < 409 {"error": "not_allowlisted", "message": "This address is not on the practice's send allowlist (test transport only)."}
 
 > POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/send-allowlist   # a reviewer cannot change the allowlist
@@ -43,20 +43,20 @@
 > POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/send-allowlist   # an admin allowlists the sandbox address
 < 201 {"address": "accounts@fenwick-bakery.example.test"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/ee926eb8-24e7-462b-8693-b53ccf215641/send-intents   # a message other than the approved one is refused
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/a06bba14-9c4c-440f-8dbf-cd729a4618db/send-intents   # a message other than the approved one is refused
 < 409 {"error": "message_changed", "message": "This is not the message you approved. Reload the draft."}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/ee926eb8-24e7-462b-8693-b53ccf215641/send-intents   # the send intent
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/a06bba14-9c4c-440f-8dbf-cd729a4618db/send-intents   # the send intent
 < 201 {"state": "queued", "reason": null, "attempts": 0, "provider_message_id": null, "real_email_sent": false, "state_text": "Waiting to be handed to the test transport"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/ee926eb8-24e7-462b-8693-b53ccf215641/send-intents   # a double click is the same intent
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/a06bba14-9c4c-440f-8dbf-cd729a4618db/send-intents   # a double click is the same intent
 < 200 {"state": "queued", "reason": null, "attempts": 0, "provider_message_id": null, "real_email_sent": false, "state_text": "Waiting to be handed to the test transport"}
   check: one intent per approval: ok
 
 # dispatcher ran (first send): ['accepted']
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/send-intents/03140700-7ba8-46b6-a983-6d796dd20506   # after dispatch
-< 200 {"state": "accepted", "reason": null, "attempts": 1, "provider_message_id": "msg_4cf0e4ec0f694b7985f2136f893c6aeb", "real_email_sent": false, "state_text": "Accepted by the test transport (not proof of delivery)"}
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/send-intents/d662168a-bcb8-4277-a1ce-b22b2aa7801d   # after dispatch
+< 200 {"state": "accepted", "reason": null, "attempts": 1, "provider_message_id": "msg_abadda3dee8942f39be107dd71650b4e", "real_email_sent": false, "state_text": "Accepted by the test transport (not proof of delivery)"}
   check: exactly the approved text reached the fake provider once, keyed by the intent id: ok
   check: 'accepted' is shown as the provider's receipt, not as delivery: ok
 
@@ -79,49 +79,49 @@
 < 200 {'outcome': 'duplicate'}
   check: a receipt is applied once: ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/send-intents/03140700-7ba8-46b6-a983-6d796dd20506   # delivered
-< 200 {"state": "delivered", "reason": null, "attempts": 1, "provider_message_id": "msg_4cf0e4ec0f694b7985f2136f893c6aeb", "real_email_sent": false, "state_text": "The test transport reports it delivered (not proof it was read)"}
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/send-intents/d662168a-bcb8-4277-a1ce-b22b2aa7801d   # delivered
+< 200 {"state": "delivered", "reason": null, "attempts": 1, "provider_message_id": "msg_abadda3dee8942f39be107dd71650b4e", "real_email_sent": false, "state_text": "The test transport reports it delivered (not proof it was read)"}
   check: delivered is shown honestly: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/ee926eb8-24e7-462b-8693-b53ccf215641/versions   # an edited follow-up (a new version)
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/a06bba14-9c4c-440f-8dbf-cd729a4618db/versions   # an edited follow-up (a new version)
 < 201 2
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/3b24f4b7-16b8-4920-9eaf-aaae59264627/approvals   # approve the follow-up
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f03d15bc-6a78-4ffa-a5cb-a79b3404dff7/approvals   # approve the follow-up
 < 201 approved
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/3b24f4b7-16b8-4920-9eaf-aaae59264627/send-intents   # its send intent
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f03d15bc-6a78-4ffa-a5cb-a79b3404dff7/send-intents   # its send intent
 < 201 {"state": "queued", "reason": null, "attempts": 0, "provider_message_id": null, "real_email_sent": false, "state_text": "Waiting to be handed to the test transport"}
 
 # the fake provider will accept the next message and then drop the connection without answering (a timeout after acceptance)
 
 # dispatcher ran (timeout after acceptance): ['unknown', 'reconciled_accepted']
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/send-intents/e0ef7b83-25f8-4b08-ae57-70c399270766   # after the reconciliation
-< 200 {"state": "accepted", "reason": null, "attempts": 1, "provider_message_id": "msg_917c7a11b0014380bf5e62fe723ecb53", "real_email_sent": false, "state_text": "Accepted by the test transport (not proof of delivery)"}
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/send-intents/0a98de2a-19af-4b34-9088-336baa2863cd   # after the reconciliation
+< 200 {"state": "accepted", "reason": null, "attempts": 1, "provider_message_id": "msg_f89bfcd2b5594add838ce622d0006fdc", "real_email_sent": false, "state_text": "Accepted by the test transport (not proof of delivery)"}
   check: an unknown outcome is reconciled by asking the provider, never by sending again: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/3b24f4b7-16b8-4920-9eaf-aaae59264627/versions   # another follow-up
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f03d15bc-6a78-4ffa-a5cb-a79b3404dff7/versions   # another follow-up
 < 201 3
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1ba11924-f266-411e-9bdb-ff83cc038ef0/approvals   # approve it
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/72381563-c0d8-4cff-bbbb-e0a46f6994f4/approvals   # approve it
 < 201 approved
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1ba11924-f266-411e-9bdb-ff83cc038ef0/send-intents   # its send intent
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/72381563-c0d8-4cff-bbbb-e0a46f6994f4/send-intents   # its send intent
 < 201 {"state": "queued", "reason": null, "attempts": 0, "provider_message_id": null, "real_email_sent": false, "state_text": "Waiting to be handed to the test transport"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b5209cb5-8b76-4eae-a0df-32f5ff969264/uploads   # a document arrives before the dispatcher runs
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/fcc88818-e609-4cb3-ae83-cf5f6ba66acf/uploads   # a document arrives before the dispatcher runs
 < 202 quarantined
 
 # dispatcher ran (after the document arrived): ['cancelled']
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/send-intents/9f386be0-2d86-4388-a6ec-806f8687c5a0   # the send was cancelled
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/send-intents/18d65a3f-9c32-498e-a6cd-60015d90e4c3   # the send was cancelled
 < 200 {"state": "cancelled", "reason": "stale_before_dispatch:the_checklist_changed_since_approval", "attempts": 0, "provider_message_id": null, "real_email_sent": false, "state_text": "Cancelled before sending"}
   check: nothing stale is sent: the approval is re-checked at dispatch: ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/send-intents/03140700-7ba8-46b6-a983-6d796dd20506   # another practice cannot see an intent
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/send-intents/d662168a-bcb8-4277-a1ce-b22b2aa7801d   # another practice cannot see an intent
 < 404 {"error": "not_found"}
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/b5209cb5-8b76-4eae-a0df-32f5ff969264/send-intents   # the job's send intents
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/fcc88818-e609-4cb3-ae83-cf5f6ba66acf/send-intents   # the job's send intents
 < 200 [["cancelled", "stale_before_dispatch:the_checklist_changed_since_approval"], ["accepted", null], ["delivered", null]]
 
 # messages held by the fake provider (all in memory, none left this machine): 2; to: ['accounts@fenwick-bakery.example.test']

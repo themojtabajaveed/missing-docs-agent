@@ -1,0 +1,331 @@
+{
+ "control": {
+  "failing": [],
+  "name": "control: unmutated copy passes the same test selection",
+  "ok": true,
+  "tests_run": 49
+ },
+ "mutations": [
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_links::test_both_links_decode_to_exactly_the_approved_message",
+    "tests.test_handoff_links::test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header[#frag]",
+    "tests.test_handoff_links::test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header[%0D%0ABcc: thief@evil.example]",
+    "tests.test_handoff_links::test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header[+plus+]",
+    "tests.test_handoff_links::test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header[a&to=thief@evil.example]"
+   ],
+   "failing_total": 5,
+   "file": "src/drafts/handoff.py",
+   "name": "links: the subject is not encoded",
+   "tests_run": 9
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_links::test_both_links_decode_to_exactly_the_approved_message",
+    "tests.test_handoff_links::test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header[#frag]",
+    "tests.test_handoff_links::test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header[%0D%0ABcc: thief@evil.example]",
+    "tests.test_handoff_links::test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header[+plus+]",
+    "tests.test_handoff_links::test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header[100% sure]",
+    "tests.test_handoff_links::test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header[a&to=thief@evil.example]",
+    "tests.test_handoff_links::test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header[a=b;c=d]",
+    "tests.test_handoff_links::test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header[emoji \\U0001f4ce]"
+   ],
+   "failing_total": 9,
+   "file": "src/drafts/handoff.py",
+   "name": "links: mailto line breaks are not CRLF",
+   "tests_run": 9
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[<a@b.example>]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[@b.example]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[Name <a@b.example>]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[\\xe4@b.example]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[a b@c.example]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[a%40b@c.example]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[a@]"
+   ],
+   "failing_total": 19,
+   "file": "src/drafts/handoff.py",
+   "name": "links: the recipient is not checked",
+   "tests_run": 19
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[<a@b.example>]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[Name <a@b.example>]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[a b@c.example]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[a%40b@c.example]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[a@b.example#x]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[a@b.example&cc=x@y.example]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[a@b.example,c@d.example]",
+    "tests.test_handoff_links::test_only_one_plain_address_gets_a_link[a@b.example;c@d.example]"
+   ],
+   "failing_total": 11,
+   "file": "src/drafts/handoff.py",
+   "name": "links: the recipient check matches a part, not the whole",
+   "tests_run": 19
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_a_long_message_falls_back_to_copy_text",
+    "tests.test_handoff_links::test_long_messages_fall_back_to_copy_text"
+   ],
+   "failing_total": 2,
+   "file": "src/drafts/handoff.py",
+   "name": "links: no length limit",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_links::test_both_links_decode_to_exactly_the_approved_message",
+    "tests.test_handoff_links::test_the_links_have_no_cc_bcc_or_from_and_point_only_where_they_say"
+   ],
+   "failing_total": 2,
+   "file": "src/drafts/handoff.py",
+   "name": "links: a cc parameter rides along",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_no_link_unless_the_approval_is_still_valid"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: a stale approval is handed off",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_no_link_unless_the_approval_is_still_valid",
+    "tests.test_handoff_ui_browser::test_no_hand_off_buttons_on_a_stale_approval"
+   ],
+   "failing_total": 2,
+   "file": "src/api/app.py",
+   "name": "api: buttons are offered on a stale approval",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_a_hand_off_and_a_system_send_exclude_each_other"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: a hand-off despite a system send",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_a_hand_off_and_a_system_send_exclude_each_other"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: a system send despite a hand-off",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_a_send_is_reported_once_and_corrected_at_most_once_with_a_note"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: a correction without a note",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_with_four_eyes_on_the_author_cannot_approve_and_a_colleague_can"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: four-eyes is not checked before the database",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_a_reported_bounce_fails_the_chase_and_flags_the_job_until_a_new_chase",
+    "tests.test_handoff_ui_browser::test_not_delivered_is_flagged_on_the_board_and_the_job[desktop]",
+    "tests.test_handoff_ui_browser::test_not_delivered_is_flagged_on_the_board_and_the_job[phone]"
+   ],
+   "failing_total": 3,
+   "file": "src/api/app.py",
+   "name": "api: a reported bounce does not flag the job",
+   "tests_run": 3
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_a_reported_bounce_fails_the_chase_and_flags_the_job_until_a_new_chase"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: the flag never clears",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_a_bounce_on_the_test_transport_fails_the_chase_and_is_not_retried"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: a test-transport bounce does not flag the job",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_with_four_eyes_on_the_author_cannot_approve_and_a_colleague_can",
+    "tests.test_handoff_db::test_a_reviewer_sees_a_colleagues_approval_as_valid"
+   ],
+   "failing_total": 2,
+   "file": "src/api/app.py",
+   "name": "api: a reviewer sees a colleague's approval as stale again",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_switching_four_eyes_on_makes_an_authors_earlier_approval_stale_for_good"
+   ],
+   "failing_total": 1,
+   "file": "src/drafts/compose.py",
+   "name": "staleness: switching four-eyes on leaves an author's approval valid",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_db::test_a_hand_off_binds_exactly_an_approved_message"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0011_handoffs.up.sql",
+   "name": "db: a hand-off of another message",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_db::test_a_hand_off_and_a_system_send_exclude_each_other_in_the_database"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0011_handoffs.up.sql",
+   "name": "db: a system send after a hand-off",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_db::test_a_send_report_needs_a_hand_off_and_is_corrected_at_most_once"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0011_handoffs.up.sql",
+   "name": "db: a report without a hand-off",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_db::test_a_send_report_needs_a_hand_off_and_is_corrected_at_most_once"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0011_handoffs.up.sql",
+   "name": "db: a correction without a note (the trigger and the table check: two layers)",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_db::test_a_send_report_needs_a_hand_off_and_is_corrected_at_most_once"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0011_handoffs.up.sql",
+   "name": "db: a report corrected again and again",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_db::test_four_eyes_is_enforced_by_the_database"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0011_handoffs.up.sql",
+   "name": "db: four-eyes is not enforced",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_api::test_switching_four_eyes_on_makes_an_authors_earlier_approval_stale_for_good"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0011_handoffs.up.sql",
+   "name": "db: switching four-eyes off revives old approvals",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_db::test_a_colleagues_role_and_name_are_visible_only_inside_the_callers_practice"
+   ],
+   "failing_total": 1,
+   "file": "db/migrations/0011_handoffs.up.sql",
+   "name": "db: a colleague's role is readable from another practice",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_handoff_ui_browser::test_a_reviewer_hands_off_an_approved_chase_and_says_it_was_sent[desktop]",
+    "tests.test_handoff_ui_browser::test_a_reviewer_hands_off_an_approved_chase_and_says_it_was_sent[phone]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/static/staff/app.js",
+   "name": "ui: the Gmail tab can reach back to the screen",
+   "tests_run": 2
+  }
+ ],
+ "n_mutations": 26,
+ "ok": true,
+ "problems": []
+}

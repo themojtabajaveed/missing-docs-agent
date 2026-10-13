@@ -1,20 +1,21 @@
-$ unshare -rn /home/user/missing-docs-agent/.venv/bin/python -m pytest tests --ignore=tests/test_migrations.py --ignore=tests/test_isolation.py --ignore=tests/test_db_security.py --ignore=tests/test_api_auth.py --ignore=tests/test_api_functional.py --ignore=tests/test_persistence.py --ignore=tests/test_static_guards.py --ignore=tests/test_intake_db.py --ignore=tests/test_intake_api.py --ignore=tests/test_upload_faults.py --ignore=tests/test_intake_sandbox.py --ignore=tests/test_scanner_clamav.py --ignore=tests/test_links_db.py --ignore=tests/test_links_api.py --ignore=tests/test_preview.py --ignore=tests/test_link_faults.py --ignore=tests/test_upload_page_browser.py --ignore=tests/test_extraction_db.py --ignore=tests/test_extraction_worker.py --ignore=tests/test_extraction_api.py --ignore=tests/test_provider_faults.py --ignore=tests/test_evalkit_v3.py --ignore=tests/test_checklist_db.py --ignore=tests/test_checklist_api.py --ignore=tests/test_drafts_db.py --ignore=tests/test_drafts_api.py --ignore=tests/test_staff_ui_browser.py --ignore=tests/test_dispatch.py --ignore=tests/test_send_races.py -q -p no:cacheprovider --junitxml=/tmp/claude-0/-home-user-missing-docs-agent/9517a823-f357-59cd-bc00-0e644a28a4da/scratchpad/m7wt3/artifacts/milestones/M0/baseline_junit.xml
+$ unshare -rn /home/user/missing-docs-agent/.venv/bin/python -m pytest tests --ignore=tests/test_migrations.py --ignore=tests/test_isolation.py --ignore=tests/test_db_security.py --ignore=tests/test_api_auth.py --ignore=tests/test_api_functional.py --ignore=tests/test_persistence.py --ignore=tests/test_static_guards.py --ignore=tests/test_intake_db.py --ignore=tests/test_intake_api.py --ignore=tests/test_upload_faults.py --ignore=tests/test_intake_sandbox.py --ignore=tests/test_scanner_clamav.py --ignore=tests/test_links_db.py --ignore=tests/test_links_api.py --ignore=tests/test_preview.py --ignore=tests/test_link_faults.py --ignore=tests/test_upload_page_browser.py --ignore=tests/test_extraction_db.py --ignore=tests/test_extraction_worker.py --ignore=tests/test_extraction_api.py --ignore=tests/test_provider_faults.py --ignore=tests/test_evalkit_v3.py --ignore=tests/test_checklist_db.py --ignore=tests/test_checklist_api.py --ignore=tests/test_drafts_db.py --ignore=tests/test_drafts_api.py --ignore=tests/test_staff_ui_browser.py --ignore=tests/test_dispatch.py --ignore=tests/test_send_races.py --ignore=tests/test_handoff_db.py --ignore=tests/test_handoff_api.py --ignore=tests/test_handoff_ui_browser.py -q -p no:cacheprovider --junitxml=/tmp/claude-0/-home-user-missing-docs-agent/9517a823-f357-59cd-bc00-0e644a28a4da/scratchpad/m8wt/artifacts/milestones/M0/baseline_junit.xml
 (exit 0)
 
 --- stdout ---
-........................................................................ [ 15%]
-........................................................................ [ 30%]
-........................................................................ [ 45%]
-........................................................................ [ 60%]
-........................................................................ [ 75%]
-........................................................................ [ 90%]
-...........xx.....xxxx.....................                              [100%]
+........................................................................ [ 14%]
+........................................................................ [ 28%]
+........................................................................ [ 42%]
+........................................................................ [ 56%]
+........................................................................ [ 71%]
+........................................................................ [ 85%]
+...........................................xx.....xxxx.................. [ 99%]
+...                                                                      [100%]
 =============================== warnings summary ===============================
 tests/test_intake_formats.py::test_fixture_reaches_its_named_outcome[pdf_javascript_via_pypdf]
-  /tmp/m0_baseline_cr_f25f4/tests/intake_fixtures.py:184: DeprecationWarning: add_js is deprecated and will be removed in pypdf 7.0.0. Use add_open_action instead.
+  /tmp/m0_baseline_wofpszi9/tests/intake_fixtures.py:184: DeprecationWarning: add_js is deprecated and will be removed in pypdf 7.0.0. Use add_open_action instead.
     ("pdf_javascript_via_pypdf", lambda: pypdf_with(lambda w: w.add_js("app.alert(1);")), False, "active_content"),
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-469 passed, 6 xfailed, 1 warning in 36.08s
+501 passed, 6 xfailed, 1 warning in 50.05s
 
 --- stderr ---
