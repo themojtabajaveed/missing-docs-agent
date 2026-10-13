@@ -51,7 +51,7 @@ def test_runtime_roles_own_nothing_and_public_has_nothing(env):
     owners = q(env, "SELECT DISTINCT relowner::regrole::text FROM pg_class WHERE relnamespace = 'mda'::regnamespace")
     assert {r[0] for r in owners} == {"mda_owner"}
     fn_owners = {r[0]: r[1] for r in q(env, "SELECT proname, proowner::regrole::text FROM pg_proc WHERE pronamespace = 'mda'::regnamespace")}
-    assert fn_owners["actor_role"] == fn_owners["actor_is_service"] == "mda_policy"
+    assert fn_owners["actor_role"] == fn_owners["actor_is_service"] == fn_owners["member_role"] == fn_owners["member_name"] == "mda_policy"
     assert {fn_owners[f] for f in ("audit_row", "record_event", "audit_export", "audit_download", "verify_audit_chain", "audit_hash", "audit_chain")} == {"mda_audit"}
     assert {fn_owners[f] for f in ("enqueue_upload", "claim_intake_job", "intake_queue_health")} == {"mda_queue"}
     assert {fn_owners[f] for f in ("link_resolve", "link_session_ok", "link_files_remaining", "link_view", "link_unlock", "link_add_upload", "link_status")} == {"mda_linkdef"}
@@ -73,15 +73,15 @@ def test_every_table_in_the_schema_forces_row_level_security_and_has_policies(en
     rows = q(env, "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity, (SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid) FROM pg_class c WHERE c.relnamespace = 'mda'::regnamespace AND c.relkind IN ('r','p') ORDER BY 1")
     assert {r[0] for r in rows} == {"audit_events", "clients", "deployment", "jobs", "memberships", "storage_objects", "tenants", "users", "uploads", "intake_jobs", "upload_links", "link_sessions", "document_previews", "model_configs", "model_config_blocks", "tenant_extraction_policy", "extraction_results", "extraction_fields", "field_reviews", "extraction_attempts", "extraction_raw_replies", "extraction_usage", "extraction_jobs",
                                     "requirement_templates", "job_checklists", "job_facts", "evidence_links", "requirement_decisions", "job_manual_items", "client_aliases",
-                                    "tenant_checklist_policy", "checklist_snapshots", "chase_drafts", "draft_decisions", "draft_exports", "send_allowlist", "send_intents", "send_events"}
+                                    "tenant_checklist_policy", "checklist_snapshots", "chase_drafts", "draft_decisions", "draft_exports", "send_allowlist", "send_intents", "send_events", "tenant_approval_policy", "draft_handoffs", "staff_send_reports"}
     for name, rls, force, n in rows:
         assert rls and force, f"{name}: row-level security must be enabled AND forced"
         assert n >= 2, f"{name}: expected explicit policies, found {n}"
     tenant_tables = [r[0] for r in q(env, "SELECT table_name FROM information_schema.columns WHERE table_schema = 'mda' AND column_name = 'tenant_id' ORDER BY 1")]
-    assert tenant_tables == ["audit_events", "chase_drafts", "checklist_snapshots", "client_aliases", "clients", "document_previews", "draft_decisions", "draft_exports", "evidence_links", "extraction_attempts", "extraction_fields",
+    assert tenant_tables == ["audit_events", "chase_drafts", "checklist_snapshots", "client_aliases", "clients", "document_previews", "draft_decisions", "draft_exports", "draft_handoffs", "evidence_links", "extraction_attempts", "extraction_fields",
                             "extraction_jobs", "extraction_raw_replies", "extraction_results", "extraction_usage", "field_reviews", "intake_jobs", "job_checklists",
-                            "job_facts", "job_manual_items", "jobs", "link_sessions", "memberships", "requirement_decisions", "requirement_templates", "send_allowlist", "send_events", "send_intents", "storage_objects",
-                            "tenant_checklist_policy", "tenant_extraction_policy", "upload_links", "uploads"]
+                            "job_facts", "job_manual_items", "jobs", "link_sessions", "memberships", "requirement_decisions", "requirement_templates", "send_allowlist", "send_events", "send_intents", "staff_send_reports", "storage_objects",
+                            "tenant_approval_policy", "tenant_checklist_policy", "tenant_extraction_policy", "upload_links", "uploads"]
     # model_configs and model_config_blocks are deployment-wide by design (ADR-010); requirement_templates.tenant_id is NULL for a built-in (ADR-011)
 
 
@@ -94,10 +94,10 @@ def test_security_definer_functions_pin_search_path_and_belong_to_the_narrow_def
                           "enqueue_upload", "claim_intake_job", "intake_queue_health", "audit_preview",
                           "link_resolve", "link_session_ok", "link_files_remaining", "link_view", "link_unlock", "link_add_upload", "link_status",
                           "enqueue_extraction", "claim_extraction_job", "reserve_extraction_call", "request_extraction_retry", "extraction_queue_health",
-                          "extraction_policy_guard", "review_extraction", "claim_send_intent", "record_send_event"}, sorted(names)
+                          "extraction_policy_guard", "review_extraction", "claim_send_intent", "record_send_event", "member_role", "member_name"}, sorted(names)
     for name, (_, owner, config) in names.items():
         assert config and any(c.startswith("search_path=pg_catalog, mda") or c.startswith("search_path=pg_catalog,mda") for c in config), f"{name} does not pin search_path: {config}"
-        assert owner == ("mda_policy" if name in ("actor_role", "actor_is_service") else "mda_review" if name == "review_extraction"
+        assert owner == ("mda_policy" if name in ("actor_role", "actor_is_service", "member_role", "member_name") else "mda_review" if name == "review_extraction"
                          else "mda_queue" if "intake" in name or "extraction" in name or name in ("enqueue_upload", "claim_send_intent", "record_send_event")
                          else "mda_linkdef" if name.startswith("link_") else "mda_audit"), (name, owner)
     invoker = q(env, "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'mda' AND NOT p.prosecdef AND p.proname IN ('actor_role','actor_is_service','audit_row','record_event','audit_export','audit_download','verify_audit_chain')")

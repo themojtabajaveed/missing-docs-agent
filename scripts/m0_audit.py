@@ -33,7 +33,9 @@ M2_DB_TESTS = ("test_migrations", "test_isolation", "test_db_security", "test_ap
                # M6: drafts and approval on a real database, and the staff screen in a real browser. Run under `make verify-m6`.
                "test_drafts_db", "test_drafts_api", "test_staff_ui_browser",
                # M7: send intents and races against a real database and the loopback fake mail provider. Run under `make verify-m7`.
-               "test_dispatch", "test_send_races")
+               "test_dispatch", "test_send_races",
+               # M8: hand-offs, send reports and four-eyes on a real database, and the hand-off buttons in a real browser (the link builder stays in the baseline). Run under `make verify-m8`.
+               "test_handoff_db", "test_handoff_api", "test_handoff_ui_browser")
 
 
 def now():

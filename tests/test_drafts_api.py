@@ -235,7 +235,8 @@ def test_there_is_no_real_send_path_at_all(env, world, monkeypatch):
     r = api.post(D(d["id"], "/send-intents"), headers=H(), json={"message_sha256": d["message_sha256"], "checklist_version": d["checklist_version"]})
     assert r.status_code == 409 and r.json()["error"] == "sending_disabled"
     paths = sorted({getattr(r_, "path", "") for r_ in env.app().routes})
-    assert [p for p in paths if "send" in p.lower()] == ["/v1/tenants/{tid}/drafts/{did}/send-intents", "/v1/tenants/{tid}/jobs/{jid}/send-intents",
+    assert [p for p in paths if "send" in p.lower()] == ["/v1/tenants/{tid}/drafts/{did}/send-intents", "/v1/tenants/{tid}/drafts/{did}/send-report",   # M8: records what staff SAY happened
+                                                          "/v1/tenants/{tid}/jobs/{jid}/send-intents",
                                                           "/v1/tenants/{tid}/send-allowlist", "/v1/tenants/{tid}/send-allowlist/{aid}/revoke", "/v1/tenants/{tid}/send-intents/{iid}"], paths
     src = pathlib.Path(__file__).resolve().parents[1] / "src"
     banned = {"smtplib", "aiosmtplib", "sendgrid", "mailgun", "boto3", "twilio", "postmarker", "resend", "email.mime"}

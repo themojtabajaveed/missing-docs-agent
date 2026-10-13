@@ -18,10 +18,11 @@ from .db import Database, SessionRejected
 from . import export
 from .export import attachment_header, clean_content_type, clean_filename, to_csv
 from .schemas import (AliasBody, ChecklistAssign, ChecklistPolicyBody, ClientCreate, ClientPatch, DecisionBody, FactBody, JobCreate, JobPatch, LinkBody, LinkCreate,
-                      ManualItemBody, PolicyBody, ReviewBody, TemplateBody, DraftCreate, DraftEdit, ApprovalBody, RejectBody, SendIntentBody, AllowlistBody)
+                      ManualItemBody, PolicyBody, ReviewBody, TemplateBody, DraftCreate, DraftEdit, ApprovalBody, RejectBody, SendIntentBody, AllowlistBody,
+                      ApprovalPolicyBody, HandoffBody, SendReportBody)
 from dispatch import transport as sending
 import hmac, os
-from drafts import compose as drafting
+from drafts import compose as drafting, handoff as handing
 from requirements import engine as req_engine, store as req_store, template as req_template
 from . import client_pages, staff_pages
 
@@ -212,8 +213,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         with tenant(p, tid) as cur:
             cur.execute(f"SELECT {JOB_COLS} FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
             r = one(cur)
-        if r is None: raise err(404, "not_found")
-        return r
+            if r is None: raise err(404, "not_found")
+            return {**r, "delivery": job_delivery(cur, tid, jid)}
 
     @app.patch("/v1/tenants/{tid}/jobs/{jid}")
     def update_job(tid: uuid.UUID, jid: uuid.UUID, body: JobPatch, p: Principal = Depends(auth)):
@@ -707,6 +708,28 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                             (body.auto_accept, body.reason, r[0] + 1, str(tid)))
             return one(cur)
 
+    @app.get("/v1/tenants/{tid}/approval-policy")
+    def get_approval_policy(tid: uuid.UUID, p: Principal = Depends(auth)):
+        with tenant(p, tid) as cur:
+            cur.execute("SELECT four_eyes, reason, version, last_enabled_at, updated_at, updated_by FROM mda.tenant_approval_policy WHERE tenant_id = %s", (str(tid),))
+            r = one(cur)
+        return r or {"four_eyes": False, "reason": None, "version": 0, "note": "Default: a single reviewer or admin approves (four-eyes is off)."}
+
+    @app.put("/v1/tenants/{tid}/approval-policy")
+    def put_approval_policy(tid: uuid.UUID, body: ApprovalPolicyBody, p: Principal = Depends(auth)):
+        """R44: four-eyes is an optional per-practice setting; an admin (with MFA) switches it, with a reason. Audited."""
+        with tenant(p, tid, "admin") as cur:
+            cur.execute("SELECT version FROM mda.tenant_approval_policy WHERE tenant_id = %s FOR UPDATE", (str(tid),))
+            r = cur.fetchone()
+            if r is None:
+                if body.version not in (None, 0): raise err(409, "version_conflict")
+                cur.execute("INSERT INTO mda.tenant_approval_policy (tenant_id, four_eyes, reason) VALUES (%s, %s, %s) RETURNING four_eyes, reason, version, last_enabled_at", (str(tid), body.four_eyes, body.reason))
+            else:
+                if body.version != r[0]: raise err(409, "version_conflict")
+                cur.execute("UPDATE mda.tenant_approval_policy SET four_eyes = %s, reason = %s, version = %s WHERE tenant_id = %s RETURNING four_eyes, reason, version, last_enabled_at",
+                            (body.four_eyes, body.reason, r[0] + 1, str(tid)))
+            return one(cur)
+
     @app.get("/v1/tenants/{tid}/clients/{cid}/aliases")
     def list_aliases(tid: uuid.UUID, cid: uuid.UUID, p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
@@ -743,16 +766,68 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         email = cur.fetchone()[0]
         role = None
         if dec:
-            cur.execute("SELECT role FROM mda.memberships WHERE tenant_id = %s AND user_id = %s AND revoked_at IS NULL", (str(tid), str(dec["created_by"])))
-            r = cur.fetchone(); role = r[0] if r else None
+            cur.execute("SELECT mda.member_role(%s, %s)", (str(tid), str(dec["created_by"])))          # visible to every member, not only admins (0011)
+            role = cur.fetchone()[0]
         try: current = req_store.inputs_sha256(req_store.gather(cur, tid, d["job_id"]))
         except (req_store.NotFound, req_store.NoTemplate): current = None
-        stale = drafting.staleness(d, latest, dec, current, email, role) if dec and dec["action"] == "approve" else []
+        cur.execute("SELECT four_eyes, last_enabled_at FROM mda.tenant_approval_policy WHERE tenant_id = %s", (str(tid),))
+        pol = cur.fetchone() or (False, None)
+        stale = drafting.staleness(d, latest, dec, current, email, role, four_eyes_since=pol[1]) if dec and dec["action"] == "approve" else []
         status = "rejected" if dec and dec["action"] == "reject" else ("approved" if dec and not stale else "approval_stale" if dec else
                  "superseded" if d["version"] != latest else "awaiting_approval")
         return {**d, "latest_version": latest, "is_latest": d["version"] == latest, "decision": dec, "status": status, "stale_reasons": stale,
                 "stale_text": [drafting.STALE_TEXT[s] for s in stale], "checklist_is_current": current == d["checklist_version"],
-                "sent": False, "note": "Review-only: this system does not send messages. An approved draft can be exported and sent by a person."}
+                "four_eyes": bool(pol[0]), "handoff": handoff_state(cur, tid, d, dec, status),
+                "sent": False, "note": "The system does not send this message. An approved draft is handed to a person, who sends it from their own mailbox."}
+
+    REPORT_TEXT = {"sent_unchanged": "reported sent unchanged", "sent_changed": "reported sent with changes", "not_sent": "reported not sent",
+                   "not_delivered": "reported NOT DELIVERED (bounced)"}
+    OUTCOME_TEXT = {None: "Not handed off yet.", "handed_off": "Opened for sending, not confirmed. The system cannot see whether it was sent.",
+                    "sent_unchanged": "Sent from a person's own mailbox, unchanged (reported by staff; the system cannot see it).",
+                    "sent_changed": "Sent from a person's own mailbox with changes (reported by staff; the system cannot see it).",
+                    "not_sent": "Opened but not sent (reported by staff).",
+                    "not_delivered": "Failed: not delivered. The message bounced (reported by staff). It will not be retried; make a new chase."}
+
+    def handoff_state(cur, tid, d, dec, status):
+        """What happened after approval, as far as the system can know: hand-offs it made, and what staff report (never what Gmail did)."""
+        out = {"opened": {}, "opened_count": 0, "reports": [], "outcome": None, "system_send": False, "options": None}
+        if dec and dec["action"] == "approve":
+            cur.execute("SELECT kind, count(*) FROM mda.draft_handoffs WHERE tenant_id = %s AND decision_id = %s GROUP BY kind", (str(tid), str(dec["id"])))
+            out["opened"] = {k: n for k, n in cur.fetchall()}; out["opened_count"] = sum(out["opened"].values())
+            cur.execute("""SELECT r.kind, r.seq, r.note, r.created_at, coalesce(mda.member_name(r.tenant_id, r.created_by), 'a member') FROM mda.staff_send_reports r
+                           WHERE r.tenant_id = %s AND r.decision_id = %s ORDER BY r.created_at, r.seq""", (str(tid), str(dec["id"])))
+            out["reports"] = [{"kind": k, "seq": q, "note": n, "at": a.isoformat(), "by": b, "text": REPORT_TEXT[k]} for k, q, n, a, b in cur.fetchall()]
+            cur.execute("SELECT 1 FROM mda.send_intents WHERE tenant_id = %s AND decision_id = %s", (str(tid), str(dec["id"])))
+            out["system_send"] = cur.fetchone() is not None
+            kinds = [r["kind"] for r in out["reports"]]
+            outcomes = [r for r in out["reports"] if r["kind"] != "not_delivered"]
+            out["outcome"] = ("not_delivered" if "not_delivered" in kinds else max(outcomes, key=lambda r: r["seq"])["kind"] if outcomes else
+                              "handed_off" if out["opened_count"] else None)
+            if status == "approved" and not out["system_send"]:
+                opts = handing.options(d["recipient"], d["subject"], d["body"])
+                out["options"] = {k: {**v, "text": handing.NO_LINK_TEXT.get(v.get("reason"))} for k, v in opts.items()}
+        out["outcome_text"] = OUTCOME_TEXT[out["outcome"]]
+        if out["opened_count"] > 1: out["warning"] = f"Opened {out['opened_count']} times. Send it only once."
+        return out
+
+    def job_delivery(cur, tid, jid):
+        """R47: the job is flagged 'not delivered' when its most recent chase (the latest draft version that was handed off or sent) bounced. The flag
+        stays until a newer chase goes out; nothing is retried."""
+        cur.execute("""SELECT d.version, x.decision_id FROM (
+                           SELECT h.draft_id, h.decision_id FROM mda.draft_handoffs h WHERE h.tenant_id = %s AND h.job_id = %s
+                           UNION SELECT s.draft_id, s.decision_id FROM mda.send_intents s WHERE s.tenant_id = %s AND s.job_id = %s) x
+                       JOIN mda.chase_drafts d ON d.tenant_id = %s AND d.id = x.draft_id ORDER BY d.version DESC LIMIT 1""", (str(tid), str(jid)) * 2 + (str(tid),))
+        r = cur.fetchone()
+        if r is None: return {"not_delivered": False, "text": None}
+        version, dec = r
+        cur.execute("""SELECT r.created_at, coalesce(mda.member_name(r.tenant_id, r.created_by), 'a member'), r.note FROM mda.staff_send_reports r
+                       WHERE r.tenant_id = %s AND r.decision_id = %s AND r.kind = 'not_delivered'""", (str(tid), str(dec)))
+        nd = cur.fetchone()
+        if nd: return {"not_delivered": True, "draft_version": version, "at": nd[0].isoformat(), "text": f"Not delivered: draft version {version} bounced (reported by {nd[1]}: {nd[2]}). Not retried."}
+        cur.execute("SELECT updated_at FROM mda.send_intents WHERE tenant_id = %s AND decision_id = %s AND state = 'bounced'", (str(tid), str(dec)))
+        b = cur.fetchone()
+        if b: return {"not_delivered": True, "draft_version": version, "at": b[0].isoformat(), "text": f"Not delivered: draft version {version} bounced (the provider reported it). Not retried."}
+        return {"not_delivered": False, "draft_version": version, "text": None}
 
     def load_draft(cur, tid, did):
         cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(did)))
@@ -816,6 +891,10 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                 raise HTTPException(409, detail={"error": "contact_changed", "message": "The client's contact address changed. Make a new draft."})
             cur.execute("SELECT 1 FROM mda.draft_decisions WHERE tenant_id = %s AND draft_id = %s", (str(tid), str(did)))
             if cur.fetchone(): raise HTTPException(409, detail={"error": "already_decided", "message": "This draft version already has a decision."})
+            cur.execute("SELECT four_eyes FROM mda.tenant_approval_policy WHERE tenant_id = %s", (str(tid),))
+            pol = cur.fetchone()
+            if pol and pol[0] and str(d["created_by"]) == str(p.user_id):
+                raise HTTPException(403, detail={"error": "four_eyes_required", "message": "This practice requires a second person to approve. You wrote this version, so a colleague must approve it."})
             cur.execute("INSERT INTO mda.draft_decisions (tenant_id, job_id, draft_id, action, message_sha256, recipient, checklist_version) VALUES (%s, %s, %s, 'approve', %s, %s, %s)",
                         (str(tid), str(d["job_id"]), str(did), d["message_sha256"], d["recipient"], d["checklist_version"]))
             return draft_state(cur, tid, d)
@@ -838,12 +917,69 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             if st["status"] != "approved":
                 raise HTTPException(409, detail={"error": "not_exportable", "status": st["status"], "reasons": st["stale_reasons"], "message": " ".join(st["stale_text"]) or "Approve the latest draft first."})
             dec = st["decision"]
-            cur.execute("SELECT coalesce(display_name, email, 'a reviewer') FROM mda.users WHERE id = %s", (str(dec["created_by"]),))
+            if st["handoff"]["system_send"]: raise HTTPException(409, detail={"error": "already_sent_by_system", "message": "This approval was handed to the test transport. Exporting it too would make a second message."})
+            cur.execute("SELECT coalesce(mda.member_name(%s, %s), 'a reviewer')", (str(tid), str(dec["created_by"])))
             who = cur.fetchone()[0]
             cur.execute("INSERT INTO mda.draft_exports (tenant_id, job_id, draft_id, decision_id, message_sha256) VALUES (%s, %s, %s, %s, %s)",
                         (str(tid), str(st["job_id"]), str(did), str(dec["id"]), dec["message_sha256"]))
+            cur.execute("INSERT INTO mda.draft_handoffs (tenant_id, job_id, draft_id, decision_id, kind, message_sha256) VALUES (%s, %s, %s, %s, 'text', %s)",
+                        (str(tid), str(st["job_id"]), str(did), str(dec["id"]), dec["message_sha256"]))
             text = drafting.export_text(st, {**dec, "created_at": dec["created_at"].isoformat()}, who)
         return Response(text, media_type="text/plain; charset=utf-8", headers={"Content-Disposition": attachment_header(f"chase-v{st['version']}.txt")})
+
+    @app.post("/v1/tenants/{tid}/drafts/{did}/handoffs", status_code=201)
+    def handoff(tid: uuid.UUID, did: uuid.UUID, body: HandoffBody, p: Principal = Depends(auth)):
+        """M8: hand a still-valid approval to the accountant as a Gmail compose link, a mailto: link or plain text. The system sends nothing; the
+        accountant sends it from their own mailbox. Re-checked under the job's checklist lock, built from the approved fields only, recorded."""
+        with tenant(p, tid, "write") as cur:
+            d = load_draft(cur, tid, did)
+            cur.execute("SELECT 1 FROM mda.job_checklists WHERE tenant_id = %s AND job_id = %s FOR UPDATE", (str(tid), str(d["job_id"])))
+            st = draft_state(cur, tid, d)
+            if st["status"] != "approved":
+                raise HTTPException(409, detail={"error": "not_handoffable", "status": st["status"], "reasons": st["stale_reasons"], "message": " ".join(st["stale_text"]) or "Approve the latest draft first."})
+            dec = st["decision"]
+            if st["handoff"]["system_send"]: raise HTTPException(409, detail={"error": "already_sent_by_system", "message": "This approval was handed to the test transport. Handing it off too would make a second message."})
+            if drafting.message_sha256(d["recipient"], d["subject"], d["body"]) != dec["message_sha256"]:
+                raise HTTPException(409, detail={"error": "message_changed", "message": "This is not the message that was approved."})
+            url = text = None
+            if body.kind == "text":
+                cur.execute("SELECT coalesce(mda.member_name(%s, %s), 'a reviewer')", (str(tid), str(dec["created_by"])))
+                text = drafting.export_text(st, {**dec, "created_at": dec["created_at"].isoformat()}, cur.fetchone()[0])
+            else:
+                try: url = handing.build(body.kind, d["recipient"], d["subject"], d["body"])
+                except handing.NoLink as e:
+                    raise HTTPException(409, detail={"error": "no_link", "reason": str(e), "message": handing.NO_LINK_TEXT.get(str(e), "Use Copy text.")})
+            cur.execute("INSERT INTO mda.draft_handoffs (tenant_id, job_id, draft_id, decision_id, kind, message_sha256) VALUES (%s, %s, %s, %s, %s, %s)",
+                        (str(tid), str(d["job_id"]), str(did), str(dec["id"]), body.kind, dec["message_sha256"]))
+            cur.execute("SELECT count(*) FROM mda.draft_handoffs WHERE tenant_id = %s AND decision_id = %s", (str(tid), str(dec["id"])))
+            n = cur.fetchone()[0]
+        out = {"kind": body.kind, "url": url, "text": text, "opened_count": n, "message_sha256": dec["message_sha256"], "sent_by_system": False,
+               "note": "You are sending this from your own mailbox. Send it once, to this address, unchanged. The system cannot see whether it was sent."}
+        if n > 1: out["warning"] = f"You opened this {n} times. Send it only once."
+        return out
+
+    @app.post("/v1/tenants/{tid}/drafts/{did}/send-report", status_code=201)
+    def send_report(tid: uuid.UUID, did: uuid.UUID, body: SendReportBody, p: Principal = Depends(auth)):
+        """What the accountant says happened after a hand-off (sent unchanged, sent with changes, not sent, or not delivered). One report and one
+        correction per approval, plus one 'not delivered'. Allowed even if the approval went stale afterwards: they may already have sent it."""
+        with tenant(p, tid, "write") as cur:
+            d = load_draft(cur, tid, did)
+            cur.execute("SELECT id FROM mda.draft_decisions WHERE tenant_id = %s AND draft_id = %s AND action = 'approve'", (str(tid), str(did)))
+            r = cur.fetchone()
+            if r is None: raise HTTPException(409, detail={"error": "not_approved", "message": "Only an approved, handed-off chase can be reported."})
+            dec_id = str(r[0])
+            cur.execute("SELECT 1 FROM mda.draft_handoffs WHERE tenant_id = %s AND decision_id = %s LIMIT 1", (str(tid), dec_id))
+            if cur.fetchone() is None: raise HTTPException(409, detail={"error": "not_handed_off", "message": "Open it in Gmail, your mail app or copy it first."})
+            cur.execute("SELECT kind FROM mda.staff_send_reports WHERE tenant_id = %s AND decision_id = %s", (str(tid), dec_id))
+            prior = [k for (k,) in cur.fetchall()]
+            if body.kind == "not_delivered" and "not_delivered" in prior: raise HTTPException(409, detail={"error": "already_reported", "message": "It is already recorded as not delivered."})
+            if body.kind != "not_delivered":
+                n = len([k for k in prior if k != "not_delivered"])
+                if n >= 2: raise HTTPException(409, detail={"error": "already_reported", "message": "This report was already corrected once."})
+                if n == 1 and not body.note: raise HTTPException(422, detail={"error": "correction_needs_a_note", "message": "A correction needs a note saying why."})
+            cur.execute("INSERT INTO mda.staff_send_reports (tenant_id, job_id, draft_id, decision_id, kind, note) VALUES (%s, %s, %s, %s, %s, %s)",
+                        (str(tid), str(d["job_id"]), str(did), dec_id, body.kind, body.note))
+            return draft_state(cur, tid, d)
 
     @app.get("/v1/tenants/{tid}/jobs/{jid}/timeline")
     def timeline(tid: uuid.UUID, jid: uuid.UUID, p: Principal = Depends(auth)):
@@ -875,18 +1011,27 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             cur.execute("""SELECT e.created_at, e.created_by, d.version FROM mda.draft_exports e JOIN mda.chase_drafts d ON d.tenant_id = e.tenant_id AND d.id = e.draft_id
                            WHERE e.tenant_id = %s AND e.job_id = %s""", a)
             ev += [{"at": r[0], "by": r[1], "kind": "export", "text": f"draft version {r[2]} exported for manual sending (not sent by the system)"} for r in cur.fetchall()]
+            cur.execute("""SELECT h.created_at, h.created_by, d.version, h.kind FROM mda.draft_handoffs h JOIN mda.chase_drafts d ON d.tenant_id = h.tenant_id AND d.id = h.draft_id
+                           WHERE h.tenant_id = %s AND h.job_id = %s AND h.kind <> 'text'""", a)
+            ev += [{"at": r[0], "by": r[1], "kind": "handoff", "text": f"draft version {r[2]} opened {'in Gmail' if r[3] == 'gmail' else 'in a mail app'} for sending from a person's own mailbox (not sent by the system)"} for r in cur.fetchall()]
+            cur.execute("""SELECT s.created_at, s.created_by, d.version, s.kind, s.seq, s.note FROM mda.staff_send_reports s JOIN mda.chase_drafts d ON d.tenant_id = s.tenant_id AND d.id = s.draft_id
+                           WHERE s.tenant_id = %s AND s.job_id = %s""", a)
+            ev += [{"at": r[0], "by": r[1], "kind": "send_report", "text": f"draft version {r[2]} {REPORT_TEXT[r[3]]}{' (correction)' if r[4] == 2 else ''}" + (f": {r[5]}" if r[5] else "")} for r in cur.fetchall()]
             ids = sorted({str(e["by"]) for e in ev if e["by"]})
             names = {}
             if ids:
                 cur.execute("SELECT id, coalesce(display_name, email, kind) FROM mda.users WHERE id = ANY(%s::uuid[])", (ids,))
                 names = {str(k): v for k, v in cur.fetchall()}
+                for i in [i for i in ids if i not in names]:                # a colleague's name, for members who are not admins (0011)
+                    cur.execute("SELECT mda.member_name(%s, %s)", (str(tid), i)); n = cur.fetchone()[0]
+                    if n: names[i] = n
         ev.sort(key=lambda e: (e["at"], e["kind"]))
         return {"items": [{**e, "at": e["at"].isoformat(), "by": names.get(str(e["by"]), str(e["by"]))} for e in ev]}
 
     @app.get("/v1/tenants/{tid}/board")
-    def board(tid: uuid.UUID, view: str = Query("all", pattern="^(all|outstanding|review|pending)$"), p: Principal = Depends(auth)):
+    def board(tid: uuid.UUID, view: str = Query("all", pattern="^(all|outstanding|review|pending|not_delivered)$"), p: Principal = Depends(auth)):
         """Every job with its checklist summary (computed, not stored) and its latest draft, filtered: outstanding = something missing,
-        review = something unclear, pending = documents still being read."""
+        review = something unclear, pending = documents still being read, not_delivered = the latest chase bounced (R47)."""
         out = []
         with tenant(p, tid) as cur:
             cur.execute("""SELECT j.id, j.title, j.period_start, j.period_end, j.status, c.name FROM mda.jobs j JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id
@@ -902,9 +1047,10 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                 d = cur.fetchone()
                 if d:
                     cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(d[0])))
-                    st = draft_state(cur, tid, one(cur)); row["latest_draft"] = {"id": str(d[0]), "version": d[1], "status": st["status"]}
+                    st = draft_state(cur, tid, one(cur)); row["latest_draft"] = {"id": str(d[0]), "version": d[1], "status": st["status"], "handoff": st["handoff"]["outcome"]}
+                row["delivery"] = job_delivery(cur, tid, jid)
                 ck = row["checklist"]
-                keep = view == "all" or (ck and ((view == "outstanding" and ck["summary"]["missing"]) or (view == "review" and ck["summary"]["unclear"]) or
+                keep = view == "all" or (view == "not_delivered" and row["delivery"]["not_delivered"]) or (ck and ((view == "outstanding" and ck["summary"]["missing"]) or (view == "review" and ck["summary"]["unclear"]) or
                                                   (view == "pending" and (ck["still_being_read"] or ck["could_not_be_read"]))))
                 if keep: out.append(row)
         return {"view": view, "items": out}
@@ -912,11 +1058,11 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     # ---------------------------------------------------------------- send intents (M7): only through the loopback test transport; off by default
     INTENT_COLS = "id, job_id, draft_id, decision_id, recipient, message_sha256, transport, state, reason, provider_message_id, attempts, created_at, created_by, updated_at"
     STATE_WORDS = {"queued": "Waiting to be handed to the test transport", "dispatching": "Being handed to the test transport", "accepted": "Accepted by the test transport (not proof of delivery)",
-                   "delivered": "The test transport reports it delivered (not proof it was read)", "bounced": "Bounced: a person needs to check the address",
+                   "delivered": "The test transport reports it delivered (not proof it was read)", "bounced": "Bounced: not delivered. The chase failed and will not be retried; check the address and make a new chase",
                    "failed": "Failed: a person needs to look", "unknown": "Outcome unknown: being reconciled, it will not be sent again blindly", "cancelled": "Cancelled before sending"}
 
     def present_intent(r):
-        return {**r, "state_text": STATE_WORDS[r["state"]], "real_email_sent": False,
+        return {**r, "state_text": STATE_WORDS[r["state"]], "real_email_sent": False, "chase_failed": r["state"] == "bounced",
                 "note": "Only the loopback test transport exists: no real message is ever sent by this system."}
 
     @app.post("/v1/tenants/{tid}/drafts/{did}/send-intents")
@@ -937,6 +1083,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                 raise HTTPException(409, detail={"error": "not_sendable", "status": st["status"], "reasons": st["stale_reasons"], "message": " ".join(st["stale_text"]) or "Approve the latest draft first."})
             if body.message_sha256 != d["message_sha256"] or body.checklist_version != d["checklist_version"]:
                 raise HTTPException(409, detail={"error": "message_changed", "message": "This is not the message you approved. Reload the draft."})
+            if st["handoff"]["opened_count"]:
+                raise HTTPException(409, detail={"error": "handed_off", "message": "This approval was handed to a person to send from their own mailbox. A system send would make a second message."})
             cur.execute("SELECT 1 FROM mda.send_allowlist WHERE tenant_id = %s AND address = lower(%s) AND revoked_at IS NULL", (str(tid), d["recipient"]))
             if cur.fetchone() is None: raise HTTPException(409, detail={"error": "not_allowlisted", "message": "This address is not on the practice's send allowlist (test transport only)."})
             cur.execute(f"""INSERT INTO mda.send_intents (tenant_id, job_id, draft_id, decision_id, recipient, message_sha256, transport) VALUES (%s, %s, %s, %s, %s, %s, 'fake')

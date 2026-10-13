@@ -233,6 +233,34 @@ Status: **Accepted under the reviewer's standing overnight approval** of 12 Oct 
 - **Words.** `accepted` is "handed to the provider, not proof of delivery", and `delivered` is "the provider says so, not proof it was read". Nothing says "read".
 - **Known limits.** No real provider (R46). A bounce is a status, not an alert (R47). One webhook secret, with no rotation.
 
+## ADR-014 Hand-off to the accountant's own mailbox: links built from the approval, staff reports, four-eyes optional, "not delivered" flagged
+
+Status: **Accepted.** The reviewer approved `docs/milestones/M8_PLAN.md` revision 3 (decisions D1–D8) and decided R44 and R47 on 13 Oct 2026.
+
+- **No system send.** An approved chase is handed to the accountant as one of three:
+  - a Gmail compose URL (`mail.google.com/mail/?view=cm&fs=1&to&su&body`, undocumented by Google);
+  - a `mailto:` URI (RFC 6068);
+  - plain text.
+
+  The accountant sends it from their own mailbox. The server never contacts a mail service, and needs no credentials.
+- **Built from the approval.**
+  - The server builds each link only while the M6 approval is valid, under the job's checklist lock, from the approved recipient, subject and body, after re-checking the message hash.
+  - Every field is percent-encoded, and the recipient must be one plain address. A message that cannot be carried safely, or is too long, gets Copy text instead.
+- **One message per approval.**
+  - Every hand-off is recorded, and the M6 export counts as one.
+  - The database refuses a system send (M7) for a handed-off approval, and a hand-off for an approval with a system send.
+  - Re-opening a link is allowed, counted and warned about.
+- **What is known is what staff say.**
+  - Staff report "sent unchanged", "sent with changes" (with a note), "not sent" or "not delivered" (with a note).
+  - There is one report and one correction (with a note) per approval, plus one "not delivered".
+  - Nothing ever shows as sent without "reported by".
+- **R47 (reviewer).** No automatic retry. A bounce, reported by staff or by the M7 transport's provider event, marks the chase failed and flags the job "not delivered" on the board and the job page. The flag stays until a newer chase is handed off or sent.
+- **R44 (reviewer).** Four-eyes is an optional per-practice setting, off by default (a single approver). An admin with MFA switches it, with a reason, and the change is audited.
+  - **When on:** the author of a draft version cannot approve it. This is enforced by the API and by a database trigger.
+  - **When switched on later:** an approval its author gave earlier is stale for good. The database records when it was last switched on, so switching it off does not revive the approval.
+- **A colleague's role and name.** `mda.member_role` and `mda.member_name` (definer functions owned by `mda_policy`) let any member see whether a colleague's approval still counts and whose it was, inside their own practice only. This fixes an M6 defect: reviewers saw admins' approvals as stale.
+- **Later phase (M9, not built).** Per-accountant mailbox connection (OAuth `gmail.send`, or Microsoft Graph `Mail.Send`), designed in M8_PLAN section 9. It reuses the hand-off and send exclusion and the M7 dispatcher.
+
 ## Open decisions for the founder
 
 | Decision | Needed by | Default if unanswered |

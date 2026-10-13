@@ -1,5 +1,10 @@
 """A local, synthetic, end-to-end demo of the supervised workflow (M6): upload -> intake -> extraction -> checklist -> gaps -> drafted chase ->
-human approval -> export for manual sending. Nothing leaves this machine and nothing is sent.
+human approval -> hand-off to the reviewer's own mailbox (M8: "Open in Gmail", "Open in mail app", "Copy text"). The system sends nothing.
+
+  MDA_DEMO_CONTACT_EMAIL=<your own address> python scripts/demo.py
+                                      the same, with the first fictional client's contact address set to YOUR address, for the founder's
+                                      acceptance test (M8 plan section 7): you approve the draft, open it in Gmail and press Send yourself.
+                                      The address is read at run time and never written to the repository or the evidence.
 
   python scripts/demo.py              build a throwaway PostgreSQL 16, seed two fictional practices, put three VAT jobs through the real intake and
                                       extraction workers, start the API on http://127.0.0.1:8765 and print one sign-in link per synthetic user
@@ -12,6 +17,15 @@ evidence), the model is the loopback fake provider (tests/fake_provider.py), and
 import argparse, json, os, pathlib, shutil, sys, tempfile, threading, time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
+
+
+def demo_contact(env=os.environ):
+    """The founder's own address for the acceptance test, or None. One plain address only (the same rule the hand-off links use)."""
+    v = env.get("MDA_DEMO_CONTACT_EMAIL", "").strip()
+    if not v: return None
+    from drafts import handoff
+    try: return handoff.plain_address(v)
+    except handoff.NoLink: raise SystemExit("MDA_DEMO_CONTACT_EMAIL must be one plain email address")
 
 
 def build(work: pathlib.Path):
@@ -39,10 +53,12 @@ def build(work: pathlib.Path):
     stmt = lambda name, a, b: (["NORTHGATE BANK PLC", f"Statement date: {b}", f"Billed to: {name}", f"Statement period: {a} to {b}", "Balance: £1,000.00"])
     inv = lambda name, d, total, sup="ACME SUPPLIES LTD": [sup, f"Invoice date: {d}", f"Billed to: {name}", f"Total due: {total}", "VAT number: GB123456789"]
     jobs = []
+    mine = demo_contact()
     for (cname, ref), plan in zip(seed.CLIENTS, ("gaps", "nearly", "pending")):
         cid = seed.client_id("alder", ref)
         short = cname
-        ok(api.patch(f"/v1/tenants/{T}/clients/{cid}", headers=H(), json={"contact_email": f"accounts@{ref.lower()}.example.test"}), 200)
+        contact = mine if (mine and plan == "gaps") else f"accounts@{ref.lower()}.example.test"
+        ok(api.patch(f"/v1/tenants/{T}/clients/{cid}", headers=H(), json={"contact_email": contact}), 200)
         ok(api.post(f"/v1/tenants/{T}/clients/{cid}/aliases", headers=H("admin"), json={"alias": short}), 201)
         j = ok(api.post(f"/v1/tenants/{T}/jobs", headers=H(), json={"client_id": str(cid), "title": f"VAT Q1 2026 - {short}", "period_start": "2026-01-01",
                                                                    "period_end": "2026-03-31", "status": "open"}), 201).json()["id"]
@@ -60,7 +76,7 @@ def build(work: pathlib.Path):
         if plan != "pending":
             with FakeProvider() as fake:
                 env.drain(); env.drain_extraction(fake.url)
-        jobs.append({"id": j, "title": f"VAT Q1 2026 - {short}", "plan": plan})
+        jobs.append({"id": j, "title": f"VAT Q1 2026 - {short}", "plan": plan, "contact_is_yours": bool(mine and plan == "gaps")})
     return c, env, jobs
 
 
@@ -105,6 +121,9 @@ def main(argv=None):
         print(f"\nThe staff screen is at {base}/staff (this machine only). Open one of these links in a browser; each signs in one fictional person for 8 hours:")
         for who, url in L.items(): print(f"\n  {who:8} {url}")
         print("\nJobs: " + "; ".join(f"{j['title']} ({j['plan']})" for j in jobs))
+        if any(j["contact_is_yours"] for j in jobs):
+            print("\nThe first job's client contact is the address in MDA_DEMO_CONTACT_EMAIL. Approve its draft, open it in Gmail and press Send yourself;\n"
+                  "the system sends nothing. Every other client uses an .example.test address, which goes nowhere.")
         print("\nPress Ctrl-C to stop. Everything is deleted when the demo stops.", flush=True)
         while True: time.sleep(3600)
     except KeyboardInterrupt: return 0

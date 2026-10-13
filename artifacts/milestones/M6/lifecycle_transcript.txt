@@ -2,54 +2,54 @@
 # FAKE provider (no model). Review-only: nothing in this system sends a message.
 
 > PATCH /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients/b4718b81-db19-52a0-aa6f-2b627df90b0c   # the client's contact address
-< 200 {"id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "name": "Fenwick Bakery Ltd [alder]", "reference": "FB01", "contact_email": "accounts@fenwick-bakery.example.test", "created_at": "2026-10-12T21:10:49.388629+00:00", "updated_at": "2026-10-12T21:10:49.596249+00:00"}
+< 200 {"id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "name": "Fenwick Bakery Ltd [alder]", "reference": "FB01", "contact_email": "accounts@fenwick-bakery.example.test", "created_at": "2026-10-13T05:55:19.670817+00:00", "updated_at": "2026-10-13T05:55:19.912356+00:00"}
 
 > POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients/b4718b81-db19-52a0-aa6f-2b627df90b0c/aliases   # the trading name documents use
-< 201 {"id": "3c461dfe-73dc-43c1-81d9-15de8f56fc5c", "alias": "Fenwick Bakery Ltd", "revoked_at": null, "created_at": "2026-10-12T21:10:49.613981+00:00"}
+< 201 {"id": "757d4bb9-93ee-41e8-83ef-da3968b38054", "alias": "Fenwick Bakery Ltd", "revoked_at": null, "created_at": "2026-10-13T05:55:19.938577+00:00"}
 
 > POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs   # a VAT job for Q1 2026
-< 201 {"id": "a7c6ffd4-fede-49bc-9075-97d26a6867ab", "client_id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "title": "VAT Q1 2026", "period_start": "2026-01-01", "period_end": "2026-03-31", "status": "open", "created_at": "2026-10-12T21:10:49.623948+00:00", "updated_at": "2026-10-12T21:10:49.623948+00:00"}
+< 201 {"id": "4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d", "client_id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "title": "VAT Q1 2026", "period_start": "2026-01-01", "period_end": "2026-03-31", "status": "open", "created_at": "2026-10-13T05:55:19.950460+00:00", "updated_at": "2026-10-13T05:55:19.950460+00:00"}
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/requirement-templates   # templates
 < 200 3
 
-> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/checklist   # pin the VAT template
+> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/checklist   # pin the VAT template
 < 200 {"complete": 0, "missing": 3, "unclear": 3, "not_applicable": 0, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/requirements/facts   # answer bank_accounts
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/requirements/facts   # answer bank_accounts
 < 200 {"complete": 0, "missing": 3, "unclear": 3, "not_applicable": 0, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/requirements/facts   # answer issued_credit_notes
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/requirements/facts   # answer issued_credit_notes
 < 200 {"complete": 0, "missing": 3, "unclear": 2, "not_applicable": 1, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/requirements/facts   # answer vat_scheme
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/requirements/facts   # answer vat_scheme
 < 200 {"complete": 0, "missing": 3, "unclear": 0, "not_applicable": 3, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/uploads   # upload statement-jan.pdf
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/uploads   # upload statement-jan.pdf
 < 202 quarantined
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/uploads   # upload statement-mar.pdf
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/uploads   # upload statement-mar.pdf
 < 202 quarantined
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/uploads   # upload invoice-feb.pdf
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/uploads   # upload invoice-feb.pdf
 < 202 quarantined
 
 # intake and extraction workers ran (FakeScanner, FAKE provider)
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/requirements   # the checklist
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/requirements   # the checklist
 < 200 {"sales_invoices": "missing", "purchase_invoices": "unclear", "bank_statements@main_current_account": "missing", "credit_notes": "not_applicable", "flat_rate_turnover": "not_applicable", "retail_takings": "not_applicable"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/requirements/links   # accept the February invoice
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/requirements/links   # accept the February invoice
 < 200 {"complete": 0, "missing": 2, "unclear": 1, "not_applicable": 3, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/requirements/decisions   # confirm the purchase set
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/requirements/decisions   # confirm the purchase set
 < 200 {"complete": 1, "missing": 2, "unclear": 0, "not_applicable": 3, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/drafts   # a draft needs the current checklist version
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/drafts   # a draft needs the current checklist version
 < 409 {"error": "version_conflict", "message": "The checklist changed since you loaded it. Reload and try again."}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/drafts   # make a draft from the checklist
-< 201 {"version": 1, "status": "awaiting_approval", "recipient": "accounts@fenwick-bakery.example.test", "message_sha256": "125ad19d82a07023", "checklist_version": "f71b250f1109d72b", "stale_reasons": [], "items": ["sales_invoices", "bank_statements@main_current_account"], "sent": false}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/drafts   # make a draft from the checklist
+< 201 {"version": 1, "status": "awaiting_approval", "recipient": "accounts@fenwick-bakery.example.test", "message_sha256": "125ad19d82a07023", "checklist_version": "f4e4d533619f6d6f", "stale_reasons": [], "items": ["sales_invoices", "bank_statements@main_current_account"], "sent": false}
   draft text:
     | Hello Fenwick Bakery Ltd [alder],
     | 
@@ -65,59 +65,59 @@
   check: the draft asks for exactly the missing items: ok
   check: it names the missing days and not what is complete: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/c446aa54-7eda-49f9-b92c-6458b2d0e022/versions   # edit: a new immutable version
-< 201 {"version": 2, "status": "awaiting_approval", "recipient": "accounts@fenwick-bakery.example.test", "message_sha256": "ba538f76750a1524", "checklist_version": "f71b250f1109d72b", "stale_reasons": [], "items": ["sales_invoices", "bank_statements@main_current_account"], "sent": false}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f0866bab-73cc-41d9-b53f-a5199546284a/versions   # edit: a new immutable version
+< 201 {"version": 2, "status": "awaiting_approval", "recipient": "accounts@fenwick-bakery.example.test", "message_sha256": "ba538f76750a1524", "checklist_version": "f4e4d533619f6d6f", "stale_reasons": [], "items": ["sales_invoices", "bank_statements@main_current_account"], "sent": false}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/c446aa54-7eda-49f9-b92c-6458b2d0e022/approvals   # version 1 can no longer be approved
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f0866bab-73cc-41d9-b53f-a5199546284a/approvals   # version 1 can no longer be approved
 < 409 {"error": "version_conflict", "message": "This was changed since you loaded it. Reload and try again."}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/b5b33268-34b4-4215-b6b5-ff7f7fa46ed9/approvals   # approving a message other than the one read is refused
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/2eecbcb9-619c-429b-97f2-d490de508099/approvals   # approving a message other than the one read is refused
 < 409 {"error": "message_changed", "message": "This is not the message you read. Reload the draft."}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/b5b33268-34b4-4215-b6b5-ff7f7fa46ed9/approvals   # a read-only member cannot approve
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/2eecbcb9-619c-429b-97f2-d490de508099/approvals   # a read-only member cannot approve
 < 403 {"error": "forbidden"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/b5b33268-34b4-4215-b6b5-ff7f7fa46ed9/approvals   # an admin without MFA cannot approve
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/2eecbcb9-619c-429b-97f2-d490de508099/approvals   # an admin without MFA cannot approve
 < 403 {"error": "mfa_required"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/b5b33268-34b4-4215-b6b5-ff7f7fa46ed9/approvals   # the reviewer approves this exact message
-< 201 {"version": 2, "status": "approved", "recipient": "accounts@fenwick-bakery.example.test", "message_sha256": "ba538f76750a1524", "checklist_version": "f71b250f1109d72b", "stale_reasons": [], "items": ["sales_invoices", "bank_statements@main_current_account"], "sent": false}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/2eecbcb9-619c-429b-97f2-d490de508099/approvals   # the reviewer approves this exact message
+< 201 {"version": 2, "status": "approved", "recipient": "accounts@fenwick-bakery.example.test", "message_sha256": "ba538f76750a1524", "checklist_version": "f4e4d533619f6d6f", "stale_reasons": [], "items": ["sales_invoices", "bank_statements@main_current_account"], "sent": false}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/b5b33268-34b4-4215-b6b5-ff7f7fa46ed9/approvals   # a second approval of the same version is a conflict
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/2eecbcb9-619c-429b-97f2-d490de508099/approvals   # a second approval of the same version is a conflict
 < 409 {"error": "already_decided", "message": "This draft version already has a decision."}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/uploads   # a document arrives after approval
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/uploads   # a document arrives after approval
 < 202 quarantined
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/b5b33268-34b4-4215-b6b5-ff7f7fa46ed9   # the approval is now stale
-< 200 {"version": 2, "status": "approval_stale", "recipient": "accounts@fenwick-bakery.example.test", "message_sha256": "ba538f76750a1524", "checklist_version": "f71b250f1109d72b", "stale_reasons": ["the_checklist_changed_since_approval"], "items": ["sales_invoices", "bank_statements@main_current_account"], "sent": false}
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/2eecbcb9-619c-429b-97f2-d490de508099   # the approval is now stale
+< 200 {"version": 2, "status": "approval_stale", "recipient": "accounts@fenwick-bakery.example.test", "message_sha256": "ba538f76750a1524", "checklist_version": "f4e4d533619f6d6f", "stale_reasons": ["the_checklist_changed_since_approval"], "items": ["sales_invoices", "bank_statements@main_current_account"], "sent": false}
   check: a document arrival invalidates the approval (invariant 3): ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/b5b33268-34b4-4215-b6b5-ff7f7fa46ed9/export   # and cannot be exported
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/2eecbcb9-619c-429b-97f2-d490de508099/export   # and cannot be exported
 < 409 {"error": "not_exportable", "status": "approval_stale", "reasons": ["the_checklist_changed_since_approval"], "message": "The checklist changed after approval (a document arrived, a decision was recorded or a rule changed). Check the outstanding items again."}
 
 # workers ran again
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/requirements   # the checklist after the February statement (a person accepts it)
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/requirements   # the checklist after the February statement (a person accepts it)
 < 200 {"sales_invoices": "missing", "purchase_invoices": "complete", "bank_statements@main_current_account": "unclear", "credit_notes": "not_applicable", "flat_rate_turnover": "not_applicable", "retail_takings": "not_applicable"}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/requirements/links   # accept statement-jan.pdf
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/requirements/links   # accept statement-mar.pdf
 < 200 {"complete": 1, "missing": 1, "unclear": 1, "not_applicable": 3, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/requirements/links   # accept statement-feb.pdf
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/requirements/links   # accept statement-feb.pdf
 < 200 {"complete": 1, "missing": 1, "unclear": 1, "not_applicable": 3, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/requirements/links   # accept statement-mar.pdf
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/requirements/links   # accept statement-jan.pdf
 < 200 {"complete": 2, "missing": 1, "unclear": 0, "not_applicable": 3, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/drafts   # a fresh draft from the current checklist
-< 201 {"version": 3, "status": "awaiting_approval", "recipient": "accounts@fenwick-bakery.example.test", "message_sha256": "3e7ff84e573f3938", "checklist_version": "090be5b2efeaf674", "stale_reasons": [], "items": ["sales_invoices"], "sent": false}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/drafts   # a fresh draft from the current checklist
+< 201 {"version": 3, "status": "awaiting_approval", "recipient": "accounts@fenwick-bakery.example.test", "message_sha256": "3e7ff84e573f3938", "checklist_version": "676e92b4844fccf5", "stale_reasons": [], "items": ["sales_invoices"], "sent": false}
   check: the new draft no longer asks for statements that arrived: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/5c67319e-88d6-4442-b752-caa84c232d0e/approvals   # approve it
-< 201 {"version": 3, "status": "approved", "recipient": "accounts@fenwick-bakery.example.test", "message_sha256": "3e7ff84e573f3938", "checklist_version": "090be5b2efeaf674", "stale_reasons": [], "items": ["sales_invoices"], "sent": false}
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1c3b55d2-4eb7-4229-8baf-65d9d8e9af8a/approvals   # approve it
+< 201 {"version": 3, "status": "approved", "recipient": "accounts@fenwick-bakery.example.test", "message_sha256": "3e7ff84e573f3938", "checklist_version": "676e92b4844fccf5", "stale_reasons": [], "items": ["sales_invoices"], "sent": false}
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/5c67319e-88d6-4442-b752-caa84c232d0e/export   # export for manual sending
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1c3b55d2-4eb7-4229-8baf-65d9d8e9af8a/export   # export for manual sending
 < 200 To: accounts@fenwick-bakery.example.test
 Subject: Documents still needed for 1 January 2026 to 31 March 2026
 
@@ -133,22 +133,22 @@ Thank you,
 Alder Row Accountancy (SYNTHETIC)
 
 -----
-NOT SENT. Approved for manual sending by Reviewer Alder (SYNTHETIC) at 2026-10-12T21:10:53.257748+00:00 (draft version 3, message sha256 3e7ff84e573f39381d433e76aa5d5432a853cfda8d161a95da4f9af9d4f51662, checklist version 090be5b2efeaf674). Copy it into your own email account to send it.
+NOT SENT. Approved for manual sending by Reviewer Alder (SYNTHETIC) at 2026-10-13T05:55:24.127898+00:00 (draft version 3, message sha256 3e7ff84e573f39381d433e76aa5d5432a853cfda8d161a95da4f9af9d4f51662, checklist version 676e92b4844fccf5). Copy it into your own email account to send it.
 
   check: the export is exactly the approved message and says it was not sent: ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/5c67319e-88d6-4442-b752-caa84c232d0e   # another practice cannot see the draft
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1c3b55d2-4eb7-4229-8baf-65d9d8e9af8a   # another practice cannot see the draft
 < 404 {"error": "not_found"}
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/a7c6ffd4-fede-49bc-9075-97d26a6867ab/timeline   # the job's timeline
-< 200 ["upload: statement-feb.pdf received (clean)", "extraction: statement-feb.pdf read: extracted", "evidence: accepted statement-jan.pdf for bank_statements@main_current_account (dates checked)", "evidence: accepted statement-feb.pdf for bank_statements@main_current_account (dates checked)", "evidence: accepted statement-mar.pdf for bank_statements@main_current_account (dates checked)", "draft: draft version 3 generated", "draft_decision: draft version 3 approved", "export: draft version 3 exported for manual sending (not sent by the system)"]
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4a9cf5f4-20e3-4ce4-99b1-7ff2a7f5292d/timeline   # the job's timeline
+< 200 ["upload: statement-feb.pdf received (clean)", "extraction: statement-feb.pdf read: extracted", "evidence: accepted statement-mar.pdf for bank_statements@main_current_account (dates checked)", "evidence: accepted statement-feb.pdf for bank_statements@main_current_account (dates checked)", "evidence: accepted statement-jan.pdf for bank_statements@main_current_account (dates checked)", "draft: draft version 3 generated", "draft_decision: draft version 3 approved", "export: draft version 3 exported for manual sending (not sent by the system)"]
   check: the timeline records the export, not a send: ok
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/board   # the board, outstanding
-< 200 [["VAT Q1 2026", {"complete": 2, "missing": 1, "unclear": 0, "not_applicable": 3, "waived": 0}, {"id": "5c67319e-88d6-4442-b752-caa84c232d0e", "version": 3, "status": "approved"}]]
-  check: no route sends anything here (M7's send-intent routes refuse while sending is off): ok
+< 200 [["VAT Q1 2026", {"complete": 2, "missing": 1, "unclear": 0, "not_applicable": 3, "waived": 0}, {"id": "1c3b55d2-4eb7-4229-8baf-65d9d8e9af8a", "version": 3, "status": "approved", "handoff": "handed_off"}]]
+  check: no route sends anything here (M7's send-intent routes refuse while sending is off; M8's send-report only records what staff say): ok
 
-# routes containing 'send': ['/v1/tenants/{tid}/drafts/{did}/send-intents', '/v1/tenants/{tid}/jobs/{jid}/send-intents', '/v1/tenants/{tid}/send-allowlist', '/v1/tenants/{tid}/send-allowlist/{aid}/revoke', '/v1/tenants/{tid}/send-intents/{iid}']
+# routes containing 'send': ['/v1/tenants/{tid}/drafts/{did}/send-intents', '/v1/tenants/{tid}/drafts/{did}/send-report', '/v1/tenants/{tid}/jobs/{jid}/send-intents', '/v1/tenants/{tid}/send-allowlist', '/v1/tenants/{tid}/send-allowlist/{aid}/revoke', '/v1/tenants/{tid}/send-intents/{iid}']
 
 # key values found in it: 0
 

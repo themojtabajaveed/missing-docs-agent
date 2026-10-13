@@ -1,12 +1,13 @@
 /* Staff screen (M6). Plain script, no framework, no third party. Every string from the API is inserted with textContent: document names and
    document text are untrusted. The bearer token arrives in the URL fragment (#token=...), is moved to sessionStorage and removed from the address
-   bar at once. Review-only: nothing here can send a message. */
+   bar at once. Nothing here sends a message: an approved chase is handed to the accountant (a Gmail compose link, a mailto: link or plain text)
+   and they send it from their own mailbox (M8). */
 "use strict";
 (function () {
   const S = { token: null, tenant: null, me: null };
   const main = () => document.getElementById("main");
   const STATE_TEXT = { complete: "Complete", missing: "Missing", unclear: "Unclear: a person decides", not_applicable: "Not applicable", waived: "Waived" };
-  const DRAFT_TEXT = { awaiting_approval: "Waiting for approval", approved: "Approved: ready to export for manual sending", approval_stale: "Approval no longer valid",
+  const DRAFT_TEXT = { awaiting_approval: "Waiting for approval", approved: "Approved: ready to export for manual sending or to send from your own mailbox", approval_stale: "Approval no longer valid",
                        rejected: "Rejected", superseded: "Replaced by a newer version" };
 
   function h(tag, attrs, ...kids) {
@@ -47,7 +48,7 @@
     const m = main(); m.replaceChildren(h("h1", { text: "Jobs" }), h("p", { text: "Loading jobs…" }));
     let d; try { d = await api("GET", "/board?view=" + encodeURIComponent(view)); } catch (e) { m.replaceChildren(h("h1", { text: "Jobs" }), h("p", { class: "error", text: "Could not load the jobs: " + e.message })); return; }
     const filters = h("div", { class: "filters", role: "group", "aria-label": "Show" },
-      [["all", "All jobs"], ["outstanding", "Something missing"], ["review", "Needs a person"], ["pending", "Documents still being read"]].map(([k, t]) =>
+      [["all", "All jobs"], ["outstanding", "Something missing"], ["review", "Needs a person"], ["pending", "Documents still being read"], ["not_delivered", "Not delivered"]].map(([k, t]) =>
         h("button", { type: "button", "aria-pressed": String(k === view), onclick: () => { location.hash = "#/board/" + k; } }, t)));
     const body = d.items.length ? h("table", { class: "board" },
       h("thead", {}, h("tr", {}, ["Client", "Job", "Period", "Checklist", "Draft"].map(t => h("th", { scope: "col", text: t })))),
@@ -57,9 +58,10 @@
                              c.still_being_read ? h("span", {}, c.still_being_read + " still being read") : null) : h("span", { text: "No template chosen" });
         return h("tr", {}, h("td", { "data-label": "Client", text: j.client }), h("td", { "data-label": "Job" }, h("a", { href: "#/job/" + j.id, text: j.title })),
                  h("td", { "data-label": "Period", text: j.period_start + " to " + j.period_end }), h("td", { "data-label": "Checklist" }, counts),
-                 h("td", { "data-label": "Draft", text: j.latest_draft ? "Version " + j.latest_draft.version + ": " + (DRAFT_TEXT[j.latest_draft.status] || j.latest_draft.status) : "None" }));
+                 h("td", { "data-label": "Draft" }, j.latest_draft ? "Version " + j.latest_draft.version + ": " + (DRAFT_TEXT[j.latest_draft.status] || j.latest_draft.status) : "None",
+                   j.delivery && j.delivery.not_delivered ? h("span", { class: "flag", text: "⚠ Not delivered" }) : null));
       }))) : h("p", { text: view === "all" ? "There are no jobs yet." : "No job matches this filter." });
-    m.replaceChildren(h("h1", { text: "Jobs" }), filters, body);
+    m.replaceChildren(h("h1", { text: "Jobs" }), filters, body, S.role === "admin" ? await approvalPolicy() : null);
     say(d.items.length + " job" + (d.items.length === 1 ? "" : "s") + " shown.");
   }
 
@@ -73,6 +75,7 @@
     [drafts, tl, sends] = await Promise.all([api("GET", "/jobs/" + jid + "/drafts"), api("GET", "/jobs/" + jid + "/timeline"), api("GET", "/jobs/" + jid + "/send-intents")]);
     S.sendMode = sends.send_mode; S.sends = sends.items;
     const parts = [h("p", {}, h("a", { href: "#/board", text: "← All jobs" })), h("h1", { text: j.title }), h("p", { class: "meta", text: "Period " + j.period_start + " to " + j.period_end })];
+    if (j.delivery && j.delivery.not_delivered) parts.push(h("p", { class: "flag", role: "note", text: "⚠ " + j.delivery.text }));
     if (!c) {
       const t = await api("GET", "/requirement-templates");
       parts.push(h("h2", { text: "Choose a checklist" }), h("ul", { class: "cards" }, t.items.map(x => h("li", { class: "card" }, h("h3", { text: x.title + " (version " + x.version + ")" }),
@@ -149,6 +152,8 @@
       return box;
     }
     box.append(draftView(jid, latest, c));
+    if (latest.status === "approved" && latest.handoff && latest.handoff.outcome === "not_delivered" && missing.length)
+      box.append(h("button", { type: "button", class: "primary", onclick: () => act(async () => { await api("POST", "/jobs/" + jid + "/drafts", { checklist_version: c.checklist_version }); await job(jid); }, "Draft made.") }, "Make a new draft (the last one was not delivered)"));
     return box;
   }
 
@@ -164,6 +169,7 @@
       out.append(h("details", {}, h("summary", { text: "Edit (saves a new version)" }),
         h("form", { onsubmit: (ev) => { ev.preventDefault(); act(async () => { await api("POST", "/drafts/" + d.id + "/versions", { version: d.version, subject: subj.value, body: body.value }); await job(jid); }, "Saved as a new version."); } },
           h("label", { for: sid, text: "Subject" }), subj, h("label", { for: bid, text: "Message" }), body, h("button", { type: "submit", text: "Save as a new version" }))));
+      if (d.four_eyes) out.append(h("p", { class: "meta", text: "This practice requires a second person to approve: the person who wrote this version cannot approve it." }));
       if (d.checklist_is_current) out.append(h("button", { type: "button", class: "primary", onclick: () => act(async () => { await api("POST", "/drafts/" + d.id + "/approvals", { message_sha256: d.message_sha256, checklist_version: d.checklist_version }); await job(jid); }, "Approved. Export it to send it yourself.") }, "Approve this exact message"));
       out.append(reasonForm("Why reject this draft?", "Reject", (r) => act(async () => { await api("POST", "/drafts/" + d.id + "/rejections", { message_sha256: d.message_sha256, reason: r }); await job(jid); }, "Draft rejected.")));
     }
@@ -172,12 +178,75 @@
       if (!r.ok) { let e = {}; try { e = await r.json(); } catch (_) {} throw Object.assign(new Error(e.message || "Export refused"), { status: r.status }); }
       const url = URL.createObjectURL(await r.blob()); const a = h("a", { href: url, download: "chase-v" + d.version + ".txt" }); document.body.append(a); a.click(); a.remove(); await job(jid);
     }, "Exported. The system has not sent it.") }, "Export for manual sending"));
+    if (d.handoff && (d.handoff.options || d.handoff.opened_count)) out.append(handoffPanel(jid, d));
     const mine = (S.sends || []).filter(x => x.draft_id === d.id);
     if (mine.length) out.append(h("ul", { "aria-label": "Test transport" }, mine.map(x => h("li", { text: "Test transport: " + x.state_text + (x.reason ? " (" + x.reason.replace(/_/g, " ") + ")" : "") }))));
-    else if (d.status === "approved" && S.sendMode === "fake") out.append(h("button", { type: "button", onclick: () => act(async () => {
+    else if (d.status === "approved" && S.sendMode === "fake" && !(d.handoff && d.handoff.opened_count)) out.append(h("button", { type: "button", onclick: () => act(async () => {
       await api("POST", "/drafts/" + d.id + "/send-intents", { message_sha256: d.message_sha256, checklist_version: d.checklist_version }); await job(jid);
     }, "Handed to the test transport queue. No real email is sent by this system.") }, "Hand to the test transport (no real email)"));
     return out;
+  }
+
+  // ---------------------------------------------------------------- hand-off (M8): the accountant sends it from their own mailbox
+  const KIND_TEXT = { gmail: "Open in Gmail", mailto: "Open in mail app", text: "Copy text" };
+  function handoffPanel(jid, d) {
+    const ho = d.handoff, box = h("section", { class: "handoff", "aria-label": "Send it yourself" });
+    box.append(h("h4", { text: "Send it yourself" }), h("p", { text: ho.outcome_text }));
+    if (ho.warning) box.append(h("p", { class: "flag", text: ho.warning }));
+    const ready = h("div", { class: "ready", "aria-live": "polite" });
+    if (ho.options) {
+      box.append(h("p", { class: "meta", text: "You are sending this from your own mailbox. Send it once, to " + d.recipient + ", unchanged. Check the From address before you send." }));
+      const row = h("div", { class: "buttons" });
+      for (const k of ["gmail", "mailto", "text"]) {
+        const o = ho.options[k];
+        if (!o.available) { row.append(h("p", { class: "meta", text: KIND_TEXT[k] + ": " + (o.text || "not available") })); continue; }
+        row.append(h("button", { type: "button", "data-handoff": k, onclick: () => act(async () => {
+          const r = await api("POST", "/drafts/" + d.id + "/handoffs", { kind: k });
+          if (k === "text") {
+            let copied = false; try { await navigator.clipboard.writeText(r.text); copied = true; } catch (_) { /* clipboard unavailable: show it */ }
+            ready.replaceChildren(h("p", { text: copied ? "Copied. Paste it into a new message to " + d.recipient + "." : "Select the text below and copy it." }), h("pre", { text: r.text }));
+          } else {
+            const a = h("a", { href: r.url, target: "_blank", rel: "noopener noreferrer", class: "go", "data-ready": k, text: k === "gmail" ? "Gmail is ready: open the message" : "Your mail app is ready: open the message" });
+            ready.replaceChildren(a, r.warning ? h("p", { class: "flag", text: r.warning }) : null); a.focus();
+          }
+          await refreshReport(jid, d.id, box);
+        }, k === "text" ? "Text ready." : "Link ready. The system has not sent anything.") }, KIND_TEXT[k]));
+      }
+      box.append(row, ready);
+    }
+    box.append(h("div", { class: "report" }));
+    if (ho.opened_count) reportForm(jid, d, box.querySelector(".report"));
+    return box;
+  }
+  async function refreshReport(jid, did, box) {
+    const d = await api("GET", "/drafts/" + did); reportForm(jid, d, box.querySelector(".report"));
+  }
+  function reportForm(jid, d, holder) {
+    const ho = d.handoff, outcomes = ho.reports.filter(r => r.kind !== "not_delivered"), bounced = ho.reports.some(r => r.kind === "not_delivered");
+    const send = (kind, note) => act(async () => { await api("POST", "/drafts/" + d.id + "/send-report", note ? { kind, note } : { kind }); await job(jid); }, "Recorded.");
+    const parts = [h("h4", { text: "Did you send it?" })];
+    if (ho.reports.length) parts.push(h("ul", {}, ho.reports.map(r => h("li", { text: r.by + " " + r.text + (r.note ? ": " + r.note : "") }))));
+    if (outcomes.length === 0) parts.push(h("div", { class: "buttons" },
+      h("button", { type: "button", onclick: () => send("sent_unchanged") }, "Yes, I sent it unchanged"),
+      h("button", { type: "button", onclick: () => send("not_sent") }, "Not sent")),
+      reasonForm("I changed it before sending. What changed?", "Record: sent with changes", (n) => send("sent_changed", n)));
+    else if (outcomes.length === 1) parts.push(h("details", {}, h("summary", { text: "Correct this report (once)" }),
+      reasonForm("Correct to: sent unchanged. Why?", "Correct", (n) => send("sent_unchanged", n)),
+      reasonForm("Correct to: sent with changes. What changed?", "Correct", (n) => send("sent_changed", n)),
+      reasonForm("Correct to: not sent. Why?", "Correct", (n) => send("not_sent", n))));
+    if (!bounced) parts.push(reasonForm("It bounced or was not delivered. What did the bounce say?", "Record: not delivered", (n) => send("not_delivered", n)));
+    parts.push(h("p", { class: "meta", text: "Not yet? Leave this; it stays as opened, not confirmed. The system cannot see what happens in your mailbox." }));
+    holder.replaceChildren(...parts);
+  }
+
+  // ---------------------------------------------------------------- the practice's approval policy (R44), admins only
+  async function approvalPolicy() {
+    let p; try { p = await api("GET", "/approval-policy"); } catch (e) { return null; }
+    const box = h("section", { class: "policy", "aria-label": "Approval policy" }, h("h2", { text: "Approval policy" }),
+      h("p", { text: p.four_eyes ? "Four-eyes is ON: the person who wrote a draft version cannot approve it." : "Four-eyes is OFF: a single reviewer or admin approves (the default)." }));
+    box.append(reasonForm(p.four_eyes ? "Why turn four-eyes off?" : "Why turn four-eyes on?", p.four_eyes ? "Turn four-eyes off" : "Turn four-eyes on",
+      (r) => act(async () => { await api("PUT", "/approval-policy", { four_eyes: !p.four_eyes, reason: r, version: p.version }); await board("all"); }, "Approval policy saved.")));
+    return box;
   }
 
   // ---------------------------------------------------------------- start
@@ -204,7 +273,7 @@
     S.me = await r.json();
     const m = S.me.memberships.find(x => !x.mfa_required) || S.me.memberships[0];
     if (!m) { main().replaceChildren(h("h1", { text: "No practice" }), h("p", { text: "You are not a member of any practice." })); return; }
-    S.tenant = m.tenant_id;
+    S.tenant = m.tenant_id; S.role = m.role;
     document.getElementById("who").textContent = (S.me.user.display_name || S.me.user.email) + " · " + m.tenant_name + " · " + m.role.replace("_", "-");
     if (!S.wired) {                          // once per page, however many times someone signs in
       S.wired = true;

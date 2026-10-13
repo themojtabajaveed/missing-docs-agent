@@ -10,7 +10,7 @@ EVIDENCE := artifacts/milestones/M0
 SETUP_LOG := $(EVIDENCE)/setup_transcript.txt
 
 # M2 needs PostgreSQL 16 SERVER binaries (initdb, pg_ctl) for its throwaway test cluster; it fails loudly if they are missing.
-.PHONY: test-dispatch test-send-races evidence-m7 negative-check-m7 verify-m7 test-approval test-ui demo evidence-m6 negative-check-m6 verify-m6 test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
+.PHONY: test-handoff test-handoff-ui evidence-m8 negative-check-m8 verify-m8 test-dispatch test-send-races evidence-m7 negative-check-m7 verify-m7 test-approval test-ui demo evidence-m6 negative-check-m6 verify-m6 test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
 
 # Create the virtualenv and install the hashed lockfile (refuses unhashed or mismatched packages).
 # The full transcript, including `pip check` and the resulting package list, is saved as evidence. Re-running rewrites it.
@@ -287,3 +287,28 @@ negative-check-m7:
 
 verify-m7: test-dispatch test-send-races evidence-m7 negative-check-m7
 	$(PY) scripts/m7_audit.py verify
+
+# ------------------------------------------------------------------------------------------------ M8: hand-off to the accountant's own mailbox
+# Evidence goes to artifacts/milestones/M8/. The system sends nothing and contacts no mail service: it builds a Gmail compose link, a mailto: link or
+# plain text from an approved chase, and records what staff say happened. Four-eyes (R44, optional per practice) and "not delivered" (R47).
+M8_EVIDENCE := artifacts/milestones/M8
+
+# The link builder (property tests), hand-offs, send reports, four-eyes and "not delivered" over HTTP and as the real database roles.
+test-handoff:
+	mkdir -p $(M8_EVIDENCE)
+	$(M2_PYTEST) tests/test_handoff_links.py tests/test_handoff_api.py tests/test_handoff_db.py --junitxml=$(M8_EVIDENCE)/handoff_junit.xml 2>&1 | tee $(M8_EVIDENCE)/handoff.log
+
+# The hand-off buttons in Chromium at 390 px and 1280 px (axe, keyboard); requests to mail.google.com are answered locally, nothing leaves the machine.
+test-handoff-ui:
+	mkdir -p $(M8_EVIDENCE)/browser
+	MDA_BROWSER_OUT=$(M8_EVIDENCE)/browser $(M2_PYTEST) tests/test_handoff_ui_browser.py --junitxml=$(M8_EVIDENCE)/handoff_ui_junit.xml 2>&1 | tee $(M8_EVIDENCE)/handoff_ui.log
+
+evidence-m8:
+	$(PY) scripts/m8_audit.py lifecycle
+
+negative-check-m8:
+	$(PY) scripts/m8_audit.py negative-check
+
+verify-m8: test-handoff test-handoff-ui evidence-m8 negative-check-m8
+	$(PY) scripts/m8_audit.py verify
+

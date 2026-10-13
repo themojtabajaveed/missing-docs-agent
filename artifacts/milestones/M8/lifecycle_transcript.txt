@@ -1,0 +1,122 @@
+# M8 lifecycle: an approved chase handed to the accountant, who sends it from their own mailbox. Real PostgreSQL 16; synthetic data.
+# The system sends nothing and contacts no mail service: the links are only built and decoded here, never opened.
+
+> PATCH /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients/b4718b81-db19-52a0-aa6f-2b627df90b0c   # the client's contact address
+< 200 {"id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "name": "Fenwick Bakery Ltd [alder]", "reference": "FB01", "contact_email": "accounts@fenwick-bakery.example.test", "created_at": "2026-10-13T06:37:13.121300+00:00", "updated_at": "2026-10-13T06:37:13.360823+00:00"}
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs   # a VAT job for Q1 2026
+< 201 {"id": "55204f24-a103-4084-97ae-2489c75c06c0", "client_id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "title": "VAT Q1 2026", "period_start": "2026-01-01", "period_end": "2026-03-31", "status": "open", "created_at": "2026-10-13T06:37:13.381815+00:00", "updated_at": "2026-10-13T06:37:13.381815+00:00"}
+
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/requirement-templates   # templates
+< 200 3
+
+> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/55204f24-a103-4084-97ae-2489c75c06c0/checklist   # pin the VAT template
+< 200 {"complete": 0, "missing": 3, "unclear": 3, "not_applicable": 0, "waived": 0}
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/55204f24-a103-4084-97ae-2489c75c06c0/requirements/facts   # answer bank_accounts
+< 200 {"complete": 0, "missing": 3, "unclear": 3, "not_applicable": 0, "waived": 0}
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/55204f24-a103-4084-97ae-2489c75c06c0/requirements/facts   # answer issued_credit_notes
+< 200 {"complete": 0, "missing": 3, "unclear": 2, "not_applicable": 1, "waived": 0}
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/55204f24-a103-4084-97ae-2489c75c06c0/requirements/facts   # answer vat_scheme
+< 200 {"complete": 0, "missing": 3, "unclear": 0, "not_applicable": 3, "waived": 0}
+
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/approval-policy   # the approval policy (R44): default
+< 200 {"four_eyes": false, "reason": null, "version": 0, "note": "Default: a single reviewer or admin approves (four-eyes is off)."}
+  check: four-eyes is off by default: a single approver: ok
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/55204f24-a103-4084-97ae-2489c75c06c0/drafts   # a draft from the checklist
+< 201 {"status": "awaiting_approval", "outcome": null, "outcome_text": "Not handed off yet.", "opened": {}, "options": {}, "stale_reasons": []}
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1f3f6571-00e9-46d5-960b-15959b9e82eb/approvals   # the author approves it (single approver)
+< 201 {"status": "approved", "outcome": null, "outcome_text": "Not handed off yet.", "opened": {}, "options": {"text": true, "gmail": true, "mailto": true}, "stale_reasons": []}
+
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1f3f6571-00e9-46d5-960b-15959b9e82eb   # the approved draft offers three hand-offs
+< 200 {"status": "approved", "outcome": null, "outcome_text": "Not handed off yet.", "opened": {}, "options": {"text": true, "gmail": true, "mailto": true}, "stale_reasons": []}
+  check: Gmail, mail app and copy are all available: ok
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1f3f6571-00e9-46d5-960b-15959b9e82eb/handoffs   # Open in Gmail
+< 201 {"kind": "gmail", "url": "https://mail.google.com/mail/?view=cm&fs=1&to=accounts%40fenwick-bakery.example.test&su=Documents%20still%20needed%20for%201%20January%202026%20to%2031%20March%202026&body=Hello%20Fenwick%20Bakery%20Ltd%20%5Balder%5D%2C%0A%0ATo%20finish%20our%20work%20for%201%20January%202026%20to%2031%20March%202026%2C%20we%20still%20need%3A%0A%0A-%20Copies%20of%20the%20sales%20invoices%20the%20business%20issued%20between%201%20January%202026%20and%2031%20March%202026%0A-%20Copies%20of%20the%20purchase%20invoices%20and%20receipts%20for%20business%20spending%20between%201%20January%202026%20and%2031%20March%202026%0A-%20Bank%20statements%20for%20Main%20current%20account%20covering%201%20January%202026%20to%2031%20March%202026%0A%0AYou%20can%20send%20them%20through%20the%20secure%20upload%20link%20we%20gave%20you%2C%20or%20reply%20to%20let%20us%20know%20if%20anything%20does%20not%20apply.%0A%0AThank%20you%2C%0AAlder%20Row%20Accountancy%20%28SYNTHETIC%29", "opened_count": 1, "sent_by_system": false, "note": "You are sending this from your own mailbox. Send it once, to this address, unchanged. The system cannot see whether it was sent."}
+  check: the Gmail link decodes to exactly the approved recipient, subject and body: ok
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1f3f6571-00e9-46d5-960b-15959b9e82eb/handoffs   # Open in mail app
+< 201 {"kind": "mailto", "url": "mailto:accounts@fenwick-bakery.example.test?subject=Documents%20still%20needed%20for%201%20January%202026%20to%2031%20March%202026&body=Hello%20Fenwick%20Bakery%20Ltd%20%5Balder%5D%2C%0D%0A%0D%0ATo%20finish%20our%20work%20for%201%20January%202026%20to%2031%20March%202026%2C%20we%20still%20need%3A%0D%0A%0D%0A-%20Copies%20of%20the%20sales%20invoices%20the%20business%20issued%20between%201%20January%202026%20and%2031%20March%202026%0D%0A-%20Copies%20of%20the%20purchase%20invoices%20and%20receipts%20for%20business%20spending%20between%201%20January%202026%20and%2031%20March%202026%0D%0A-%20Bank%20statements%20for%20Main%20current%20account%20covering%201%20January%202026%20to%2031%20March%202026%0D%0A%0D%0AYou%20can%20send%20them%20through%20the%20secure%20upload%20link%20we%20gave%20you%2C%20or%20reply%20to%20let%20us%20know%20if%20anything%20does%20not%20apply.%0D%0A%0D%0AThank%20you%2C%0D%0AAlder%20Row%20Accountancy%20%28SYNTHETIC%29", "opened_count": 2, "warning": "You opened this 2 times. Send it only once."}
+  check: the mailto: link too, and a second opening warns: ok
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1f3f6571-00e9-46d5-960b-15959b9e82eb/handoffs   # Copy text
+< 201 {"kind": "text", "text_starts": "To: accounts@fenwick-bakery.example.test\nSubject: Documents ", "footer": "NOT SENT. Approved for manual sending by Reviewer Alder (SYNTHETIC) at 2026-10-13T06:37:13.535587+00:00 (draft version 1, message sha256 2605da23378912e03bd6913262c73c6debe66df9f8dadc65fa2b08fb4a75919b, checklist version 02c00a07a34ca724). Copy it into your own email account to send it."}
+  check: the copied text says it was not sent by the system: ok
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1f3f6571-00e9-46d5-960b-15959b9e82eb/send-intents   # the test transport refuses a handed-off approval (one message per approval)
+< 409 {"error": "handed_off", "message": "This approval was handed to a person to send from their own mailbox. A system send would make a second message."}
+  check: a hand-off and a system send exclude each other: ok
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1f3f6571-00e9-46d5-960b-15959b9e82eb/send-report   # the reviewer says it was sent unchanged
+< 201 {"status": "approved", "outcome": "sent_unchanged", "outcome_text": "Sent from a person's own mailbox, unchanged (reported by staff; the system cannot see it).", "opened": {"gmail": 1, "mailto": 1, "text": 1}, "options": {"text": true, "gmail": true, "mailto": true}, "stale_reasons": []}
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1f3f6571-00e9-46d5-960b-15959b9e82eb/send-report   # a bounce needs a note
+< 422 {"error": "invalid_request", "fields": ["body"]}
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/1f3f6571-00e9-46d5-960b-15959b9e82eb/send-report   # the reviewer reports a bounce (R47)
+< 201 {"status": "approved", "outcome": "not_delivered", "outcome_text": "Failed: not delivered. The message bounced (reported by staff). It will not be retried; make a new chase.", "opened": {"gmail": 1, "mailto": 1, "text": 1}, "options": {"text": true, "gmail": true, "mailto": true}, "stale_reasons": []}
+  check: the chase is failed: not delivered: ok
+
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/55204f24-a103-4084-97ae-2489c75c06c0   # the job is flagged
+< 200 {"not_delivered": true, "draft_version": 1, "at": "2026-10-13T06:37:13.679621+00:00", "text": "Not delivered: draft version 1 bounced (reported by Reviewer Alder (SYNTHETIC): mailer-daemon: address not found). Not retried."}
+  check: the job shows a clear 'not delivered' flag: ok
+
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/board   # the board's 'not delivered' filter
+< 200 [["VAT Q1 2026", true]]
+  check: the job is on the 'not delivered' board: ok
+
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/55204f24-a103-4084-97ae-2489c75c06c0/send-intents   # nothing was queued or retried
+< 200 {"items": [], "send_mode": "off"}
+  check: no automatic retry: ok
+
+> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/approval-policy   # an admin switches four-eyes on (R44)
+< 200 {"four_eyes": true, "reason": "two people approve every chase", "version": 1, "last_enabled_at": "2026-10-13T06:37:13.759889+00:00"}
+
+> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/approval-policy   # a reviewer cannot change it
+< 403 {"error": "forbidden"}
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/55204f24-a103-4084-97ae-2489c75c06c0/drafts   # a new draft after the bounce
+< 201 {"status": "awaiting_approval", "outcome": null, "outcome_text": "Not handed off yet.", "opened": {}, "options": {}, "stale_reasons": []}
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/669328b5-5500-4116-b64e-52d288e79a34/approvals   # its author cannot approve it
+< 403 {"error": "four_eyes_required", "message": "This practice requires a second person to approve. You wrote this version, so a colleague must approve it."}
+  check: four-eyes: the author of a version cannot approve it: ok
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/669328b5-5500-4116-b64e-52d288e79a34/approvals   # a colleague (the admin) approves it
+< 201 {"status": "approved", "outcome": null, "outcome_text": "Not handed off yet.", "opened": {}, "options": {"text": true, "gmail": true, "mailto": true}, "stale_reasons": []}
+
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/669328b5-5500-4116-b64e-52d288e79a34   # the author sees the colleague's approval as valid
+< 200 {"status": "approved", "outcome": null, "outcome_text": "Not handed off yet.", "opened": {}, "options": {"text": true, "gmail": true, "mailto": true}, "stale_reasons": []}
+  check: a reviewer sees a colleague's approval as valid (the M6 defect fixed in 0011): ok
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/669328b5-5500-4116-b64e-52d288e79a34/handoffs   # the author hands it off
+< 201 {"kind": "gmail", "opened_count": 1}
+
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/55204f24-a103-4084-97ae-2489c75c06c0   # the flag clears once a new chase goes out
+< 200 {"not_delivered": false, "draft_version": 2, "text": null}
+  check: the 'not delivered' flag clears only when a new chase is handed off: ok
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/55204f24-a103-4084-97ae-2489c75c06c0/uploads   # a document arrives
+< 202 quarantined
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/669328b5-5500-4116-b64e-52d288e79a34/handoffs   # a stale approval gets no link
+< 409 {"error": "not_handoffable", "status": "approval_stale", "reasons": ["the_checklist_changed_since_approval"], "message": "The checklist changed after approval (a document arrived, a decision was recorded or a rule changed). Check the outstanding items again."}
+  check: no link once the approval is stale: ok
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/669328b5-5500-4116-b64e-52d288e79a34/handoffs   # another practice cannot hand it off
+< 404 {"error": "not_found"}
+
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/55204f24-a103-4084-97ae-2489c75c06c0/timeline   # the job's timeline
+< 200 ["Reviewer Alder (SYNTHETIC): answered issued_credit_notes: false", "Reviewer Alder (SYNTHETIC): answered vat_scheme: \"standard\"", "Reviewer Alder (SYNTHETIC): draft version 1 generated", "Reviewer Alder (SYNTHETIC): draft version 1 approved", "Reviewer Alder (SYNTHETIC): draft version 1 opened in Gmail for sending from a person's own mailbox (not sent by the system)", "Reviewer Alder (SYNTHETIC): draft version 1 opened in a mail app for sending from a person's own mailbox (not sent by the system)", "Reviewer Alder (SYNTHETIC): draft version 1 reported sent unchanged", "Reviewer Alder (SYNTHETIC): draft version 1 reported NOT DELIVERED (bounced): mailer-daemon: address not found", "Reviewer Alder (SYNTHETIC): draft version 2 generated", "Admin Alder (SYNTHETIC): draft version 2 approved", "Reviewer Alder (SYNTHETIC): draft version 2 opened in Gmail for sending from a person's own mailbox (not sent by the system)", "Reviewer Alder (SYNTHETIC): statement-feb.pdf received (quarantined)"]
+  check: the timeline records hand-offs, not sends: ok
+
+# routes containing 'send': ['/v1/tenants/{tid}/drafts/{did}/send-intents', '/v1/tenants/{tid}/drafts/{did}/send-report', '/v1/tenants/{tid}/jobs/{jid}/send-intents', '/v1/tenants/{tid}/send-allowlist', '/v1/tenants/{tid}/send-allowlist/{aid}/revoke', '/v1/tenants/{tid}/send-intents/{iid}']
+
+# key values found in it: 0
+
+# steps: 33; failures: 0

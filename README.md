@@ -87,6 +87,7 @@ Requires Python 3.12 (pinned in `.python-version`).
     make verify-m5                           # M5: checklist (units, named safety suite, eval harness, database, API), properties, lifecycle, planted-defect negative check
     make verify-m6                           # M6: drafts and approval (API, database), the staff screen in Chromium (axe, keyboard, CSP, 390 px and desktop), lifecycle, demo self-check, negative check
     make verify-m7                           # M7: send intents through the loopback test transport (off by default; no real email possible), send races, webhooks, lifecycle, negative check
+    make verify-m8                           # M8: hand-off to the accountant's own mailbox (Gmail compose link, mailto:, copy), send reports, four-eyes, "not delivered", Chromium, lifecycle, negative check
     make demo                                # M6: the local end-to-end demo (synthetic, this machine only); prints sign-in links
     make eval-live PROVIDER=gemini:<pinned-model-id> DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1   # LIVE, frozen manifests only, synthetic only; needs GEMINI_API_KEY in the environment
     .venv/bin/python -m pytest tests -q      # run the tests directly (several write into outputs/)
@@ -174,6 +175,7 @@ Sources used for the rules:
 - **Drafting a chase:** a draft asks only for missing items, in words built from the checklist. Every edit is a new version.
 - **Approval:** an approval binds the exact message, recipient and checklist version, and goes stale on any change.
 - **No sending:** an approved draft is **exported for a person to send**. The system sends nothing.
+- **Hand-off (M8):** an approved draft opens pre-filled in Gmail or your mail app (or copies as text); you press Send in your own mailbox. Staff say whether it was sent; a bounce flags the job "not delivered" and is never retried. Four-eyes approval is an optional per-practice setting. Design in ADR-014 and `docs/milestones/M8.md`.
 - **More:** design in `docs/DECISIONS.md` ADR-012 and `docs/milestones/M6.md`; evidence, including screenshots, in `artifacts/milestones/M6/`.
 
 ## Companies House and Supabase (built, not yet run live)

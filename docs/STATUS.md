@@ -332,8 +332,34 @@ Evidence: `artifacts/milestones/M7/` (junit, lifecycle transcript, negative chec
 ## 24. Next five tasks after M7
 
 1. Founder: choose a mail provider and decide whether to authorise an account. Until then, sending stays the loopback fake (R46).
-2. Founder: watch the local demo (`python scripts/demo.py`), do the manual keyboard and screen-reader spot check (R45), and decide on four-eyes approval (R44) and bounce handling (R47).
+2. Founder: watch the local demo (`python scripts/demo.py`), do the manual keyboard and screen-reader spot check (R45), and decide on four-eyes approval (R44) and bounce handling (R47). **Update 13 Oct 2026:** the reviewer has decided R44 (four-eyes is an optional per-firm setting; a single approver is the default) and R47 (no automatic retry; a bounce marks the chase failed and flags the job "not delivered"). Both are planned in `docs/milestones/M8_PLAN.md` section 8a, pending approval of that plan.
 3. M8: reminders and stop-on-arrival on top of the outbox.
 4. A v4 extraction prompt that reports a sales invoice's issuer and a statement's account, with its own eval.
 5. Founder decisions still open: hosting region and subprocessors, real-data provider terms, identity provider (R28), pilot sponsor (R17).
+
+## 25. Milestone 8 update (hand-off to the accountant's own mailbox; four-eyes; "not delivered")
+
+Evidence: `artifacts/milestones/M8/` (junit, browser screenshots at 390 px and 1280 px, axe results, lifecycle transcript, negative check). Regenerate with `make verify-m8`. Summary: `docs/milestones/M8.md`. Design: ADR-014 and `docs/milestones/M8_PLAN.md` (revision 3, approved). Synthetic data only: the system sends nothing and contacts no mail service.
+
+| Plan requirement | State and evidence |
+|---|---|
+| Gmail and `mailto:` links carry exactly the approved recipient, subject and body | Done: `tests/test_handoff_links.py::test_both_links_decode_to_exactly_the_approved_message`, `tests/test_handoff_api.py::test_an_approved_chase_is_handed_off_as_exactly_the_approved_message` |
+| Nothing in a subject or body adds a recipient, CC, BCC or header; one plain address only | Done: `tests/test_handoff_links.py::test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header`, `tests/test_handoff_links.py::test_only_one_plain_address_gets_a_link`, `tests/test_handoff_api.py::test_a_hostile_subject_or_body_cannot_add_a_recipient_or_header` |
+| A link only for a still-valid approval (edit, document arrival, contact change, revoked approver) | Done: `tests/test_handoff_api.py::test_no_link_unless_the_approval_is_still_valid`, `tests/test_handoff_ui_browser.py::test_no_hand_off_buttons_on_a_stale_approval` |
+| Long messages fall back to Copy text (D5) | Done: `tests/test_handoff_api.py::test_a_long_message_falls_back_to_copy_text` |
+| One message per approval: a hand-off and a system send exclude each other (D3) | Done: `tests/test_handoff_api.py::test_a_hand_off_and_a_system_send_exclude_each_other`, `tests/test_handoff_db.py::test_a_hand_off_and_a_system_send_exclude_each_other_in_the_database` |
+| "Did you send it?": reported, corrected once, with notes (D2) | Done: `tests/test_handoff_api.py::test_a_send_is_reported_once_and_corrected_at_most_once_with_a_note`, `tests/test_handoff_db.py::test_a_send_report_needs_a_hand_off_and_is_corrected_at_most_once` |
+| R47: a bounce fails the chase, flags the job "not delivered", no retry | Done: `tests/test_handoff_api.py::test_a_reported_bounce_fails_the_chase_and_flags_the_job_until_a_new_chase`, `tests/test_handoff_api.py::test_a_bounce_on_the_test_transport_fails_the_chase_and_is_not_retried`, `tests/test_handoff_ui_browser.py::test_not_delivered_is_flagged_on_the_board_and_the_job` |
+| R44: four-eyes optional per practice, off by default | Done: `tests/test_handoff_api.py::test_four_eyes_is_off_by_default_and_a_single_approver_suffices`, `tests/test_handoff_api.py::test_with_four_eyes_on_the_author_cannot_approve_and_a_colleague_can`, `tests/test_handoff_api.py::test_switching_four_eyes_on_makes_an_authors_earlier_approval_stale_for_good`, `tests/test_handoff_db.py::test_four_eyes_is_enforced_by_the_database`, `tests/test_handoff_ui_browser.py::test_an_admin_switches_four_eyes_on_the_board` |
+| A colleague's approval counts for a reviewer (an M6 defect, fixed) | Done: `tests/test_handoff_db.py::test_a_reviewer_sees_a_colleagues_approval_as_valid`, `tests/test_handoff_db.py::test_a_colleagues_role_and_name_are_visible_only_inside_the_callers_practice` |
+| Buttons in the browser, keyboard, axe, 390 px and desktop | Done: `tests/test_handoff_ui_browser.py::test_a_reviewer_hands_off_an_approved_chase_and_says_it_was_sent`, `tests/test_handoff_ui_browser.py::test_the_hand_off_is_reachable_by_keyboard` |
+| The founder sends one real chase to their own address | **Not done**: a human acceptance step (M8.md); the preview is posted for approval first |
+
+## 26. Next five tasks after M8
+
+1. Founder: the M8 acceptance send (`MDA_DEMO_CONTACT_EMAIL=<your address> python scripts/demo.py`, then approve, Open in Gmail, press Send yourself), after approving the exact preview.
+2. Founder: decide whether a Gmail link may carry real client data (D4, R49), and do the manual keyboard and screen-reader spot check (R45).
+3. M9 plan: per-accountant mailbox connection (M8_PLAN section 9), including the decision on Google OAuth verification and Microsoft publisher verification.
+4. A v4 extraction prompt that reports a sales invoice's issuer and a statement's account, with its own eval.
+5. M10: reminders and stop-on-arrival.
 
