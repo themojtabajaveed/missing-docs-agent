@@ -2,13 +2,13 @@
 # Real PostgreSQL 16; synthetic data. The system sends nothing: 'opened in Gmail' only builds a link, and a report is a person's word.
 
 > PATCH /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients/b4718b81-db19-52a0-aa6f-2b627df90b0c   # the client's contact address
-< 200 {"id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "name": "Fenwick Bakery Ltd [alder]", "reference": "FB01", "contact_email": "accounts@fenwick-bakery.example.test", "created_at": "2026-10-13T16:16:45.777094+00:00", "updated_at": "2026-10-13T16:16:46.064166+00:00"}
+< 200 {"id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "name": "Fenwick Bakery Ltd [alder]", "reference": "FB01", "contact_email": "accounts@fenwick-bakery.example.test", "created_at": "2026-10-13T16:37:56.153560+00:00", "updated_at": "2026-10-13T16:37:56.417204+00:00"}
 
 > POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/clients/b4718b81-db19-52a0-aa6f-2b627df90b0c/aliases   # the name the client trades under
-< 201 {"id": "a759fad5-6afd-4ae3-a96f-ff35f51bdc12", "alias": "Fenwick Bakery Ltd", "revoked_at": null, "created_at": "2026-10-13T16:16:46.093828+00:00"}
+< 201 {"id": "ff24a999-eb82-43ac-a4c6-edd40a421a53", "alias": "Fenwick Bakery Ltd", "revoked_at": null, "created_at": "2026-10-13T16:37:56.441749+00:00"}
 
 > POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs   # a VAT job for Q1 2026
-< 201 {"id": "c9468e1d-598a-4ae0-b7a8-dfaaa51dd88a", "client_id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "title": "VAT Q1 2026", "period_start": "2026-01-01", "period_end": "2026-03-31", "status": "open", "created_at": "2026-10-13T16:16:46.108772+00:00", "updated_at": "2026-10-13T16:16:46.108772+00:00"}
+< 201 {"id": "4e0ebf31-e4fb-4524-92a1-22b44fdd5420", "client_id": "b4718b81-db19-52a0-aa6f-2b627df90b0c", "title": "VAT Q1 2026", "period_start": "2026-01-01", "period_end": "2026-03-31", "status": "open", "created_at": "2026-10-13T16:37:56.453923+00:00", "updated_at": "2026-10-13T16:37:56.453923+00:00"}
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # before a checklist: a decision is needed
 < 200 {"counts": {"not_delivered": 0, "needs_decision": 7, "ready_to_send": 0, "waiting_on_client": 0, "being_read": 0, "complete": 0}, "row": {"lane": "needs_decision", "group": "needs_decision", "tone": "amber", "exception": {"code": "no_checklist", "chip": "No checklist", "item": null, "document": null, "severity": 1, "item_label": null, "explanation": null}, "due_date": null, "owner": {"id": "1517dc35-02cd-5ec5-9888-41f1c5197fb8", "name": "Reviewer Alder (SYNTHETIC)", "initials": "RA"}}}
@@ -18,7 +18,7 @@
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/requirement-templates   # templates
 < 200 3
 
-> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/c9468e1d-598a-4ae0-b7a8-dfaaa51dd88a/checklist   # pin the VAT template
+> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4e0ebf31-e4fb-4524-92a1-22b44fdd5420/checklist   # pin the VAT template
 < 200 {"complete": 0, "missing": 3, "unclear": 3, "not_applicable": 0, "waived": 0}
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # the template's questions are unanswered
@@ -26,13 +26,13 @@
   check: reading the queue wrote nothing (every table's row count unchanged): ok
   check: an unanswered checklist question is the exception shown: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/c9468e1d-598a-4ae0-b7a8-dfaaa51dd88a/requirements/facts   # answer bank_accounts
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4e0ebf31-e4fb-4524-92a1-22b44fdd5420/requirements/facts   # answer bank_accounts
 < 200 {"complete": 0, "missing": 3, "unclear": 3, "not_applicable": 0, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/c9468e1d-598a-4ae0-b7a8-dfaaa51dd88a/requirements/facts   # answer issued_credit_notes
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4e0ebf31-e4fb-4524-92a1-22b44fdd5420/requirements/facts   # answer issued_credit_notes
 < 200 {"complete": 0, "missing": 3, "unclear": 2, "not_applicable": 1, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/c9468e1d-598a-4ae0-b7a8-dfaaa51dd88a/requirements/facts   # answer vat_scheme
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4e0ebf31-e4fb-4524-92a1-22b44fdd5420/requirements/facts   # answer vat_scheme
 < 200 {"complete": 0, "missing": 3, "unclear": 0, "not_applicable": 3, "waived": 0}
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # nothing received yet
@@ -41,7 +41,7 @@
   check: missing documents; VAT due 7 May 2026 (derived: period end + 1 month + 7 days): ok
   check: the owner is the reviewer who opened the job; amber means a decision is needed: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/c9468e1d-598a-4ae0-b7a8-dfaaa51dd88a/uploads   # an invoice from the previous quarter arrives
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4e0ebf31-e4fb-4524-92a1-22b44fdd5420/uploads   # an invoice from the previous quarter arrives
 < 202 quarantined
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # while it is checked and read
@@ -50,14 +50,14 @@
   check: a document being read waits outside the lanes: ok
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # read: dated outside the quarter
-< 200 {"counts": {"not_delivered": 0, "needs_decision": 7, "ready_to_send": 0, "waiting_on_client": 0, "being_read": 0, "complete": 0}, "row": {"lane": "needs_decision", "group": "needs_decision", "tone": "amber", "exception": {"code": "wrong_period", "chip": "Wrong period", "item": "purchase_invoices", "document": "ae5794d7-c890-4b5c-abbb-6d3570be0562", "severity": 2, "item_label": "Purchase invoices received in the quarter", "explanation": "The only documents received for this are dated outside the period, so they do not count. invoice-dec-2025.pdf: dated outside the period."}, "due_date": "2026-05-07", "owner": {"id": "1517dc35-02cd-5ec5-9888-41f1c5197fb8", "name": "Reviewer Alder (SYNTHETIC)", "initials": "RA"}}}
+< 200 {"counts": {"not_delivered": 0, "needs_decision": 7, "ready_to_send": 0, "waiting_on_client": 0, "being_read": 0, "complete": 0}, "row": {"lane": "needs_decision", "group": "needs_decision", "tone": "amber", "exception": {"code": "wrong_period", "chip": "Wrong period", "item": "purchase_invoices", "document": "4c3a8e61-92cf-401c-a937-dc884fa8e58f", "severity": 2, "item_label": "Purchase invoices received in the quarter", "explanation": "The only documents received for this are dated outside the period, so they do not count. invoice-dec-2025.pdf: dated outside the period."}, "due_date": "2026-05-07", "owner": {"id": "1517dc35-02cd-5ec5-9888-41f1c5197fb8", "name": "Reviewer Alder (SYNTHETIC)", "initials": "RA"}}}
   check: reading the queue wrote nothing (every table's row count unchanged): ok
   check: the finding: wrong period, with the document named: ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/c9468e1d-598a-4ae0-b7a8-dfaaa51dd88a/requirements   # the checklist as the reviewer sees it
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4e0ebf31-e4fb-4524-92a1-22b44fdd5420/requirements   # the checklist as the reviewer sees it
 < 200 {"complete": 0, "missing": 3, "unclear": 0, "not_applicable": 3, "waived": 0}
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/c9468e1d-598a-4ae0-b7a8-dfaaa51dd88a/requirements/links   # the reviewer confirms the finding (the document does not count), with a reason
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4e0ebf31-e4fb-4524-92a1-22b44fdd5420/requirements/links   # the reviewer confirms the finding (the document does not count), with a reason
 < 200 {"complete": 0, "missing": 3, "unclear": 0, "not_applicable": 3, "waived": 0}
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # after the decision
@@ -65,10 +65,10 @@
   check: reading the queue wrote nothing (every table's row count unchanged): ok
   check: the item is chased again: ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/c9468e1d-598a-4ae0-b7a8-dfaaa51dd88a/requirements   # the checklist the draft is built from
-< 200 fc9819d13849b5e1df4df194965e9ace84f927421038ff586d17eb2ff75a8824
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4e0ebf31-e4fb-4524-92a1-22b44fdd5420/requirements   # the checklist the draft is built from
+< 200 b884881fc1eaa3c7da15bf35fc116d1e82be99ed3ca832ce0baa5ee36fe98534
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/c9468e1d-598a-4ae0-b7a8-dfaaa51dd88a/drafts   # a draft from the checklist
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4e0ebf31-e4fb-4524-92a1-22b44fdd5420/drafts   # a draft from the checklist
 < 201 {"version": 1, "status": "awaiting_approval", "subject": "Documents still needed for 1 January 2026 to 31 March 2026", "message_sha256": "2605da23378912e03bd6913262c73c6debe66df9f8dadc65fa2b08fb4a75919b"}
   check: the draft quotes no document text (built from checklist facts only): ok
 
@@ -77,12 +77,12 @@
   check: reading the queue wrote nothing (every table's row count unchanged): ok
   check: awaiting approval: still a decision: ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f5316cd9-4a41-49fd-b54b-7b516de4868a/proof-chain   # the proof chain before approval
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/d9bd8255-d394-4cca-be62-010dfc3eae03/proof-chain   # the proof chain before approval
 < 200 {"status": "awaiting_approval", "steps": [{"step": "draft", "done": true, "by": "Reviewer Alder (SYNTHETIC)"}, {"step": "approved", "done": false, "valid": false, "by": null, "message_sha256": null}, {"step": "opened", "done": false, "count": 0}, {"step": "reported_sent", "done": false, "outcome": null}], "note": "Opening Gmail is not proof of sending. Reported sent is an explicit user report, not a delivery receipt."}
   check: reading the proof chain wrote nothing: ok
   check: draft done; nothing approved, opened or reported: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f5316cd9-4a41-49fd-b54b-7b516de4868a/approvals   # the reviewer approves this exact message
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/d9bd8255-d394-4cca-be62-010dfc3eae03/approvals   # the reviewer approves this exact message
 < 201 approved
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # approved
@@ -90,12 +90,12 @@
   check: reading the queue wrote nothing (every table's row count unchanged): ok
   check: approved: ready to send (not green: nothing is complete): ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f5316cd9-4a41-49fd-b54b-7b516de4868a/proof-chain   # the proof chain after approval
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/d9bd8255-d394-4cca-be62-010dfc3eae03/proof-chain   # the proof chain after approval
 < 200 {"status": "approved", "steps": [{"step": "draft", "done": true, "by": "Reviewer Alder (SYNTHETIC)"}, {"step": "approved", "done": true, "valid": true, "by": "Reviewer Alder (SYNTHETIC)", "message_sha256": "2605da23378912e03bd6913262c73c6debe66df9f8dadc65fa2b08fb4a75919b"}, {"step": "opened", "done": false, "count": 0}, {"step": "reported_sent", "done": false, "outcome": null}], "note": "Opening Gmail is not proof of sending. Reported sent is an explicit user report, not a delivery receipt."}
   check: reading the proof chain wrote nothing: ok
   check: approved: who, when and the full message fingerprint: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f5316cd9-4a41-49fd-b54b-7b516de4868a/handoffs   # Open in Gmail (a link is built; nothing is sent)
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/d9bd8255-d394-4cca-be62-010dfc3eae03/handoffs   # Open in Gmail (a link is built; nothing is sent)
 < 201 {"kind": "gmail", "opened_count": 1, "sent_by_system": false}
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # opened in Gmail
@@ -103,21 +103,21 @@
   check: reading the queue wrote nothing (every table's row count unchanged): ok
   check: opened: the queue waits on the client: ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f5316cd9-4a41-49fd-b54b-7b516de4868a/proof-chain   # the proof chain after opening
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/d9bd8255-d394-4cca-be62-010dfc3eae03/proof-chain   # the proof chain after opening
 < 200 {"status": "approved", "steps": [{"step": "draft", "done": true, "by": "Reviewer Alder (SYNTHETIC)"}, {"step": "approved", "done": true, "valid": true, "by": "Reviewer Alder (SYNTHETIC)", "message_sha256": "2605da23378912e03bd6913262c73c6debe66df9f8dadc65fa2b08fb4a75919b"}, {"step": "opened", "done": true, "count": 1}, {"step": "reported_sent", "done": false, "outcome": "handed_off"}], "note": "Opening Gmail is not proof of sending. Reported sent is an explicit user report, not a delivery receipt."}
   check: reading the proof chain wrote nothing: ok
   check: opened is not reported sent; the system sent nothing: ok
   check: the proof chain says so in words: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f5316cd9-4a41-49fd-b54b-7b516de4868a/send-report   # the reviewer says it was sent unchanged
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/d9bd8255-d394-4cca-be62-010dfc3eae03/send-report   # the reviewer says it was sent unchanged
 < 201 sent_unchanged
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f5316cd9-4a41-49fd-b54b-7b516de4868a/proof-chain   # the proof chain after the report
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/d9bd8255-d394-4cca-be62-010dfc3eae03/proof-chain   # the proof chain after the report
 < 200 {"status": "approved", "steps": [{"step": "draft", "done": true, "by": "Reviewer Alder (SYNTHETIC)"}, {"step": "approved", "done": true, "valid": true, "by": "Reviewer Alder (SYNTHETIC)", "message_sha256": "2605da23378912e03bd6913262c73c6debe66df9f8dadc65fa2b08fb4a75919b"}, {"step": "opened", "done": true, "count": 1}, {"step": "reported_sent", "done": true, "outcome": "sent_unchanged"}], "note": "Opening Gmail is not proof of sending. Reported sent is an explicit user report, not a delivery receipt."}
   check: reading the proof chain wrote nothing: ok
   check: reported sent: a person's report, recorded: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f5316cd9-4a41-49fd-b54b-7b516de4868a/send-report   # then reports a bounce
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/d9bd8255-d394-4cca-be62-010dfc3eae03/send-report   # then reports a bounce
 < 201 not_delivered
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # bounced
@@ -129,11 +129,11 @@
 < 200 [["Fenwick Bakery Ltd [alder]", "not_delivered", 0], ["Fenwick Bakery Ltd [alder]", "no_checklist", 1], ["Fenwick Bakery Ltd [alder]", "no_checklist", 1], ["Marlow Plumbing Services [alder]", "no_checklist", 1], ["Marlow Plumbing Services [alder]", "no_checklist", 1], ["Quill & Co Design [alder]", "no_checklist", 1], ["Quill & Co Design [alder]", "no_checklist", 1]]
   check: a bounce sorts first (severity 0): ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/c9468e1d-598a-4ae0-b7a8-dfaaa51dd88a/send-intents   # nothing was queued or retried
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4e0ebf31-e4fb-4524-92a1-22b44fdd5420/send-intents   # nothing was queued or retried
 < 200 {"items": [], "send_mode": "off"}
   check: no automatic retry, no system send: ok
 
-> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/c9468e1d-598a-4ae0-b7a8-dfaaa51dd88a/drafts   # a new chase
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/4e0ebf31-e4fb-4524-92a1-22b44fdd5420/drafts   # a new chase
 < 201 {"version": 2, "status": "awaiting_approval"}
 
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # the new chase waits for approval
@@ -141,7 +141,7 @@
   check: reading the queue wrote nothing (every table's row count unchanged): ok
   check: the queue follows the latest draft: ok
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/508a8cca-3f2d-4588-9343-9199e885a983/proof-chain   # the new chase starts unapproved
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/ebeb19ea-96b2-4aaa-b26e-2b76cc294f83/proof-chain   # the new chase starts unapproved
 < 200 {"status": "awaiting_approval", "steps": [{"step": "draft", "done": true, "by": "Reviewer Alder (SYNTHETIC)"}, {"step": "approved", "done": false, "valid": false, "by": null, "message_sha256": null}, {"step": "opened", "done": false, "count": 0}, {"step": "reported_sent", "done": false, "outcome": null}], "note": "Opening Gmail is not proof of sending. Reported sent is an explicit user report, not a delivery receipt."}
   check: reading the proof chain wrote nothing: ok
   check: a new version needs its own exact-message approval: ok
@@ -154,7 +154,7 @@
 > GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # another practice cannot read this practice's queue
 < 404 {"error": "not_found"}
 
-> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/f5316cd9-4a41-49fd-b54b-7b516de4868a/proof-chain   # another practice cannot read the proof chain
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/drafts/d9bd8255-d394-4cca-be62-010dfc3eae03/proof-chain   # another practice cannot read the proof chain
 < 404 {"error": "not_found"}
 
 > GET /review   # the review screen

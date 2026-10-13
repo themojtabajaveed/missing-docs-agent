@@ -94,6 +94,17 @@
    "applied": true,
    "detected": true,
    "failing": [
+    "tests.test_review_queue::test_the_most_specific_problem_wins_and_the_choice_is_stable"
+   ],
+   "failing_total": 1,
+   "file": "src/api/queue.py",
+   "name": "queue: a tie is broken by the random document id",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
     "tests.test_review_queue::test_every_job_gets_exactly_one_lane_and_exception[still reading, unclear only for that]"
    ],
    "failing_total": 1,
@@ -328,7 +339,7 @@
    "tests_run": 1
   }
  ],
- "n_mutations": 27,
+ "n_mutations": 28,
  "ok": true,
  "problems": []
 }
