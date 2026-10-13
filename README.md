@@ -168,7 +168,15 @@ Sources used for the rules:
 ## Staff screen, drafts and approval (M6)
 
 - **Run the demo:** `python scripts/demo.py` (or `make demo`).
-  - **On macOS** (no network namespaces) run `MDA_DEMO_NO_NETNS=1 python scripts/demo.py`. It is demo-only: the parser sandbox keeps its memory, CPU, file and privilege limits but no longer requires an empty network namespace, and the demo prints "network isolation OFF". It is never on by default and no deployment uses it. If the sandbox still cannot run, the demo stops and prints the exact reason.
+  - **On macOS** run `MDA_DEMO_NO_NETNS=1 python scripts/demo.py`. It is demo-only and never on by default, and no deployment uses it. Everything it changes lives in `scripts/` and is printed as the demo starts:
+    - the parser sandbox does not require a network namespace ("network isolation OFF");
+    - the demo's sandbox child asks for every usual limit, but lowers one above the machine's hard maximum and leaves unenforced one macOS refuses (it refuses the memory limit), naming each;
+    - PostgreSQL 16 is found in Homebrew (`/opt/homebrew/opt/postgresql@16/bin`) or Postgres.app;
+    - the socket directory is `/tmp`;
+    - PostgreSQL uses the C locale if the Mac has no C.UTF-8;
+    - it refuses to run as root.
+
+    If the sandbox still cannot run, the demo stops and prints the exact reason.
   - It builds a throwaway database and puts three fictional VAT jobs through the real intake and extraction workers, with a fake scanner and a fake model.
   - It serves the staff screen at `http://127.0.0.1:8765/staff` (this machine only) and prints one sign-in link per fictional person.
   - Everything is deleted when it stops.

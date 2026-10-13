@@ -8,7 +8,10 @@ human approval -> hand-off to the reviewer's own mailbox (M8: "Open in Gmail", "
   MDA_DEMO_NO_NETNS=1 python scripts/demo.py
                                       DEMO ONLY, for a developer machine whose OS has no network namespaces (macOS): the parser sandbox no longer
                                       REQUIRES an empty network namespace (sandbox.Limits(require_network_isolation=False)). Every other sandbox
-                                      limit stays. The demo prints "network isolation OFF" when it is set. Never on by default; no deployment uses it.
+                                      limit is still asked for, but one the machine cannot apply (macOS refuses RLIMIT_AS) is lowered or left
+                                      unenforced and the demo prints each such limit. It also finds Homebrew/Postgres.app PostgreSQL 16, uses a
+                                      short socket directory and the C locale where C.UTF-8 is missing, and refuses to run as root off Linux. The
+                                      demo prints "network isolation OFF" and every adjustment. Never on by default; no deployment uses it.
 
   python scripts/demo.py              build a throwaway PostgreSQL 16, seed two fictional practices, put three VAT jobs through the real intake and
                                       extraction workers, start the API on http://127.0.0.1:8765 and print one sign-in link per synthetic user
@@ -35,6 +38,10 @@ def demo_contact(env=os.environ):
 NO_NETNS_LINE = "network isolation OFF (developer machine, MDA_DEMO_NO_NETNS=1): the parser sandbox does not require a network namespace"
 
 
+DEMO_CHILD = ROOT / "scripts" / "demo_sandbox_child.py"
+MAC_PG_BINS = ("/opt/homebrew/opt/postgresql@16/bin", "/usr/local/opt/postgresql@16/bin", "/Applications/Postgres.app/Contents/Versions/16/bin")
+
+
 def no_netns(env=os.environ) -> bool:
     """The demo-only escape hatch for a machine without network namespaces. Only the exact value '1' turns it on; unset or empty leaves it off;
     anything else is refused, so a typo never silently changes what the demo proves."""
@@ -55,6 +62,61 @@ def sandbox_overrides(off: bool) -> tuple[dict, dict]:
             {"text_layer": functools.partial(sandbox.text_layer, limits=lax(sandbox.TEXT_LIMITS))})
 
 
+def has_locale(name="C.UTF-8") -> bool:
+    import locale
+    old = locale.setlocale(locale.LC_COLLATE)
+    try: locale.setlocale(locale.LC_COLLATE, name); return True
+    except locale.Error: return False
+    finally: locale.setlocale(locale.LC_COLLATE, old)
+
+
+def prepare_machine(env=os.environ, platform=sys.platform, euid=None, packaged_pg="/usr/lib/postgresql/*/bin/initdb") -> list[str]:
+    """Switch on only: make this developer machine able to run the demo, and return one line per thing that differs from a deployment. Swaps the
+    sandbox child for scripts/demo_sandbox_child.py (process-wide, demo process only), finds PostgreSQL 16 where macOS package managers put it,
+    keeps the socket path short, and refuses root off Linux (no runuser there). Never called when the switch is off."""
+    import glob, shutil, tempfile
+    from intake import sandbox
+    lines = []
+    if platform != "linux" and (os.geteuid() if euid is None else euid) == 0:
+        raise SystemExit("run the demo as your own user, not root: off Linux there is no runuser to start PostgreSQL as another user")
+    sandbox.CHILD = DEMO_CHILD
+    lines.append("sandbox child: scripts/demo_sandbox_child.py (the real parser child, with limits this machine cannot apply lowered or skipped, listed below)")
+    if not shutil.which("initdb", path=env.get("PATH")) and not glob.glob(packaged_pg):         # where the PostgreSQL harness already looks
+        for d in MAC_PG_BINS:
+            if (pathlib.Path(d) / "initdb").is_file():
+                env["PATH"] = d + os.pathsep + env.get("PATH", ""); lines.append(f"PostgreSQL: using {d}"); break
+    if not env.get("MDA_PG_TMP") and len(tempfile.gettempdir()) > 40:
+        env["MDA_PG_TMP"] = "/tmp"; lines.append("PostgreSQL socket directory: /tmp (the default temporary directory is too long for a unix socket path)")
+    return lines
+
+
+def limit_report(limits_list=None, child=None) -> list[str]:
+    """What the demo sandbox child does with each set of limits on THIS machine (lowered, soft only, or not enforced), from a throwaway probe."""
+    import subprocess
+    from intake import sandbox
+    out = []
+    for name, lim in (limits_list or (("inspect", sandbox.DEFAULT), ("preview", sandbox.PREVIEW_LIMITS), ("text layer", sandbox.TEXT_LIMITS))):
+        cfg = json.dumps({"mem": lim.memory_bytes, "cpu": lim.cpu_seconds, "netns": False})
+        r = subprocess.run([sys.executable, "-I", str(child or DEMO_CHILD), "--probe", cfg], capture_output=True, text=True, timeout=60, env={"LANG": "C.UTF-8"}, cwd="/")
+        if r.returncode != 0: out.append(f"sandbox limits ({name}): the probe failed: {r.stderr.strip()[-300:]}"); continue
+        notes = json.loads(r.stdout or "[]")
+        out += [f"sandbox limit ({name}): {n}" for n in notes] or [f"sandbox limits ({name}): all applied as in a deployment"]
+    return out
+
+
+def demo_cluster(off: bool):
+    """The throwaway PostgreSQL cluster. Off: exactly the tests' cluster. On: the same, but with the C locale where this machine lacks C.UTF-8."""
+    import mda_support as M
+    if not off or has_locale("C.UTF-8"): return M.new_cluster(), None
+    from mdb.pgharness import Cluster
+
+    class DemoCluster(Cluster):
+        def _run(self, args, *a, **kw):
+            return super()._run(["--locale=C" if str(x) == "--locale=C.UTF-8" else x for x in args], *a, **kw)
+    c = DemoCluster().init().start(); c.new_passwords()
+    return c, "PostgreSQL locale: C (this machine has no C.UTF-8 locale)"
+
+
 def preflight(intake_kw: dict) -> str | None:
     """With the switch on, push one tiny CSV through the relaxed sandbox before building anything, and say exactly why if it cannot run (the intake
     worker logs only the error kind, then retries, so a machine-specific failure would otherwise just leave every upload quarantined). None = it ran."""
@@ -71,7 +133,8 @@ def build(work: pathlib.Path, off: bool = False):
     from mdb import seed, session as S
     from extraction import ops as xops
     from requirements import store
-    c = M.new_cluster()
+    c, note = demo_cluster(off)
+    if note: print(note, flush=True)
     env = M.build_database(c, "demo", work / "store")
     svc = env.conn("mda_service")
     try:
@@ -144,6 +207,7 @@ def main(argv=None):
         off = no_netns()
         if off:
             print(NO_NETNS_LINE, flush=True)
+            for line in prepare_machine() + limit_report(): print(line, flush=True)
             why = preflight(sandbox_overrides(True)[0])
             if why: print("STOPPED: " + why, file=sys.stderr, flush=True); return 2
         print("building a throwaway synthetic database and putting three jobs through intake and extraction (fake scanner, fake model)...", flush=True)
