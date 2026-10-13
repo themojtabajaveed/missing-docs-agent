@@ -1,0 +1,75 @@
+{
+ "counts": {
+  "being_read": 2,
+  "complete": 1,
+  "needs_decision": 16,
+  "not_delivered": 2,
+  "ready_to_send": 3,
+  "waiting_on_client": 2
+ },
+ "dense": true,
+ "exit_code": 0,
+ "ok": true,
+ "plans": {
+  "approval_stale": [
+   "needs_decision",
+   "approval_stale"
+  ],
+  "awaiting_approval": [
+   "needs_decision",
+   "awaiting_approval"
+  ],
+  "being_read": [
+   "being_read",
+   "being_read"
+  ],
+  "complete": [
+   "complete",
+   "complete"
+  ],
+  "missing": [
+   "needs_decision",
+   "missing"
+  ],
+  "needs_review": [
+   "needs_decision",
+   "needs_review"
+  ],
+  "not_delivered": [
+   "not_delivered",
+   "not_delivered"
+  ],
+  "question": [
+   "needs_decision",
+   "question"
+  ],
+  "ready": [
+   "ready_to_send",
+   "ready_to_send"
+  ],
+  "reported_not_sent": [
+   "ready_to_send",
+   "reported_not_sent"
+  ],
+  "unreadable": [
+   "needs_decision",
+   "unreadable_document"
+  ],
+  "waiting": [
+   "waiting_on_client",
+   "waiting_on_client"
+  ],
+  "waiting_changed": [
+   "waiting_on_client",
+   "waiting_on_client"
+  ],
+  "wrong_client": [
+   "needs_decision",
+   "wrong_client"
+  ],
+  "wrong_period": [
+   "needs_decision",
+   "wrong_period"
+  ]
+ }
+}

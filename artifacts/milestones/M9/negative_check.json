@@ -1,0 +1,275 @@
+{
+ "control": {
+  "failing": [],
+  "name": "control: unmutated copy passes the same test selection",
+  "ok": true,
+  "tests_run": 44
+ },
+ "mutations": [
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_every_job_gets_exactly_one_lane_and_exception[bounce beats everything]",
+    "tests.test_review_queue::test_every_job_gets_exactly_one_lane_and_exception[bounced]",
+    "tests.test_review_queue::test_the_queue_follows_a_job_through_every_lane_on_the_real_api"
+   ],
+   "failing_total": 3,
+   "file": "src/api/queue.py",
+   "name": "queue: a bounce is not shown first",
+   "tests_run": 23
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_every_job_gets_exactly_one_lane_and_exception[approval stale]"
+   ],
+   "failing_total": 1,
+   "file": "src/api/queue.py",
+   "name": "queue: a stale approval shows as ready to send",
+   "tests_run": 22
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_every_job_gets_exactly_one_lane_and_exception[opened]",
+    "tests.test_review_queue::test_every_job_gets_exactly_one_lane_and_exception[sent changed]",
+    "tests.test_review_queue::test_every_job_gets_exactly_one_lane_and_exception[sent]",
+    "tests.test_review_queue::test_the_queue_follows_a_job_through_every_lane_on_the_real_api"
+   ],
+   "failing_total": 4,
+   "file": "src/api/queue.py",
+   "name": "queue: an opened chase still shows as ready to send",
+   "tests_run": 23
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_every_job_gets_exactly_one_lane_and_exception[reported not sent]",
+    "tests.test_review_queue::test_the_queue_follows_a_job_through_every_lane_on_the_real_api"
+   ],
+   "failing_total": 2,
+   "file": "src/api/queue.py",
+   "name": "queue: a 'not sent' report shows as waiting on the client",
+   "tests_run": 23
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_every_job_gets_exactly_one_lane_and_exception[approved]",
+    "tests.test_review_queue::test_every_job_gets_exactly_one_lane_and_exception[reported not sent]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/queue.py",
+   "name": "queue: green for something that is not complete",
+   "tests_run": 23
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_every_job_gets_exactly_one_lane_and_exception[unreadable]"
+   ],
+   "failing_total": 1,
+   "file": "src/api/queue.py",
+   "name": "queue: an unreadable document is not a decision",
+   "tests_run": 22
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_the_most_specific_problem_wins_and_the_choice_is_stable"
+   ],
+   "failing_total": 1,
+   "file": "src/api/queue.py",
+   "name": "queue: a plain review hides a named problem",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_every_job_gets_exactly_one_lane_and_exception[still reading, unclear only for that]"
+   ],
+   "failing_total": 1,
+   "file": "src/api/queue.py",
+   "name": "queue: an item waiting only for the reader needs a person",
+   "tests_run": 22
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_the_vat_due_date_is_one_month_and_seven_days_after_the_period[2024-01-31-2024-03-07]",
+    "tests.test_review_queue::test_the_vat_due_date_is_one_month_and_seven_days_after_the_period[2025-12-31-2026-02-07]",
+    "tests.test_review_queue::test_the_vat_due_date_is_one_month_and_seven_days_after_the_period[2026-01-31-2026-03-07]",
+    "tests.test_review_queue::test_the_vat_due_date_is_one_month_and_seven_days_after_the_period[2026-02-15-2026-03-22]",
+    "tests.test_review_queue::test_the_vat_due_date_is_one_month_and_seven_days_after_the_period[2026-03-31-2026-05-07]",
+    "tests.test_review_queue::test_the_vat_due_date_is_one_month_and_seven_days_after_the_period[2026-06-30-2026-08-07]",
+    "tests.test_review_queue::test_the_vat_due_date_is_one_month_and_seven_days_after_the_period[2026-09-30-2026-11-07]",
+    "tests.test_review_queue::test_the_vat_due_date_is_one_month_and_seven_days_after_the_period[2026-11-30-2027-01-07]"
+   ],
+   "failing_total": 8,
+   "file": "src/api/queue.py",
+   "name": "queue: the due date has no seven days",
+   "tests_run": 8
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_the_vat_due_date_is_one_month_and_seven_days_after_the_period[2026-06-30-2026-08-07]",
+    "tests.test_review_queue::test_the_vat_due_date_is_one_month_and_seven_days_after_the_period[2026-09-30-2026-11-07]",
+    "tests.test_review_queue::test_the_vat_due_date_is_one_month_and_seven_days_after_the_period[2026-11-30-2027-01-07]"
+   ],
+   "failing_total": 3,
+   "file": "src/api/queue.py",
+   "name": "queue: the month-end rule is lost",
+   "tests_run": 8
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_initials_and_the_sort_order"
+   ],
+   "failing_total": 1,
+   "file": "src/api/queue.py",
+   "name": "queue: the due date does not order the queue",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_the_two_views_write_nothing_and_any_member_may_read_them"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: the queue needs a write role (a read-only member is refused)",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_an_edit_breaks_the_chain_back_to_a_new_draft"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: an old approval still reads as valid after an edit",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_the_proof_chain_of_one_exact_message"
+   ],
+   "failing_total": 1,
+   "file": "src/api/app.py",
+   "name": "api: a 'not sent' report reads as reported sent",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_ui_browser::test_gmail_unlocks_only_for_the_exact_approved_message_and_locks_again_after_an_edit[desktop]",
+    "tests.test_review_ui_browser::test_gmail_unlocks_only_for_the_exact_approved_message_and_locks_again_after_an_edit[phone]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/static/review/app.js",
+   "name": "ui: Gmail is offered before approval",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_ui_browser::test_the_only_bulk_action_is_an_export_and_nothing_can_be_sent_from_the_queue"
+   ],
+   "failing_total": 1,
+   "file": "src/api/static/review/app.js",
+   "name": "ui: the queue preview unlocks Gmail without an approval",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_ui_browser::test_gmail_unlocks_only_for_the_exact_approved_message_and_locks_again_after_an_edit[desktop]",
+    "tests.test_review_ui_browser::test_gmail_unlocks_only_for_the_exact_approved_message_and_locks_again_after_an_edit[phone]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/static/review/app.js",
+   "name": "ui: the Gmail tab can reach back to the screen",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_ui_browser::test_document_text_is_text_the_csp_holds_and_nothing_leaves_the_machine",
+    "tests.test_review_ui_browser::test_the_review_screen_cannot_reach_a_send_endpoint_and_the_fonts_are_free"
+   ],
+   "failing_total": 2,
+   "file": "src/api/static/review/app.js",
+   "name": "ui: document text is inserted as HTML",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_ui_browser::test_the_only_bulk_action_is_an_export_and_nothing_can_be_sent_from_the_queue"
+   ],
+   "failing_total": 1,
+   "file": "src/api/static/review/app.js",
+   "name": "ui: a spreadsheet formula is exported as a formula",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_ui_browser::test_a_read_only_member_is_offered_no_decision"
+   ],
+   "failing_total": 1,
+   "file": "src/api/static/review/app.js",
+   "name": "ui: a read-only member is offered decisions",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_ui_browser::test_a_wrong_period_finding_is_confirmed_with_a_required_reason[desktop]",
+    "tests.test_review_ui_browser::test_a_wrong_period_finding_is_confirmed_with_a_required_reason[phone]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/static/review/app.js",
+   "name": "ui: a too-short reason is accepted",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_ui_browser::test_document_text_is_text_the_csp_holds_and_nothing_leaves_the_machine"
+   ],
+   "failing_total": 1,
+   "file": "src/api/review_pages.py",
+   "name": "ui: the CSP allows inline script",
+   "tests_run": 1
+  }
+ ],
+ "n_mutations": 22,
+ "ok": true,
+ "problems": []
+}
