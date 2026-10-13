@@ -1,295 +1,226 @@
-# M8 plan: Gmail as the real mail provider for the send path
+# M8 plan: "Open in Gmail" and `mailto:` hand-off of an approved chase
 
-Status: **PLAN ONLY (revised 13 Oct 2026 with the reviewer's addendum: options B and C, section 1b). Awaiting the reviewer's approval. No code is written until it is approved.**
+Status: **PLAN ONLY (revision 3, plus the reviewer's R44 and R47 decisions in section 8a). Awaiting the reviewer's approval. No code is written until it is approved.**
 
-The reviewer asked for this on 13 Oct 2026. The reviewer's hard constraints, which bind everything below:
-- **No credentials in chat.** A secure vault flow supplies any credential. This plan states exactly what is needed and when (section 5).
-- **The first real send goes only to the founder's own address,** and only after the founder approves that exact test (section 8).
-- **Nothing paid, nothing published, and nothing sent externally** without the founder's explicit approval.
-- **No merges** without the reviewer's approval of this plan and of the PR.
+This is revision 3 (13 Oct 2026), and it follows the reviewer's decision:
+- **Build first:** the "Open in Gmail" compose link, plus `mailto:`, pre-filled with the recipient, subject and body. The accountant approves the chase and then clicks Send in their own account.
+- **Later phase:** per-accountant mailbox connection. M8 designs for it but does not build it (section 9).
 
-What already exists and does not change:
-- **M6:** an approval binds the message hash, recipient and checklist version, and goes stale on any change.
-- **M7, the gates:** a send intent needs a valid approval, the client's current address and an allowlisted recipient. There is one intent per approval (enforced by the database). The dispatcher re-checks everything under the job's checklist lock before each send.
-- **M7, the dispatch mechanics:** the idempotency key is the intent id. An unknown outcome is reconciled, never blindly resent. M7's loopback transport and its 20 dispatch and race tests are kept unchanged.
+The reviewer's message numbers the options the opposite way round from revision 2 of this plan. This plan follows the descriptions in the reviewer's message, not the numbers.
 
-## 1. Provider choice
+The reviewer's standing constraints, which bind everything below:
+- No credentials in chat; a vault flow supplies any credential.
+- The first real send goes only to the founder's own address, and only after the founder approves that exact test.
+- Nothing paid, nothing published, and nothing sent externally without explicit approval.
+- No merges without the reviewer's approval of this plan and of the PR.
 
-| | **Gmail API with OAuth 2.0** (recommended) | SMTP with an app password |
-|---|---|---|
-| Credential | An OAuth client plus a refresh token for one scope, `gmail.send`. It can only send; it cannot read, search or delete mail. Revocable at any time from the Google account's security page without changing the password. | An app password: a 16-character password with **full IMAP and SMTP access to the whole mailbox**. It needs 2-Step Verification and is not available on every account (Advanced Protection, some Workspace policies). |
-| Least privilege | Yes: send-only. | No: an app password that leaks gives read access to every email in the account. |
-| What a send returns | A Gmail message id: a durable receipt we can store as `provider_message_id`. | Only an SMTP `250 OK` with a queue id. |
-| Reconciling an unknown outcome | Possible: we set our own `Message-ID` header from the intent id, so a later read-only lookup can find it (decision D3). | Only by logging in over IMAP with the same all-access password. |
-| Header and CRLF safety | We build the MIME message ourselves, either way. | The same. |
-| Cost | Free. A Google Cloud project with the Gmail API enabled costs nothing; there is no billing account. | Free. |
-| Dependencies | `httpx` (already used). We call the REST endpoints directly and add no Google SDK. | `smtplib` (stdlib), which the M6 no-send test bans today. |
+**What M8 means for those constraints:**
+- **No credentials.** M8 needs no OAuth, no Google Cloud project and no API key.
+- **No sending by the system.** M8's code never contacts Google or any mail server. The accountant's own browser and mail client do the sending, when the accountant presses Send.
+- **No sending by me.** I will not press Send anywhere.
 
-**Recommendation: the Gmail API with OAuth and the `gmail.send` scope only.** It is the least-privilege option, it gives a real receipt id, and it can be revoked without touching the account password. SMTP with an app password would hand this system the keys to the founder's whole mailbox for the sake of sending one message.
+## 1. What the accountant sees
 
-What Gmail does **not** give us, whichever route is chosen:
-- **No idempotency key.** Gmail does not deduplicate. M7's provider-side duplicate guard does not exist here, so our own guards (one intent per approval, the lease, the fence, reconcile-before-resend) carry the whole load.
-- **No delivery webhooks.** A Gmail send ends at `accepted` ("handed to Gmail"). It never reaches `delivered`.
-- **Bounces arrive as inbound mail** from `mailer-daemon`, which only a read scope could see. M8 does not read mail. R47 (a bounce is only a status) stays open, and for Gmail sends a bounce is not even a status.
+On an approved draft whose approval is still valid, under the M6 rules, the draft panel shows three buttons:
+1. **Open in Gmail.** This opens `https://mail.google.com/mail/?view=cm&fs=1&to=…&su=…&body=…` in a new tab, with the approved recipient, subject and body filled in. The accountant checks the From address and the text, then presses Send in Gmail.
+2. **Open in mail app.** This opens `mailto:<recipient>?subject=…&body=…` in the device's default mail client (Outlook, Apple Mail and so on). The accountant presses Send there.
+3. **Copy text.** This is the existing M6 export: a plain-text file and the clipboard.
 
-## 1b. Three ways to get an approved chase out (reviewer's addendum, 13 Oct 2026)
+After a hand-off, the panel asks: **"Did you send it?"** It offers "Yes, I sent it unchanged", "I changed it before sending" (a short note is required) and "Not yet". The answer is recorded and audited (section 3).
 
-Sections 2–8 describe option **A**. Options **B** and **C** were added at the reviewer's request. All three keep the M6 approval rules unchanged: an approval binds the message hash, recipient and checklist version, and goes stale on any change.
+The screen states the limits plainly:
+- "You are sending this from your own mailbox. Send it once, to this address, unchanged."
+- "The system cannot see whether it was sent."
 
-| | **A. One central Gmail (sections 2–8)** | **B. Per-accountant mailbox connection** | **C. "Open in Gmail" compose link, plus `mailto:`** |
-|---|---|---|---|
-| What happens | The dispatcher sends from one configured Gmail account (in M8, the founder's, and only to the founder). | Each staff user connects their own Gmail (OAuth, `gmail.send`) or Outlook (Microsoft Graph, `Mail.Send`, delegated). A chase sends from the approver's own address. | The approved draft gets two buttons: **Open in Gmail** (a `mail.google.com` compose URL with `to`, `su` and `body` filled in) and **Open in mail app** (`mailto:`). The accountant reads it in their own mail client and clicks Send. |
-| Who presses Send | The system | The system, as the accountant | **The accountant** |
-| Credentials we hold | One OAuth client, plus one refresh token in the vault | One OAuth client per provider, plus **one refresh token per connected user**, stored encrypted in the database (envelope encryption with a key from the vault). The largest secret surface of the three. | **None** |
+## 2. How it fits the existing locks
 
-### How each option fits the M6 and M7 locks
-
-**A: central Gmail.** Every M7 lock applies, plus the section 2–4 additions: the transport-change check, the self-only rule, the live allowlist and the daily cap.
-
-**B: per-accountant connection.** Every M7 lock applies, plus these:
-- **Sender binding.** The approval binds the sending mailbox (`from` = the approver's connected address). The database's message hash becomes `from \n to \n subject \n body`, so approving as one person and sending from another's mailbox is impossible.
-- **Staleness.** The intent goes stale if:
-  - the approver's membership is revoked (as in M6);
-  - their mailbox is disconnected;
-  - their token is revoked at Google or Microsoft (detected at dispatch as `credential_rejected`, which cancels the send rather than failing over to someone else's mailbox).
-- **Unchanged.** One intent per approval and the re-check under lock stay as they are.
-- **The allowlist must become real policy.** Recipients are real client addresses, so a sandbox allowlist no longer fits. It would become a **verified client contact** rule: the address was entered and confirmed by an admin, it equals the client's contact on file, and it is never taken from a document. That rule is a separate decision.
-
-**C: compose link and `mailto:`.**
-- **This is M6's export with one click.** The links are built only by the export path, which already refuses unless the approval is valid, records a `draft_exports` row bound to the decision and the message hash, and audits it. A stale approval gets no link.
-- **The allowlist does not apply.** The system never sends, so there is nothing to gate. The recipient is filled in from the approved recipient, which is the client's own contact address.
-- **What the system cannot enforce: the last mile.**
-  - The accountant can edit the recipient, subject or body in Gmail before sending, or add CC and BCC.
-  - They can click twice, or send it twice.
-  - "One message per approval" then holds only for **what we hand over** (one export per approval is tracked, and re-opening the link is logged), **not for what is sent**.
-  - The screen says so: "You are sending this yourself. Send it unchanged, once."
-
-### What each option can and cannot track
-
-| | A | B | C |
-|---|---|---|---|
-| Handed to the provider | Yes: Gmail returns a message id | **Gmail:** yes, a message id. **Outlook:** Graph `sendMail` returns `202` with **no message id**. Getting one needs create-draft-then-send, which needs `Mail.ReadWrite`, a much broader permission. | No |
-| Sent | No: Gmail sends have no delivery webhook | Same as A | **Unknown to the system.** Only the accountant's own word: an "I've sent it" button (audited, with their identity and time) moves the draft to `sent_by_staff` |
-| Delivered, bounced or read | No, no and no (bounces land in that mailbox's inbox) | No, no and no | No, no and no |
-| Sent exactly as approved | Yes: we send the approved bytes | Yes | **No.** It can be edited after hand-off. |
-| Unknown after a timeout | Human resolution (D3) | Human resolution. The accountant checks their own Sent folder. | Not applicable |
-
-### Google's and Microsoft's OAuth verification limits
-
-These apply to B always, and to A beyond one person's own test.
-
-- **`gmail.send` is a *sensitive* scope, not *restricted*.**
-  - Moving the app to production for outside users needs Google's OAuth app verification: a verified domain homepage, a privacy policy, a justification for the scope and a demo video.
-  - It does **not** need the paid third-party security assessment (CASA). CASA applies to restricted scopes such as `gmail.readonly`, `gmail.metadata`, `gmail.modify` and `gmail.compose`. Adding any one of them would make the whole app restricted.
-- **Until the app is verified:**
-  - **The 100-user cap:** at most 100 users can ever grant the scope, across the lifetime of the project. The cap cannot be reset.
-  - **The warning:** users see an "unverified app" warning screen.
-  - **Testing mode:** in "Testing" status, only listed test users can consent, and their **authorisations and refresh tokens expire 7 days after consent**. Every accountant would have to reconnect weekly.
-- **Workspace practices:** a practice on Google Workspace could instead use an **Internal** app inside its own Workspace. That needs no Google verification, but each practice would need its own app (or a Workspace-wide deployment), which does not scale across firms.
-- **Verification is public-facing** (a public homepage and privacy policy, submitted to Google), so under the standing rules it needs the founder's explicit approval.
-- **Outlook (B only):** a multi-tenant app requesting `Mail.Send` needs Microsoft **publisher verification** before users in other organisations can consent. That needs a free Microsoft partner account. Many tenants also block user consent entirely, which leaves the firm's IT admin to grant it.
-- **C needs none of this.** No OAuth, no verification and no cap.
-
-Sources (checked 13 Oct 2026):
-- [Google Cloud Help: Manage app audience](https://support.google.com/cloud/answer/15549945) (test users, the 7-day expiry, the 100-user cap);
-- the [Gmail API scopes reference](https://developers.google.com/workspace/gmail/api/auth/scopes) (scope tiers; corroborated by third-party guides such as [EmailEngine](https://learn.emailengine.app/docs/accounts/gmail/gmail-api-scopes) and [Nylas](https://developer.nylas.com/docs/cookbook/use-cases/build/google-oauth-scopes/));
-- the Gmail compose URL parameters, which are **not officially documented by Google** ([community write-up](https://til.simonwillison.net/google/gmail-compose-url)).
-
-**Re-verify all of these at build time, because the policies change.**
-
-### Practical limits of option C
-
-- **The Gmail compose URL is undocumented.** Its parameters (`view=cm&fs=1&to=…&su=…&body=…`, or `tf=cm`) are not a Google API. They work in desktop browsers today and could change without notice. Mobile web reportedly ignores them, and a pre-filled body suppresses the user's Gmail signature.
-- **`mailto:` length:** long bodies can be truncated by some mail clients or browsers. The button falls back to "Copy text", the M6 export, when the encoded link is over about 1,800 characters (this will be tested).
-- **The body is in a URL.** It lands in browser history and, for the Gmail link, is sent to Google as a URL. That is acceptable for synthetic data. **For real client data it is a privacy decision.** `mailto:` stays on the device.
-- **Which account:** the Gmail link opens in whichever Google account the browser is signed into. If that is the wrong account, the From address is wrong. A small `authuser=` hint helps, but nothing enforces it.
-
-### Recommendation
-
-**Build C first, in M8, then A's single self-test. Plan B for the pilot.**
-1. **C is the safest way to send real chases.** It needs no credentials, no verification, nothing paid and nothing public. Mail goes from the accountant's own address, which is what clients expect. It is honest about tracking ("you sent it; you told us"). It reuses M6's export lock directly. It is small: two buttons, an "I've sent it" attestation, and tests.
-2. **A, as in sections 2–8, is the technical proof.** One send to the founder's own address, approved hash by hash, proves the Gmail API adapter. B then reuses that adapter with a per-user token instead of a vault token.
-3. **B is the real product,** because it is automatic and still sends from the accountant's own mailbox. But it needs Google verification (public-facing, so it needs the founder's approval), per-user token storage, and for Outlook, Microsoft publisher verification. It belongs in its own milestone, once the founder decides to go through verification.
-
-## 2. How live sending fits the existing locks (option A)
-
-Nothing in the approval, allowlist or one-intent-per-approval path is loosened. Gmail is added as a second transport behind the same dispatcher.
-
-1. **Creating an intent.** `POST /drafts/{id}/send-intents` stays exactly as in M7: it checks that the approval is valid, that the hash and checklist version match, that the recipient is on the allowlist, and that sending is on.
-   - New: the intent records the transport that was active when it was created (`fake` or `gmail`).
-   - New: in `gmail` mode the API also refuses with `live_recipient_not_permitted` unless the recipient is on the **live allowlist** (section 4).
-2. **Dispatch.** The dispatcher re-checks everything under the job's checklist lock, exactly as in M7.
-   - New: it cancels with `stale_before_dispatch:transport_changed` if the intent's transport differs from the current mode. An intent queued under `fake` is never sent through Gmail, and the reverse is also true.
-   - New: it re-checks the live allowlist and the daily live cap (section 4).
-3. **The call.**
-   - The lease is committed before the call.
-   - The Gmail call happens outside any transaction, with a deterministic `Message-ID: <{intent_id}@mda.invalid>` header.
-   - The answer is recorded only while the worker still holds the lease (the M7 fence).
-4. **Outcomes.**
-
-   | Gmail answer | Intent becomes |
-   |---|---|
-   | `200` with an id | `accepted`, with the Gmail id recorded |
-   | `429` or `5xx` | `queued`, retried after the wait, as in M7 |
-   | `400` (a malformed message) | `failed` (permanent) |
-   | `401` or `403`, or the token refresh fails | `failed: credential_rejected`, escalated |
-   | Timeout or reset after the request was sent | `unknown` |
-5. **Reconciling `unknown` (decision D3).**
-   - **With `gmail.send` only** (recommended for the first slice), the system cannot look anything up. `unknown` therefore stays `unknown`, and is **never** sent again automatically.
-   - The screen says "Gmail may have sent this. Check the Sent folder."
-   - An admin with MFA records what they found through a new endpoint, `POST /send-intents/{id}/resolution` with `{found_in_sent: true|false, reason}`. It is audited.
-   - "Not found" re-queues the intent under the same intent id. "Found" marks it `accepted` with no Gmail id, and the reason is recorded.
-   - The same applies to a worker that died mid-call (an expired lease).
-6. **One message per approval, end to end.** This rests on:
-   - the database's `UNIQUE (tenant_id, decision_id)`;
-   - the lease and fence;
-   - no automatic resend from `unknown`;
-   - an audited human resolution.
-
-   This is stricter than M7, because Gmail has no dedupe.
-
-## 3. Modes: loopback stays the default; Gmail is strictly opt-in
-
-| `MDA_SEND_MODE` | Behaviour |
+| Lock | How M8 applies it |
 |---|---|
-| unset or `off` (**default**) | Review-only. The send-intent endpoint answers 409 `sending_disabled`. Export is the way out. |
-| `fake` | The M7 loopback transport. Tests and the demo only. |
-| `gmail` | **Live.** Refused at start-up unless **all** of these hold:<br>• `MDA_GMAIL_LIVE_CONFIRM=I-UNDERSTAND-THIS-SENDS-REAL-EMAIL` is set<br>• the four Gmail credentials are present (section 5)<br>• the live allowlist is non-empty<br>• `MDA_LIVE_DAILY_CAP` is set (default 1) |
+| **Approval is valid, and bound to the exact message, recipient and checklist version (M6)** | The links are built **only by the server**, in a new hand-off endpoint, `POST /drafts/{id}/handoffs` with `{kind: "gmail" \| "mailto" \| "text"}`. It runs the same check as M6's export, under the job's checklist lock. A stale approval (an edit, a document arrival, a contact change, a revoked approver) gets 409 and **no link**. The link is built from the **approved** recipient, subject and body. Before encoding, the database's hash of those three is re-checked against the decision's `message_sha256`. |
+| **Recipient** | Exactly one address: the approved one, which equals the client's current contact address. There is no CC or BCC. The address is checked again when the link is built: it must be one plain address, with no `,` `;` `?` `&` `%` CR LF or NUL. Every field is percent-encoded, so nothing in the subject or body can add a header or a recipient (tested with hostile input). |
+| **Allowlist (M7)** | **Does not apply.** The system sends nothing, so there is nothing to gate. The M7 allowlist still governs the M7 test transport, unchanged. |
+| **One message per approval (M7)** | Enforced for **what we hand over**. All hand-offs for one approval are recorded against that decision in `draft_handoffs`.<br>• Re-opening a link for the same decision is allowed, because a tab may be closed by mistake. It is logged, and the panel warns: "You opened this 2 times. Send it only once."<br>• **A hand-off and a system send cannot both happen for one approval.** A database trigger refuses a `send_intent` for a decision that has a hand-off, and refuses a hand-off for a decision that has a `send_intent` (decision D3).<br>• What the accountant actually does in Gmail is outside the system (section 4). |
+| **Re-check before sending (M7)** | Done at the moment the link is built. After that, a stale approval cannot be withdrawn from a Gmail tab that is already open. The panel shows the staleness when the accountant returns, for example "A document arrived after you opened this. Check before sending." |
+| **Roles, MFA and other practices** | As for M6 export: a reviewer or admin, admins with MFA; read-only members get 403; another practice gets 404. |
 
-- The Gmail adapter's endpoints are **pinned in code** to `https://gmail.googleapis.com` and `https://oauth2.googleapis.com/token`.
-  - Tests reach the fake Gmail server through a separate test-only class that subclasses the adapter. It is never reachable from configuration.
-  - So no setting can point live credentials at an arbitrary host, and no setting can make the fake look live.
-- Only the **dispatcher process** reads the Gmail credentials. The API process never does: it only needs to know the mode.
-- `gmail` mode is never set in `make` targets, in tests or in `scripts/demo.py`. A test asserts that `demo.py` refuses to start if `MDA_SEND_MODE=gmail`.
+## 3. Data and code changes (after approval)
 
-## 4. The live allowlist and caps
+- **Migration `0011_handoffs`:**
+  - **`draft_handoffs`.** Append-only, with tenant, job, draft, decision, `kind` (`gmail`, `mailto` or `text`), `message_sha256`, actor and time.
+    - A guard requires the decision to be an `approve` matching the draft's hash, recipient and checklist version (the same rule as `draft_exports`).
+    - It also refuses a hand-off if a `send_intent` exists for the decision.
+    - The M6 `draft_exports` table is kept unchanged, and the M6 export also writes a `text` hand-off from now on.
+  - **`staff_send_reports`.** At most one per decision (`UNIQUE (tenant_id, decision_id)`), recording `sent_unchanged`, `sent_changed` (with a required note) or `not_sent`, plus the actor and time.
+    - It is allowed only if a hand-off exists for that decision.
+    - It is allowed even if the approval went stale later, because the accountant may already have sent it.
+    - It is append-only. A correction is a new row of kind `correction`, with a reason, and is limited to one.
+  - **Send intents.** The `send_intents` guard gains a check that refuses an intent for a decision that has a hand-off.
+- **`src/drafts/handoff.py`:**
+  - pure functions that turn the approved fields into the Gmail URL and the `mailto:` URI;
+  - the address check;
+  - the length limits: the Gmail button is offered only if its URL is under 8,000 characters, and `mailto:` only under 1,800, otherwise "Copy text" (decision D5).
+- **API:**
+  - `POST /drafts/{id}/handoffs`, which returns `{kind, url, opened_count}`;
+  - `POST /drafts/{id}/send-report`;
+  - the draft and board views show `handed_off`, `reported_sent`, `reported_sent_changed` and `reported_not_sent`;
+  - the timeline records "Opened in Gmail by X", "X reports it was sent unchanged from their own mailbox" and similar.
+- **Screen:**
+  - the buttons are `<a target="_blank" rel="noopener noreferrer">` elements whose `href` comes from the API, only after the POST succeeds;
+  - the "Did you send it?" prompt and the warnings;
+  - the existing strict CSP (`script-src 'self'`) needs no change, because navigation to `mailto:` and `https:` is not script.
+- **No new dependency, and no network access** from the server.
 
-- **The live allowlist** is new: a column `live` on `send_allowlist`, set by an admin with MFA. It is audited and revoke-only, like the rest of the allowlist.
-  - It applies to `gmail` intents in addition to the ordinary allowlist.
-  - For M8 it holds **exactly one address: the founder's own**, and the code enforces a **self-only rule**: in `gmail` mode the recipient must also equal `MDA_GMAIL_SENDER`.
-  - Lifting the self-only rule to reach any other recipient is a later, separately approved change (decision D5).
-- **Daily cap:** `MDA_LIVE_DAILY_CAP` (default 1) limits Gmail sends per UTC day across the whole deployment. It is counted in the database under the same lock. Over the cap, the intent is deferred to the next day, never dropped.
-- **Synthetic content only:** a live send's body must come from a job whose client is in the synthetic seed set. Real-client data is out of scope until R-series privacy decisions are made.
+## 4. What can and cannot be tracked
 
-## 5. Credentials: exactly what is needed, where they live, and when
+| Event | Known? | How |
+|---|---|---|
+| A valid approval was handed off, by whom, how and how often | **Yes** | `draft_handoffs`, audited |
+| The accountant says it was sent, unchanged or changed | **Yes, as their statement** | `staff_send_reports`, audited, shown with their name: "reported by X" |
+| It was actually sent | **No** | Nothing reaches the system. Gmail and the mail app are outside it. |
+| It was sent unchanged, to the approved recipient only | **No** | The accountant can edit any field, or add CC or BCC, in Gmail before sending. Their report is the only signal. |
+| It was sent once | **No** | We warn about repeated opens; we cannot see repeated sends |
+| Delivered, bounced, read or replied to | **No** | A bounce lands in the accountant's own inbox |
+| The Gmail account it was sent from | **No** | The link opens in whichever Google account the browser is signed into. The panel says "Check the From address before you send." |
 
-**Nothing is needed until step 6 of the build order.** Steps 1 to 5 run entirely against fakes.
+Status words never say "sent" without "reported by". The board's "chased" filter counts reported sends, and shows unreported hand-offs separately ("opened, not confirmed").
 
-| Name | What it is | Who creates it | Where it lives |
-|---|---|---|---|
-| `MDA_GMAIL_CLIENT_ID` | OAuth client id ("Desktop app" type) from a Google Cloud project the founder owns, with the Gmail API enabled. The OAuth consent screen is in "Testing" mode with only the founder as a test user. | The founder, in Google Cloud Console (free; no billing account) | Vault, then the dispatcher's environment |
-| `MDA_GMAIL_CLIENT_SECRET` | That client's secret | The same | The same |
-| `MDA_GMAIL_REFRESH_TOKEN` | A refresh token for scope `https://www.googleapis.com/auth/gmail.send` only | The founder, by running `python -m dispatch.gmail_consent` **on their own machine**. It opens Google's consent page in their browser and writes the token straight into the vault or env file named on the command line. It never prints the token. | The same |
-| `MDA_GMAIL_SENDER` | The founder's Gmail address: both the From address and, for M8, the only permitted recipient | The founder | The same (it is not secret, but it is kept out of the repo) |
+## 5. Known limits of the links (stated in M8.md)
 
-Rules:
-- **Never in the repository, the database, logs, evidence, the API process, or chat.**
-- The adapter keeps the short-lived access token in memory only.
-- Error messages name the variable, never its value.
-- The M2 static guard and a new test check that no `MDA_GMAIL_*` value can reach a log line or an evidence file.
-- **Testing-mode tokens expire after 7 days.** A Google OAuth app in "Testing" status issues refresh tokens that expire after seven days. That is fine for one test, and it is a feature for M8. Longer-lived use needs a Workspace "Internal" app or a verified app (decision D4).
-- **After the test,** the founder can revoke the grant at myaccount.google.com → Security → Third-party access. The runbook in M8.md says so.
+- **The Gmail compose URL is not an official Google API.**
+  - Its parameters (`view=cm`, `fs=1`, `to`, `su`, `body`) are widely used but undocumented, and Google could change them without notice.
+  - Reported behaviour: Gmail on mobile web ignores the pre-filled fields, and a pre-filled body can stop Gmail adding the user's signature.
+  - The `mailto:` button is the fallback on mobile.
+- **The body travels in a URL.**
+  - The Gmail link puts the client's name, the period and the list of missing documents into a URL that is sent to Google and kept in browser history.
+  - That is acceptable for **synthetic data**. Before **real client data**, the founder decides whether the Gmail link is allowed, or only `mailto:` and copy (decision D4). `mailto:` is handled on the device and not sent to any server by us.
+- **Length:** the limits in section 3 are deliberately conservative, and will be measured in the browser tests.
+- **Line endings:** `mailto:` bodies use `%0D%0A`, as RFC 6068 requires, and the Gmail body uses `%0A`. Both decode to exactly the approved text (property-tested).
 
-## 6. Tests with fakes (no network, no credentials)
+## 6. Tests (no network, no credentials)
 
-- **`tests/fake_gmail.py`:** a loopback HTTP server that mimics the two Google endpoints.
-  - `POST /token`: refresh-token grant. It returns an access token, can be scripted to return `invalid_grant`, and checks the client id and secret.
-  - `POST /gmail/v1/users/me/messages/send` with `{raw}`: it decodes the base64url MIME, keeps messages in memory and returns `{id, threadId}`. It does **no** dedupe, like real Gmail, and can be scripted for 429, 5xx, 401, 403, 400, accept-then-drop and drop.
-- **`make test-gmail`:**
-  - **MIME:** exactly one `To`, equal to the approved recipient. `From` equals `MDA_GMAIL_SENDER`. Subject and body are byte-for-byte the approved message, and the hash of the approved recipient, subject and body is re-checked just before encoding. There is no CC or BCC.
-  - **Header injection:** CR, LF and NUL in the subject or recipient are refused. UTF-8 subjects are encoded per RFC 2047.
-  - The deterministic `Message-ID`.
-  - Token refresh: a cached token and refresh on 401 (once). `invalid_grant` gives `failed: credential_rejected` and is escalated.
-  - **Hosts:** the endpoint pin, so that no environment variable changes the hosts.
-  - **Start-up guards:** start-up refusal for every missing piece of `gmail` mode; `demo.py` refuses `gmail`; the API process never reads `MDA_GMAIL_*`.
-  - **Recipients:** self-only enforcement, the live allowlist, and the daily cap (concurrent dispatchers cannot exceed it).
-  - **Transport changes:** a transport change between intent and dispatch cancels.
-  - **Secrets:** no secret in any log, error or evidence (tested with marker values).
-- **`make test-gmail-races`:** the M7 race set, re-run against the Gmail fake.
-  - The key difference: with no provider dedupe, **every** crash-after-send and timeout-after-acceptance case must end in `unknown` and wait for a human. The tests assert that the fake received exactly one message in each case.
-  - Then the resolution endpoint: "not found" re-queues and sends exactly once; "found" closes the intent without sending. Only an admin with MFA can resolve.
-- **Negative check:** about 20 planted defects. Among them:
-  - an automatic resend from `unknown`;
-  - a dropped self-only check;
-  - a cap off by one;
-  - the host pin made configurable;
-  - a `Bcc` header;
-  - a logged token;
-  - a dropped transport-change check.
-- **`make verify-m8`:** junit floors, the planted-defect check, M0–M7 regressions, and a scan of all evidence for credential-shaped strings and marker values.
+- **`make test-handoff`**, covering units and properties:
+  - For arbitrary Unicode subjects and bodies, including `& ? # % + = ;`, newlines and emoji, decoding the Gmail URL's `to`, `su` and `body`, and the `mailto:` URI, gives **exactly** the approved recipient, subject and body (Hypothesis).
+  - No input can produce a second recipient, a `cc` or `bcc` parameter, or a header. Hostile recipients (`a@b.example,c@d.example`, `a@b.example?bcc=x`, CR/LF) are refused.
+  - The length limits and their fallbacks.
+- **API and database:**
+  - hand-off only for a valid approval;
+  - 409 after an edit, a document arrival, a contact change or a revoked approver;
+  - roles, MFA and another practice;
+  - re-opens counted;
+  - a hand-off and a send intent are mutually exclusive, in both orders, enforced in the database without the application;
+  - one send report per decision, only after a hand-off, a changed send needs a note, and corrections are limited;
+  - the guards hold against a superuser (triggers).
+- **Browser (Chromium, 390 px and 1280 px):**
+  - the buttons appear only on a valid approval, and their `href` equals the API's value;
+  - `rel="noopener noreferrer"`;
+  - the "Did you send it?" flow;
+  - keyboard reach and axe (no serious or critical issue);
+  - screenshots;
+  - the browser is stopped at navigation to `mail.google.com` and to `mailto:`, recording the URL. No request leaves the test machine.
+- **R44 and R47:**
+  - With four-eyes off (the default), an author can approve, unchanged from M6.
+  - With it on, an author's approval is refused at the API and the database, a different reviewer's approval is accepted, and switching it on makes an author's existing approval stale.
+  - Only an admin with MFA can change the setting, and the change is audited.
+  - A reported bounce marks the chase failed and flags the job "not delivered" (on the board, the job page and the filter); nothing is re-sent; the flag clears only after a new chase. An M7 `bounced` event behaves the same way.
+- **Regressions:** the M7 send-intent tests still pass, plus a new test that an exported or handed-off approval cannot get a send intent. The full M0–M7 suite still passes.
+- **Negative check:** about 20 planted defects, including:
+  - a link for a stale approval;
+  - an unencoded subject;
+  - a second recipient let through;
+  - `cc` or `bcc` accepted;
+  - a dropped hand-off and send-intent exclusion;
+  - a report without a hand-off;
+  - two reports per decision;
+  - an `href` set before the POST;
+  - `noopener` dropped.
+- **`make verify-m8`:**
+  - the junit floors;
+  - the lifecycle transcript: approve, hand off through Gmail and `mailto:`, report it sent, and see a stale approval refused;
+  - the negative check, the M0–M7 regressions, and the evidence scan.
 
-## 7. Data and code changes (after approval)
+## 7. The founder's acceptance test (a real email, sent by the founder)
 
-- **Migration `0011_gmail`:**
-  - widen `send_intents.transport` to `('fake','gmail')`;
-  - add `send_allowlist.live boolean NOT NULL DEFAULT false` (the guard allows setting it only on an active entry, by an admin);
-  - add `send_resolutions`: append-only; one per unknown episode; admin only; with a reason;
-  - extend the state machine guard to allow `unknown → accepted` and `unknown → queued` **only** with a matching resolution row;
-  - add a daily-cap counter, read under the lock.
-- **`src/dispatch/gmail.py`:** the adapter (MIME build, token refresh, send, outcome classification).
-- **`src/dispatch/gmail_consent.py`:** the founder-run consent helper (a loopback redirect, PKCE, and a write to the named file; it prints nothing secret).
-- **Dispatcher:** transport selection, the transport-change check, the self-only rule and cap, and no automatic reconciliation for Gmail.
-- **API:** the live allowlist flag, the resolution endpoint, and the new refusal reasons.
-- **Screen:** "Gmail may have sent this. Check the Sent folder" and the admin's resolution form. The "send" button reads "Send for real through Gmail" in `gmail` mode.
-- **Docs:** ADR-014, M8.md (with a runbook covering consent, the vault, the live test, and revoking), STATUS, and risks: R46 updated, plus new risks for the 7-day token, no bounces, and the mailbox's reputation.
+M8's code sends nothing. The only real email in M8 is one the founder sends personally, from their own Gmail, to their own address. Steps:
 
-## 8. The first real send (needs the founder's explicit approval of that exact test)
+1. **Start the demo with the founder's address.** The founder runs `MDA_DEMO_CONTACT_EMAIL=<their own address> python scripts/demo.py` on their own machine.
+   - That one synthetic client's contact address becomes theirs. The variable is read at run time and never written to the repo or the evidence.
+   - Without it, the demo keeps `.example.test` addresses, which go nowhere.
+2. **Approve the draft.** The founder signs in as the reviewer and approves that client's draft. The panel shows the exact recipient, subject, body and message hash.
+3. **Approve the test.** I post that preview (the hash, the fields and the founder's own address as recipient) and stop. The founder approves that exact test.
+4. **Send.** The founder clicks **Open in Gmail**, checks that the pre-filled message matches the preview, and presses Send in Gmail. Then they click "Yes, I sent it unchanged".
+5. **Repeat for `mailto:`**, if wanted.
+6. **Record the result.** The founder confirms receipt. That confirmation, with the hash and the time but no address, goes into `artifacts/milestones/M8/acceptance.md` as a human acceptance step.
 
-All of this happens only after every fake test, the negative check and the regressions pass, and after the founder has put the four credentials in the vault.
-
-1. **Preview.** `python scripts/gmail_live_test.py preview` builds a throwaway database with the synthetic Fenwick Bakery VAT job and runs it to an approved draft.
-   - The recipient and the client contact are both set to `MDA_GMAIL_SENDER`, and that address is allowlisted and live-allowlisted.
-   - It prints the exact From, To, Subject, body and `message_sha256`, with a subject prefix `[MDA TEST - synthetic]`. It does **not** contact Google.
-2. **Approval.** I post that preview to the founder and stop. The founder approves **that hash**.
-3. **Send.** `python scripts/gmail_live_test.py send --confirm <message_sha256>` sends only if the rebuilt message has that hash, with `MDA_LIVE_DAILY_CAP=1`.
-   - It records the Gmail message id and nothing else: no token and no response body.
-   - It writes `artifacts/milestones/M8/live_test.json`: the hash, the Gmail id, the time and the outcome.
-4. **Check.** The founder confirms that the message is in their inbox and Sent folder. That confirmation goes into the M8 evidence as a human acceptance step.
-5. **Failures.** If anything fails, there is no retry without a new approval. An `unknown` result is resolved by the founder checking Sent.
-
-Where the live test runs:
-- This cloud container can reach `gmail.googleapis.com` today, so the send can run here **if** the vault can inject the variables into this session's environment (decision D2).
-- Otherwise it runs on the founder's machine with the same script.
-- I will not run it, or contact Google at all, before the approval in step 2.
-
-## 9. Open decisions for the reviewer and the founder
+## 8. Open decisions
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D0 | Which way out: A (central Gmail), B (per-accountant mailbox), C (compose link and `mailto:`) | **C now plus A's one self-test in M8. B in its own milestone after the founder decides on Google verification (and Microsoft publisher verification for Outlook).** See section 1b. |
-| D1 | For A and B: Gmail API with OAuth, or SMTP with an app password | **Gmail API, OAuth, `gmail.send` only.** It is least privilege, revocable and gives a receipt id. An app password exposes the whole mailbox. |
-| D2 | Where the live test runs, and how the vault delivers the four values | **This session, if the vault can set environment variables here without them passing through chat.** Otherwise the founder's machine. Either way, only the dispatcher reads them. |
-| D3 | How `unknown` is reconciled for Gmail | **Human resolution, with send-only scope.** An admin checks Sent and records what they found; the system never resends automatically. Adding the `gmail.metadata` read scope would allow an automatic `Message-ID` lookup, but Google lists that scope as restricted and it can read every header in the mailbox. Not worth it for one controlled test. Revisit at pilot scale. |
-| D4 | The OAuth app type | **"Testing" status with the founder as the only test user.** It is free and needs no Google verification, and its 7-day refresh-token expiry is a safety net. A Workspace "Internal" app is the next step if the practice uses Workspace. |
-| D5 | Recipients beyond the founder's address | **Out of M8.** The self-only rule is enforced in code. Real recipients need a separate approval, plus privacy decisions about real-client data. |
-| D6 | Daily cap | **1 for the test**, configurable, and enforced in the database under the lock. |
-| D7 | Bounces | **Out of M8** (they would need a read scope). R47 stays open, and the runbook says a Gmail bounce lands in the founder's inbox. |
-| D9 | Option C: the privacy of the body in a Gmail URL, for real client data | **Synthetic data only in M8.** Before real data, the founder decides whether the Gmail link is allowed or only `mailto:` and copy. |
-| D10 | Option C: is "I've sent it" required? | **Optional but prompted.** Without it the draft stays `exported` and never shows as sent. |
-| D8 | Milestone numbering | Gmail becomes **M8**. The previously sketched "M8: reminders and stop-on-arrival" moves to M9. |
+| D1 | Which buttons | **Gmail, `mailto:` and Copy text.** `mailto:` covers Outlook and Apple Mail users and mobile, and Copy is the universal fallback. |
+| D2 | Is the "Did you send it?" report required? | **Optional but prompted.** An unreported hand-off shows as "opened, not confirmed" and never as sent. Making it mandatory would only produce reflexive clicks. |
+| D3 | Can one approval be both handed off and sent by the system? | **No: they are mutually exclusive in the database.** It is the only way to keep "one message per approval" across both paths. A new approval (a new draft version) is needed to switch path. This tightens M7: an exported approval can no longer get a send intent. |
+| D4 | Real client data in the Gmail URL | **Synthetic data only in M8.** Before real data, the founder decides between allowing the Gmail link and `mailto:` plus Copy only. Either way, a per-practice switch is planned. |
+| D5 | Length limits | **8,000 characters for the Gmail URL and 1,800 for `mailto:`, or fall back to Copy.** These are conservative; the browser tests record actual behaviour. |
+| D6 | Re-opening a link | **Allowed, counted and warned about.** Blocking it would trap an accountant whose tab closed. |
+| D7 | Selecting the Google account (`authuser=`) | **Not in M8.** It needs each user's Gmail address, which only arrives with the mailbox-connection phase. The panel tells the user to check the From address instead. |
+| D8 | Milestone numbering | **M8 is the hand-off links. M9 is per-accountant mailbox connection.** Reminders move to M10. |
 
-## 10. Build order (each step is tested before the next; steps 1–5 need no credentials and contact no Google service)
+## 8a. Reviewer decisions recorded on 13 Oct 2026 (built in M8 once this plan is approved)
 
-0. **Option C, with no credentials and no network:**
-   - the compose-link and `mailto:` buttons on an approved draft, built only through the export lock;
-   - the "I've sent it" attestation (`sent_by_staff`, audited);
-   - the long-body fallback to copy;
-   - tests: links only for a valid approval, exact encoding, CR/LF injection in the subject, a stale approval gets no link, and browser checks of the buttons.
-1. Migration 0011 and its database tests.
-2. The Gmail adapter, `tests/fake_gmail.py`, and the MIME, token and host-pin tests.
-3. Dispatcher integration: transport selection, the self-only rule, the cap, and human resolution. Then the Gmail race tests.
-4. API and screen changes; the M0–M7 regressions.
-5. Evidence and docs: the negative check, `make verify-m8`, ADR-014, M8.md and the runbook. **Then a PR, which I do not merge without the reviewer's approval.**
-6. **Credentials:** the founder runs the consent helper and puts the four values in the vault. The first moment any credential is needed.
-7. **The live test:** the section 8 preview, then the founder's approval of that exact hash, then one send to the founder's own address, then the founder's confirmation.
+| Item | Reviewer decision | How M8 applies it |
+|---|---|---|
+| **R44: four-eyes approval** | Four-eyes is an **optional per-firm setting**. A **single approver is the default.** | **The setting.** A per-practice setting, `four_eyes_approval` (default **off**), changed only by an admin with MFA and audited. The database guard on `draft_decisions` enforces it.<br>**When it is on:**<br>• an approval is refused unless the approver is **not** the author of that draft version (the person who generated or edited it);<br>• the refusal is `four_eyes_required`, at both the API and the database;<br>• a rejection is still allowed by anyone with the right role.<br>**Switching it on:** this makes any existing approval by an author stale (reason `four_eyes_now_required`), so neither a hand-off nor a send can use it. Switching it off does not revive old approvals.<br>**When it is off:** today's M6 behaviour, unchanged. |
+| **R47: bounce handling** | **No automatic retry.** A bounce marks the chase as **failed** and shows a clear **"not delivered"** flag on the job for the accountant. | **For the hand-off path (M8), the bounce is reported by a person.** The system cannot see a bounce: it lands in the accountant's own inbox. So the "Did you send it?" report gains **"It bounced / was not delivered"** (a short note is required), which can also be recorded after a "sent" report.<br>**For the M7 test transport and the later M9 system sends:** a `bounced` provider event sets the chase to failed in the same way.<br>**In every case:**<br>• the chase shows **Failed: not delivered**;<br>• the job shows a **"not delivered"** flag on the board and the job page, with words and an icon, not just colour;<br>• the board gets a "Not delivered" filter;<br>• the flag stays until a **new** chase for that job is handed off or sent (a new draft version and a new approval);<br>• **nothing is retried or re-sent automatically**, and the M7 dispatcher's retry logic never applies to a bounce;<br>• the timeline records who reported it, or which provider event, and when. |
+
+## 9. Later phase (M9, designed here and not built): per-accountant mailbox connection
+
+**What it is.** Each staff user connects their own Gmail (OAuth, `gmail.send` only) or Outlook (Microsoft Graph `Mail.Send`, delegated). An approved chase is sent by the system **from the approver's own address**.
+
+**What M8 does to make it easy later.** Nothing that M8 does not need for itself:
+- The `draft_handoffs.kind` and `send_intents.transport` vocabularies can grow.
+- The hand-off and send-intent exclusion already covers a future system send.
+- The approval's `message_sha256` keeps its definition (recipient, subject and body). M9 adds a versioned hash scheme instead of redefining it (below).
+
+**M9 design, for the reviewer to keep in view:**
+- **Connections.** A `mailbox_connections` table (user, provider, address, granted scopes, connected and revoked times), with the refresh token **encrypted** using a key the dispatcher gets from the vault. Tokens never go to the API process, logs, evidence or chat.
+- **Binding the sender.** The approval binds the sending mailbox. A new `hash_scheme = 2` covers `from \n to \n subject \n body`, so a chase approved by one person cannot go out from another person's mailbox.
+- **Staleness.** A disconnected mailbox or a revoked token makes the send stale. It cancels the send and never fails over to another mailbox.
+- **Dispatch.** The M7 dispatcher is reused unchanged in shape: the re-check under the lock, the lease and fence, and human resolution of `unknown`, because Gmail and Graph do not deduplicate.
+  - A Gmail send returns a message id.
+  - A Graph `sendMail` call returns `202` with **no** id. Getting an id would need create-draft-then-send, which needs the much broader `Mail.ReadWrite` permission. Not recommended.
+- **Recipients.** Real client addresses replace the sandbox allowlist with a **verified client contact** rule: entered and confirmed by an admin, never taken from a document. This is a separate decision.
+- **Google's limits for `gmail.send`:**
+  - It is a *sensitive* scope (not *restricted*), so production use needs Google's OAuth app verification: a verified domain homepage, a privacy policy, a scope justification and a demo video. It does **not** need the paid CASA security assessment.
+  - Adding any restricted scope (`gmail.readonly`, `gmail.metadata`, `gmail.modify`, `gmail.compose`) would make the app restricted.
+  - Until the app is verified: a lifetime cap of 100 users who can grant the scope, and an "unverified app" warning.
+  - In "Testing" status, authorisations and refresh tokens **expire 7 days after consent**.
+  - A practice on Google Workspace could instead use an Internal app, which needs no verification but must be set up per organisation.
+  - Verification publishes a homepage and a privacy policy, so it needs the founder's approval.
+- **Microsoft's limits (Outlook):** a multi-tenant app needs Microsoft publisher verification (a free partner account) before users in other organisations can consent, and many organisations allow only admin consent.
+- **First real system send in M9:** one message from the founder's own connected Gmail to the founder's own address, with that exact message's hash approved first. This carries over the reviewer's constraint as written.
+
+Sources for the OAuth limits, checked 13 Oct 2026 and to be re-checked when M9 starts:
+- [Google Cloud Help: Manage app audience](https://support.google.com/cloud/answer/15549945)
+- [Gmail API scopes](https://developers.google.com/workspace/gmail/api/auth/scopes), corroborated by [EmailEngine's scope reference](https://learn.emailengine.app/docs/accounts/gmail/gmail-api-scopes)
+- The Gmail compose URL parameters: [community write-up](https://til.simonwillison.net/google/gmail-compose-url) (not documented by Google)
+
+## 10. Build order (after approval; each step tested before the next)
+
+1. `src/drafts/handoff.py` with its unit and property tests.
+2. Migration 0011 and its database tests (also the per-practice `four_eyes_approval` setting and the decision guard, and the bounce → failed state), including the exclusion with send intents and the guards against a superuser.
+3. API: hand-offs, send reports (including "not delivered"), the four-eyes setting and its guard, the "not delivered" job flag and filter, and the views and timeline; API tests; the M7 regression for the exclusion.
+4. Screen: the buttons, the prompt and the warnings; browser tests with axe and screenshots.
+5. Demo: `MDA_DEMO_CONTACT_EMAIL`.
+6. Evidence and docs: the lifecycle, the negative check, `make verify-m8`, the M0–M7 regressions, ADR-014, M8.md and STATUS. In the risk register, R46 and R47 are updated, and new risks are added for the Gmail URL being undocumented, the body in a URL, and the unverifiable last mile.
+7. **A PR, not merged without the reviewer's approval.**
+8. **The founder's acceptance test** (section 7): the preview, then the founder's approval of that exact test, then the founder sends it themselves.
 
 ## Not in M8
 
-- Option B, per-accountant mailbox connection. It is planned for its own milestone after the verification decision.
-
-- Any recipient other than the founder's own address.
-- Reading mail, bounces, replies.
-- Attachments, CC or BCC.
-- Reminders (now M9).
-- Any paid service.
-- Any deployment.
+- Any send by the system to a real mailbox.
+- OAuth, any credential, or any Google or Microsoft API call.
+- Per-accountant mailbox connection (M9).
+- A central Gmail account.
+- Reading mail, bounces or replies.
+- Attachments.
+- Reminders (M10).
+- Anything paid, public or deployed.

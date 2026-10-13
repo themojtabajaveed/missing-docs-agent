@@ -332,7 +332,7 @@ Evidence: `artifacts/milestones/M7/` (junit, lifecycle transcript, negative chec
 ## 24. Next five tasks after M7
 
 1. Founder: choose a mail provider and decide whether to authorise an account. Until then, sending stays the loopback fake (R46).
-2. Founder: watch the local demo (`python scripts/demo.py`), do the manual keyboard and screen-reader spot check (R45), and decide on four-eyes approval (R44) and bounce handling (R47).
+2. Founder: watch the local demo (`python scripts/demo.py`), do the manual keyboard and screen-reader spot check (R45), and decide on four-eyes approval (R44) and bounce handling (R47). **Update 13 Oct 2026:** the reviewer has decided R44 (four-eyes is an optional per-firm setting; a single approver is the default) and R47 (no automatic retry; a bounce marks the chase failed and flags the job "not delivered"). Both are planned in `docs/milestones/M8_PLAN.md` section 8a, pending approval of that plan.
 3. M8: reminders and stop-on-arrival on top of the outbox.
 4. A v4 extraction prompt that reports a sales invoice's issuer and a statement's account, with its own eval.
 5. Founder decisions still open: hosting region and subprocessors, real-data provider terms, identity provider (R28), pilot sponsor (R17).
