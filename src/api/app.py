@@ -24,7 +24,8 @@ from dispatch import transport as sending
 import hmac, os
 from drafts import compose as drafting, handoff as handing
 from requirements import engine as req_engine, store as req_store, template as req_template
-from . import client_pages, staff_pages
+from . import client_pages, staff_pages, review_pages
+from . import queue as queue_rules
 
 log = logging.getLogger("mda.api")
 RANK = {"read_only": 0, "reviewer": 1, "admin": 2}
@@ -419,6 +420,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
 
     app.include_router(client_pages.make_router(settings, db, quarantine))
     app.include_router(staff_pages.make_router())
+    app.include_router(review_pages.make_router())
 
     # ---------------------------------------------------------------- extraction (M4): results with their evidence, review, retry, the tenant's policy
     # A 'document' here is a clean upload (its id); the extraction belongs to the released copy. Nothing here accepts a document against a requirement.
@@ -1054,6 +1056,114 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                                                   (view == "pending" and (ck["still_being_read"] or ck["could_not_be_read"]))))
                 if keep: out.append(row)
         return {"view": view, "items": out}
+
+    # ---------------------------------------------------------------- the review UI (M9): two READ-ONLY views over what M5-M8 already store
+    LAST_ACTIVITY = """SELECT greatest(j.updated_at,
+        (SELECT max(created_at) FROM mda.uploads x WHERE x.tenant_id = j.tenant_id AND x.job_id = j.id),
+        (SELECT max(created_at) FROM mda.evidence_links x WHERE x.tenant_id = j.tenant_id AND x.job_id = j.id),
+        (SELECT max(created_at) FROM mda.requirement_decisions x WHERE x.tenant_id = j.tenant_id AND x.job_id = j.id),
+        (SELECT max(created_at) FROM mda.job_facts x WHERE x.tenant_id = j.tenant_id AND x.job_id = j.id),
+        (SELECT max(created_at) FROM mda.chase_drafts x WHERE x.tenant_id = j.tenant_id AND x.job_id = j.id),
+        (SELECT max(created_at) FROM mda.draft_decisions x WHERE x.tenant_id = j.tenant_id AND x.job_id = j.id),
+        (SELECT max(created_at) FROM mda.draft_handoffs x WHERE x.tenant_id = j.tenant_id AND x.job_id = j.id),
+        (SELECT max(created_at) FROM mda.staff_send_reports x WHERE x.tenant_id = j.tenant_id AND x.job_id = j.id)) FROM mda.jobs j WHERE j.tenant_id = %s AND j.id = %s"""
+
+    def queue_events(cur, tid, jid, doc, did, last):
+        """The timestamps an exception's age can start from (src/api/queue.py AGE_BASIS). Reads only."""
+        t, j = str(tid), str(jid)
+        cur.execute("""SELECT j.created_at,
+                (SELECT created_at FROM mda.uploads WHERE tenant_id = %s AND id = %s),
+                (SELECT max(created_at) FROM mda.uploads WHERE tenant_id = %s AND job_id = %s),
+                (SELECT created_at FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s),
+                (SELECT max(created_at) FROM mda.draft_decisions WHERE tenant_id = %s AND draft_id = %s AND action = 'approve'),
+                (SELECT min(created_at) FROM mda.draft_handoffs WHERE tenant_id = %s AND draft_id = %s),
+                (SELECT max(created_at) FROM mda.staff_send_reports WHERE tenant_id = %s AND draft_id = %s)
+            FROM mda.jobs j WHERE j.tenant_id = %s AND j.id = %s""", (t, str(doc) if doc else None, t, j, t, str(did) if did else None, t, str(did) if did else None,
+                                                                    t, str(did) if did else None, t, str(did) if did else None, t, j))
+        names = ("job_created", "document", "latest_upload", "draft_created", "approved", "first_opened", "last_report")
+        return {**dict(zip(names, cur.fetchone())), "last_activity": last}
+
+    QUEUE_MAX = 500                   # the most recent jobs by period end; the response says when there are more
+
+    @app.get("/v1/tenants/{tid}/queue")
+    def review_queue(tid: uuid.UUID, p: Principal = Depends(auth)):
+        """READ-ONLY (M9). Every job with its lane, severity and one-line exception for the split-triage screen, computed from the checklist (by the
+        engine, not stored), the latest draft and the delivery flag. The VAT due date is derived for display (src/api/queue.py); nothing is written."""
+        out, now = [], dt.datetime.now(dt.timezone.utc)
+        with tenant(p, tid) as cur:
+            cur.execute("""SELECT j.id, j.title, j.period_start, j.period_end, j.status, j.created_by, c.id, c.name FROM mda.jobs j
+                           JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s ORDER BY j.period_end DESC, lower(j.title) LIMIT %s""", (str(tid), QUEUE_MAX + 1))
+            jobs = cur.fetchall(); truncated = len(jobs) > QUEUE_MAX
+            for jid, title, ps, pe, status, owner, cid, cname in jobs[:QUEUE_MAX]:
+                r = None
+                try:
+                    inp = req_store.gather(cur, tid, jid); t_, job_ = req_store.to_engine(inp); r = req_engine.evaluate(t_, job_)
+                except req_store.NoTemplate: pass
+                cur.execute("SELECT id FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s ORDER BY version DESC LIMIT 1", (str(tid), str(jid)))
+                d = cur.fetchone(); latest = None
+                if d:
+                    cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(d[0])))
+                    st = draft_state(cur, tid, one(cur))
+                    latest = {"id": str(d[0]), "version": st["version"], "status": st["status"], "message_sha256": st["message_sha256"],
+                              "handoff": {k: st["handoff"][k] for k in ("outcome", "opened_count", "system_send")}}
+                delivery = job_delivery(cur, tid, jid)
+                c = queue_rules.classify(r, latest, delivery)
+                cur.execute(LAST_ACTIVITY, (str(tid), str(jid)))
+                last = cur.fetchone()[0]
+                events = queue_events(cur, tid, jid, c["exception"]["document"], d[0] if d else None, last)
+                age_days, since, basis = queue_rules.age(c["exception"]["code"], events, now)
+                cur.execute("SELECT mda.member_name(%s, %s)", (str(tid), str(owner)))
+                oname = cur.fetchone()[0]
+                tkey = r["template"]["key"] if r else None
+                exc = c["exception"]
+                item = next((i for i in r["items"] if i["key"] == exc["item"]), None) if r and exc["item"] else None
+                out.append({"id": str(jid), "title": title, "client_id": str(cid), "client": cname, "status": status,
+                            "period_start": ps.isoformat(), "period_end": pe.isoformat(), "period_text": r["period"]["text"] if r else None,
+                            "template": {"key": tkey, "title": r["template"]["title"]} if r else None,
+                            "due_date": queue_rules.vat_due(pe).isoformat() if tkey and tkey.startswith("vat") else None,
+                            "due_rule": "VAT due (derived: period end + 1 month + 7 days)" if tkey and tkey.startswith("vat") else None,
+                            "last_activity": last.isoformat(), "age_days": age_days, "age_since": since.isoformat() if since else None, "age_basis": basis,
+                            "owner": {"id": str(owner), "name": oname, "initials": queue_rules.initials(oname)},
+                            "summary": r["summary"] if r else None, "checklist_version": req_store.inputs_sha256(inp) if r else None,
+                            "lane": c["lane"], "group": c["group"], "tone": c["tone"],
+                            "exception": {**exc, "item_label": item["label"] if item else None, "explanation": item["explanation"] if item else None},
+                            "missing": [{"key": i["key"], "label": i["label"]} for i in r["items"] if i["state"] == "missing"] if r else [],
+                            "latest_draft": latest, "delivery": delivery})
+        out.sort(key=queue_rules.sort_key)
+        counts = {g: sum(1 for x in out if x["group"] == g) for g in queue_rules.GROUPS}
+        return {"items": out, "counts": counts, "lanes": list(queue_rules.LANES), "read_only": True, "truncated": truncated, "max_jobs": QUEUE_MAX,
+                "note": "Computed on request from the checklist, drafts and hand-offs; nothing here is stored. Due dates are derived for VAT jobs only."}
+
+    @app.get("/v1/tenants/{tid}/drafts/{did}/proof-chain")
+    def proof_chain(tid: uuid.UUID, did: uuid.UUID, p: Principal = Depends(auth)):
+        """READ-ONLY (M9). The four steps of one exact message: drafted (from which checklist), approved (who, when, fingerprint), opened in Gmail or
+        a mail app (who, when, how often), reported sent (what staff said). Opening is not sending; a report is a person's word, not a receipt."""
+        with tenant(p, tid) as cur:
+            d = load_draft(cur, tid, did)
+            st = draft_state(cur, tid, d)
+            def name(uid):
+                cur.execute("SELECT coalesce(mda.member_name(%s, %s), 'a member')", (str(tid), str(uid)))
+                return cur.fetchone()[0]
+            dec = st["decision"]
+            steps = [{"step": "draft", "done": True, "at": d["created_at"].isoformat(), "by": name(d["created_by"]), "version": d["version"],
+                      "checklist_version": d["checklist_version"], "items": [i["key"] for i in d["items"]], "origin": d["origin"]}]
+            approved = bool(dec and dec["action"] == "approve")
+            steps.append({"step": "approved", "done": approved, "valid": st["status"] == "approved",
+                          "at": dec["created_at"].isoformat() if approved else None, "by": name(dec["created_by"]) if approved else None,
+                          "message_sha256": dec["message_sha256"] if approved else None, "stale_reasons": st["stale_reasons"], "stale_text": st["stale_text"],
+                          "rejected": bool(dec and dec["action"] == "reject")})
+            opened = []
+            if approved:
+                cur.execute("""SELECT kind, created_at, created_by FROM mda.draft_handoffs WHERE tenant_id = %s AND decision_id = %s ORDER BY created_at""",
+                            (str(tid), str(dec["id"])))
+                opened = [{"kind": k, "at": a.isoformat(), "by": name(b)} for k, a, b in cur.fetchall()]
+            steps.append({"step": "opened", "done": bool(opened), "first": opened[0] if opened else None, "latest": opened[-1] if opened else None,
+                          "count": len(opened), "by_kind": st["handoff"]["opened"]})
+            reports = st["handoff"]["reports"]
+            sent = [r_ for r_ in reports if r_["kind"] in ("sent_unchanged", "sent_changed")]
+            steps.append({"step": "reported_sent", "done": bool(sent), "reports": reports, "outcome": st["handoff"]["outcome"]})
+        return {"draft_id": str(did), "job_id": str(d["job_id"]), "status": st["status"], "steps": steps, "sent_by_system": False,
+                "note": "Opening Gmail is not proof of sending. Reported sent is an explicit user report, not a delivery receipt."}
 
     # ---------------------------------------------------------------- send intents (M7): only through the loopback test transport; off by default
     INTENT_COLS = "id, job_id, draft_id, decision_id, recipient, message_sha256, transport, state, reason, provider_message_id, attempts, created_at, created_by, updated_at"

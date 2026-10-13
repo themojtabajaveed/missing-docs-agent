@@ -10,7 +10,7 @@ EVIDENCE := artifacts/milestones/M0
 SETUP_LOG := $(EVIDENCE)/setup_transcript.txt
 
 # M2 needs PostgreSQL 16 SERVER binaries (initdb, pg_ctl) for its throwaway test cluster; it fails loudly if they are missing.
-.PHONY: test-handoff test-handoff-ui evidence-m8 negative-check-m8 verify-m8 test-dispatch test-send-races evidence-m7 negative-check-m7 verify-m7 test-approval test-ui demo evidence-m6 negative-check-m6 verify-m6 test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
+.PHONY: test-review test-review-ui demo-dense evidence-m9 negative-check-m9 verify-m9 test-handoff test-handoff-ui evidence-m8 negative-check-m8 verify-m8 test-dispatch test-send-races evidence-m7 negative-check-m7 verify-m7 test-approval test-ui demo evidence-m6 negative-check-m6 verify-m6 test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
 
 # Create the virtualenv and install the hashed lockfile (refuses unhashed or mismatched packages).
 # The full transcript, including `pip check` and the resulting package list, is saved as evidence. Re-running rewrites it.
@@ -313,3 +313,32 @@ negative-check-m8:
 verify-m8: test-handoff test-handoff-ui evidence-m8 negative-check-m8
 	$(PY) scripts/m8_audit.py verify
 
+
+# ------------------------------------------------------------------------------------------------ M9: the accountant review screen (/review)
+# Evidence goes to artifacts/milestones/M9/. Demo-ready on this machine only, not deployed. Two new READ-ONLY endpoints (GET /queue, GET
+# /drafts/{id}/proof-chain); every action on the screen uses the existing M5-M8 endpoints. The system still sends nothing.
+M9_EVIDENCE := artifacts/milestones/M9
+
+# Lanes, severity, the derived VAT due date and the sort (pure), then the two read-only endpoints as the real database roles: tenancy, roles, no rows written.
+test-review:
+	mkdir -p $(M9_EVIDENCE)
+	$(M2_PYTEST) tests/test_review_queue.py --junitxml=$(M9_EVIDENCE)/review_junit.xml 2>&1 | tee $(M9_EVIDENCE)/review.log
+
+# The review screen in Chromium at 390 px and 1280 px: queue, evidence review, chase draft and proof chain; axe, keyboard, CSP, nothing leaves the machine.
+test-review-ui:
+	rm -rf $(M9_EVIDENCE)/browser; mkdir -p $(M9_EVIDENCE)/browser
+	MDA_BROWSER_OUT=$(M9_EVIDENCE)/browser $(M2_PYTEST) tests/test_review_ui_browser.py --junitxml=$(M9_EVIDENCE)/review_ui_junit.xml 2>&1 | tee $(M9_EVIDENCE)/review_ui.log
+
+# The local demo with seventeen more fictional jobs in every queue state (synthetic data, this machine only).
+demo-dense:
+	$(PY) scripts/demo.py --dense
+
+evidence-m9:
+	$(PY) scripts/m9_audit.py lifecycle
+	$(PY) scripts/m9_audit.py demo-check
+
+negative-check-m9:
+	$(PY) scripts/m9_audit.py negative-check
+
+verify-m9: test-review test-review-ui evidence-m9 negative-check-m9
+	$(PY) scripts/m9_audit.py verify

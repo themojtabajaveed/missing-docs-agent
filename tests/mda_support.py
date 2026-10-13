@@ -138,7 +138,7 @@ def new_cluster() -> Cluster:
     return c
 
 
-def build_database(c: Cluster, name: str, store_dir: pathlib.Path, environment="demo", do_seed=True) -> Env:
+def build_database(c: Cluster, name: str, store_dir: pathlib.Path, environment="demo", do_seed=True, seed_jobs=True) -> Env:
     c.create_database(name)
     admin = c.connect(name)
     try:
@@ -152,7 +152,7 @@ def build_database(c: Cluster, name: str, store_dir: pathlib.Path, environment="
     env = Env(c, name, store_dir)
     if do_seed:
         svc = env.conn("mda_service")
-        try: seedmod.seed(svc, LocalObjectStore(store_dir), environment)
+        try: seedmod.seed(svc, LocalObjectStore(store_dir), environment, with_jobs=seed_jobs)
         finally: svc.close()
     return env
 

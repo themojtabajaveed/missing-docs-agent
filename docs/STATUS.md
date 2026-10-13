@@ -363,3 +363,31 @@ Evidence: `artifacts/milestones/M8/` (junit, browser screenshots at 390 px and 1
 4. A v4 extraction prompt that reports a sales invoice's issuer and a statement's account, with its own eval.
 5. M10: reminders and stop-on-arrival.
 
+## 27. Milestone 9 update (the accountant review screen: split-triage queue, evidence review, chase draft with proof chain)
+
+Evidence: `artifacts/milestones/M9/` (junit, browser screenshots at 390 px and 1280 px, axe results, lifecycle transcript, dense demo check, negative check). Regenerate with `make verify-m9`. Summary: `docs/milestones/M9.md`. Design: ADR-015 and `docs/milestones/M9_PLAN.md`. **Demo-ready, not deployed**; synthetic data only; the system sends nothing.
+
+| Requirement | State and evidence |
+|---|---|
+| The split-triage queue is the default home, sorted by severity then due date, with lanes, filters and search | Done: `tests/test_review_ui_browser.py::test_the_queue_is_the_default_home_and_works_from_the_keyboard`, `tests/test_review_queue.py::test_initials_and_the_sort_order` |
+| Every job gets exactly one lane and one exception; green only for complete | Done: `tests/test_review_queue.py::test_every_job_gets_exactly_one_lane_and_exception`, `tests/test_review_queue.py::test_the_most_specific_problem_wins_and_the_choice_is_stable`, `tests/test_review_queue.py::test_the_queue_follows_a_job_through_every_lane_on_the_real_api` |
+| The VAT due date is derived (period end + 1 month + 7 days) | Done: `tests/test_review_queue.py::test_the_vat_due_date_is_one_month_and_seven_days_after_the_period` |
+| The two new endpoints are read-only, for any member, never another practice | Done: `tests/test_review_queue.py::test_the_two_views_write_nothing_and_any_member_may_read_them`, `tests/test_review_queue.py::test_another_practice_and_a_stranger_see_nothing` |
+| J/K and single keys move; no single key decides; the only bulk action is a CSV export | Done: `tests/test_review_ui_browser.py::test_the_queue_is_the_default_home_and_works_from_the_keyboard`, `tests/test_review_ui_browser.py::test_the_only_bulk_action_is_an_export_and_nothing_can_be_sent_from_the_queue` |
+| A finding is decided with an explicit verb and a required reason; "does not approve an email" | Done: `tests/test_review_ui_browser.py::test_a_wrong_period_finding_is_confirmed_with_a_required_reason`, `tests/test_review_ui_browser.py::test_rejecting_an_out_of_period_finding_only_offers_a_correction`, `tests/test_review_ui_browser.py::test_a_document_waiting_for_a_person_is_accepted_with_a_reason` |
+| Open in Gmail disabled until exact-message approval; opens exactly that message; any edit locks it again | Done: `tests/test_review_ui_browser.py::test_gmail_unlocks_only_for_the_exact_approved_message_and_locks_again_after_an_edit` |
+| The proof chain: draft, approved (full fingerprint), opened, reported sent; opening is not sending | Done: `tests/test_review_queue.py::test_the_proof_chain_of_one_exact_message`, `tests/test_review_queue.py::test_an_edit_breaks_the_chain_back_to_a_new_draft` |
+| A read-only member is offered no decision | Done: `tests/test_review_ui_browser.py::test_a_read_only_member_is_offered_no_decision` |
+| Document text is text, the CSP holds, fonts are self-hosted, nothing leaves the machine | Done: `tests/test_review_ui_browser.py::test_document_text_is_text_the_csp_holds_and_nothing_leaves_the_machine`, `tests/test_review_ui_browser.py::test_the_review_screen_cannot_reach_a_send_endpoint_and_the_fonts_are_free` |
+| About 20 synthetic jobs in every state for the demo | Done: `scripts/demo.py --dense` shows exactly 20 jobs on every run (no seeded year-end rows); `artifacts/milestones/M9/demo_dense_check.json` (run twice, identical) |
+| The Clients page renders in the new shell (founder's demo finding) | Done: `tests/test_review_ui_browser.py::test_clients_render_in_the_review_shell_not_the_old_staff_page` |
+| Age is days in the current state, not 0 everywhere (founder's demo finding) | Done: `tests/test_review_queue.py::test_age_counts_from_the_event_that_started_the_state`, `tests/test_review_queue.py::test_a_document_that_needs_a_person_is_the_exception_shown`, `tests/test_review_ui_browser.py::test_age_is_shown_as_days_in_the_current_state` |
+| A person's keyboard and screen-reader pass | **Not done**: a human acceptance step (R45) |
+
+## 28. Next five tasks after M9
+
+1. Founder: run `python scripts/demo.py --dense`, walk the three `/review` screens against the mockups, and decide on the M9 PR.
+2. Founder: the manual keyboard and screen-reader spot check over `/review` (R45).
+3. Owner assignment: a real owner per job (a column, an endpoint and an audit row), so the owner filter means "mine", not "who opened it".
+4. Due dates from the client's real VAT stagger and scheme (R51), instead of the derived default.
+5. Per-accountant mailbox connection (M8_PLAN section 9), with the OAuth verification decision.

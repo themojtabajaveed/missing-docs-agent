@@ -34,7 +34,9 @@ def object_id(p): return sid("object", p)
 SAMPLE_BYTES = {p.key: f"SYNTHETIC receipt for {p.name}\nTotal: 12.50 GBP\n".encode() for p in PRACTICES}
 
 
-def seed(svc_conn, store, environment: str) -> dict:
+def seed(svc_conn, store, environment: str, with_jobs: bool = True) -> dict:
+    """with_jobs=False seeds the practices, people and clients but not the year-end jobs or the sample object (used only by the dense demo,
+    scripts/demo.py --dense, so its queue shows exactly the jobs it builds). Every test seeds the jobs."""
     if environment not in ("demo", "staging"): raise RuntimeError(f"refusing to seed synthetic practices into a {environment!r} deployment")
     out = {"tenants": 0, "users": 0, "memberships": 0, "clients": 0, "jobs": 0, "objects": 0}
     S = SYSTEM_PRINCIPAL
@@ -68,10 +70,11 @@ def seed(svc_conn, store, environment: str) -> dict:
                 cur.execute("INSERT INTO mda.clients (id, tenant_id, name, reference) VALUES (%s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
                             (str(client_id(p.key, ref)), str(T), f"{name} [{p.key}]", ref))
                 out["clients"] += cur.rowcount
-                for n in (1, 2):
+                for n in ((1, 2) if with_jobs else ()):
                     cur.execute("INSERT INTO mda.jobs (id, tenant_id, client_id, title, period_start, period_end, status) VALUES (%s, %s, %s, %s, %s, %s, 'open') ON CONFLICT (id) DO NOTHING",
                                 (str(job_id(p.key, ref, n)), str(T), str(client_id(p.key, ref)), f"Year end {2024 + n} - {ref}", f"{2024 + n - 1}-04-06", f"{2024 + n}-04-05"))
                     out["jobs"] += cur.rowcount
+            if not with_jobs: continue
             data, O = SAMPLE_BYTES[p.key], object_id(p.key)
             cur.execute("""INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256)
                            VALUES (%s, %s, %s, %s, 'receipt-synthetic.txt', 'text/plain', %s, %s) ON CONFLICT (id) DO NOTHING""",

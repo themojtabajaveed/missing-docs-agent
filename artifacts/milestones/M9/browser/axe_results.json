@@ -1,0 +1,62 @@
+[
+ {
+  "page": "review-queue",
+  "width": "phone",
+  "axe_version": "4.10.3",
+  "violations": []
+ },
+ {
+  "page": "review-queue",
+  "width": "desktop",
+  "axe_version": "4.10.3",
+  "violations": []
+ },
+ {
+  "page": "review-clients",
+  "width": "phone",
+  "axe_version": "4.10.3",
+  "violations": []
+ },
+ {
+  "page": "review-clients",
+  "width": "desktop",
+  "axe_version": "4.10.3",
+  "violations": []
+ },
+ {
+  "page": "review-evidence",
+  "width": "phone",
+  "axe_version": "4.10.3",
+  "violations": []
+ },
+ {
+  "page": "review-evidence",
+  "width": "desktop",
+  "axe_version": "4.10.3",
+  "violations": []
+ },
+ {
+  "page": "review-draft-pending",
+  "width": "phone",
+  "axe_version": "4.10.3",
+  "violations": []
+ },
+ {
+  "page": "review-draft-approved",
+  "width": "phone",
+  "axe_version": "4.10.3",
+  "violations": []
+ },
+ {
+  "page": "review-draft-pending",
+  "width": "desktop",
+  "axe_version": "4.10.3",
+  "violations": []
+ },
+ {
+  "page": "review-draft-approved",
+  "width": "desktop",
+  "axe_version": "4.10.3",
+  "violations": []
+ }
+]
