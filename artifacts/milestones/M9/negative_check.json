@@ -3,7 +3,7 @@
   "failing": [],
   "name": "control: unmutated copy passes the same test selection",
   "ok": true,
-  "tests_run": 44
+  "tests_run": 49
  },
  "mutations": [
   {
@@ -261,6 +261,65 @@
    "applied": true,
    "detected": true,
    "failing": [
+    "tests.test_review_ui_browser::test_clients_render_in_the_review_shell_not_the_old_staff_page[desktop]",
+    "tests.test_review_ui_browser::test_clients_render_in_the_review_shell_not_the_old_staff_page[phone]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/static/review/index.html",
+   "name": "ui: Clients opens the old staff board again",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_ui_browser::test_clients_render_in_the_review_shell_not_the_old_staff_page[desktop]",
+    "tests.test_review_ui_browser::test_clients_render_in_the_review_shell_not_the_old_staff_page[phone]"
+   ],
+   "failing_total": 2,
+   "file": "src/api/static/review/app.js",
+   "name": "ui: the queue's client file is the old staff page",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_ui_browser::test_age_is_shown_as_days_in_the_current_state"
+   ],
+   "failing_total": 1,
+   "file": "src/api/static/review/app.js",
+   "name": "ui: an age of zero reads as 0d",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_a_document_that_needs_a_person_is_the_exception_shown",
+    "tests.test_review_queue::test_age_counts_from_the_event_that_started_the_state"
+   ],
+   "failing_total": 2,
+   "file": "src/api/queue.py",
+   "name": "queue: age counts from any activity",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_review_queue::test_a_document_that_needs_a_person_is_the_exception_shown",
+    "tests.test_review_ui_browser::test_age_is_shown_as_days_in_the_current_state"
+   ],
+   "failing_total": 2,
+   "file": "src/api/app.py",
+   "name": "api: a document finding's age ignores the document",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
     "tests.test_review_ui_browser::test_document_text_is_text_the_csp_holds_and_nothing_leaves_the_machine"
    ],
    "failing_total": 1,
@@ -269,7 +328,7 @@
    "tests_run": 1
   }
  ],
- "n_mutations": 22,
+ "n_mutations": 27,
  "ok": true,
  "problems": []
 }

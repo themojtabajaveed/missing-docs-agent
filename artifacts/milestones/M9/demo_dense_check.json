@@ -1,75 +1,157 @@
 {
+ "base": {
+  "VAT Q1 2026 - Fenwick Bakery Ltd": [
+   "needs_decision",
+   "wrong_period"
+  ],
+  "VAT Q1 2026 - Marlow Plumbing Services": [
+   "needs_decision",
+   "wrong_client"
+  ],
+  "VAT Q1 2026 - Quill & Co Design": [
+   "being_read",
+   "being_read"
+  ]
+ },
  "counts": {
   "being_read": 2,
   "complete": 1,
-  "needs_decision": 16,
+  "needs_decision": 10,
   "not_delivered": 2,
   "ready_to_send": 3,
   "waiting_on_client": 2
  },
  "dense": true,
  "exit_code": 0,
+ "jobs_total": 20,
  "ok": true,
  "plans": {
   "approval_stale": [
    "needs_decision",
-   "approval_stale"
+   "approval_stale",
+   4,
+   "since the change that made the approval stale"
   ],
   "awaiting_approval": [
    "needs_decision",
-   "awaiting_approval"
+   "awaiting_approval",
+   1,
+   "since this draft was made"
   ],
   "being_read": [
    "being_read",
-   "being_read"
+   "being_read",
+   0,
+   "since the latest document arrived"
   ],
   "complete": [
    "complete",
-   "complete"
+   "complete",
+   8,
+   "since the last change"
   ],
   "missing": [
    "needs_decision",
-   "missing"
+   "missing",
+   21,
+   "since the job was opened"
   ],
   "needs_review": [
    "needs_decision",
-   "needs_review"
+   "needs_review",
+   0,
+   "since the document arrived"
   ],
-  "not_delivered": [
+  "not_delivered:Harrowgate Joinery": [
    "not_delivered",
-   "not_delivered"
+   "not_delivered",
+   9,
+   "since the bounce was reported"
+  ],
+  "not_delivered:Pellow & Daughters Florists": [
+   "not_delivered",
+   "not_delivered",
+   3,
+   "since the bounce was reported"
   ],
   "question": [
    "needs_decision",
-   "question"
+   "question",
+   12,
+   "since the job was opened"
   ],
-  "ready": [
+  "ready:Kestrel Lane Removals": [
    "ready_to_send",
-   "ready_to_send"
+   "ready_to_send",
+   2,
+   "since it was approved"
+  ],
+  "ready:Whitlow Garden Design": [
+   "ready_to_send",
+   "ready_to_send",
+   6,
+   "since it was approved"
   ],
   "reported_not_sent": [
    "ready_to_send",
-   "reported_not_sent"
+   "reported_not_sent",
+   3,
+   "since it was reported not sent"
   ],
   "unreadable": [
    "needs_decision",
-   "unreadable_document"
+   "unreadable_document",
+   1,
+   "since the document arrived"
   ],
   "waiting": [
    "waiting_on_client",
-   "waiting_on_client"
+   "waiting_on_client",
+   14,
+   "since the chase was first opened"
   ],
   "waiting_changed": [
    "waiting_on_client",
-   "waiting_on_client"
+   "waiting_on_client",
+   27,
+   "since the chase was first opened"
   ],
   "wrong_client": [
    "needs_decision",
-   "wrong_client"
+   "wrong_client",
+   5,
+   "since the document arrived"
   ],
   "wrong_period": [
    "needs_decision",
-   "wrong_period"
+   "wrong_period",
+   2,
+   "since the document arrived"
   ]
- }
+ },
+ "runs": 2,
+ "second_run_exit_code": 0,
+ "second_run_identical": true,
+ "titles": [
+  "VAT Q1 2026 - Fenwick Bakery Ltd",
+  "VAT Q1 2026 - Marlow Plumbing Services",
+  "VAT Q1 2026 - Orchard Row Physiotherapy",
+  "VAT Q1 2026 - Quill & Co Design",
+  "VAT Q2 2026 - Ashdown Electrical",
+  "VAT Q2 2026 - Ember & Oak Kitchens",
+  "VAT Q2 2026 - Harrowgate Joinery",
+  "VAT Q2 2026 - Linden Lane Nursery",
+  "VAT Q2 2026 - Moorcroft Dental Care",
+  "VAT Q2 2026 - Whitlow Garden Design",
+  "VAT Q3 2026 - Brackwater Cycles",
+  "VAT Q3 2026 - Calder Bridge Bakehouse",
+  "VAT Q3 2026 - Corbel Architects",
+  "VAT Q3 2026 - Fernhill Yoga Studio",
+  "VAT Q3 2026 - Greyfriars Print Studio",
+  "VAT Q3 2026 - Kestrel Lane Removals",
+  "VAT Q3 2026 - Pellow & Daughters Florists",
+  "VAT Q3 2026 - Saltmarsh Veterinary Practice",
+  "VAT Q3 2026 - Tolland Coffee Roasters",
+  "VAT Q4 2025 - Penrose Tailoring"
+ ]
 }
