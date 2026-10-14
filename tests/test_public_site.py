@@ -1,4 +1,4 @@
-"""The public DocsDue demo site (M10) over HTTP, without a database (storage is a recording fake). Part of: make test-public.
+"""The public demo site (M10) over HTTP, without a database (storage is a recording fake). Part of: make test-public.
 
 Proves: the app starts only with MDA_PUBLIC_DEMO=1 and exposes exactly its listed routes; safe headers and no cookie on every response,
 including errors; the banner and the honest claims on every page; no inline script or style; the demo dataset is read-only and identical for

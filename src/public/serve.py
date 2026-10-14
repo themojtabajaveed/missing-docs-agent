@@ -1,4 +1,4 @@
-"""Start the public DocsDue demo site:  MDA_PUBLIC_DEMO=1 python -m public.serve   (run from src/, or with PYTHONPATH=src).
+"""Start the public demo site:  MDA_PUBLIC_DEMO=1 python -m public.serve   (run from src/, or with PYTHONPATH=src).
 
 Binds to 127.0.0.1 by default; on a host (Render) set DOCSDUE_HOST=0.0.0.0 and PORT. Refuses to start without MDA_PUBLIC_DEMO=1. Reads no model
 provider key and starts no worker: the demo serves a fixed, pre-computed synthetic dataset."""

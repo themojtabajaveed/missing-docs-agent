@@ -1,4 +1,4 @@
-"""Screenshots of every state of the public DocsDue demo site at 390 px and 1280 px (M10 craft pass): before/after evidence for design review.
+"""Screenshots of every state of the public demo site at 390 px and 1280 px (M10 craft pass): before/after evidence for design review.
 
   python scripts/capture_site_shots.py OUT_DIR [--src SRC_DIR] [--widths 390,1280] [--only demo-queue,demo-review]
 

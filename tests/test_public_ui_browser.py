@@ -1,4 +1,4 @@
-"""The public DocsDue demo site (M10) in a real browser (Playwright Chromium) against the real app under uvicorn. Part of: make test-public-ui.
+"""The public demo site (M10) in a real browser (Playwright Chromium) against the real app under uvicorn. Part of: make test-public-ui.
 
 Checked at 390 px and 1280 px: the landing, pilot, privacy and error pages and the demo screens (queue, clients, evidence review, chase draft)
 show the banner, have no serious or critical axe-core violation and do not scroll sideways; the demo can be explored by mouse and keyboard but
@@ -7,6 +7,7 @@ while exploring; the pilot form's error summary, success page and failure state;
 nothing is requested from another origin. Screenshots and axe results go to MDA_BROWSER_OUT (make test-public-ui: artifacts/milestones/M10/browser/)."""
 import itertools, json, pathlib, re, socket, threading, time
 import pytest, uvicorn
+import product
 from public import app as P, pages
 from public.settings import Settings
 from test_staff_ui_browser import browser, axe, no_sideways                    # noqa: F401 (fixtures)
@@ -101,7 +102,7 @@ def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width
     try:
         page = ctx.new_page()
         page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
-        assert page.locator("ol#rows li[data-job]").count() == 20 and page.title() == "DocsDue demo: review queue"
+        assert page.locator("ol#rows li[data-job]").count() == 20 and page.title() == f"{product.NAME} demo: review queue"
         banner = page.locator(".demo-banner").inner_text()
         assert banner.startswith(pages.BANNER) and "nothing is saved or sent" in banner and pages.uk_date(SNAP["built_at"]) in banner
         assert page.locator("#me").inner_text() == "DV"

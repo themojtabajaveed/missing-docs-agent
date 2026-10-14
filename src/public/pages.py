@@ -1,19 +1,23 @@
-"""Server-rendered pages of the public DocsDue demo site (M10): landing, pilot request, privacy notice and error pages. Plain HTML, no script,
+"""Server-rendered pages of the public demo site (M10): landing, pilot request, privacy notice and error pages. Plain HTML, no script,
 UK spelling. Every dynamic value is escaped. Every page carries the banner "Synthetic data. Not for real client documents." The claims are
-deliberately modest: DocsDue is a demo on a fixed fictional dataset; it is not deployed to any firm, no firm uses it, and it never sends email.
+deliberately modest: the product is a demo on a fixed fictional dataset; it is not deployed to any firm, no firm uses it, and it never sends email.
 
 The product pictures on the landing page are real screenshots of the demo screens (scripts/capture_product_shots.py), not mock-ups; their
-sizes and descriptions come from static/shots/manifest.json."""
+sizes and descriptions come from static/shots/manifest.json. The product's name comes from product.NAME, read at render time."""
 import json, pathlib
 from html import escape as e
+import product
 
 BANNER = "Synthetic data. Not for real client documents."
 NOTICE_VERSION = "2026-10-14"
 CLOSED = {"switched_off": "Pilot requests are closed at the moment.",
           "operator_not_set": "Pilot requests open once the operator's name and contact address are published in the privacy notice.",
           "no_database": "Pilot requests are closed at the moment: there is nowhere safe to store them yet."}
-DESCRIPTION = ("DocsDue is a demo of a review queue for UK accountancy practices: it shows which client documents are still missing for a VAT "
-               "return and drafts the chase for a person to approve. Fictional data only.")
+def description() -> str:
+    return (f"{product.NAME} is a demo of a review queue for UK accountancy practices: it shows which client documents are still missing for a VAT "
+            "return and drafts the chase for a person to approve. Fictional data only.")
+
+
 FONTS = ("/review/static/fonts/ibm-plex-sans-latin-400-normal.woff2", "/review/static/fonts/source-serif-4-latin-400-normal.woff2")
 NAV = (("home", "/", "About"), ("demo", "/demo", "Try the demo"), ("pilot", "/pilot", "Request a pilot"), ("privacy", "/privacy", "Privacy"))
 SHOTS_DIR = pathlib.Path(__file__).resolve().parent / "static" / "shots"
@@ -35,26 +39,27 @@ def shots() -> dict:
 def layout(title: str, body: str, current: str | None = None) -> str:
     nav = "".join(f'<a href="{href}"{" aria-current=\"page\"" if key == current else ""}>{label}</a>' for key, href, label in NAV)
     preload = "".join(f'<link rel="preload" href="{f}" as="font" type="font/woff2" crossorigin>' for f in FONTS)
+    n = e(product.NAME)
     return f"""<!doctype html>
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="{e(DESCRIPTION)}">
+<meta name="description" content="{e(description())}">
 <meta name="theme-color" content="#f6f4ef">
-<title>{e(title)} · DocsDue</title>
+<title>{e(title)} · {n}</title>
 {preload}
 <link rel="stylesheet" href="/static/public.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<p class="demo-banner" role="note"><strong>{BANNER}</strong> DocsDue is a demo on a fixed fictional dataset.</p>
-<header class="site-head"><div class="wrap head-row"><a class="brand" href="/">DocsDue <span class="brand-tag">Demo</span></a><nav class="site-nav" aria-label="Main">{nav}</nav></div></header>
+<p class="demo-banner" role="note"><strong>{BANNER}</strong> {n} is a demo on a fixed fictional dataset.</p>
+<header class="site-head"><div class="wrap head-row"><a class="brand" href="/">{n} <span class="brand-tag">Demo</span></a><nav class="site-nav" aria-label="Main">{nav}</nav></div></header>
 <main id="main" tabindex="-1">
 {body}
 </main>
-<footer class="site-foot"><div class="wrap foot-row"><p class="foot-truth">DocsDue is a demo on synthetic data. It is not deployed to any firm, no firm is using it, and it never sends email. Not for real client documents.</p>
+<footer class="site-foot"><div class="wrap foot-row"><p class="foot-truth">{n} is a demo on synthetic data. It is not deployed to any firm, no firm is using it, and it never sends email. Not for real client documents.</p>
 <p class="foot-links"><a href="/demo">Try the demo</a><a href="/pilot">Request a pilot</a><a href="/privacy">Privacy notice</a></p></div></footer>
 </body>
 </html>
@@ -85,7 +90,7 @@ def landing(built_at: str | None) -> str:
 <section class="hero wrap" aria-labelledby="top">
 <p class="eyebrow">For UK accountancy practices · VAT returns</p>
 <h1 id="top" class="display">Know which client documents are still missing, and chase them without the busywork.</h1>
-<p class="lede">DocsDue reads the documents a client sends for their VAT return, checks each one against what the period needs, and drafts the chase email for anything still missing. A person approves the exact message. It opens in their own mailbox, and they press Send.</p>
+<p class="lede">{e(product.NAME)} reads the documents a client sends for their VAT return, checks each one against what the period needs, and drafts the chase email for anything still missing. A person approves the exact message. It opens in their own mailbox, and they press Send.</p>
 <p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/pilot">Request a pilot</a></p>
 <p class="fineprint">Fictional data throughout. Nothing you do in the demo is saved or sent.</p>
 </section>
@@ -132,7 +137,7 @@ def pilot_form(token: str, closed: str | None = None, errors: dict | None = None
 <div class="notice" role="status"><h2 class="notice-title">Requests are closed for now</h2>
 <p>{e(CLOSED.get(closed, CLOSED["switched_off"]))}</p>
 <p>Nothing has been collected.</p></div>
-<p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/">About DocsDue</a></p>
+<p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/">About {e(product.NAME)}</a></p>
 </div>""", "pilot")
     def field(name, label, kind="text", maxlength=100, required=True, autocomplete=None, hint=None):
         err = errs.get(name)
@@ -175,12 +180,12 @@ def pilot_form(token: str, closed: str | None = None, errors: dict | None = None
 
 
 def pilot_thanks() -> str:
-    return layout("Request received", """<div class="wrap narrow page-pad">
+    return layout("Request received", f"""<div class="wrap narrow page-pad">
 <p class="eyebrow">Request a pilot</p>
 <h1>Request received</h1>
 <div class="ok" role="status"><p><strong>Your request has been saved.</strong> We will reply by email. Nothing has been sent to you automatically.</p></div>
 <p>Thank you. While you wait, the demo shows the review queue, the evidence behind each finding and the chase draft with its approval trail.</p>
-<p class="actions"><a class="btn primary" href="/demo">Back to the demo</a> <a class="btn" href="/">About DocsDue</a></p>
+<p class="actions"><a class="btn primary" href="/demo">Back to the demo</a> <a class="btn" href="/">About {e(product.NAME)}</a></p>
 </div>""", "pilot")
 
 

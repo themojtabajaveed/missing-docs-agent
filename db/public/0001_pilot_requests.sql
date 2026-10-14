@@ -1,4 +1,4 @@
--- DocsDue public demo site (M10): the only data the public site stores. Apply once to the site's own Postgres (Supabase or any PostgreSQL 13+),
+-- Public demo site (M10): the only data the public site stores. Apply once to the site's own Postgres (Supabase or any PostgreSQL 13+),
 -- as the database owner: psql "$DATABASE_URL" -f db/public/0001_pilot_requests.sql   (idempotent). See docs/DEPLOY_DEMO.md.
 -- The table lives in schema docsdue, NOT in Supabase's API-exposed "public" schema; row-level security is on with no policy, and every grant is
 -- revoked from PUBLIC (and from Supabase's anon and authenticated roles when they exist). The site writes through two narrow functions only.

@@ -1,4 +1,4 @@
-"""Settings of the public DocsDue demo site (M10), read once from the environment. No value here is a secret except DATABASE_URL and
+"""Settings of the public demo site (M10), read once from the environment. No value here is a secret except DATABASE_URL and
 DOCSDUE_FORM_SECRET, which are never logged, rendered or returned. See .env.example and docs/DEPLOY_DEMO.md."""
 import dataclasses, os, re, secrets
 
