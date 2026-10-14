@@ -242,3 +242,7 @@ table.simple th { font-size: .72rem; letter-spacing: .06em; text-transform: uppe
 .status-sentence { font-size: 1rem; line-height: 1.5; margin: .5rem 0 0; max-width: 70ch; padding: .55rem .75rem; border-left: 3px solid var(--rule-strong, #cfc8bb); background: var(--card); }
 .fp { margin: .35rem 0; }
 .fp .mono { display: block; margin-top: .15rem; letter-spacing: .02em; word-spacing: .12em; }
+
+/* UX P1.3: a long list stays cheap (rows off screen are not rendered, yet stay in the page for find and screen readers); a wait is shown */
+.rows li { content-visibility: auto; contain-intrinsic-size: auto 49px; }
+main[aria-busy] { cursor: progress; }

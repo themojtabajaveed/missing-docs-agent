@@ -107,6 +107,12 @@
       if (!el.querySelector(".ro-note")) el.append(h("p", { class: "small ro-note", text: READ_ONLY_NOTE }));
     }
   }
+  // UX P1.3: nothing appears for a wait under a second; then a loading line. Returns the function that cancels it.
+  function later(parent, make, ms) {
+    const t = setTimeout(() => { if (parent.isConnected) parent.append(make()); }, ms === undefined ? 1000 : ms);
+    return () => clearTimeout(t);
+  }
+  function busy(on) { const m = main(); if (m) m.toggleAttribute("aria-busy", !!on); }
   function toggleForm(holder, makeForm) {
     const open = holder.querySelector("form"); if (open) { open.remove(); return; }
     const f = makeForm(); holder.append(f); const first = f.querySelector("input, textarea, select"); if (first) first.focus();
@@ -142,8 +148,10 @@
   async function queue(keepSel) {
     setNav("queue");
     const m = main();
-    if (!S.q) m.replaceChildren(h("h1", { text: "Review queue" }), h("p", { class: "muted loading", text: "Loading the queue…" }));
-    try { await loadQueue(!keepSel); } catch (e) { m.replaceChildren(h("h1", { text: "Review queue" }), h("p", { class: "flag", text: "Could not load the queue: " + e.message })); return; }
+    let cancel = () => {};
+    if (!S.q) { m.replaceChildren(h("h1", { text: "Review queue" })); cancel = later(m, () => h("p", { class: "muted loading", text: "Loading the queue…" })); }
+    try { await loadQueue(!keepSel); } catch (e) { cancel(); m.replaceChildren(h("h1", { text: "Review queue" }), h("p", { class: "flag", text: "Could not load the queue: " + e.message })); return; }
+    cancel();
     const q = S.q, rows = visible();
     if (S.sel >= rows.length) S.sel = Math.max(0, rows.length - 1);
     const all = q.items.length, done = q.counts.complete, owners = [...new Map(q.items.map(r => [r.owner.id, r.owner])).values()];
@@ -178,12 +186,29 @@
       const box = h("input", { type: "checkbox", "aria-label": "Select " + r.client, checked: S.picked.has(r.id), onchange: (ev) => { ev.target.checked ? S.picked.add(r.id) : S.picked.delete(r.id); renderBulk(); } });
       const due = !r.due_date ? "no due date" : overdue(r) ? h("span", { class: "overdue" }, "Overdue since " + dayShort(r.due_date)) : "due " + dayShort(r.due_date);
       return h("li", { "data-selected": String(i === S.sel), "data-job": r.id }, box,
-        h("button", { type: "button", class: "rowbtn", "aria-current": i === S.sel ? "true" : null, onclick: () => { S.sel = i; renderList(); }, ondblclick: () => go("#/job/" + r.id + "/review") },
+        h("button", { type: "button", class: "rowbtn", "aria-current": i === S.sel ? "true" : null, onclick: () => select(i), ondblclick: () => go("#/job/" + r.id + "/review") },
           h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2" }, jobName(r) + " · ", due, " · " + ageShort(r) + " · " + r.owner.initials)));
     }) : [h("li", { class: "empty" }, "No job matches these filters.")]));
     renderBulk();
     renderPreview(rows[S.sel]);
     const cur = ol.querySelector('li[data-selected="true"]'); if (cur) cur.scrollIntoView({ block: "nearest" });
+  }
+  // UX P1.3: moving through the queue changes two rows and the detail, never the whole list; the neighbours' evidence loads while idle
+  function select(i) {
+    const ol = document.getElementById("rows"), rows = visible();
+    if (!ol || !rows.length) return;
+    i = Math.max(0, Math.min(rows.length - 1, i));
+    const was = ol.querySelector('li[data-selected="true"]');
+    if (was) { was.setAttribute("data-selected", "false"); const b = was.querySelector(".rowbtn"); if (b) b.removeAttribute("aria-current"); }
+    S.sel = i;
+    const li = ol.children[i];
+    if (li) { li.setAttribute("data-selected", "true"); const b = li.querySelector(".rowbtn"); if (b) b.setAttribute("aria-current", "true"); li.scrollIntoView({ block: "nearest" }); }
+    renderPreview(rows[i]);
+    prefetch(rows, i);
+  }
+  function prefetch(rows, i) {
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 60));
+    idle(() => { for (const r of [rows[i + 1], rows[i - 1]]) { if (!r) continue; if (r.exception.document) extraction(r.exception.document); if (r.latest_draft) chainFor(r.latest_draft.id); } });
   }
   function renderBulk() {
     const b = document.querySelector(".list-head .bulk"); if (!b) return;
@@ -214,7 +239,7 @@
     if (r.exception.explanation) parts.push(h("p", { class: "muted", text: r.exception.explanation }));
     if (r.delivery && r.delivery.not_delivered) parts.push(h("p", { class: "flag", text: "⚠ " + r.delivery.text }));
     const box = h("div", { class: "box", id: "pv-box" });
-    if (r.exception.document) { parts.push(box); box.append(h("p", { class: "muted small loading", text: "Reading the document's extracted values…" })); }
+    if (r.exception.document) { parts.push(box); if (!(r.exception.document in S.docs)) later(box, () => h("p", { class: "muted small loading", text: "Reading the document's extracted values…" })); }
     parts.push(h("div", { class: "buttons" },
       h("button", { type: "button", class: "primary", onclick: () => go("#/job/" + r.id + "/review") }, "Review evidence"),
       h("a", { class: "btn", href: "#/clients/" + r.client_id }, "Open client file")));
@@ -305,10 +330,11 @@
   const actionBar = (quiet, main) => h("div", { class: "actionbar" }, h("div", { class: "quiet" }, quiet.filter(Boolean)), h("div", { class: "main" }, main.filter(Boolean)));
   async function review(jid) {
     setNav("queue");
-    const m = main(); m.replaceChildren(h("p", { class: "muted loading", text: "Loading the evidence…" }));
+    const m = main(); busy(true); const cancel = later(m, () => h("p", { class: "muted loading", text: "Loading the evidence…" }));
     let q, c, j;
     try { q = await loadQueue(); j = await api("GET", "/jobs/" + jid); c = await api("GET", "/jobs/" + jid + "/requirements"); }
-    catch (e) { m.replaceChildren(h("h1", { text: "Not available" }), h("p", { text: e.message })); return; }
+    catch (e) { cancel(); busy(false); m.replaceChildren(h("h1", { text: "Not available" }), h("p", { text: e.message })); return; }
+    cancel(); busy(false);
     const r = q.items.find(x => x.id === jid) || null;
     const exc = r ? r.exception : { code: "needs_review", item: null, document: null };
     const item = c.items.find(i => i.key === exc.item) || c.items.find(i => (i.candidates || []).length) || c.items.find(i => i.state === "missing" || i.state === "unclear") || c.items[0];
@@ -447,10 +473,11 @@
   // ---------------------------------------------------------------- chase draft and its proof chain
   async function draft(jid) {
     setNav("drafts");
-    const m = main(); m.replaceChildren(h("p", { class: "muted loading", text: "Loading the draft…" }));
+    const m = main(); busy(true); const cancel = later(m, () => h("p", { class: "muted loading", text: "Loading the draft…" }));
     let q, drafts, c, j;
     try { q = await loadQueue(); j = await api("GET", "/jobs/" + jid); drafts = (await api("GET", "/jobs/" + jid + "/drafts")).items; c = await api("GET", "/jobs/" + jid + "/requirements"); }
-    catch (e) { m.replaceChildren(h("h1", { text: "Not available" }), h("p", { text: e.message })); return; }
+    catch (e) { cancel(); busy(false); m.replaceChildren(h("h1", { text: "Not available" }), h("p", { text: e.message })); return; }
+    cancel(); busy(false);
     const r = q.items.find(x => x.id === jid);
     const d = drafts[0];
     const top = h("div", { class: "qhead" }, h("h1", { text: "Chase draft" }), j.delivery && j.delivery.not_delivered ? chip("Not delivered", "red") : sentChip(d && d.handoff && d.handoff.outcome));
@@ -680,8 +707,8 @@
     const rv = (location.hash || "").match(/^#\/job\/([^/]+)\/review$/);
     if (rv && (k === "d" || k === "D")) { go("#/job/" + rv[1] + "/draft"); ev.preventDefault(); return; }
     if (!onQueue) return;
-    if (k === "j" || k === "J") { if (S.sel < rows.length - 1) { S.sel++; renderList(); } ev.preventDefault(); }
-    else if (k === "k" || k === "K") { if (S.sel > 0) { S.sel--; renderList(); } ev.preventDefault(); }
+    if (k === "j" || k === "J") { if (S.sel < rows.length - 1) select(S.sel + 1); ev.preventDefault(); }
+    else if (k === "k" || k === "K") { if (S.sel > 0) select(S.sel - 1); ev.preventDefault(); }
     else if ((k === "Enter" || k === "r" || k === "R") && cur && !(t && t.closest("button, a"))) { go("#/job/" + cur.id + "/review"); ev.preventDefault(); }
     else if ((k === "d" || k === "D") && cur) { go("#/job/" + cur.id + "/draft"); ev.preventDefault(); }
     else if (k === "/") { const s = document.getElementById("q-search"); if (s) { s.focus(); ev.preventDefault(); } }
