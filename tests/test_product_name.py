@@ -12,7 +12,7 @@ from public import app as P
 from public.settings import Settings
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SPELLED = re.compile(r"[ \-]?".join(re.findall(r"[A-Z][a-z0-9]*", product.NAME)))     # DocsDue, Docs Due, Docs-Due
+SPELLED = re.compile(r"[ \-]?".join(re.findall(r"[A-Z][a-z0-9]*", product.NAME)))     # the name as typed, or with a space or hyphen
 
 
 def test_the_name_is_typed_only_in_its_constant():
@@ -46,5 +46,5 @@ def test_a_rename_is_one_line_and_reaches_every_page_title_and_the_demo_shell(mo
 
 
 def test_the_monogram_is_derived_from_the_name():
-    assert product.NAME == "DocsDue" and product.mark() == "DD"
-    assert product.mark("Ledgerline") == "L" and product.mark("ledger") == "le"
+    assert product.mark() == "".join(ch for ch in product.NAME if ch.isupper())[:2], "the rail shows the name's capitals"
+    assert product.mark("Ledgerline") == "L" and product.mark("AbcDef Ghi") == "AD" and product.mark("ledger") == "le"
