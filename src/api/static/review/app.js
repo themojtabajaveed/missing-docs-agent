@@ -129,12 +129,12 @@
     const fbtn = (key, text) => h("button", { type: "button", "aria-pressed": String(S.view === key && !S.lane), onclick: () => { S.view = key; S.lane = null; S.sel = 0; queue(true); } }, text);
     const ownerSel = h("select", { "aria-label": "Owner", onchange: (ev) => { S.owner = ev.target.value; S.sel = 0; queue(true); } },
       h("option", { value: "everyone", text: "Owner · Everyone" }), owners.map(o => h("option", { value: o.id, text: "Owner · " + (o.name ? o.name.replace(" (SYNTHETIC)", "") : "Unassigned"), selected: S.owner === o.id })));
-    const search = h("input", { type: "search", id: "q-search", placeholder: "Search clients or jobs", "aria-label": "Search clients or jobs", value: S.search,
+    const search = h("input", Object.assign({ type: "search", id: "q-search", placeholder: "Search clients or jobs", "aria-label": "Search clients or jobs", value: S.search,
       oninput: (ev) => { S.search = ev.target.value; S.sel = 0; renderList(); },
-      onsearch: (ev) => { S.search = ev.target.value; S.sel = 0; renderList(); } });      // Escape clears a search box without an input event
+      onsearch: (ev) => { S.search = ev.target.value; S.sel = 0; renderList(); } }, keyAttrs("search")));      // Escape clears a search box without an input event
     const filters = h("div", { class: "filters", role: "group", "aria-label": "Filters" }, fbtn("all", "All · " + all), fbtn("review", "Needs review · " + (all - done)), fbtn("complete", "Complete · " + done), ownerSel, search);
-    const lanes = h("div", { class: "lanes", role: "group", "aria-label": "Lanes" }, q.lanes.map((l, i) => h("button", { type: "button", "aria-pressed": String(S.lane === l), "data-lane": l,
-      title: "Key " + (i + 1), onclick: () => { S.lane = S.lane === l ? null : l; S.view = "all"; S.sel = 0; queue(true); } },
+    const lanes = h("div", { class: "lanes", role: "group", "aria-label": "Lanes" }, q.lanes.map((l, i) => h("button", Object.assign({ type: "button", "aria-pressed": String(S.lane === l), "data-lane": l,
+      onclick: () => { S.lane = S.lane === l ? null : l; S.view = "all"; S.sel = 0; queue(true); } }, keyAttrs("lane" + (i + 1))),
       h("span", {}, h("span", { class: "dot " + LANE_TONE[l], "aria-hidden": "true" }), LANE_TEXT[l]), h("span", { class: "n", text: String(q.counts[l] || 0) }))),
       h("p", { class: "keys" }, "Being read · " + (q.counts.being_read || 0)), h("p", { class: "keys" }, "Complete · " + done));
     const listHead = h("div", { class: "list-head" }, h("span", { text: "Client / job" }), h("span", { class: "bulk" }));
@@ -143,8 +143,7 @@
     m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Review queue" }), h("p", { class: "muted", text: "Split triage is the default. Select a row without losing the queue." })),
       chip(all + " jobs", "neutral")), filters,
       h("div", { class: "queue" }, lanes, h("div", { class: "list" }, listHead, ol), preview),
-      h("p", { class: "keys" }, h("kbd", {}, "J"), " / ", h("kbd", {}, "K"), " move · ", h("kbd", {}, "Enter"), " review evidence · ", h("kbd", {}, "D"), " chase draft · ",
-        h("kbd", {}, "/"), " search · ", h("kbd", {}, "1"), "–", h("kbd", {}, "4"), " lanes · ", h("kbd", {}, "0"), " all · ", h("kbd", {}, "?"), " keys"));
+      Keys ? Keys.hint(QUEUE_HINT) : null);
     renderList();
     say(rows.length + " of " + all + " jobs shown. Computed now from the checklist; nothing in this view is stored." +
       (q.truncated ? " Only the " + q.max_jobs + " most recent jobs are listed; use the staff screen for older ones." : ""));
@@ -572,26 +571,37 @@
     if (S.flash) { say(S.flash); S.flash = null; }                         // what the last decision did, shown on the screen it returned to
     main().focus({ preventScroll: true });
   }
-  function onKey(ev) {
-    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    const t = ev.target;
-    if (t && t.id === "q-search" && ev.key === "Escape") { t.value = ""; S.search = ""; S.sel = 0; renderList(); t.blur(); ev.preventDefault(); return; }
-    if (t && (t.closest("input, textarea, select, [contenteditable]"))) { if (ev.key === "Escape") t.blur(); return; }
-    const onQueue = !location.hash || location.hash.startsWith("#/queue");
-    const rows = visible(), cur = rows[S.sel];
-    const k = ev.key;
-    if (k === "?") { say("Keys: J / K move · Enter or R review evidence · D chase draft · / search · 1–4 lanes · 0 all · Esc back to the queue."); return; }
-    if (k === "Escape") { if (!onQueue) go("#/queue"); return; }
-    const rv = (location.hash || "").match(/^#\/job\/([^/]+)\/review$/);
-    if (rv && (k === "d" || k === "D")) { go("#/job/" + rv[1] + "/draft"); ev.preventDefault(); return; }
-    if (!onQueue) return;
-    if (k === "j" || k === "J") { if (S.sel < rows.length - 1) { S.sel++; renderList(); } ev.preventDefault(); }
-    else if (k === "k" || k === "K") { if (S.sel > 0) { S.sel--; renderList(); } ev.preventDefault(); }
-    else if ((k === "Enter" || k === "r" || k === "R") && cur && !(t && t.closest("button, a"))) { go("#/job/" + cur.id + "/review"); ev.preventDefault(); }
-    else if ((k === "d" || k === "D") && cur) { go("#/job/" + cur.id + "/draft"); ev.preventDefault(); }
-    else if (k === "/") { const s = document.getElementById("q-search"); if (s) { s.focus(); ev.preventDefault(); } }
-    else if (k >= "1" && k <= "4" && S.q) { const l = S.q.lanes[Number(k) - 1]; S.lane = S.lane === l ? null : l; S.view = "all"; S.sel = 0; queue(true); }
-    else if (k === "0") { S.lane = null; S.view = "all"; S.sel = 0; queue(true); }
+  // the keys are matched, listed and changed by keys.js (WCAG 2.1.4: every single-key shortcut can be switched off or remapped there). Without it
+  // the screen still works by Tab, Enter and its buttons; it just has no shortcuts. No key decides, approves or sends anything.
+  const Keys = window.DocsDueKeys || null;
+  const keyAttrs = (id) => Keys ? Keys.attrs(id) : {};
+  const QUEUE_HINT = [[["next", "prev"], "move"], [["review"], "review evidence"], [["draft"], "chase draft"], [["search"], "search"],
+                      [["lane1", "lane2", "lane3", "lane4"], "lanes"], [["lanes"], "all"]];
+  const onQueue = () => !location.hash || location.hash.startsWith("#/queue");
+  const onReview = () => ((location.hash || "").match(/^#\/job\/([^/]+)\/review$/) || [])[1] || null;
+  const selectedJob = () => onQueue() && S.q ? visible()[S.sel] || null : null;
+  const showLane = (l) => { S.lane = l; S.view = "all"; S.sel = 0; queue(true); };
+  function defineKeys() {
+    if (!Keys) return;
+    const Q = "On the queue", J = "On a job";
+    const lane = (n) => ({ id: "lane" + n, group: Q, keys: [String(n)], label: () => "Show lane " + n + (S.q && S.q.lanes[n - 1] ? ": " + LANE_TEXT[S.q.lanes[n - 1]] : ""),
+      when: () => onQueue() && S.q && S.q.lanes[n - 1], run: () => { const l = S.q.lanes[n - 1]; showLane(S.lane === l ? null : l); } });
+    Keys.define([
+      { id: "next", label: "Next job", group: Q, keys: ["j"], repeat: true, when: () => onQueue() && S.q, run: () => { if (S.sel < visible().length - 1) { S.sel++; renderList(); } } },
+      { id: "prev", label: "Previous job", group: Q, keys: ["k"], repeat: true, when: () => onQueue() && S.q, run: () => { if (S.sel > 0) { S.sel--; renderList(); } } },
+      // Enter on a button or link is that control's own Enter; R works wherever focus is
+      { id: "review", label: "Review the selected job's evidence", group: Q, keys: ["r"], fixed: ["Enter"],
+        when: (ev) => selectedJob() && !(ev.key === "Enter" && ev.target instanceof Element && ev.target.closest("button, a, summary")),
+        run: () => go("#/job/" + selectedJob().id + "/review") },
+      { id: "draft", label: "Open the chase draft (also from the evidence page)", group: Q, keys: ["d"], when: () => onReview() || selectedJob(),
+        run: () => go("#/job/" + (onReview() || selectedJob().id) + "/draft") },
+      { id: "search", label: "Search", group: Q, keys: ["/"], when: () => document.querySelector("#q-search, #c-search"), run: () => document.querySelector("#q-search, #c-search").focus() },
+      lane(1), lane(2), lane(3), lane(4),
+      { id: "lanes", label: "Show all lanes", group: Q, keys: ["0"], when: () => onQueue() && S.q, run: () => showLane(null) },
+      { id: "clear-search", fixed: ["Escape"], inField: true, sheet: false, when: (ev) => ev.target.id === "q-search",
+        run: (ev) => { ev.target.value = ""; S.search = ""; S.sel = 0; renderList(); ev.target.blur(); } },
+      { id: "back", label: "Back to the queue", group: J, fixed: ["Escape"], when: () => !onQueue(), run: () => go("#/queue") },
+    ]);
   }
   function takeToken() {
     const frag = new URLSearchParams((location.hash || "").slice(1));
@@ -616,7 +626,7 @@
     if (!S.wired) {
       S.wired = true;
       window.addEventListener("hashchange", () => { if (!DEMO && takeToken()) { start().catch(e => say(e.message, true)); return; } route(); });
-      document.addEventListener("keydown", onKey);
+      defineKeys();
       document.querySelector(".skip").addEventListener("click", (ev) => { ev.preventDefault(); main().focus(); });
     }
     await route();

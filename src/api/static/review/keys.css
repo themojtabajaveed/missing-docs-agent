@@ -1,0 +1,56 @@
+/* DocsDue keyboard shortcuts (keys.js): the Shortcuts button in the rail, the shortcut sheet and the key hint. Uses the review screen's own tokens
+   (app.css). One floating layer, no shadow at rest; motion only when the person has not asked for less; outlines that survive forced colours. */
+
+/* the Shortcuts button: drawn like the rail's links, just below them (a hairline says it is not a destination), so it is in view on every screen */
+.rail .keys-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: .15rem; width: 100%; margin-top: .7rem; padding: .55rem .2rem;
+                  min-height: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: .74rem; font-weight: 400; cursor: pointer; }
+.rail .keys-btn::before { content: ""; position: absolute; top: -.4rem; left: 22%; right: 22%; border-top: 1px solid var(--rule); }
+.rail .keys-btn:hover { color: var(--ink); background: rgba(255, 255, 255, .55); border: 0; }
+.rail .keys-btn .ico { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; color: var(--ink); }
+@media (max-width: 640px) {
+  .rail .keys-btn { width: auto; margin-top: 0; padding: .35rem .3rem; }
+  .rail .keys-btn::before { display: none; }
+}
+
+/* the key hint under the queue: each "keys + what they do" stays together when the line wraps */
+.keys .keys-item { white-space: nowrap; }
+.keys button.link { min-height: 24px; padding: 0 .1rem; font-size: inherit; color: var(--ink); }
+
+/* the shortcut sheet: a modal dialog (focus stays inside until it closes, then goes back where it was) */
+dialog.keysheet { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); color: var(--ink); width: min(44rem, calc(100vw - 2rem));
+                  max-height: calc(100vh - 2rem); overflow: auto; box-shadow: 0 1px 2px rgb(28 27 25 / .06), 0 12px 32px -8px rgb(28 27 25 / .22); }
+dialog.keysheet::backdrop { background: rgb(28 27 25 / .32); }
+.ks-body { padding: 1.25rem 1.4rem 1.1rem; }
+.ks-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-bottom: .7rem; border-bottom: 1px solid var(--rule); }
+.ks-head h2 { font-size: 1.15rem; }
+.ks-head .ks-close { min-height: 36px; }
+.ks-switch { display: flex; align-items: center; gap: .6rem; margin: 1rem 0 .2rem; }
+.ks-switch input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); flex: 0 0 auto; }
+.ks-switch label { font-weight: 600; }
+.ks-state { font-size: .8rem; font-weight: 600; padding: .1rem .45rem; border-radius: 4px; background: var(--grey-bg); color: var(--grey); }
+.ks-table { width: 100%; border-collapse: collapse; margin-top: .8rem; font-size: .9rem; }
+.ks-table th, .ks-table td { text-align: left; padding: .38rem .5rem; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.ks-table thead th { font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ks-table tbody th[scope="row"] { font-weight: 500; overflow-wrap: anywhere; }
+.ks-table .ks-group th { padding-top: 1rem; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ks-keys { white-space: nowrap; }
+.ks-keys p { white-space: normal; margin: .3rem 0 0; }
+.ks-key kbd { margin: 0 .05rem; }
+.ks-off kbd { color: var(--faint); text-decoration: line-through; }
+.ks-note { color: var(--muted); font-size: .82rem; }
+.ks-act { width: 1%; text-align: right; white-space: nowrap; }
+.ks-act button { min-height: 32px; padding: .25rem .7rem; font-size: .85rem; }
+.ks-capture { width: 9rem; max-width: 100%; font-family: var(--mono); }
+.ks-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; margin-top: 1rem; }
+.ks-foot button.link { min-height: 24px; }
+.ks-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (max-width: 640px) {
+  .ks-body { padding: 1rem; }
+  .ks-keys { white-space: normal; }
+}
+@media (prefers-reduced-motion: no-preference) { dialog.keysheet[open] { animation: ks-in .16s cubic-bezier(.2, 0, 0, 1); } }
+@keyframes ks-in { from { opacity: 0; transform: translateY(4px); } }
+@media (forced-colors: active) {
+  dialog.keysheet { border: 2px solid CanvasText; }
+  .ks-state { border: 1px solid CanvasText; }
+}
