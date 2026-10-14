@@ -172,8 +172,7 @@
     m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Review queue" }), h("p", { class: "muted", text: "Split triage is the default. Select a row without losing the queue." })),
       chip(all + " jobs", "neutral")), filters,
       h("div", { class: "queue" }, lanes, h("div", { class: "list" }, listHead, ol), preview),
-      h("p", { class: "keys" }, h("kbd", {}, "J"), " / ", h("kbd", {}, "K"), " move · ", h("kbd", {}, "Enter"), " review evidence · ", h("kbd", {}, "D"), " chase draft · ",
-        h("kbd", {}, "/"), " search · ", h("kbd", {}, "1"), "–", h("kbd", {}, "4"), " lanes · ", h("kbd", {}, "0"), " all · ", h("kbd", {}, "?"), " keys"));
+      keysHint());
     renderList();
     say(rows.length + " of " + all + " jobs shown. Computed now from the checklist; nothing in this view is stored." +
       (q.truncated ? " Only the " + q.max_jobs + " most recent jobs are listed; use the staff screen for older ones." : ""));
@@ -678,6 +677,91 @@
         : h("p", { text: "Nothing has happened on this job yet." }));
   }
 
+  // ---------------------------------------------------------------- keyboard (UX P1.4): Ctrl/⌘ K palette, ? sheet, an off switch for single keys
+  // WCAG 2.1.4 (Level A): every shortcut made of one character key (letters, digits, / and ?) can be turned off here, and the choice is
+  // remembered in this browser; Ctrl/⌘ K, Esc, Enter and the arrow keys are not character keys and stay on.
+  const KEYS_PREF = "mda.single-key-shortcuts";
+  S.single = (function () { try { return localStorage.getItem(KEYS_PREF) !== "off"; } catch (_) { return true; } })();
+  const KEYMAP = [
+    ["Anywhere", [["Ctrl K  or  ⌘ K", "Open the command palette (always on)"], ["?", "This list of keys"], ["/", "Search the queue"], ["G then Q, C, D or H", "Go to the queue, clients, drafts or history"], ["Esc", "Close, clear the search, or go back to the queue (always on)"]]],
+    ["Queue", [["J  or  ↓", "Next job (↓ inside the list is always on)"], ["K  or  ↑", "Previous job (↑ inside the list is always on)"], ["Enter  or  R", "Review the evidence (Enter is always on)"], ["D", "Open the chase draft"], ["X", "Select the job for the CSV export"], ["1 to 4, then 0", "Show one lane, then all"]]],
+    ["Chase draft", [["A", "Move to the Approve button. It never approves by itself: Enter does."], ["E", "Edit the draft"]]]];
+  function setSingle(on) {
+    S.single = on;
+    try { localStorage.setItem(KEYS_PREF, on ? "on" : "off"); } catch (_) { /* no storage here: on or off for this visit only */ }
+    document.querySelectorAll("[data-single-switch]").forEach(b => { b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Single-key shortcuts: on" : "Single-key shortcuts: off"; });
+    const hint = document.getElementById("keys-hint"); if (hint) hint.replaceWith(keysHint());
+    say(on ? "Single-key shortcuts are on." : "Single-key shortcuts are off. Ctrl K (⌘ K on a Mac) still opens the palette.");
+  }
+  function keysHint() {
+    const btn = h("button", { type: "button", class: "link", "data-nav-only": true, onclick: keySheet }, "All keys");
+    return S.single ? h("p", { class: "keys", id: "keys-hint" }, h("kbd", {}, "J"), " / ", h("kbd", {}, "K"), " move · ", h("kbd", {}, "Enter"), " review evidence · ",
+        h("kbd", {}, "D"), " chase draft · ", h("kbd", {}, "/"), " search · ", h("kbd", {}, "Ctrl K"), " palette · ", h("kbd", {}, "?"), " ", btn)
+      : h("p", { class: "keys", id: "keys-hint" }, "Single-key shortcuts are off. ", h("kbd", {}, "Ctrl K"), " opens the palette · ", btn);
+  }
+  function dialog(id, label, build) {
+    let d = document.getElementById(id);
+    if (!d) {
+      d = h("dialog", { id, class: "sheet", "aria-label": label });
+      d.addEventListener("close", () => { const back = S.back; S.back = null; if (back && back.isConnected) back.focus(); });
+      document.body.append(d);
+    }
+    if (!d.open) S.back = document.activeElement;
+    d.replaceChildren(...build(d).filter(Boolean));
+    if (!d.open) d.showModal();
+    return d;
+  }
+  function keySheet() {
+    dialog("keys", "Keyboard shortcuts", (d) => [
+      h("div", { class: "sheet-head" }, h("h2", { text: "Keyboard shortcuts" }), h("button", { type: "button", "data-nav-only": true, onclick: () => d.close() }, "Close")),
+      h("p", { class: "small muted", text: "Shortcuts never fire while you type in a box. Turn single-key shortcuts off if they get in the way, for example with speech input." }),
+      h("button", { type: "button", "data-single-switch": "", "data-nav-only": true, "aria-pressed": String(S.single), onclick: () => setSingle(!S.single) }, S.single ? "Single-key shortcuts: on" : "Single-key shortcuts: off"),
+      ...KEYMAP.map(([group, keys]) => h("section", { "aria-label": group }, h("h3", { text: group }),
+        h("table", { class: "keys-table" }, h("tbody", {}, keys.map(([k, what]) => h("tr", {}, h("th", { scope: "row" }, h("kbd", { text: k })), h("td", { text: what })))))))]);
+  }
+  function paletteItems() {
+    const to = (label, hash, key) => ({ label, key, run: () => go(hash) });
+    const items = [to("Go to the queue", "#/queue", "G Q"), to("Go to clients", "#/clients", "G C"), to("Go to chase drafts", "#/drafts", "G D"), to("Go to history", "#/history", "G H"),
+      { label: "Show all keyboard shortcuts", key: "?", run: keySheet },
+      { label: S.single ? "Turn single-key shortcuts off" : "Turn single-key shortcuts on", key: "", run: () => setSingle(!S.single) }];
+    for (const r of (S.q ? S.q.items : [])) {
+      items.push({ label: r.client + " · " + jobName(r) + " · " + r.exception.chip, key: "", run: () => go("#/job/" + r.id + "/review") });
+      if (r.latest_draft) items.push({ label: r.client + " · chase draft", key: "", run: () => go("#/job/" + r.id + "/draft") });
+    }
+    return items;
+  }
+  function palette() {
+    const lid = "palette-list", all = paletteItems();
+    const input = h("input", { type: "text", id: "palette-input", role: "combobox", "aria-expanded": "true", "aria-controls": lid, "aria-autocomplete": "list", autocomplete: "off", spellcheck: "false" });
+    const list = h("ul", { id: lid, role: "listbox", "aria-label": "Results" });
+    const count = h("p", { class: "visually-hidden", role: "status" });
+    let shown = [], active = 0, d = null;
+    const mark = () => {
+      list.querySelectorAll("li[role=option]").forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
+      if (shown.length) input.setAttribute("aria-activedescendant", lid + "-" + active); else input.removeAttribute("aria-activedescendant");
+      const cur = list.children[active]; if (cur) cur.scrollIntoView({ block: "nearest" });
+    };
+    const runAt = (i) => { const x = shown[i]; if (!x) return; d.close(); x.run(); };
+    const draw = () => {
+      const qv = input.value.trim().toLowerCase();
+      shown = all.filter(x => !qv || x.label.toLowerCase().includes(qv)).slice(0, 40);
+      active = Math.min(active, Math.max(0, shown.length - 1));
+      list.replaceChildren(...(shown.length ? shown.map((x, i) => h("li", { id: lid + "-" + i, role: "option", "aria-selected": String(i === active), onclick: () => runAt(i) },
+          h("span", { class: "pl", text: x.label }), x.key ? h("kbd", { text: x.key }) : null))
+        : [h("li", { class: "empty", text: "Nothing matches. Try a client's name, a lane or an action." })]));
+      mark(); count.textContent = shown.length === 1 ? "1 result" : shown.length + " results";
+    };
+    input.addEventListener("input", () => { active = 0; draw(); });
+    input.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowDown") { active = Math.min(shown.length - 1, active + 1); mark(); ev.preventDefault(); }
+      else if (ev.key === "ArrowUp") { active = Math.max(0, active - 1); mark(); ev.preventDefault(); }
+      else if (ev.key === "Enter") { runAt(active); ev.preventDefault(); }
+    });
+    d = dialog("palette", "Command palette", () => [h("label", { class: "visually-hidden", for: "palette-input", text: "Search for a job, a client or an action" }), input, list, count,
+      h("p", { class: "palette-foot small muted" }, h("kbd", {}, "↑"), " ", h("kbd", {}, "↓"), " move · ", h("kbd", {}, "Enter"), " open · ", h("kbd", {}, "Esc"), " close")]);
+    draw(); input.focus();
+  }
+
   // ---------------------------------------------------------------- routing and keys
   function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
   function setNav(k) { document.querySelectorAll(".rail a[data-nav]").forEach(a => a.toggleAttribute("aria-current", false)); const a = document.querySelector('.rail a[data-nav="' + k + '"]'); if (a) a.setAttribute("aria-current", "page"); }
@@ -695,23 +779,47 @@
     main().focus({ preventScroll: true });
   }
   function onKey(ev) {
-    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && (ev.key === "k" || ev.key === "K")) { ev.preventDefault(); if (!document.querySelector("dialog[open]")) palette(); return; }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
+    if (document.querySelector("dialog[open]")) return;                      // an open dialog has its own keys; Esc closes it
     const t = ev.target;
     if (t && t.id === "q-search" && ev.key === "Escape") { t.value = ""; S.search = ""; S.sel = 0; renderList(); t.blur(); ev.preventDefault(); return; }
-    if (t && (t.closest("input, textarea, select, [contenteditable]"))) { if (ev.key === "Escape") t.blur(); return; }
+    if (t && t.closest && t.closest("input, textarea, select, [contenteditable]")) { if (ev.key === "Escape") t.blur(); return; }
     const onQueue = !location.hash || location.hash.startsWith("#/queue");
     const rows = visible(), cur = rows[S.sel];
     const k = ev.key;
-    if (k === "?") { say("Keys: J / K move · Enter or R review evidence · D chase draft · / search · 1–4 lanes · 0 all · Esc back to the queue."); return; }
+    // not character keys: always on
     if (k === "Escape") { if (!onQueue) go("#/queue"); return; }
+    if ((k === "ArrowDown" || k === "ArrowUp") && onQueue && t && t.closest && t.closest("#rows")) {
+      select(S.sel + (k === "ArrowDown" ? 1 : -1)); const b = document.querySelector('#rows li[data-selected="true"] .rowbtn'); if (b) b.focus(); ev.preventDefault(); return;
+    }
+    if (k === "Enter" && onQueue && cur && !(t && t.closest && t.closest("button, a"))) { go("#/job/" + cur.id + "/review"); ev.preventDefault(); return; }
+    // character keys: only while single-key shortcuts are on (WCAG 2.1.4)
+    if (!S.single || k.length !== 1) return;
+    const lk = k.toLowerCase();
+    if (S.gAt && Date.now() - S.gAt < 1500) {
+      S.gAt = 0; const dest = { q: "#/queue", c: "#/clients", d: "#/drafts", h: "#/history" }[lk];
+      if (dest) { go(dest); ev.preventDefault(); return; }
+    }
+    if (lk === "g") { S.gAt = Date.now(); return; }
+    if (k === "?") { keySheet(); ev.preventDefault(); return; }
+    const dr = (location.hash || "").match(/^#\/job\/([^/]+)\/draft$/);
+    if (dr && lk === "a") {                                                  // moves to Approve; never approves
+      const b = document.querySelector("[data-verb='approve']:not(:disabled)") || document.querySelector("[data-gmail='draft']:not(:disabled)");
+      if (b) { b.focus(); say(b.dataset.verb === "approve" ? "Approve is selected. Press Enter to approve this exact message." : "Open in Gmail is selected. Press Enter to open it."); }
+      else say(DEMO ? DEMO_NOTE : "There is nothing to approve here.");
+      ev.preventDefault(); return;
+    }
+    if (dr && lk === "e") { const b = document.querySelector("[data-verb='edit-draft']:not(:disabled)"); if (b) b.click(); else say(DEMO ? DEMO_NOTE : "This draft cannot be edited here."); ev.preventDefault(); return; }
     const rv = (location.hash || "").match(/^#\/job\/([^/]+)\/review$/);
-    if (rv && (k === "d" || k === "D")) { go("#/job/" + rv[1] + "/draft"); ev.preventDefault(); return; }
+    if (rv && lk === "d") { go("#/job/" + rv[1] + "/draft"); ev.preventDefault(); return; }
     if (!onQueue) return;
-    if (k === "j" || k === "J") { if (S.sel < rows.length - 1) select(S.sel + 1); ev.preventDefault(); }
-    else if (k === "k" || k === "K") { if (S.sel > 0) select(S.sel - 1); ev.preventDefault(); }
-    else if ((k === "Enter" || k === "r" || k === "R") && cur && !(t && t.closest("button, a"))) { go("#/job/" + cur.id + "/review"); ev.preventDefault(); }
-    else if ((k === "d" || k === "D") && cur) { go("#/job/" + cur.id + "/draft"); ev.preventDefault(); }
-    else if (k === "/") { const s = document.getElementById("q-search"); if (s) { s.focus(); ev.preventDefault(); } }
+    if (lk === "j") { if (S.sel < rows.length - 1) select(S.sel + 1); ev.preventDefault(); }
+    else if (lk === "k") { if (S.sel > 0) select(S.sel - 1); ev.preventDefault(); }
+    else if (lk === "r" && cur && !(t && t.closest && t.closest("button, a"))) { go("#/job/" + cur.id + "/review"); ev.preventDefault(); }
+    else if (lk === "d" && cur) { go("#/job/" + cur.id + "/draft"); ev.preventDefault(); }
+    else if (lk === "x" && cur) { const box = document.querySelector('#rows li[data-selected="true"] input[type=checkbox]'); if (box) box.click(); ev.preventDefault(); }
+    else if (k === "/") { const sb = document.getElementById("q-search"); if (sb) { sb.focus(); ev.preventDefault(); } }
     else if (k >= "1" && k <= "4" && S.q) { const l = S.q.lanes[Number(k) - 1]; S.lane = S.lane === l ? null : l; S.view = "all"; S.sel = 0; queue(true); }
     else if (k === "0") { S.lane = null; S.view = "all"; S.sel = 0; queue(true); }
   }

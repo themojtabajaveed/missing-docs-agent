@@ -182,6 +182,8 @@ MUT = [
       'el.querySelectorAll("button:not([data-nav-only])").forEach(b => { b.title = DEMO_NOTE; });', [TU], ["every_action_is_off"]),
     M("ui: the queue's Gmail button is live in the demo", JS, 'disabled: !approved || DEMO, "aria-disabled": String(!approved || DEMO), "data-gmail": "preview"', 'disabled: !approved, "aria-disabled": String(!approved), "data-gmail": "preview"', [TU], ["every_action_is_off"]),
     M("ui: no waking-up message", JS, 'say("Waking up the demo server, this can take about a minute…", false, "waking")', 'say("")', [TU], ["waking_up"]),
+    M("ui: single-key shortcuts cannot be turned off", JS, "    if (!S.single || k.length !== 1) return;\n", "    if (k.length !== 1) return;\n", [TU], ["single_keys_can_be_turned_off"]),
+    M("ui: Ctrl K opens no palette", JS, 'ev.preventDefault(); if (!document.querySelector("dialog[open]")) palette(); return; }', "return; }", [TU], ["palette_and_sheet"]),
     M("ui: moving through the queue rebuilds the whole list", JS, "    renderPreview(rows[i]);\n    prefetch(rows, i);\n", "    renderList();\n", [TU], ["changes_two_rows_not_the_list"]),
     M("ui: the queue shows no proof chain", JS, "    parts.push(line);\n", "", [TU], ["shows_its_proof_chain_in_one_line"]),
     M("ui: a finding gives no reason", JS, 'reason ? h("p", { class: "why", "data-why": "" }, reason) : null,', "null,", [TU], ["says_why_with_the_numbers"]),
