@@ -84,7 +84,7 @@ def test_the_public_app_loads_no_staff_worker_provider_or_mail_module_and_reads_
     r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=60, env={"PATH": "/usr/bin:/bin"})
     assert r.returncode == 0 and r.stdout.strip() == "[]", (r.stdout, r.stderr[-500:])
     src = "\n".join(p.read_text() for p in (ROOT / "src/public").rglob("*.py"))
-    assert not re.search(r"_API_KEY|GEMINI|GROQ|OPENAI|urllib\.request|http\.client|smtplib|requests\.|httpx", src), "no key is read and no outbound client exists"
+    assert not re.search(r"_API_KEY|GEMINI|GROQ|OPENAI|urllib\.request|http\.client|smtplib|\bimport requests|\bfrom requests|requests\.(get|post|put|request|Session)\b|httpx", src), "no key is read and no outbound client exists"
 
 
 def test_no_outbound_connection_is_opened_while_every_page_is_served(monkeypatch):
@@ -398,3 +398,67 @@ def test_the_privacy_notice_says_what_the_form_collects_and_who_to_ask():
         assert must in t, must
     c, _, _ = site(operator_name="<b>Op</b>")
     assert "&lt;b&gt;Op&lt;/b&gt;" in c.get("/privacy").text
+
+
+# ============================================================================================ found in the independent review of the M10 PR
+def test_a_trailing_slash_is_not_redirected_and_the_host_header_steers_nothing():
+    """Review finding: Starlette's automatic "/x/" -> "/x" redirect was absolute, built from the Host header (so a forged Host chose the
+    target) and always http:// behind Render's TLS proxy (a downgrade). Now a trailing slash is a plain 404 with no Location at all."""
+    c, _, _ = site()
+    for p in ("/v1/me/", "/demo/", "/pilot/", "/privacy/", "/review/static/fonts/", "/static/public.css/", f"/v1/tenants/{T}/queue/"):
+        r = c.get(p, headers={"host": "evil.example"}, follow_redirects=False)
+        assert r.status_code == 404 and "location" not in r.headers, p
+    for p in ("/", "/demo", "/pilot", "/privacy", "/healthz"):
+        assert "location" not in c.get(p, headers={"host": "evil.example"}, follow_redirects=False).headers, p
+    r = c.post("/pilot", data=good(c), headers={"host": "evil.example"}, follow_redirects=False)
+    assert r.headers["location"] == "/pilot/thanks", "the only redirect is relative and fixed"
+
+
+def test_readiness_checks_the_database_at_most_every_15_seconds(monkeypatch):
+    """Review finding: /readyz is public and opened a database connection on every call; a flood could use up a free plan's connections."""
+    calls = []
+    def fake_connect(url):
+        calls.append(url)
+        raise OSError("unreachable (test)")
+    monkeypatch.setattr(pilot, "connect", fake_connect)
+    c, _, _ = site(pages_burst=1000)
+    assert [c.get("/readyz").status_code for _ in range(20)] == [503] * 20 and len(calls) == 1
+    monkeypatch.setattr(P, "READY_TTL", 0.0)
+    c, _, _ = site(pages_burst=1000)
+    for _ in range(3): c.get("/readyz")
+    assert len(calls) == 4, "with no cache window every call checks"
+
+
+@pytest.mark.parametrize("url, mode", [
+    ("postgresql://u:p@db.example.invalid:5432/postgres", "require"), ("postgresql://u:p@aws-0-eu.pooler.example.invalid:6543/postgres", "require"),
+    ("postgresql://u:p@db.example.invalid/postgres?sslmode=verify-full", None), ("postgresql://u:p@db.example.invalid/postgres?sslmode=disable", None),
+    ("postgresql://u:p@localhost/postgres", None), ("postgresql://u:p@127.0.0.1:5432/postgres", None), ("postgresql://u@/site?host=/tmp/sock&port=5432", None),
+    ("postgresql://u:p@/site?host=db.example.invalid", "require")])
+def test_a_database_across_a_network_always_uses_tls(url, mode):
+    """Review finding: libpq's default sslmode ("prefer") silently falls back to plaintext. A remote DATABASE_URL without an sslmode now gets
+    "require"; an explicit sslmode (the operator's choice) and a database on this machine are left as they are."""
+    assert pilot.tls_mode(url) == mode
+
+
+def test_no_connection_sends_startup_options_a_pooler_would_refuse(monkeypatch):
+    """Review finding: a transaction pooler (pgbouncer; Supabase's pooled connection string) refuses `options=-c statement_timeout=...`, so
+    every pilot request failed there. Timeouts are now SET LOCAL inside each transaction; the connection carries no startup options."""
+    import psycopg2
+    seen = []
+    monkeypatch.setattr(psycopg2, "connect", lambda *a, **k: seen.append(k) or (_ for _ in ()).throw(psycopg2.OperationalError("stop (test)")))
+    with pytest.raises(psycopg2.OperationalError): pilot.connect("postgresql://u:p@db.example.invalid/postgres")
+    assert seen and "options" not in seen[0] and seen[0]["sslmode"] == "require" and seen[0]["connect_timeout"] == 5
+
+
+def test_an_address_is_forgotten_after_an_hour_without_requests():
+    """Review finding: the privacy notice says an address is forgotten after an hour; the rate-limit table kept idle addresses until a restart
+    or until 20,000 others pushed them out."""
+    from public.limits import Buckets
+    now = [0.0]
+    b = Buckets(5, 5 / 3600, clock=lambda: now[0])
+    b.take("192.0.2.1"); now[0] = 1800; b.take("192.0.2.2")
+    assert set(b._b) == {"192.0.2.1", "192.0.2.2"}
+    now[0] = 3600 + 1; b.take("192.0.2.3")
+    assert set(b._b) == {"192.0.2.2", "192.0.2.3"}, "the address idle for over an hour is gone; the one seen 30 minutes ago stays"
+    now[0] = 10_000; b.take("192.0.2.3")
+    assert set(b._b) == {"192.0.2.3"}

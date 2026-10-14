@@ -28,6 +28,7 @@ HEADERS = [(b"content-security-policy", CSP.encode()), (b"strict-transport-secur
            (b"cross-origin-opener-policy", b"same-origin"), (b"cross-origin-resource-policy", b"same-origin")]
 OWNED = {k for k, _ in HEADERS} | {b"set-cookie"}
 DEMO_ONLY = {"error": "demo_read_only", "message": "Demo only: nothing is saved or sent."}
+READY_TTL = 15.0
 PUBLIC_GET = ("/", "/demo", "/pilot", "/pilot/thanks", "/privacy", "/healthz", "/readyz", "/static/public.css", "/v1/me")
 
 
@@ -137,7 +138,9 @@ def demo_shell(built_at: str | None) -> bytes:
 
 
 def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT, store=pilot.store, clock=time.time) -> FastAPI:
-    app = FastAPI(title="DocsDue public demo", docs_url=None, redoc_url=None, openapi_url=None)
+    # redirect_slashes=False: Starlette's "/x/" -> "/x" redirect is absolute, built from the visitor's Host header and always http:// behind a
+    # TLS proxy, so a forged Host steered it and every redirect downgraded to plain HTTP. A trailing slash is now a plain 404.
+    app = FastAPI(title="DocsDue public demo", docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
     snap = load_snapshot(snapshot_dir)
     index, files = snap["index"], snap["files"]
     built_at = index.get("built_at")
@@ -149,18 +152,25 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
     @app.get("/healthz")
     def healthz(): return {"ok": True}
 
+    ready = {"at": None, "ok": None}                                      # one database check per READY_TTL seconds, however often /readyz is asked
+
     @app.get("/readyz")
     def readyz():
         if not settings.database_url: return {"ok": True, "database": "not_configured", "pilot_form": settings.form_closed_reason or "open"}
-        try:
-            con = pilot.connect(settings.database_url)
+        now = time.monotonic()
+        if ready["at"] is None or now - ready["at"] >= READY_TTL:
             try:
-                with con.cursor() as cur: cur.execute("SELECT 1 FROM docsdue.request_counts()")
-            finally: con.close()
-            return {"ok": True, "database": "reachable", "pilot_form": settings.form_closed_reason or "open"}
-        except Exception as ex:                                          # the reason class only: never the connection string or server message
-            log.warning("readyz database check failed: %s", type(ex).__name__)
-            return JSONResponse({"ok": False, "database": "unreachable"}, status_code=503)
+                con = pilot.connect(settings.database_url)
+                try:
+                    with con, con.cursor() as cur: pilot.timeouts(cur); cur.execute("SELECT 1 FROM docsdue.request_counts()")
+                finally: con.close()
+                ready["ok"] = True
+            except Exception as ex:                                      # the reason class only: never the connection string or server message
+                log.warning("readyz database check failed: %s", type(ex).__name__)
+                ready["ok"] = False
+            ready["at"] = now
+        if ready["ok"]: return {"ok": True, "database": "reachable", "pilot_form": settings.form_closed_reason or "open"}
+        return JSONResponse({"ok": False, "database": "unreachable"}, status_code=503)
 
     @app.get("/static/public.css")
     def public_css(): return Response(css, media_type="text/css", headers={"Cache-Control": "public, max-age=3600"})

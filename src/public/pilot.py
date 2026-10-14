@@ -63,9 +63,30 @@ def validate(form: dict) -> tuple[dict, dict]:
     return out, errors
 
 
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+def tls_mode(url: str) -> str | None:
+    """None when the URL already chooses an sslmode or the database is on this machine; otherwise "require", so a password never crosses a
+    network in the clear (libpq's default, "prefer", silently falls back to plaintext)."""
+    from urllib.parse import parse_qs, urlsplit
+    u = urlsplit(url)
+    q = parse_qs(u.query)
+    if "sslmode" in q: return None
+    host = (q.get("host") or [u.hostname or ""])[0]
+    return None if (not host or host.startswith("/") or host in LOCAL_HOSTS) else "require"
+
+
 def connect(url: str):
+    """No startup options: transaction poolers (pgbouncer, Supabase's pooled connection) refuse them, so the timeouts are set per
+    transaction instead (timeouts())."""
     import psycopg2
-    return psycopg2.connect(url, connect_timeout=5, application_name="docsdue-public", options="-c statement_timeout=5000 -c lock_timeout=2000")
+    mode = tls_mode(url)
+    return psycopg2.connect(url, connect_timeout=5, application_name="docsdue-public", **({"sslmode": mode} if mode else {}))
+
+
+def timeouts(cur):
+    cur.execute("SET LOCAL statement_timeout = '5s'; SET LOCAL lock_timeout = '2s'")
 
 
 def store(url: str, values: dict, notice_version: str, per_day: int, total: int) -> str:
@@ -73,6 +94,7 @@ def store(url: str, values: dict, notice_version: str, per_day: int, total: int)
     con = connect(url)
     try:
         with con, con.cursor() as cur:
+            timeouts(cur)
             cur.execute("SELECT pg_advisory_xact_lock(hashtext('docsdue.pilot_requests'))")
             cur.execute("SELECT * FROM docsdue.request_counts()")
             day, all_ = cur.fetchone()
@@ -102,6 +124,7 @@ def main(argv=None) -> int:
     except psycopg2.OperationalError: print("FAILED: could not connect to the database in DATABASE_URL (check it and that the database is up)", file=sys.stderr); return 1
     try:
         with con, con.cursor() as cur:
+            timeouts(cur)
             if a.cmd == "purge":
                 if a.older_than_days < 1: print("REFUSED: --older-than-days must be at least 1", file=sys.stderr); return 2
                 cur.execute("DELETE FROM docsdue.pilot_requests WHERE created_at < now() - make_interval(days => %s)", (a.older_than_days,))
