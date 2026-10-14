@@ -14,15 +14,17 @@ ASSETS = {"app.js": "text/javascript", "app.css": "text/css"}
 FONT_TYPES = {".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
 
 
-def make_router() -> APIRouter:
+def make_router(serve_shell: bool = True) -> APIRouter:
+    """serve_shell=False: only the script, stylesheet and fonts (the public demo site serves its own shell, see public.app)."""
     r = APIRouter()
     shell = (HERE / "index.html").read_bytes()
     files = {n: (HERE / n).read_bytes() for n in ASSETS}
     fonts = {p.name: p.read_bytes() for p in (HERE / "fonts").iterdir() if p.suffix in FONT_TYPES}
 
-    @r.get("/review")
-    def review(): return HTMLResponse(shell, headers={"Content-Security-Policy": CSP, "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store",
-                                                       "Referrer-Policy": "no-referrer"})
+    if serve_shell:
+        @r.get("/review")
+        def review(): return HTMLResponse(shell, headers={"Content-Security-Policy": CSP, "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store",
+                                                           "Referrer-Policy": "no-referrer"})
 
     @r.get("/review/static/{name}")
     def asset(name: str):

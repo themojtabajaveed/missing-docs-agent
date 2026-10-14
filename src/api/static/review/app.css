@@ -175,3 +175,8 @@ table.simple th { font-size: .72rem; letter-spacing: .06em; text-transform: uppe
   .filters input[type="search"] { min-width: 0; }
   .card { padding: .9rem; }
 }
+
+/* the public demo's banner (M10; only the public demo shell has it) */
+.demo-banner { margin: 0; padding: .4rem 1rem; background: var(--amber-bg); color: var(--amber); border-bottom: 1px solid #e3c48a; font-size: .85rem; text-align: center; }
+.demo-banner a { color: var(--amber); }
+.demo-note { color: var(--amber); font-weight: 500; }

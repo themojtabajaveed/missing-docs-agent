@@ -4,6 +4,9 @@
    Nothing here sends a message: an approved chase opens pre-filled in the accountant's own Gmail or mail app, and they press Send themselves. */
 "use strict";
 (function () {
+  // the public DocsDue demo (M10) serves this screen with <meta name="mda-demo">: a fixed synthetic dataset, read-only, no sign-in
+  const DEMO = !!document.querySelector('meta[name="mda-demo"]');
+  const DEMO_NOTE = "Demo only: nothing is saved or sent.";
   const S = { token: null, tenant: null, me: null, role: null, q: null, sel: 0, view: "all", lane: null, owner: "everyone", search: "", picked: new Set(), docs: {} };
   const main = () => document.getElementById("main");
   const LANE_TEXT = { not_delivered: "Not delivered", needs_decision: "Needs decision", ready_to_send: "Ready to send", waiting_on_client: "Waiting on client" };
@@ -32,16 +35,21 @@
   }
   const chip = (text, tone) => h("span", { class: "chip " + (tone || "neutral"), text });
   function say(text, error) { document.getElementById("status").replaceChildren(text ? h("p", { class: error ? "error" : "", text }) : ""); }
+  async function slow(promise) {
+    // a sleeping free host takes about a minute to wake: say so instead of looking broken
+    const t = setTimeout(() => say("Waking up the demo server, this can take about a minute…"), 3000);
+    try { return await promise; } finally { clearTimeout(t); }
+  }
   async function api(method, path, body, raw) {
-    const r = await fetch("/v1/tenants/" + S.tenant + path, {
-      method, headers: Object.assign({ Authorization: "Bearer " + S.token }, body ? { "Content-Type": "application/json" } : {}),
-      body: body ? JSON.stringify(body) : undefined, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+    const r = await slow(fetch("/v1/tenants/" + S.tenant + path, {
+      method, headers: Object.assign(S.token ? { Authorization: "Bearer " + S.token } : {}, body ? { "Content-Type": "application/json" } : {}),
+      body: body ? JSON.stringify(body) : undefined, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }));
     if (raw) return r;
     let data = {}; try { data = await r.json(); } catch (_) { /* not JSON */ }
     if (!r.ok) { const err = new Error(data.message || (data.error ? data.error.replace(/_/g, " ") : "HTTP " + r.status)); err.status = r.status; err.data = data; throw err; }
     return data;
   }
-  async function act(fn, ok) { try { say("Working…"); await fn(); if (ok) say(ok); } catch (e) { say(e.message, true); } }
+  async function act(fn, ok) { if (DEMO) { say(DEMO_NOTE); return; } try { say("Working…"); await fn(); if (ok) say(ok); } catch (e) { say(e.message, true); } }
   function day(iso) { if (!iso) return "—"; const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return d + " " + MONTHS[m - 1] + " " + y; }
   function dayShort(iso) { if (!iso) return "—"; const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return d + " " + MONTHS[m - 1].slice(0, 3) + " " + y; }
   function when(iso) { if (!iso) return "—"; return dayShort(iso) + ", " + iso.slice(11, 16); }
@@ -64,6 +72,14 @@
   // a read-only member sees everything and decides nothing: the API refuses their writes anyway; the screen does not offer them
   const READ_ONLY_NOTE = "You have read-only access: you can see this, but deciding, approving and opening a chase are for reviewers and admins.";
   function readOnly(...els) {
+    if (DEMO) {                       // the demo shows what a reviewer would see, with every action switched off and labelled
+      for (const el of els.filter(Boolean)) {
+        el.querySelectorAll("button:not([data-nav-only])").forEach(b => { b.disabled = true; b.setAttribute("aria-disabled", "true"); b.title = DEMO_NOTE; });
+        el.querySelectorAll("form").forEach(f => f.remove());
+        if (!el.querySelector(".demo-note")) el.append(h("p", { class: "small demo-note", text: DEMO_NOTE + " In the real product a reviewer or admin can act here." }));
+      }
+      return;
+    }
     if (S.role !== "read_only") return;
     for (const el of els.filter(Boolean)) {
       el.querySelectorAll("button:not([data-nav-only]), form").forEach(b => b.remove());
@@ -186,7 +202,7 @@
     parts.push(h("div", { class: "buttons" }, chip(d ? DRAFT_TEXT[d.status] || d.status : "No draft yet", d ? DRAFT_TONE[d.status] : "neutral"), sentChip(d && d.handoff.outcome)));
     const approved = d && d.status === "approved";
     parts.push(h("p", { class: "small muted", text: approved ? "This exact message is approved. Gmail opens it pre-filled; you press Send yourself." : "Exact message approval is required before Gmail opens." }));
-    parts.push(h("div", { class: "buttons" }, h("button", { type: "button", class: approved ? "primary" : "", disabled: !approved, "aria-disabled": String(!approved), "data-gmail": "preview",
+    parts.push(h("div", { class: "buttons" }, h("button", { type: "button", class: approved ? "primary" : "", disabled: !approved || DEMO, "aria-disabled": String(!approved || DEMO), "data-gmail": "preview",
       onclick: () => go("#/job/" + r.id + "/draft") }, "Open in Gmail"), h("button", { type: "button", onclick: () => go("#/job/" + r.id + "/draft") }, d ? "Chase draft" : "Make a chase draft")));
     p.replaceChildren(...parts.filter(Boolean));
     if (r.exception.document) {
@@ -286,7 +302,7 @@
       if (q) card.append(answerForm(jid, c.checklist_version, q, done));
       if (r && r.exception.code === "unreadable_document" && r.exception.document) card.append(h("div", { class: "buttons" },
         h("button", { type: "button", onclick: () => act(async () => { await api("POST", "/documents/" + r.exception.document + "/extraction/retry"); await done("Asked for the document to be read again.")(); }) }, "Retry reading"),
-        h("a", { class: "btn", href: "/staff#/job/" + jid }, "Open in the staff screen")));
+        DEMO ? null : h("a", { class: "btn", href: "/staff#/job/" + jid }, "Open in the staff screen")));
       card.append(h("p", { class: "small muted", text: "This decision does not approve an email." }), forms);
     }
     if (item && !item.decision && item.state !== "complete") card.append(h("div", { class: "buttons" },
@@ -333,7 +349,7 @@
   function draftLink(jid, r) {
     const approved = r && r.latest_draft && r.latest_draft.status === "approved";
     return h("div", {}, h("div", { class: "buttons" }, h("button", { type: "button", class: "primary", "data-nav-only": true, onclick: () => go("#/job/" + jid + "/draft") }, "Review chase draft"),
-      h("button", { type: "button", disabled: !approved, "aria-disabled": String(!approved), "data-gmail": "review", onclick: () => go("#/job/" + jid + "/draft") }, "Open in Gmail")),
+      h("button", { type: "button", disabled: !approved || DEMO, "aria-disabled": String(!approved || DEMO), "data-gmail": "review", onclick: () => go("#/job/" + jid + "/draft") }, "Open in Gmail")),
       h("p", { class: "small muted", text: "Gmail stays locked until this exact message is approved." }));
   }
 
@@ -503,7 +519,8 @@
           h("p", { class: "small muted", text: [r.period_text || (dayShort(r.period_start) + " to " + dayShort(r.period_end)), r.due_date ? "VAT due " + dayShort(r.due_date) + " (derived)" : "no due date", ageShort(r),
             r.latest_draft ? "draft " + (DRAFT_TEXT[r.latest_draft.status] || r.latest_draft.status).toLowerCase() : "no draft"].join(" · ") }),
           h("div", { class: "buttons" }, h("a", { class: "btn", href: "#/job/" + r.id + "/review" }, "Review evidence"), h("a", { class: "btn", href: "#/job/" + r.id + "/draft" }, "Chase draft"))))) : null,
-        h("hr"), h("p", { class: "small muted" }, "Names the client trades under, upload links and templates are kept on the ", h("a", { href: "/staff#/board" }, "staff screen"), "."));
+        h("hr"), DEMO ? h("p", { class: "small muted", text: "In the real product, names the client trades under, upload links and templates are managed on the staff screen." })
+          : h("p", { class: "small muted" }, "Names the client trades under, upload links and templates are kept on the ", h("a", { href: "/staff#/board" }, "staff screen"), "."));
     } else detail.append(h("p", { class: "empty", text: "No clients yet." }));
     m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Clients" }), h("p", { class: "muted", text: "Every client of this practice, the one needing attention first." })),
         chip(list.length + (list.length === 1 ? " client" : " clients"), "neutral")),
@@ -585,10 +602,10 @@
     return true;
   }
   async function start() {
-    takeToken();
-    S.token = S.token || (function () { try { return sessionStorage.getItem("mda_token"); } catch (_) { return null; } })();
-    if (!S.token) { main().replaceChildren(h("h1", { text: "Sign in" }), h("p", { text: "Open this screen from a sign-in link. Each link signs in one person." })); return; }
-    const r = await fetch("/v1/me", { headers: { Authorization: "Bearer " + S.token }, cache: "no-store" });
+    if (!DEMO) takeToken();
+    S.token = DEMO ? null : S.token || (function () { try { return sessionStorage.getItem("mda_token"); } catch (_) { return null; } })();
+    if (!S.token && !DEMO) { main().replaceChildren(h("h1", { text: "Sign in" }), h("p", { text: "Open this screen from a sign-in link. Each link signs in one person." })); return; }
+    const r = await slow(fetch("/v1/me", { headers: S.token ? { Authorization: "Bearer " + S.token } : {}, cache: "no-store", credentials: "omit" }));
     if (!r.ok) { main().replaceChildren(h("h1", { text: "Signed out" }), h("p", { text: "This sign-in has expired or was not accepted. Open a new sign-in link." })); return; }
     S.me = await r.json();
     const mb = S.me.memberships.find(x => !x.mfa_required) || S.me.memberships[0];
@@ -598,7 +615,7 @@
     const me = document.getElementById("me"); me.textContent = nm.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase(); me.title = nm + " · " + mb.tenant_name + " · " + mb.role.replace("_", "-");
     if (!S.wired) {
       S.wired = true;
-      window.addEventListener("hashchange", () => { if (takeToken()) { start().catch(e => say(e.message, true)); return; } route(); });
+      window.addEventListener("hashchange", () => { if (!DEMO && takeToken()) { start().catch(e => say(e.message, true)); return; } route(); });
       document.addEventListener("keydown", onKey);
       document.querySelector(".skip").addEventListener("click", (ev) => { ev.preventDefault(); main().focus(); });
     }

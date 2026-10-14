@@ -1,0 +1,53 @@
+/* DocsDue public pages (M10): the same warm paper, ink and self-hosted fonts as the review screen (SIL OFL 1.1). No inline style anywhere. */
+@font-face { font-family: "Plex Sans"; src: url("/review/static/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Sans"; src: url("/review/static/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Source Serif"; src: url("/review/static/fonts/source-serif-4-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+:root { --paper: #f6f4ef; --card: #ffffff; --soft: #efece6; --rule: #e2ddd3; --ink: #1c1b19; --muted: #57534b; --amber-bg: #fbefd4; --amber: #6e4a00;
+        --red-bg: #f8e0dc; --red: #8a2618; --green-bg: #e2eee3; --green: #22532b;
+        --sans: "Plex Sans", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --serif: "Source Serif", Georgia, serif; }
+* { box-sizing: border-box; }
+html { font: 16px/1.55 var(--sans); color: var(--ink); background: var(--paper); }
+body { margin: 0; background: var(--paper); }
+a { color: var(--ink); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.skip { position: absolute; left: -999px; top: 0; background: var(--ink); color: #fff; padding: .5rem .75rem; z-index: 5; }
+.skip:focus { left: .5rem; }
+.demo-banner { margin: 0; padding: .45rem 1rem; background: var(--amber-bg); color: var(--amber); border-bottom: 1px solid #e3c48a; font-size: .9rem; text-align: center; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; max-width: 980px; margin: 0 auto; padding: 1rem; }
+.brand { font-family: var(--serif); font-size: 1.4rem; text-decoration: none; }
+.top nav { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+.top nav a { text-decoration: none; padding: .2rem 0; }
+.top nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
+main { display: block; max-width: 980px; margin: 0 auto; padding: .5rem 1rem 2rem; }
+main:focus { outline: none; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: .5rem 0 .75rem; }
+h1.serif { font-family: var(--serif); font-weight: 400; font-size: 2.2rem; }
+h2 { font-size: 1.25rem; margin: 1.6rem 0 .5rem; }
+.label { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 1rem 0 0; }
+.lede { font-size: 1.1rem; color: var(--muted); max-width: 46rem; }
+.muted { color: var(--muted); }
+.hero { padding: 1rem 0 .5rem; }
+.steps { padding-left: 1.2rem; max-width: 46rem; }
+.steps li { margin: .45rem 0; }
+.honest { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: .25rem 1.25rem 1rem; margin-top: 1.5rem; }
+.buttons { display: flex; flex-wrap: wrap; gap: .6rem; }
+.btn, button { font: inherit; font-weight: 600; border-radius: 6px; border: 1px solid var(--ink); background: var(--card); color: var(--ink); padding: .6rem 1rem;
+               cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+.btn.primary, button.primary { background: var(--ink); color: #fff; }
+.form { max-width: 34rem; }
+.field { margin: 0 0 1rem; }
+.field label { display: block; font-weight: 600; margin-bottom: .25rem; }
+.field input[type=text], .field input[type=email], .field textarea { width: 100%; font: inherit; padding: .55rem .65rem; border: 1px solid #8f897d; border-radius: 6px; background: var(--card); color: var(--ink); }
+.field.check { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-start; }
+.field.check label { display: inline; font-weight: 400; }
+.field.check input { width: 1.2rem; height: 1.2rem; margin-top: .2rem; }
+.field.check .error { flex-basis: 100%; }
+.hint { color: var(--muted); font-size: .9rem; margin: 0 0 .3rem; }
+.error { color: var(--red); font-weight: 600; margin: 0 0 .3rem; }
+[aria-invalid="true"] { border-color: var(--red) !important; }
+.flag { background: var(--red-bg); color: var(--red); border: 1px solid var(--red); border-radius: 6px; padding: .6rem .85rem; }
+.flag a { color: var(--red); }
+.ok { background: var(--green-bg); color: var(--green); border: 1px solid var(--green); border-radius: 6px; padding: .6rem .85rem; }
+.hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.foot { max-width: 980px; margin: 0 auto; padding: 1rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .9rem; }
+@media (max-width: 640px) { h1 { font-size: 1.55rem; } h1.serif { font-size: 1.75rem; } .lede { font-size: 1rem; } }

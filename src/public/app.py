@@ -1,0 +1,238 @@
+"""The public DocsDue demo website (M10): a small, separate FastAPI app. It serves the landing page, the M9 review screen in demo mode over a
+fixed synthetic dataset (read-only), the pilot request form, the privacy notice and health checks, and nothing else: no staff API, no sign-in,
+no uploads, no client links, no workers, no model provider, no outbound connection. Start it with `python -m public.serve` (MDA_PUBLIC_DEMO=1).
+
+Every response passes through Guard (a plain ASGI middleware): safe headers, the maintenance switch, allowed methods, a 16 KiB body limit (on
+Content-Length and while streaming) and per-IP rate limits. Logs carry the method, a sanitised path, the status and the time taken, never a
+request body or what a visitor typed."""
+import json, logging, pathlib, time
+from urllib.parse import parse_qs
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from api import review_pages
+from . import pages, pilot
+from .limits import Buckets, client_ip
+from .settings import Settings
+
+log = logging.getLogger("docsdue")
+HERE = pathlib.Path(__file__).resolve().parent
+SNAPSHOT = HERE / "demo_snapshot"
+REVIEW_SHELL = pathlib.Path(review_pages.HERE) / "index.html"
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; form-action 'self'; "
+       "frame-ancestors 'none'; base-uri 'none'")
+HEADERS = [(b"content-security-policy", CSP.encode()), (b"strict-transport-security", b"max-age=31536000; includeSubDomains"),
+           (b"x-content-type-options", b"nosniff"), (b"referrer-policy", b"no-referrer"), (b"x-frame-options", b"DENY"),
+           (b"permissions-policy", b"accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()"),
+           (b"cross-origin-opener-policy", b"same-origin"), (b"cross-origin-resource-policy", b"same-origin")]
+OWNED = {k for k, _ in HEADERS} | {b"set-cookie"}
+DEMO_ONLY = {"error": "demo_read_only", "message": "Demo only: nothing is saved or sent."}
+PUBLIC_GET = ("/", "/demo", "/pilot", "/pilot/thanks", "/privacy", "/healthz", "/readyz", "/static/public.css", "/v1/me")
+
+
+def safe(text: str, limit: int = 200) -> str:
+    """For logs: printable ASCII only (a visitor cannot forge a log line with CR/LF or escape codes), truncated."""
+    return "".join(ch if 32 <= ord(ch) < 127 else f"\\x{ord(ch) & 0xff:02x}" for ch in text[:limit])
+
+
+def wants_json(path: str) -> bool: return path.startswith("/v1/") or path in ("/healthz", "/readyz")
+
+
+def error_response(status: int, path: str, detail: str | None = None, headers: dict | None = None) -> Response:
+    if wants_json(path):
+        return JSONResponse({"error": pages.ERRORS.get(status, pages.ERRORS[500])[0].lower().replace(" ", "_"), "message": detail or pages.ERRORS.get(status, pages.ERRORS[500])[1]},
+                            status_code=status, headers=headers)
+    return HTMLResponse(pages.error_page(status, detail), status_code=status, headers=headers)
+
+
+class BodyTooLarge(Exception):
+    pass
+
+
+class Guard:
+    def __init__(self, app, settings: Settings, clock=time.monotonic):
+        self.app, self.s = app, settings
+        self.pages = Buckets(settings.pages_burst, settings.pages_per_minute / 60.0, clock=clock)
+        self.pilot = Buckets(settings.per_ip_pilot_per_hour, settings.per_ip_pilot_per_hour / 3600.0, clock=clock)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http": return await self.app(scope, receive, send)
+        started, path, method = time.monotonic(), scope.get("path", ""), scope.get("method", "GET")
+        status = {"code": 0}
+
+        async def send_safe(message):
+            if message["type"] == "http.response.start":
+                status["code"] = message["status"]
+                headers = [(k, v) for k, v in message.get("headers", []) if k.lower() not in OWNED]
+                headers += HEADERS
+                if path.startswith(("/v1/", "/demo")): headers.append((b"x-robots-tag", b"noindex, nofollow"))
+                if not any(k.lower() == b"cache-control" for k, _ in headers): headers.append((b"cache-control", b"no-store"))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        async def reply(resp: Response):
+            await resp(scope, receive, send_safe)
+
+        try:
+            if self.s.maintenance and path != "/healthz":
+                return await reply(error_response(503, path, headers={"Retry-After": "600"}))
+            if method not in ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"):
+                return await reply(error_response(405, path))
+            if path.startswith("/v1/") and method not in ("GET", "HEAD"):
+                return await reply(JSONResponse(DEMO_ONLY, status_code=403))
+            if method in ("PUT", "PATCH", "DELETE", "OPTIONS") or (method == "POST" and path != "/pilot"):
+                return await reply(error_response(405, path))
+            if path != "/healthz":
+                ip = client_ip(scope, self.s.trust_proxy)
+                ok, wait = (self.pilot if method == "POST" else self.pages).take(ip)
+                if not ok: return await reply(error_response(429, path, headers={"Retry-After": str(wait)}))
+            length = next((v for k, v in scope.get("headers") or [] if k == b"content-length"), None)
+            if length is not None and (not length.isdigit() or int(length) > self.s.max_body):
+                return await reply(error_response(413, path))
+            seen = {"n": 0}
+            cap = self.s.max_body
+
+            async def receive_capped():
+                message = await receive()
+                if message["type"] == "http.request":
+                    seen["n"] += len(message.get("body", b""))
+                    if seen["n"] > cap: raise BodyTooLarge()
+                return message
+            try: await self.app(scope, receive_capped, send_safe)
+            except BodyTooLarge:
+                if not status["code"]: await reply(error_response(413, path))
+        finally:
+            log.info("%s %s %s %.0fms", method, safe(path), status["code"], (time.monotonic() - started) * 1000)
+
+
+def load_snapshot(directory: pathlib.Path = SNAPSHOT) -> dict:
+    index = json.loads((directory / "index.json").read_text())
+    files = {}
+    for key, r in index["responses"].items():
+        if "file" in r:
+            p = (directory / r["file"]).resolve()
+            if directory.resolve() not in p.parents: raise ValueError(f"snapshot file outside the snapshot: {r['file']}")
+            files[key] = p.read_bytes()
+    return {"index": index, "files": files}
+
+
+def demo_shell(built_at: str | None) -> bytes:
+    html = REVIEW_SHELL.read_text()
+    as_of = f" Fixed demo dataset, as of {built_at[:10]}." if built_at else ""
+    banner = (f'<p class="demo-banner" role="note"><strong>{pages.BANNER}</strong> DocsDue demo: nothing is saved or sent.{as_of} '
+              '<a href="/">About DocsDue</a></p>\n')
+    out = (html.replace("<title>Missing-Docs: review</title>", '<title>DocsDue demo: review queue</title>\n<meta name="mda-demo" content="1">')
+               .replace('<div class="shell">', banner + '<div class="shell">', 1)
+               .replace('<p class="mark" aria-label="Missing-Docs">M/D</p>', '<p class="mark" aria-label="DocsDue">DD</p>')
+               .replace("Synthetic demo data · runs on this machine only · the system never sends email: you send an approved chase from your own mailbox",
+                        "Synthetic demo data · nothing is saved or sent · the system never sends email: in the real product a person sends an approved chase from their own mailbox"))
+    for must in ('name="mda-demo"', pages.BANNER, "DocsDue demo"):
+        if must not in out: raise RuntimeError(f"the review shell changed; the demo shell lacks {must!r}")
+    return out.encode()
+
+
+def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT, store=pilot.store, clock=time.time) -> FastAPI:
+    app = FastAPI(title="DocsDue public demo", docs_url=None, redoc_url=None, openapi_url=None)
+    snap = load_snapshot(snapshot_dir)
+    index, files = snap["index"], snap["files"]
+    built_at = index.get("built_at")
+    built_day = built_at[:10] if built_at else None
+    shell = demo_shell(built_at)
+    css = (HERE / "static" / "public.css").read_bytes()
+    app.include_router(review_pages.make_router(serve_shell=False))
+
+    @app.get("/healthz")
+    def healthz(): return {"ok": True}
+
+    @app.get("/readyz")
+    def readyz():
+        if not settings.database_url: return {"ok": True, "database": "not_configured", "pilot_form": settings.form_closed_reason or "open"}
+        try:
+            con = pilot.connect(settings.database_url)
+            try:
+                with con.cursor() as cur: cur.execute("SELECT 1 FROM docsdue.request_counts()")
+            finally: con.close()
+            return {"ok": True, "database": "reachable", "pilot_form": settings.form_closed_reason or "open"}
+        except Exception as ex:                                          # the reason class only: never the connection string or server message
+            log.warning("readyz database check failed: %s", type(ex).__name__)
+            return JSONResponse({"ok": False, "database": "unreachable"}, status_code=503)
+
+    @app.get("/static/public.css")
+    def public_css(): return Response(css, media_type="text/css", headers={"Cache-Control": "public, max-age=3600"})
+
+    @app.get("/", response_class=HTMLResponse)
+    def landing(): return pages.landing(built_day)
+
+    @app.get("/demo", response_class=HTMLResponse)
+    def demo(): return HTMLResponse(shell)
+
+    @app.get("/privacy", response_class=HTMLResponse)
+    def privacy(): return pages.privacy(settings.operator_name, settings.contact_email, settings.processors, settings.retention_days)
+
+    @app.get("/pilot", response_class=HTMLResponse)
+    def pilot_get(): return pages.pilot_form(pilot.make_token(settings.form_secret, clock()), closed=settings.form_closed_reason)
+
+    @app.get("/pilot/thanks", response_class=HTMLResponse)
+    def pilot_thanks(): return pages.pilot_thanks()
+
+    @app.post("/pilot")
+    async def pilot_post(request: Request):
+        if settings.form_closed_reason: return HTMLResponse(pages.pilot_form("", closed=settings.form_closed_reason), status_code=403)
+        ctype = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+        if ctype != "application/x-www-form-urlencoded": return error_response(415, "/pilot")
+        raw = await request.body()
+        try: form = parse_qs(raw.decode("utf-8", errors="strict"), keep_blank_values=True, strict_parsing=False, max_num_fields=12)
+        except (UnicodeDecodeError, ValueError): return error_response(415, "/pilot", "That form could not be read. Nothing was saved.")
+        fresh = pilot.make_token(settings.form_secret, clock())
+        if (form.get("website") or [""])[0]:                              # the honeypot: look successful, store nothing
+            log.info("pilot_request refused reason=honeypot")
+            return RedirectResponse("/pilot/thanks", status_code=303)
+        why = pilot.check_token(settings.form_secret, (form.get("t") or [""])[0], clock())
+        values, errors = pilot.validate(form)
+        if why:
+            log.info("pilot_request refused reason=%s", why)
+            msg = {"too_fast": "That was sent very quickly. Please check the form and send it again.",
+                   "expired": "This form was open for a long time. Please send it again."}.get(why, "This form has expired. Please send it again.")
+            return HTMLResponse(pages.pilot_form(fresh, values=values, failure=msg), status_code=400)
+        if errors:
+            log.info("pilot_request refused reason=invalid fields=%s", ",".join(sorted(errors)))
+            return HTMLResponse(pages.pilot_form(fresh, errors=errors, values=values, failure="Nothing was saved." if "_form" in errors else None), status_code=422)
+        try: store(settings.database_url, values, pages.NOTICE_VERSION, settings.site_pilot_per_day, settings.site_pilot_total)
+        except pilot.Closed:
+            log.warning("pilot_request refused reason=site_cap")
+            return HTMLResponse(pages.pilot_form(fresh, values=values, failure="We cannot take more requests today. Nothing was saved. Please try again tomorrow."), status_code=503)
+        except Exception as ex:
+            log.error("pilot_request failed reason=%s", type(ex).__name__)
+            return HTMLResponse(pages.pilot_form(fresh, values=values, failure="We could not save your request. Nothing was saved. Please try again in a few minutes."), status_code=503)
+        return RedirectResponse("/pilot/thanks", status_code=303)
+
+    # ---- the demo dataset: exactly the recorded GET answers, nothing else
+    @app.get("/v1/me")
+    def me(): return index["me"]
+
+    @app.get("/v1/tenants/{rest:path}")
+    def snapshot(rest: str):
+        key = "/v1/tenants/" + rest
+        r = index["responses"].get(key)
+        if r is None: return JSONResponse({"error": "not_found"}, status_code=404)
+        if "file" in r: return Response(files[key], media_type=r["type"], headers={"Cache-Control": "public, max-age=3600"})
+        return JSONResponse(r["json"], status_code=r["status"])
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, ex: StarletteHTTPException):
+        return error_response(ex.status_code if ex.status_code in pages.ERRORS else 500, request.url.path)
+
+    @app.exception_handler(RequestValidationError)
+    async def bad_request(request: Request, ex: RequestValidationError):
+        return error_response(404, request.url.path)
+
+    @app.exception_handler(Exception)
+    async def crash(request: Request, ex: Exception):
+        if isinstance(ex, BodyTooLarge): return error_response(413, request.url.path)
+        log.error("unhandled %s on %s", type(ex).__name__, safe(request.url.path))
+        return error_response(500, request.url.path)
+
+    guard = Guard(app, settings)
+    guard.fastapi = app                                                   # for the route inventory test
+    return guard
