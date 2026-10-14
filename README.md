@@ -89,6 +89,7 @@ Requires Python 3.12 (pinned in `.python-version`).
     make verify-m7                           # M7: send intents through the loopback test transport (off by default; no real email possible), send races, webhooks, lifecycle, negative check
     make verify-m8                           # M8: hand-off to the accountant's own mailbox (Gmail compose link, mailto:, copy), send reports, four-eyes, "not delivered", Chromium, lifecycle, negative check
     make verify-m9                           # M9: the review screen (/review): queue rules, the two read-only endpoints, Chromium at 390 px and desktop (axe), lifecycle, dense demo check, negative check
+    make verify-m10                          # M10: the public DocsDue demo site (separate read-only app, pilot form): HTTP and abuse tests, PostgreSQL, Chromium (axe), lifecycle, negative check
     make demo                                # M6: the local end-to-end demo (synthetic, this machine only); prints sign-in links
     make demo-dense                          # M9: the same demo with seventeen more fictional jobs in every review-queue state
     make eval-live PROVIDER=gemini:<pinned-model-id> DATASET=data/eval/manifests/dev_v1.json CONFIRM_SYNTHETIC=1   # LIVE, frozen manifests only, synthetic only; needs GEMINI_API_KEY in the environment
@@ -201,6 +202,14 @@ Sources used for the rules:
 - **Age** is how long a job has been in its current state (since the document arrived, the chase was opened, and so on). The dense demo's synthetic history is moved back a few days to weeks so ages vary.
 - **Due dates** are derived for VAT jobs (period end + 1 month + 7 days) and labelled "(derived)"; they are not tax advice (R51).
 - **Demo-ready, not deployed.** The two new endpoints are read-only (`GET /queue`, `GET /drafts/{id}/proof-chain`). More: ADR-015 and `docs/milestones/M9.md`.
+
+## The public DocsDue demo site (M10; built, NOT deployed)
+
+- **Run it locally:** `make demo-public`, or `cd src && MDA_PUBLIC_DEMO=1 python -m public.serve`, then open http://127.0.0.1:8080. It is a separate app: no staff API, no sign-in, no uploads, no model call, nothing sent.
+- **The demo** is a fixed synthetic dataset (20 fictional VAT jobs) recorded from the dense demo by `make demo-snapshot`, and served read-only. Every action shows "Demo only: nothing is saved or sent".
+- **The pilot form** stays closed until `DATABASE_URL`, `DOCSDUE_OPERATOR_NAME` and `DOCSDUE_CONTACT_EMAIL` are set (see `.env.example`). The SQL is in `db/public/`. Read requests with `python -m public.pilot list` (from `src/`).
+- **Deploying** is the founder's manual step, after approval: `docs/DEPLOY_DEMO.md` (`render.yaml` and `requirements-public.txt` are ready; nothing has been deployed). Before recording, wake it with `python scripts/warmup.py <url>`.
+- More: ADR-016 and `docs/milestones/M10.md`.
 
 ## Companies House and Supabase (built, not yet run live)
 Both need keys you create yourself. Keys live only in environment variables; never commit them.

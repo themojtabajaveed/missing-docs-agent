@@ -132,6 +132,10 @@ def test_every_page_carries_the_banner_and_no_inline_script_or_style():
 
 def test_the_claims_are_honest():
     c, _, _ = site()
+    box = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.search(r'<section class="honest".*?</section>', c.get("/").text, re.S).group(0)))
+    for must in ("demo on a fixed, fictional dataset", "not deployed to any firm", "no firm is using it", "The system never sends email", "nothing is saved or sent",
+                 "not production-ready", "no security certification or compliance accreditation"):
+        assert must in box, f"the landing page's honest box says: {must}"
     text = re.sub(r"<[^>]+>", " ", " ".join(c.get(p).text for p in ("/", "/privacy", "/pilot", "/demo")))
     text = re.sub(r"\s+", " ", text)
     for must in ("demo on a fixed, fictional dataset", "not deployed to any firm", "no firm is using it", "The system never sends email", "nothing is saved or sent",
@@ -286,6 +290,8 @@ def test_oversized_and_malformed_bodies_are_refused():
     r = c.post(f"/v1/tenants/{T}/queue", content=b"{not json", headers={"content-type": "application/json"})
     assert r.status_code == 403 and r.json() == P.DEMO_ONLY
     assert c.get("/", headers={"content-length": "abc"}).status_code == 413
+    r = c.post("/pilot", content=b"name=x", headers={"content-type": "application/x-www-form-urlencoded", "content-length": "999999"})
+    assert r.status_code == 413, "a declared length over the cap is refused before anything is read"
     assert st.rows == []
 
 

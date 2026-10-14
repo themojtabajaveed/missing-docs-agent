@@ -97,7 +97,9 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     url = os.environ.get("DATABASE_URL")
     if not url: print("REFUSED: DATABASE_URL is not set", file=sys.stderr); return 2
-    con = connect(url)
+    import psycopg2
+    try: con = connect(url)
+    except psycopg2.OperationalError: print("FAILED: could not connect to the database in DATABASE_URL (check it and that the database is up)", file=sys.stderr); return 1
     try:
         with con, con.cursor() as cur:
             if a.cmd == "purge":

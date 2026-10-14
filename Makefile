@@ -10,7 +10,7 @@ EVIDENCE := artifacts/milestones/M0
 SETUP_LOG := $(EVIDENCE)/setup_transcript.txt
 
 # M2 needs PostgreSQL 16 SERVER binaries (initdb, pg_ctl) for its throwaway test cluster; it fails loudly if they are missing.
-.PHONY: test-review test-review-ui demo-dense evidence-m9 negative-check-m9 verify-m9 test-handoff test-handoff-ui evidence-m8 negative-check-m8 verify-m8 test-dispatch test-send-races evidence-m7 negative-check-m7 verify-m7 test-approval test-ui demo evidence-m6 negative-check-m6 verify-m6 test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
+.PHONY: test-public test-public-db test-public-ui demo-snapshot demo-public evidence-m10 negative-check-m10 verify-m10 test-review test-review-ui demo-dense evidence-m9 negative-check-m9 verify-m9 test-handoff test-handoff-ui evidence-m8 negative-check-m8 verify-m8 test-dispatch test-send-races evidence-m7 negative-check-m7 verify-m7 test-approval test-ui demo evidence-m6 negative-check-m6 verify-m6 test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
 
 # Create the virtualenv and install the hashed lockfile (refuses unhashed or mismatched packages).
 # The full transcript, including `pip check` and the resulting package list, is saved as evidence. Re-running rewrites it.
@@ -342,3 +342,40 @@ negative-check-m9:
 
 verify-m9: test-review test-review-ui evidence-m9 negative-check-m9
 	$(PY) scripts/m9_audit.py verify
+
+# ------------------------------------------------------------------------------------------------ M10: the public DocsDue demo website
+# Evidence goes to artifacts/milestones/M10/. A separate, read-only public app over a pre-computed synthetic dataset, plus a pilot request form.
+# Demo only: NOT deployed (render.yaml and docs/DEPLOY_DEMO.md are files only). The public site makes no model call and sends no email.
+M10_EVIDENCE := artifacts/milestones/M10
+
+# The site over HTTP without a database: routes, headers, banner, honest claims, the read-only dataset, the form, limits and every abuse case.
+test-public:
+	mkdir -p $(M10_EVIDENCE)
+	$(M2_PYTEST) tests/test_public_site.py --junitxml=$(M10_EVIDENCE)/public_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public.log
+
+# The site's storage on a real PostgreSQL 16: the SQL, the least-privilege login, caps under a race, the operator's command line.
+test-public-db:
+	mkdir -p $(M10_EVIDENCE)
+	$(M2_PYTEST) tests/test_public_db.py --junitxml=$(M10_EVIDENCE)/public_db_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public_db.log
+
+# The site in Chromium at 390 px and 1280 px: axe, keyboard, the demo with every action off, the form's states, waking up, no cookie.
+test-public-ui:
+	rm -rf $(M10_EVIDENCE)/browser; mkdir -p $(M10_EVIDENCE)/browser
+	MDA_BROWSER_OUT=$(M10_EVIDENCE)/browser $(M2_PYTEST) tests/test_public_ui_browser.py --junitxml=$(M10_EVIDENCE)/public_ui_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public_ui.log
+
+# Rebuild the public demo's fixed dataset from the dense demo (synthetic; the real pipeline). Review the diff before committing it.
+demo-snapshot:
+	$(PY) scripts/build_demo_snapshot.py
+
+# Run the public site locally (http://127.0.0.1:8080); the pilot form stays closed without a database and the operator's details.
+demo-public:
+	cd src && MDA_PUBLIC_DEMO=1 ../$(PY) -m public.serve
+
+evidence-m10:
+	$(PY) scripts/m10_audit.py lifecycle
+
+negative-check-m10:
+	$(PY) scripts/m10_audit.py negative-check
+
+verify-m10: test-public test-public-db test-public-ui evidence-m10 negative-check-m10
+	$(PY) scripts/m10_audit.py verify

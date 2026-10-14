@@ -273,6 +273,25 @@ Status: **Accepted for the build.** The founder approved the build on 13 Oct 202
 - **The VAT due date is derived for display** (period end + 1 calendar month + 7 days, the usual HMRC deadline for online returns), labelled "(derived)", never stored, and shown for VAT templates only (R51).
 - **Self-hosted fonts:** IBM Plex Sans, Source Serif 4 and IBM Plex Mono, SIL OFL 1.1, with their licences beside them.
 
+## ADR-016 The public demo site: a separate read-only app over a pre-computed synthetic dataset, a pilot form, deployment as files only
+
+Status: **Accepted for the build.** The founder approved building it on 14 Oct 2026 (branch and PR only). Deploying, buying the domain and signing up for hosting each need his fresh approval.
+
+- **A separate app, not a flag in the staff API.** `src/public/` is its own FastAPI app, started only with `MDA_PUBLIC_DEMO=1`. It contains none of the staff API, sign-in, uploads, client links, workers or model providers. A test pins its exact route list and asserts that no staff, worker, provider or mail module is even imported. A forgotten flag or route cannot expose the real system.
+- **Pre-computed, read-only demo data.** `scripts/build_demo_snapshot.py` records the review screen's GET answers from the 20-job dense demo, run through the real pipeline locally.
+  - The public app serves them verbatim and refuses every write with 403.
+  - No database, model or cost is involved in the demo. Visitors cannot affect one another, and "reset" is the file.
+  - The trade-off is a frozen dataset, dated on screen (R57).
+- **The same screen, in demo mode.** The M9 `app.js` reads `<meta name="mda-demo">`: no sign-in, every state-changing control disabled and labelled "Demo only: nothing is saved or sent", and Gmail never opens. Without the tag nothing changes.
+- **Pilot requests.**
+  - Stored in the site's own Postgres, in schema `docsdue`, outside Supabase's API-exposed schema, with row-level security on.
+  - The site's login can only add and count, through two definer functions. Reading is the operator's job, from the command line.
+  - No IP address or cookie is stored. Spam protection is a honeypot, a signed time token, a per-address limit and site-wide caps.
+  - The form is closed until a database and the operator's name and contact are set, so the privacy notice is never anonymous.
+  - Nothing is emailed.
+- **Hardening in one place.** One ASGI guard sets the headers (strict CSP, HSTS, frame denial and the rest) and handles the maintenance switch, allowed methods, the 16 KiB body cap (declared and streamed) and in-memory per-IP buckets. Behind Render it uses the last `X-Forwarded-For` entry, and only with `MDA_TRUST_PROXY=1`.
+- **Deployment as files.** `render.yaml` (free plan, manual deploy, secrets typed in by hand), a hashed `requirements-public.txt` (15 packages, audited), `.env.example` with placeholders, and `docs/DEPLOY_DEMO.md` (the founder's steps and approvals).
+
 ## Open decisions for the founder
 
 | Decision | Needed by | Default if unanswered |
