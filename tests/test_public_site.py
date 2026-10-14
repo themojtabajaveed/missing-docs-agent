@@ -8,7 +8,7 @@ enumeration, repeated posts, open redirect, SSRF, log injection). It also proves
 import hashlib, html, json, logging, pathlib, re, socket, subprocess, sys
 import pytest
 from fastapi.testclient import TestClient
-from public import app as P, pages, pilot
+from public import app as P, business, pages, pilot
 from public.settings import NotPublicDemo, Settings, from_env
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -51,14 +51,15 @@ def post(c, data, headers=None):
 
 
 # ============================================================================================ start-up and surface
-def test_the_site_starts_only_in_public_demo_mode():
+def test_the_site_starts_only_in_public_demo_mode(monkeypatch):
     with pytest.raises(NotPublicDemo): from_env({})
     with pytest.raises(NotPublicDemo): from_env({"MDA_PUBLIC_DEMO": "true"})
     s = from_env({"MDA_PUBLIC_DEMO": "1"})
-    assert s.form_open is False and s.form_closed_reason == "operator_not_set" and len(s.form_secret) == 32, "closed by default; a random form secret"
-    s = from_env({"MDA_PUBLIC_DEMO": "1", "DOCSDUE_CONTACT_EMAIL": "x@y.test\r\nBcc: a@b.test", "DOCSDUE_OPERATOR_NAME": "Op", "DATABASE_URL": "postgresql://h/d"})
+    assert s.form_open is False and s.form_closed_reason == "no_database" and len(s.form_secret) == 32, "closed without a database; a random form secret"
+    assert from_env({"MDA_PUBLIC_DEMO": "1", "DOCSDUE_PILOT_FORM": "off", "DATABASE_URL": "x"}).form_closed_reason == "switched_off"
+    monkeypatch.setattr(business, "CONTACT_EMAIL", "x@y.test\r\nBcc: a@b.test")                 # the operator's details are constants (business.py)
+    s = from_env({"MDA_PUBLIC_DEMO": "1", "DATABASE_URL": "postgresql://h/d"})
     assert s.contact_email is None and s.form_closed_reason == "operator_not_set", "an unusable contact address closes the form instead of being shown"
-    assert from_env({"MDA_PUBLIC_DEMO": "1", "DOCSDUE_PILOT_FORM": "off", "DOCSDUE_OPERATOR_NAME": "Op", "DOCSDUE_CONTACT_EMAIL": "a@b.test", "DATABASE_URL": "x"}).form_closed_reason == "switched_off"
     r = subprocess.run([sys.executable, "-m", "public.serve"], cwd=ROOT / "src", env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True, timeout=60)
     assert r.returncode == 2 and "REFUSED" in r.stderr
 
@@ -70,8 +71,8 @@ def test_the_site_has_exactly_its_listed_routes_and_no_staff_api():
             if hasattr(r, "original_router"): yield from flat(r.original_router.routes)
             else: yield r
     paths = sorted({r.path for r in flat(app.fastapi.routes)})
-    assert paths == ["/", "/demo", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz", "/review/static/fonts/{name}", "/review/static/{name}",
-                     "/static/public.css", "/v1/me", "/v1/tenants/{rest:path}"], paths
+    assert paths == ["/", "/cookies", "/demo", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz", "/refunds", "/review/static/fonts/{name}",
+                     "/review/static/{name}", "/static/public.css", "/terms", "/v1/me", "/v1/tenants/{rest:path}"], paths
     c, _, _ = site()
     for p in ("/review", "/staff", "/u/abc", "/docs", "/openapi.json", "/redoc", "/v1/tenants/" + T + "/jobs/x/uploads"):
         assert c.get(p).status_code == 404, p

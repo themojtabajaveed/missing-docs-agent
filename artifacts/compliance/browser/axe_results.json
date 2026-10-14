@@ -1,0 +1,114 @@
+[
+ {
+  "page": "legal-privacy",
+  "width": "phone",
+  "axe_version": "4.10.3",
+  "tags": [
+   "wcag2a",
+   "wcag2aa",
+   "wcag21a",
+   "wcag21aa",
+   "wcag22a",
+   "wcag22aa"
+  ],
+  "violations": []
+ },
+ {
+  "page": "legal-terms",
+  "width": "phone",
+  "axe_version": "4.10.3",
+  "tags": [
+   "wcag2a",
+   "wcag2aa",
+   "wcag21a",
+   "wcag21aa",
+   "wcag22a",
+   "wcag22aa"
+  ],
+  "violations": []
+ },
+ {
+  "page": "legal-cookies",
+  "width": "phone",
+  "axe_version": "4.10.3",
+  "tags": [
+   "wcag2a",
+   "wcag2aa",
+   "wcag21a",
+   "wcag21aa",
+   "wcag22a",
+   "wcag22aa"
+  ],
+  "violations": []
+ },
+ {
+  "page": "legal-refunds",
+  "width": "phone",
+  "axe_version": "4.10.3",
+  "tags": [
+   "wcag2a",
+   "wcag2aa",
+   "wcag21a",
+   "wcag21aa",
+   "wcag22a",
+   "wcag22aa"
+  ],
+  "violations": []
+ },
+ {
+  "page": "legal-privacy",
+  "width": "desktop",
+  "axe_version": "4.10.3",
+  "tags": [
+   "wcag2a",
+   "wcag2aa",
+   "wcag21a",
+   "wcag21aa",
+   "wcag22a",
+   "wcag22aa"
+  ],
+  "violations": []
+ },
+ {
+  "page": "legal-terms",
+  "width": "desktop",
+  "axe_version": "4.10.3",
+  "tags": [
+   "wcag2a",
+   "wcag2aa",
+   "wcag21a",
+   "wcag21aa",
+   "wcag22a",
+   "wcag22aa"
+  ],
+  "violations": []
+ },
+ {
+  "page": "legal-cookies",
+  "width": "desktop",
+  "axe_version": "4.10.3",
+  "tags": [
+   "wcag2a",
+   "wcag2aa",
+   "wcag21a",
+   "wcag21aa",
+   "wcag22a",
+   "wcag22aa"
+  ],
+  "violations": []
+ },
+ {
+  "page": "legal-refunds",
+  "width": "desktop",
+  "axe_version": "4.10.3",
+  "tags": [
+   "wcag2a",
+   "wcag2aa",
+   "wcag21a",
+   "wcag21aa",
+   "wcag22a",
+   "wcag22aa"
+  ],
+  "violations": []
+ }
+]

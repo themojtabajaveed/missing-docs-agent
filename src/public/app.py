@@ -12,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from api import review_pages
-from . import pages, pilot
+from . import business, legal, pages, pilot
 from .limits import Buckets, client_ip
 from .settings import Settings
 
@@ -130,7 +130,8 @@ def demo_shell(built_at: str | None) -> bytes:
                .replace('<div class="shell">', banner + '<div class="shell">', 1)
                .replace('<p class="mark" aria-label="Missing-Docs">M/D</p>', '<p class="mark" aria-label="DocsDue">DD</p>')
                .replace("Synthetic demo data · runs on this machine only · the system never sends email: you send an approved chase from your own mailbox",
-                        "Synthetic demo data · nothing is saved or sent · the system never sends email: in the real product a person sends an approved chase from their own mailbox"))
+                        "Synthetic demo data · nothing is saved or sent · the system never sends email: in the real product a person sends an approved chase from their own mailbox"
+                        + '<span aria-hidden="true"> · </span>' + business.legal_links()))
     for must in ('name="mda-demo"', pages.BANNER, "DocsDue demo"):
         if must not in out: raise RuntimeError(f"the review shell changed; the demo shell lacks {must!r}")
     return out.encode()
@@ -172,7 +173,16 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
     def demo(): return HTMLResponse(shell)
 
     @app.get("/privacy", response_class=HTMLResponse)
-    def privacy(): return pages.privacy(settings.operator_name, settings.contact_email, settings.processors, settings.retention_days)
+    def privacy(): return legal.privacy(settings.operator_name, settings.contact_email, settings.retention_days)
+
+    @app.get("/terms", response_class=HTMLResponse)
+    def terms(): return legal.terms()
+
+    @app.get("/cookies", response_class=HTMLResponse)
+    def cookies(): return legal.cookies()
+
+    @app.get("/refunds", response_class=HTMLResponse)
+    def refunds(): return legal.refunds()
 
     @app.get("/pilot", response_class=HTMLResponse)
     def pilot_get(): return pages.pilot_form(pilot.make_token(settings.form_secret, clock()), closed=settings.form_closed_reason)

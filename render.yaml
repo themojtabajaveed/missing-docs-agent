@@ -31,9 +31,4 @@ services:
         generateValue: true
       - key: DATABASE_URL          # the site's own Postgres (Supabase). Typed in by hand; without it the pilot form stays closed
         sync: false
-      - key: DOCSDUE_OPERATOR_NAME # who runs the site, shown in the privacy notice; without it the pilot form stays closed
-        sync: false
-      - key: DOCSDUE_CONTACT_EMAIL # the privacy notice's contact address; without it the pilot form stays closed
-        sync: false
-      - key: DOCSDUE_PROCESSORS    # optional: names the hosting providers in the privacy notice
-        sync: false
+# Who runs the site, the contact address and the hosting providers are not settings: they are constants in src/public/business.py.
