@@ -128,7 +128,8 @@ def demo_shell(built_at: str | None) -> bytes:
              if built_at else "")
     banner = (f'<p class="demo-banner" role="note"><strong>{pages.BANNER}</strong> <span>DocsDue demo: nothing is saved or sent.</span>{as_of} '
               '<a href="/">About DocsDue</a></p>\n')
-    out = (html.replace("<title>Missing-Docs: review</title>", '<title>DocsDue demo: review queue</title>\n<meta name="mda-demo" content="1">')
+    as_of_meta = f'\n<meta name="mda-as-of" content="{built_at[:10]}">' if built_at else ""      # deadlines count from the dataset's own date
+    out = (html.replace("<title>Missing-Docs: review</title>", '<title>DocsDue demo: review queue</title>\n<meta name="mda-demo" content="1">' + as_of_meta)
                .replace('<div class="shell">', banner + '<div class="shell">', 1)
                .replace('<p class="mark" aria-label="Missing-Docs">M/D</p>', '<p class="mark" aria-label="DocsDue">DD</p>')
                .replace("Synthetic demo data · runs on this machine only · the system never sends email: you send an approved chase from your own mailbox",

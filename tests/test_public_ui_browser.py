@@ -69,6 +69,31 @@ def test_the_public_pages_are_accessible_and_carry_the_banner(public, browser, w
 
 
 @pytest.mark.parametrize("width", list(WIDTHS))
+def test_overdue_jobs_are_marked_overdue_in_words_and_no_other_job_is(public, browser, width):
+    base, _ = public
+    ctx, net = guarded(browser, width, bypass=True)
+    try:
+        page = ctx.new_page()
+        page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        q = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
+        late = {x["id"] for x in q if x["due_date"] and x["group"] != "complete" and x["due_date"] < SNAP["built_at"][:10]}
+        marked = {li.get_attribute("data-job") for li in page.locator("ol#rows li[data-job]").all() if li.locator(".l2 .overdue").count()}
+        assert late and marked == late, (late, marked)
+        one = next(x for x in q if x["id"] in late)
+        row = page.locator(f"ol#rows li[data-job='{one['id']}']")
+        y, m, d = (int(v) for v in one["due_date"].split("-"))
+        assert row.locator(".l2 .overdue").inner_text() == f"Overdue since {d} {pages.MONTHS[m - 1][:3]} {y}", row.inner_text()
+        row.locator(".rowbtn").click()
+        flag = page.locator("#preview [data-overdue]")
+        assert flag.inner_text().startswith("Overdue: VAT was due " + pages.uk_date(one["due_date"]) + ", ") and flag.inner_text().endswith(" before this dataset's date.")
+        ok_ = next(x for x in q if x["id"] not in late and x["group"] != "complete" and x["due_date"])
+        page.locator(f"ol#rows li[data-job='{ok_['id']}'] .rowbtn").click()
+        assert page.locator("#preview [data-overdue]").count() == 0 and page.locator("#preview [data-due-in]").inner_text().startswith("VAT due in ")
+        assert net["blocked"] == []
+    finally: ctx.close()
+
+
+@pytest.mark.parametrize("width", list(WIDTHS))
 def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width):
     base, _ = public
     ctx, net = guarded(browser, width, bypass=True)
