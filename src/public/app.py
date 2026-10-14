@@ -28,6 +28,7 @@ HEADERS = [(b"content-security-policy", CSP.encode()), (b"strict-transport-secur
            (b"cross-origin-opener-policy", b"same-origin"), (b"cross-origin-resource-policy", b"same-origin")]
 OWNED = {k for k, _ in HEADERS} | {b"set-cookie"}
 DEMO_ONLY = {"error": "demo_read_only", "message": "Demo only: nothing is saved or sent."}
+STATIC_TYPES = {".css": "text/css", ".webp": "image/webp", ".png": "image/png"}
 PUBLIC_GET = ("/", "/demo", "/pilot", "/pilot/thanks", "/privacy", "/healthz", "/readyz", "/static/public.css", "/v1/me")
 
 
@@ -123,8 +124,9 @@ def load_snapshot(directory: pathlib.Path = SNAPSHOT) -> dict:
 
 def demo_shell(built_at: str | None) -> bytes:
     html = REVIEW_SHELL.read_text()
-    as_of = f" Fixed demo dataset, as of {built_at[:10]}." if built_at else ""
-    banner = (f'<p class="demo-banner" role="note"><strong>{pages.BANNER}</strong> DocsDue demo: nothing is saved or sent.{as_of} '
+    as_of = (f' <span class="demo-banner-date">Fixed demo dataset, as of <time datetime="{built_at[:10]}">{pages.uk_date(built_at)}</time>.</span>'
+             if built_at else "")
+    banner = (f'<p class="demo-banner" role="note"><strong>{pages.BANNER}</strong> <span>DocsDue demo: nothing is saved or sent.</span>{as_of} '
               '<a href="/">About DocsDue</a></p>\n')
     out = (html.replace("<title>Missing-Docs: review</title>", '<title>DocsDue demo: review queue</title>\n<meta name="mda-demo" content="1">')
                .replace('<div class="shell">', banner + '<div class="shell">', 1)
@@ -143,7 +145,8 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
     built_at = index.get("built_at")
     built_day = built_at[:10] if built_at else None
     shell = demo_shell(built_at)
-    css = (HERE / "static" / "public.css").read_bytes()
+    static = {str(f.relative_to(HERE / "static").as_posix()): (f.read_bytes(), STATIC_TYPES[f.suffix])      # a fixed set, read once: no path handling
+              for f in (HERE / "static").rglob("*") if f.is_file() and f.suffix in STATIC_TYPES}
     app.include_router(review_pages.make_router(serve_shell=False))
 
     @app.get("/healthz")
@@ -162,8 +165,11 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
             log.warning("readyz database check failed: %s", type(ex).__name__)
             return JSONResponse({"ok": False, "database": "unreachable"}, status_code=503)
 
-    @app.get("/static/public.css")
-    def public_css(): return Response(css, media_type="text/css", headers={"Cache-Control": "public, max-age=3600"})
+    @app.get("/static/{name:path}")
+    def public_static(name: str):
+        if name not in static: return error_response(404, "/static/" + name)
+        data, ctype = static[name]
+        return Response(data, media_type=ctype, headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/", response_class=HTMLResponse)
     def landing(): return pages.landing(built_day)

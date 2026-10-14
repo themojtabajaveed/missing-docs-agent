@@ -71,7 +71,7 @@ def test_the_site_has_exactly_its_listed_routes_and_no_staff_api():
             else: yield r
     paths = sorted({r.path for r in flat(app.fastapi.routes)})
     assert paths == ["/", "/demo", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz", "/review/static/fonts/{name}", "/review/static/{name}",
-                     "/static/public.css", "/v1/me", "/v1/tenants/{rest:path}"], paths
+                     "/static/{name:path}", "/v1/me", "/v1/tenants/{rest:path}"], paths
     c, _, _ = site()
     for p in ("/review", "/staff", "/u/abc", "/docs", "/openapi.json", "/redoc", "/v1/tenants/" + T + "/jobs/x/uploads"):
         assert c.get(p).status_code == 404, p
@@ -132,7 +132,7 @@ def test_every_page_carries_the_banner_and_no_inline_script_or_style():
 
 def test_the_claims_are_honest():
     c, _, _ = site()
-    box = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.search(r'<section class="honest".*?</section>', c.get("/").text, re.S).group(0)))
+    box = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.search(r'<section class="honest[^"]*".*?</section>', c.get("/").text, re.S).group(0)))
     for must in ("demo on a fixed, fictional dataset", "not deployed to any firm", "no firm is using it", "The system never sends email", "nothing is saved or sent",
                  "not production-ready", "no security certification or compliance accreditation"):
         assert must in box, f"the landing page's honest box says: {must}"

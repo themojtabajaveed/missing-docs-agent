@@ -176,7 +176,25 @@ table.simple th { font-size: .72rem; letter-spacing: .06em; text-transform: uppe
   .card { padding: .9rem; }
 }
 
-/* the public demo's banner (M10; only the public demo shell has it) */
-.demo-banner { margin: 0; padding: .4rem 1rem; background: var(--amber-bg); color: var(--amber); border-bottom: 1px solid #e3c48a; font-size: .85rem; text-align: center; }
-.demo-banner a { color: var(--amber); }
-.demo-note { color: var(--amber); font-weight: 500; }
+/* states: the status line, loading, empty, focus and hover (M10 craft pass; shared by the staff screen and the public demo) */
+:root { --accent: #24466b; --accent-soft: #e7edf4; --accent-rule: #c3d0df; }
+.status p { border-left: 3px solid var(--rule); }
+.status p.waking { border-color: var(--accent-rule); border-left-color: var(--accent); background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; gap: .55rem; }
+.status p.waking::before { content: ""; flex: 0 0 auto; width: .55rem; height: .55rem; border-radius: 50%; background: var(--accent); animation: mda-pulse 1.2s ease-in-out infinite; }
+.loading { display: flex; align-items: center; gap: .6rem; }
+.loading::before { content: ""; flex: 0 0 auto; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--rule); border-top-color: var(--ink); animation: mda-spin .8s linear infinite; }
+.rows li.empty, p.empty { display: block; text-align: center; padding: 2rem 1rem; color: var(--muted); }
+.rowbtn:focus-visible, .lanes button:focus-visible, .rows a.rowbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+.lanes button:hover { background: var(--soft); }
+.filters button:hover:not([aria-pressed="true"]):not(:disabled) { border-color: var(--ink); }
+.rail a:hover { color: var(--ink); background: rgba(255, 255, 255, .55); }
+@keyframes mda-spin { to { transform: rotate(360deg); } }
+@keyframes mda-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .loading::before, .status p.waking::before { animation: none; } }
+
+/* the public demo's banner and notes (M10; only the public demo shell has them): the calm accent, not amber, which means "needs a decision" */
+.demo-banner { margin: 0; padding: .45rem 1rem; background: var(--accent-soft); color: var(--accent); border-bottom: 1px solid var(--accent-rule); font-size: .85rem; line-height: 1.45;
+               text-align: center; display: flex; flex-wrap: wrap; justify-content: center; gap: .15rem .6rem; }
+.demo-banner strong, .demo-banner a { color: var(--accent); }
+.demo-banner-date { color: var(--accent); opacity: .9; }
+.demo-note { color: var(--accent); font-weight: 500; border-left: 3px solid var(--accent-rule); padding-left: .6rem; margin-top: .75rem; }
