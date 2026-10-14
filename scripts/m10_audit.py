@@ -11,8 +11,8 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M10"
-JUNIT = {"public_junit.xml": 38, "public_db_junit.xml": 6, "public_ui_junit.xml": 6}
-MIN_MUTATIONS = 25
+JUNIT = {"public_junit.xml": 50, "public_db_junit.xml": 7, "public_ui_junit.xml": 6}
+MIN_MUTATIONS = 31
 MIN_LIFECYCLE_STEPS = 28
 SECRET = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|AIza[0-9A-Za-z_\-]{20,}|sk-[A-Za-z0-9_\-]{20,}|gsk_[A-Za-z0-9]{20,}|Bearer ey|token=ey|eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")
 
@@ -174,6 +174,14 @@ MUT = [
     # ---- the database
     M("db: the site login may read requests", S2, "-- no table privilege at all:", "GRANT SELECT ON docsdue.pilot_requests TO docsdue_app; -- no table privilege at all:", [TD], ["never_read_change_or_delete"]),
     M("db: an email with CR/LF is stored", S1, "email !~ '[\\r\\n,;<>[:space:]]'", "true", [TD], ["should_already_have_refused"]),
+    # ---- found in the independent review of the M10 PR (docs/milestones/M10_REVIEW.md)
+    M("review: trailing-slash redirects come back (Host-steered, http://)", AP, "openapi_url=None, redirect_slashes=False)", "openapi_url=None)", [TS], ["trailing_slash"]),
+    M("review: startup options a pooler refuses", PI, 'application_name="docsdue-public", **({"sslmode": mode} if mode else {}))',
+      'application_name="docsdue-public", options="-c statement_timeout=5000", **({"sslmode": mode} if mode else {}))', [TS], ["startup_options"]),
+    M("review: timeouts not set inside the transaction", PI, '    cur.execute("SET LOCAL statement_timeout = \'5s\'; SET LOCAL lock_timeout = \'2s\'")', "    pass", [TD], ["timeouts_are_set"]),
+    M("review: a remote database may fall back to plaintext", PI, "    return None if (not host or host.startswith(\"/\") or host in LOCAL_HOSTS) else \"require\"", "    return None", [TS], ["always_uses_tls"]),
+    M("review: /readyz checks the database on every call", AP, 'if ready["at"] is None or now - ready["at"] >= READY_TTL:', "if True:", [TS], ["at_most_every_15"]),
+    M("review: idle addresses are kept forever", LI, "                if now - seen < self.max_idle: break", "                break", [TS], ["forgotten_after_an_hour"]),
     # ---- the screen in demo mode
     M("ui: demo actions stay enabled", JS, 'el.querySelectorAll("button:not([data-nav-only])").forEach(b => { b.disabled = true; b.setAttribute("aria-disabled", "true"); b.title = DEMO_NOTE; });',
       'el.querySelectorAll("button:not([data-nav-only])").forEach(b => { b.title = DEMO_NOTE; });', [TU], ["every_action_is_off"]),
