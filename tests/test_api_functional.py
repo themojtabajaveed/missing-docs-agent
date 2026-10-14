@@ -33,7 +33,7 @@ def test_client_lifecycle_and_validation(api):
 
 
 @pytest.mark.parametrize("body", [
-    {}, {"name": ""}, {"name": "   "}, {"name": "x" * 201}, {"name": "bad\x00name"}, {"name": "bad\nname"}, {"name": "rlo‮txt"}, {"name": "ok", "reference": "x" * 51},
+    {}, {"name": ""}, {"name": "   "}, {"name": "x" * 201}, {"name": "bad\x00name"}, {"name": "bad\nname"}, {"name": "rlo\u202etxt"}, {"name": "ok", "reference": "x" * 51},
     {"name": "ok", "contact_email": "not-an-email"}, {"name": "ok", "contact_email": "a b@example.test"}, {"name": "ok", "extra": 1}, {"name": 5}, {"name": ["a"]},
 ])
 def test_invalid_client_payloads_are_rejected_without_echoing_input(api, body):
