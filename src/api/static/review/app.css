@@ -198,3 +198,7 @@ table.simple th { font-size: .72rem; letter-spacing: .06em; text-transform: uppe
 .demo-banner strong, .demo-banner a { color: var(--accent); }
 .demo-banner-date { color: var(--accent); opacity: .9; }
 .demo-note { color: var(--accent); font-weight: 500; border-left: 3px solid var(--accent-rule); padding-left: .6rem; margin-top: .75rem; }
+
+/* deadlines (M10 demo data): an unfinished job past its VAT deadline is marked in words and in the blocked colour, never by colour alone */
+.overdue { color: var(--red); font-weight: 600; }
+.flag.overdue-flag { display: block; margin-top: .5rem; }

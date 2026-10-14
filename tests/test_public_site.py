@@ -5,7 +5,7 @@ including errors; the banner and the honest claims on every page; no inline scri
 every visitor; the pilot form's validation, honeypot, time token, closed states, success and failure states; rate limits and the proxy rule;
 body and method limits; and the abuse cases of docs/milestones/M10_PLAN.md section 10 (oversized, malformed, injection, CRLF, path traversal,
 enumeration, repeated posts, open redirect, SSRF, log injection). It also proves the app opens no outbound connection and reads no key."""
-import hashlib, html, json, logging, pathlib, re, socket, subprocess, sys
+import datetime as dt, hashlib, html, json, logging, pathlib, re, socket, subprocess, sys
 import pytest
 from fastapi.testclient import TestClient
 from public import app as P, pages, pilot
@@ -424,3 +424,23 @@ def test_the_landing_pictures_are_real_screenshots_served_as_webp_with_their_siz
     assert '<source media="(max-width: 40rem)" srcset="/static/shots/queue-phone.webp"' in page, "phones get the phone-sized queue"
     assert c.get("/static/shots/manifest.json").status_code == 404, "the manifest is read by the server, never served"
     assert c.get("/static/shots/").status_code == 404 and c.get("/static/shots").status_code == 404, "no directory listing"
+
+
+# ============================================================================================ the demo dataset's dates (founder's approval, 14 Oct 5:11 PM)
+def test_the_demo_dataset_is_dated_like_a_practice_on_its_own_date():
+    """The fixed dataset reads as a real practice's on the day it was built: a few jobs genuinely past their VAT deadline (and marked so), most
+    due at the next deadline, some not yet due; no document dated after the dataset's own date; every person still labelled synthetic."""
+    q = SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]["items"]
+    asof = dt.date.fromisoformat(SNAP["built_at"][:10])
+    left = {r["id"]: (dt.date.fromisoformat(r["due_date"]) - asof).days for r in q if r["group"] != "complete"}
+    late, soon, later = [i for i, n in left.items() if n < 0], [i for i, n in left.items() if 0 <= n <= 31], [i for i, n in left.items() if n > 31]
+    assert 1 <= len(late) <= 3, f"a few genuinely late jobs, not half the practice: {len(late)}"
+    assert len(soon) >= 8 and len(later) >= 2, (len(soon), len(later))
+    assert all(re.fullmatch(r"VAT [A-Z][a-z]{2}–[A-Z][a-z]{2} \d{4} - .+", r["title"]) for r in q), "periods named by their months, as a practice names them"
+    assert all(r["owner"]["name"].endswith("(SYNTHETIC)") for r in q), "every person in the dataset is labelled synthetic"
+    shown = [f["value_date"] for k, v in SNAP["responses"].items() if k.endswith("/extraction") and v["status"] == 200 for f in v["json"].get("fields", []) if f.get("value_date")]
+    assert shown and max(shown) <= asof.isoformat(), "no document is dated after the dataset's own date"
+    c, _, _ = site()
+    page = c.get("/demo").text
+    assert f'<meta name="mda-as-of" content="{asof.isoformat()}">' in page, "the review screen counts deadlines from the dataset's date, not the visitor's clock"
+    assert f'datetime="{asof.isoformat()}"' in page and pages.uk_date(SNAP["built_at"]) in page, "and the banner still says which day that is"
