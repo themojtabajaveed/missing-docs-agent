@@ -2,9 +2,10 @@
 UK spelling. Every dynamic value is escaped. Every page carries the banner "Synthetic data. Not for real client documents." The claims are
 deliberately modest: DocsDue is a demo on a fixed fictional dataset; it is not deployed to any firm, no firm uses it, and it never sends email."""
 from html import escape as e
+from . import business
 
 BANNER = "Synthetic data. Not for real client documents."
-NOTICE_VERSION = "2026-10-14"
+NOTICE_VERSION = business.LEGAL_VERSION                    # the privacy notice's version, stored with each pilot request
 CLOSED = {"switched_off": "Pilot requests are closed at the moment.",
           "operator_not_set": "Pilot requests open once the operator's name and contact address are published in the privacy notice.",
           "no_database": "Pilot requests are closed at the moment: there is nowhere safe to store them yet."}
@@ -29,7 +30,7 @@ def layout(title: str, body: str, current: str | None = None) -> str:
 <main id="main" tabindex="-1">
 {body}
 </main>
-<footer class="foot"><p>DocsDue is a demo on synthetic data. It is not deployed to any firm, no firm is using it, and it never sends email. Not for real client documents.</p></footer>
+<footer class="foot"><p>DocsDue is a demo on synthetic data. It is not deployed to any firm, no firm is using it, and it never sends email. Not for real client documents.</p>{business.footer_html()}</footer>
 </body>
 </html>
 """
@@ -94,7 +95,7 @@ def pilot_form(token: str, closed: str | None = None, errors: dict | None = None
 {field("firm", "Firm", maxlength=150, autocomplete="organization")}
 {field("email", "Work email", kind="email", maxlength=254, autocomplete="email", hint="We use it only to reply to this request.")}
 {field("message", "Anything we should know", kind="textarea", maxlength=2000, required=False, hint="Up to 2,000 characters. Please do not include client details.")}
-<div class="field check"><input id="consent" name="consent" type="checkbox" value="yes" required{' aria-invalid="true" aria-describedby="consent-error"' if consent_err else ""}><label for="consent">I have read the <a href="/privacy">privacy notice</a>.</label>{f'<p class="error" id="consent-error">{e(consent_err)}</p>' if consent_err else ""}</div>
+<div class="field check"><input id="consent" name="consent" type="checkbox" value="yes" required{' aria-invalid="true" aria-describedby="consent-error"' if consent_err else ""}><label for="consent">{business.consent_label()}</label>{f'<p class="error" id="consent-error">{e(consent_err)}</p>' if consent_err else ""}</div>
 <p><button type="submit" class="primary">Send request</button></p>
 </form>""", "pilot")
 
@@ -103,22 +104,6 @@ def pilot_thanks() -> str:
     return layout("Request received", """<h1>Thank you</h1>
 <p class="ok" role="status">Your request has been saved. We will reply by email. Nothing has been sent to you automatically.</p>
 <p>You can <a href="/demo">go back to the demo</a>.</p>""", "pilot")
-
-
-def privacy(operator: str | None, contact: str | None, processors: str, retention_days: int) -> str:
-    who = e(operator) if operator else "<em>the operator (not yet published: the pilot form stays closed until it is)</em>"
-    how = f'<a href="mailto:{e(contact)}">{e(contact)}</a>' if contact else "<em>a contact address (not yet published)</em>"
-    months = max(1, round(retention_days / 30.4))
-    return layout("Privacy notice", f"""<h1>Privacy notice</h1>
-<p class="muted">Version {NOTICE_VERSION}. This notice covers the "Request a pilot" form only. The demo itself collects nothing about you.</p>
-<h2>Who we are</h2><p>{who} runs this demo site and decides how the information below is used. Contact: {how}.</p>
-<h2>What we collect, and why</h2>
-<p>If you send the pilot form: your name, your firm, your work email and anything you write in the message box. We use it only to reply to you about a possible pilot. Our lawful basis is legitimate interests: replying to a request you chose to send.</p>
-<p>We do <strong>not</strong> store your IP address. To stop abuse, the site counts requests per address in memory for up to an hour, and then forgets it. There are no cookies, no analytics, no tracking and nothing from other websites on these pages.</p>
-<h2>Who sees it</h2><p>Only the operator. It is stored by {e(processors)}. We do not sell it or share it with anyone else, and we do not use it for marketing lists.</p>
-<h2>How long we keep it</h2><p>Up to {months} months after you send it, then it is deleted. You can ask us to delete it sooner.</p>
-<h2>Your rights</h2><p>You can ask to see, correct or delete what we hold about you, or object to our using it, by writing to the contact above. If you are unhappy with how we handle it, you can complain to the Information Commissioner's Office (ico.org.uk).</p>
-<h2>The demo</h2><p>The demo shows fictional clients and documents only. Do not upload or type real client details anywhere on this site.</p>""", "privacy")
 
 
 ERRORS = {404: ("Page not found", "There is nothing at this address."),

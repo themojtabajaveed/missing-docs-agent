@@ -7,7 +7,7 @@ the whole form, end to end over HTTP, stores exactly one row."""
 import concurrent.futures as cf, csv, io, os, pathlib, re, secrets, subprocess, sys
 import psycopg2, pytest
 from fastapi.testclient import TestClient
-from public import app as P, pilot
+from public import app as P, pages, pilot
 from public.settings import Settings
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -121,6 +121,6 @@ def test_the_form_end_to_end_stores_exactly_one_row(site_db):
     t = re.search(r'name="t" value="([^"]+)"', c.get("/pilot").text).group(1)
     r = c.post("/pilot", data={"t": t, "website": "", **GOOD, "consent": "yes"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/pilot/thanks"
-    assert rows(site_db["owner"]) == [(*GOOD.values(), "2026-10-14")]
+    assert rows(site_db["owner"]) == [(*GOOD.values(), pages.NOTICE_VERSION)], "stored with the version of the notice its sender saw"
     r = c.post("/pilot", data={"t": t, "website": "", **GOOD, "email": "bad", "consent": "yes"}, follow_redirects=False)
     assert r.status_code == 422 and len(rows(site_db["owner"])) == 1

@@ -12,17 +12,17 @@ The site is a **demo on synthetic data**:
 ## 0. Approve before you start
 
 - [ ] Approve the M10 PR, and merge it yourself or ask for it to be merged.
-- [ ] Decide the operator name and the contact address for the privacy notice. The pilot form stays closed without them.
-- [ ] Have the privacy notice (`/privacy`, text in `src/public/pages.py`) read by someone qualified. It has not had a legal review (risk R56).
+- [ ] Check the business details in `src/public/business.py`: the operator, the contact address, the location shown (city and country only) and the hosting providers and regions. They were decided on 14 Oct 2026 and appear in every page's footer and in the legal pages. The postal address is deliberately blank.
+- [ ] Have the legal pages (`/privacy`, `/terms`, `/cookies`, `/refunds`; text in `src/public/legal.py`) reviewed by a solicitor, then set `LEGAL_REVIEWED = True` in `src/public/business.py`. Until then every legal page says it is a draft (risk R56).
 - [ ] Read the current free-plan terms of Render and Supabase. They change. As of writing:
   - Render free web services sleep when idle and wake in about a minute;
   - Supabase free projects pause after a period of inactivity.
   - Neither should need a payment card for the free plan, but **check before signing up, and do not add a card**.
-- [ ] Confirm you are happy for the pilot form to collect name, firm, work email and a message. Nothing else is collected.
+- [ ] Confirm you are happy for the pilot form to collect name, firm, work email and a short message, with a tick box agreeing to their use only to reply. Nothing else is collected.
 
 ## 1. Database (Supabase free, or any PostgreSQL 13 or later)
 
-1. Create a project. Pick an EU region if one is offered.
+1. Create a project in the **London (UK)** region. The privacy and cookie pages say pilot requests are stored in London; if you choose another region, change `DATABASE_HOST` in `src/public/business.py` first.
 2. Open the SQL editor (or use `psql` with the owner connection string) and run `db/public/0001_pilot_requests.sql`. It is idempotent. It creates:
    - schema `docsdue`, which is **not** the API-exposed `public` schema;
    - table `pilot_requests`, with row-level security on and no grants to `anon`, `authenticated` or `PUBLIC`;
@@ -37,14 +37,10 @@ The site is a **demo on synthetic data**:
 
 ## 2. Web service (Render free)
 
-1. Connect the GitHub repository and create a **Blueprint** from `render.yaml`. It creates one free web service, `docsdue-demo`, in Frankfurt.
+1. Connect the GitHub repository and create a **Blueprint** from `render.yaml`. It creates one free web service, `docsdue-demo`, in Frankfurt (the region the privacy and cookie pages name: `WEB_HOST` in `src/public/business.py`).
    - `autoDeploy` is off. Health check: `/healthz`.
    - Build: `pip install --require-hashes -r requirements-public.txt`.
-2. Type in the values marked `sync: false`:
-   - `DATABASE_URL` (from step 1);
-   - `DOCSDUE_OPERATOR_NAME`;
-   - `DOCSDUE_CONTACT_EMAIL`;
-   - optionally `DOCSDUE_PROCESSORS`, for example "Render (web hosting) and Supabase (database)".
+2. Type in the one value marked `sync: false`: `DATABASE_URL` (from step 1). Who runs the site and the contact address are not settings; they are constants in `src/public/business.py`.
 
    Render generates `DOCSDUE_FORM_SECRET`.
 3. Deploy by hand (Manual Deploy).
@@ -72,7 +68,7 @@ While it has traffic it stays awake. If a visitor arrives while it sleeps, the b
 ## 5. Running it
 
 - **Read requests:** `DATABASE_URL=<owner connection string> python -m public.pilot list`. For CSV: `python -m public.pilot export --csv`; formula characters are written as text.
-- **Retention:** run `python -m public.pilot purge --older-than-days 365` at least monthly. The privacy notice promises deletion after 12 months.
+- **Retention:** run `python -m public.pilot purge --older-than-days 335` at least monthly, so no request is ever older than 12 months, as the privacy notice promises. Delete your emails about a request on the same schedule, and at once when its sender withdraws consent or asks for deletion.
 - **Kill switches** (Render environment, then redeploy or restart):
   - `MDA_MAINTENANCE=1` shows the maintenance page everywhere except `/healthz`;
   - `DOCSDUE_PILOT_FORM=off` closes the form;
