@@ -9,6 +9,11 @@
   const STATE_TEXT = { complete: "Complete", missing: "Missing", unclear: "Unclear: a person decides", not_applicable: "Not applicable", waived: "Waived" };
   const DRAFT_TEXT = { awaiting_approval: "Waiting for approval", approved: "Approved: ready to export for manual sending or to send from your own mailbox", approval_stale: "Approval no longer valid",
                        rejected: "Rejected", superseded: "Replaced by a newer version" };
+  // An address names a job only by its id (a UUID): anything else in the address is never put into an API path. Unknown board views fall back to all jobs.
+  const JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const VIEWS = ["all", "outstanding", "review", "pending", "not_delivered"];
+  const SIGNED_OUT = "Your sign-in has ended. Open a new sign-in link to carry on. Everything saved before now is kept.";
+  const TIMEOUT_MS = 60000;                                                // a request with no answer after a minute is given up, so the screen never waits forever
 
   function h(tag, attrs, ...kids) {
     const e = document.createElement(tag);
@@ -24,13 +29,33 @@
     const s = document.getElementById("status"); s.replaceChildren(h("p", { class: error ? "error" : "", text }));
   }
   async function api(method, path, body, raw) {
-    const r = await fetch("/v1/tenants/" + S.tenant + path, {
-      method, headers: Object.assign({ Authorization: "Bearer " + S.token }, body ? { "Content-Type": "application/json" } : {}),
-      body: body ? JSON.stringify(body) : undefined, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+    let r;
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
+    try {
+      r = await fetch("/v1/tenants/" + S.tenant + path, {
+        method, headers: Object.assign({ Authorization: "Bearer " + S.token }, body ? { "Content-Type": "application/json" } : {}),
+        body: body ? JSON.stringify(body) : undefined, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: stop.signal });
+    } catch (_) { throw failure(0, unreachable(method)); }                 // offline, a dropped connection or no answer in time: fetch rejects
+    finally { clearTimeout(timer); }
+    if (r.status === 401) { forgetToken(); throw failure(401, SIGNED_OUT); }
     if (raw) return r;
     let data = {}; try { data = await r.json(); } catch (_) { /* not JSON */ }
-    if (!r.ok) { const err = new Error(data.message || data.error || ("HTTP " + r.status)); err.status = r.status; err.data = data; throw err; }
+    if (!r.ok) {
+      const text = data.message || (data.error ? data.error.replace(/_/g, " ") : r.status >= 500 ? "The server had a problem (HTTP " + r.status + "). Try again in a moment." : "HTTP " + r.status);
+      const err = failure(r.status, text); err.data = data; throw err;
+    }
     return data;
+  }
+  function failure(status, text) { const err = new Error(text); err.status = status; return err; }
+  function unreachable(method) {
+    // a write that got no answer may or may not have been saved: say so, never guess
+    return method === "GET" ? "The server did not answer. Check your connection, then try again."
+      : "The server did not answer, so this screen cannot tell whether that was saved. Check the job again before you repeat it.";
+  }
+  function forgetToken() { S.token = null; try { sessionStorage.removeItem("mda_token"); } catch (_) { /* nothing was stored */ } }
+  function signedOutScreen() {
+    main().replaceChildren(h("h1", { text: "Signed out" }), h("p", { text: SIGNED_OUT }));
+    say("");
   }
   function stateBadge(st) { return h("span", { class: "state " + st, text: STATE_TEXT[st] || st }); }
   function reasonForm(label, button, onSubmit, extra) {
@@ -40,7 +65,13 @@
                 h("label", { for: id, text: label }), input, extra || null, h("button", { type: "submit", text: button }));
     return f;
   }
-  async function act(fn, ok) { try { say("Working…"); await fn(); if (ok) say(ok); } catch (e) { say(e.message, true); if (e.status === 409) await route(); } }
+  async function act(fn, ok) {
+    if (S.busy) return;                                                    // a second press while the first request is in flight is ignored
+    S.busy = true; main().setAttribute("aria-busy", "true");
+    try { say("Working…"); await fn(); if (ok) say(ok); }
+    catch (e) { if (e.status === 401) signedOutScreen(); else { say(e.message, true); if (e.status === 409) await route(); } }
+    finally { S.busy = false; main().removeAttribute("aria-busy"); }
+  }
 
   // ---------------------------------------------------------------- board
   async function board(view) {
@@ -69,7 +100,8 @@
   async function job(jid) {
     const m = main(); m.replaceChildren(h("h1", { text: "Loading the job…" }));
     let j, c, drafts, tl;
-    try { j = await api("GET", "/jobs/" + jid); } catch (e) { m.replaceChildren(h("h1", { text: "Job not found" }), h("p", { text: e.message })); return; }
+    try { j = await api("GET", "/jobs/" + jid); }
+    catch (e) { if (e.status !== 404) throw e; m.replaceChildren(h("h1", { text: "Job not found" }), h("p", { text: e.message })); return; }   // only a 404 means "not found"
     try { c = await api("GET", "/jobs/" + jid + "/requirements"); } catch (e) { c = null; if (e.status !== 409) { m.replaceChildren(h("h1", { text: j.title }), h("p", { class: "error", text: e.message })); return; } }
     let sends;
     [drafts, tl, sends] = await Promise.all([api("GET", "/jobs/" + jid + "/drafts"), api("GET", "/jobs/" + jid + "/timeline"), api("GET", "/jobs/" + jid + "/send-intents")]);
@@ -135,7 +167,8 @@
       try { const r = await api("GET", "/uploads/" + uid + "/previews/1", null, true);
         if (!r.ok) { holder.replaceChildren(h("p", { class: "meta", text: "No preview for this file." })); return; }
         const blob = await r.blob(); if (blob.type !== "image/png") { holder.replaceChildren(h("p", { class: "meta", text: "This file has no picture preview." })); return; }
-        holder.replaceChildren(h("img", { src: URL.createObjectURL(blob), alt: "First page of the document" })); b.remove();
+        const src = URL.createObjectURL(blob);
+        holder.replaceChildren(h("img", { src, alt: "First page of the document", onload: () => URL.revokeObjectURL(src), onerror: () => URL.revokeObjectURL(src) })); b.remove();
       } catch (e) { say(e.message, true); } } }, "Show page 1");
     return h("div", {}, b, holder);
   }
@@ -176,7 +209,9 @@
     if (d.status === "approved") out.append(h("button", { type: "button", class: "primary", onclick: () => act(async () => {
       const r = await api("GET", "/drafts/" + d.id + "/export", null, true);
       if (!r.ok) { let e = {}; try { e = await r.json(); } catch (_) {} throw Object.assign(new Error(e.message || "Export refused"), { status: r.status }); }
-      const url = URL.createObjectURL(await r.blob()); const a = h("a", { href: url, download: "chase-v" + d.version + ".txt" }); document.body.append(a); a.click(); a.remove(); await job(jid);
+      const url = URL.createObjectURL(await r.blob()); const a = h("a", { href: url, download: "chase-v" + d.version + ".txt" }); document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);                    // after the browser has taken the download
+      await job(jid);
     }, "Exported. The system has not sent it.") }, "Export for manual sending"));
     if (d.handoff && (d.handoff.options || d.handoff.opened_count)) out.append(handoffPanel(jid, d));
     const mine = (S.sends || []).filter(x => x.draft_id === d.id);
@@ -252,9 +287,21 @@
   // ---------------------------------------------------------------- start
   async function route() {
     if (location.hash && !location.hash.startsWith("#/")) return;          // an in-page anchor (the skip link), not a screen
+    if (!S.token) { signedOutScreen(); return; }                           // signed out: nothing is asked of the API until a new sign-in link is opened
     const parts = (location.hash || "#/board").slice(2).split("/");
-    if (parts[0] === "job" && parts[1]) await job(parts[1]); else await board(parts[1]);
+    try {
+      if (parts[0] === "job" && parts[1]) await (JOB_ID.test(parts[1]) ? job(parts[1]) : notFound());
+      else await board(VIEWS.includes(parts[1]) ? parts[1] : "all");
+    } catch (e) {
+      if (e.status === 401) signedOutScreen();
+      else main().replaceChildren(h("h1", { text: "This screen did not load" }), h("p", { class: "error", text: e.message }),
+        h("p", {}, h("button", { type: "button", onclick: () => route() }, "Try again"), " ", h("a", { href: "#/board", text: "← All jobs" })));
+    }
+    if (!S.token) signedOutScreen();                                        // a 401 anywhere while loading ends the session on screen
     main().focus({ preventScroll: true });
+  }
+  function notFound() {
+    main().replaceChildren(h("h1", { text: "Job not found" }), h("p", { text: "This address does not name a job." }), h("p", {}, h("a", { href: "#/board", text: "← All jobs" })));
   }
   function takeToken() {
     const frag = new URLSearchParams((location.hash || "").slice(1));
@@ -268,7 +315,13 @@
     takeToken();
     S.token = S.token || (function () { try { return sessionStorage.getItem("mda_token"); } catch (_) { return null; } })();
     if (!S.token) { main().replaceChildren(h("h1", { text: "Sign in" }), h("p", { text: "Open this screen from a sign-in link. Each link signs in one person." })); return; }
-    const r = await fetch("/v1/me", { headers: { Authorization: "Bearer " + S.token }, cache: "no-store" });
+    let r;
+    try { r = await fetch("/v1/me", { headers: { Authorization: "Bearer " + S.token }, cache: "no-store" }); }
+    catch (_) {
+      main().replaceChildren(h("h1", { text: "Cannot reach the server" }), h("p", { text: unreachable("GET") }),
+        h("p", {}, h("button", { type: "button", onclick: () => start().catch(e => say(e.message, true)) }, "Try again")));
+      return;
+    }
     if (!r.ok) { main().replaceChildren(h("h1", { text: "Signed out" }), h("p", { text: "This sign-in has expired or was not accepted. Open a new sign-in link." })); return; }
     S.me = await r.json();
     const m = S.me.memberships.find(x => !x.mfa_required) || S.me.memberships[0];
