@@ -190,7 +190,10 @@ def test_a_wrong_period_finding_is_confirmed_with_a_required_reason(rich, browse
         facts = page.locator("section[aria-label='Structured chase facts']")
         assert facts.locator("dd.mono").inner_text() == f"checklist {row['checklist_version'][:12]} · item {row['exception']['item']}"
         assert facts.locator("text=Drafts use checklist facts only.").count() == 1
-        assert [b.inner_text() for b in page.locator("section[aria-label='Finding'] .buttons").first.locator("button").all()] == ["Confirm finding", "Edit", "Reject"]
+        bar = page.locator("section[aria-label='Finding'] .actionbar")             # UX P1.1: outcome labels; the rare or risky verbs quiet, apart from the primary
+        assert [x.inner_text() for x in bar.locator(".quiet button").all()] == ["Dispute the date…", "Waive item…", "Not applicable…"]
+        assert [x.inner_text() for x in bar.locator(".main button").all()] == ["Correct the date…", "Confirm and exclude document"]
+        assert page.locator("section[aria-label='Finding'] [data-why]").inner_text() == "The invoice is dated 14 December 2025, 18 days before the quarter starts (1 January 2026)."
         page.wait_for_function("document.querySelector('.page-img img') !== null")
         axe(page, "review-evidence", width); no_sideways(page)
         page.click("[data-verb='confirm']")
@@ -230,7 +233,10 @@ def test_a_document_waiting_for_a_person_is_accepted_with_a_reason(rich, browser
     try:
         page = ctx.new_page(); open_queue(page, base)
         page.goto(f"{base}/review#/job/{jid}/review"); page.wait_for_selector("text=A person needs to check this document")
-        assert [b.inner_text() for b in page.locator("section[aria-label='Finding'] .buttons").first.locator("button").all()] == ["Accept document", "Edit", "Reject document"]
+        bar = page.locator("section[aria-label='Finding'] .actionbar")
+        assert [x.inner_text() for x in bar.locator(".quiet button").all()] == ["Reject document…", "Waive item…", "Not applicable…"]
+        assert [x.inner_text() for x in bar.locator(".main button").all()] == ["Correct the date…", "Accept document…"]
+        assert page.locator("section[aria-label='Finding'] [data-why]").inner_text().startswith("Nothing was flagged: every automatic check passed.")
         page.click("[data-verb='accept-document']")
         page.locator("section[aria-label='Finding'] form input").fill("checked bank, account and dates")
         page.locator("section[aria-label='Finding'] form button[type=submit]").click()

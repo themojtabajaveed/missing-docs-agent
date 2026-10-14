@@ -182,6 +182,7 @@ MUT = [
       'el.querySelectorAll("button:not([data-nav-only])").forEach(b => { b.title = DEMO_NOTE; });', [TU], ["every_action_is_off"]),
     M("ui: the queue's Gmail button is live in the demo", JS, 'disabled: !approved || DEMO, "aria-disabled": String(!approved || DEMO), "data-gmail": "preview"', 'disabled: !approved, "aria-disabled": String(!approved), "data-gmail": "preview"', [TU], ["every_action_is_off"]),
     M("ui: no waking-up message", JS, 'say("Waking up the demo server, this can take about a minute…", false, "waking")', 'say("")', [TU], ["waking_up"]),
+    M("ui: a finding gives no reason", JS, 'reason ? h("p", { class: "why", "data-why": "" }, reason) : null,', "null,", [TU], ["says_why_with_the_numbers"]),
     M("ui: an overdue job looks like any other open job", JS, 'const overdue = (r) => !!(r.due_date && r.group !== "complete" && daysUntil(r.due_date) < 0);',
       "const overdue = (r) => false;", [TU], ["overdue_jobs_are_marked"]),
 ]

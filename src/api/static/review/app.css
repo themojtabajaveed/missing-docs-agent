@@ -161,7 +161,7 @@ table.simple th { font-size: .72rem; letter-spacing: .06em; text-transform: uppe
   .lanes p.keys { flex: 1 1 45%; margin: .2rem .5rem; }
   .list { border-right: 0; border-bottom: 1px solid var(--rule); }
   .rows { max-height: 52vh; }
-  .review, .draft { grid-template-columns: minmax(0, 1fr); }
+  .draft { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
@@ -202,3 +202,30 @@ table.simple th { font-size: .72rem; letter-spacing: .06em; text-transform: uppe
 /* deadlines (M10 demo data): an unfinished job past its VAT deadline is marked in words and in the blocked colour, never by colour alone */
 .overdue { color: var(--red); font-weight: 600; }
 .flag.overdue-flag { display: block; margin-top: .5rem; }
+
+/* UX P1.1 evidence review: the finding is read first; from 1024 px the document sits on its left (UX_PLAN.md section 6) */
+.review { grid-template-areas: "doc find" "doc rest"; grid-template-rows: auto 1fr; }
+.review > .docpane { grid-area: doc; }
+.review > .findcol { grid-area: find; }
+.review > .restcol { grid-area: rest; }
+@media (max-width: 1023px) { .review { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; grid-template-rows: none; } .review > .docpane, .review > .findcol, .review > .restcol { grid-area: auto; } }   /* same specificity as the areas above, so this wins */
+.why { font-size: 1.0625rem; line-height: 1.5; font-weight: 500; margin: .2rem 0 .6rem; max-width: 62ch; }
+.doclist { margin: .9rem 0 .2rem; }
+.doclist ul { list-style: none; margin: .35rem 0 0; padding: 0; }
+.doclist li { display: grid; gap: .1rem; padding: .5rem 0 .5rem .7rem; border-top: 1px solid var(--rule); box-shadow: inset 3px 0 0 transparent; }
+.doclist li[aria-current] { box-shadow: inset 3px 0 0 var(--amber-edge); }
+.doclist .fname { font-weight: 600; unicode-bidi: isolate; overflow-wrap: anywhere; }
+.doclist .verdict { font-size: .86rem; color: var(--muted); }
+/* decisions: the rare or risky ones quiet on the left, then the secondary, then the one primary on the right; 24 px or more apart */
+.actionbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.75rem; margin: 1rem 0 .35rem; padding-top: .9rem; border-top: 1px solid var(--rule); }
+.actionbar .quiet, .actionbar .main { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.actionbar .main { margin-left: auto; }
+.actionbar .quiet button { background: none; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; padding: .35rem .45rem; min-height: 32px; color: var(--ink); }
+.actionbar .quiet button:hover:not(:disabled) { border-color: var(--rule); }
+.actionbar .quiet button:disabled { background: none; color: var(--faint); text-decoration-color: var(--rule); }
+@media (max-width: 640px) {
+  .actionbar { flex-direction: column; align-items: stretch; }                  /* DOM order is visual order: the primary ends up bottom-most, in the thumb zone */
+  .actionbar .main { margin-left: 0; flex-direction: column; align-items: stretch; }
+  .actionbar .main > * { justify-content: center; min-height: 44px; }
+  .actionbar .quiet { justify-content: flex-start; }
+}

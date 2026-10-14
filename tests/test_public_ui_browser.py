@@ -95,6 +95,30 @@ def test_overdue_jobs_are_marked_overdue_in_words_and_no_other_job_is(public, br
 
 
 @pytest.mark.parametrize("width", list(WIDTHS))
+def test_every_finding_says_why_with_the_numbers_beside_its_document(public, browser, width):
+    """UX P1.1: one sentence says why the document was flagged, with the dates and the day count; the item's documents are listed with a
+    verdict each; the rare or risky verbs sit apart from the primary; the document is beside the finding on a laptop, after it on a phone."""
+    base, _ = public
+    ctx, net = guarded(browser, width, bypass=True)
+    try:
+        page = ctx.new_page()
+        q = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
+        wp = next(x for x in q if x["exception"]["code"] == "wrong_period")
+        page.goto(f"{base}/demo#/job/{wp['id']}/review"); page.wait_for_selector("[data-why]")
+        why = page.locator("[data-why]").inner_text()
+        assert re.fullmatch(r"The invoice is dated \d{1,2} [A-Z][a-z]+ \d{4}, \d+ days? before the quarter starts \(1 [A-Z][a-z]+ \d{4}\)\.", why), why
+        assert page.locator(".doclist li[aria-current]").count() == 1 and "dated outside the period" in page.locator(".doclist").inner_text()
+        quiet = [x.inner_text() for x in page.locator(".actionbar .quiet button").all()]
+        main = [x.inner_text() for x in page.locator(".actionbar .main button").all()]
+        assert quiet[0] == "Dispute the date…" and main[-1] == "Confirm and exclude document", (quiet, main)
+        doc, find = page.locator(".review > .docpane").bounding_box(), page.locator(".review > .findcol").bounding_box()
+        if WIDTHS[width]["width"] >= 1024: assert doc["x"] < find["x"] and abs(doc["y"] - find["y"]) < 2, "side by side, the document on the left"
+        else: assert find["y"] < doc["y"], "on a phone the finding comes first, then its document"
+        assert net["blocked"] == []
+    finally: ctx.close()
+
+
+@pytest.mark.parametrize("width", list(WIDTHS))
 def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width):
     base, _ = public
     ctx, net = guarded(browser, width, bypass=True)
