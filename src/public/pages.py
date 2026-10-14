@@ -97,9 +97,9 @@ def landing(built_at: str | None) -> str:
 <li class="step"><div class="step-head"><h3>Checked</h3></div><div class="step-body"><p>Each document is read, and its dates, names and totals are checked against the document's own words.</p>
 {figure("evidence", "Evidence review: an invoice dated outside the quarter, shown with the words it was read from.")}</div></li>
 <li class="step"><div class="step-head"><h3>Missing items found</h3></div><div class="step-body"><p>A checklist for the period shows what is complete, what is missing and what needs a person, with the reason.</p>
-{figure("checklist", "A chase draft's checklist source: each outstanding item, the period and the checklist version it was built from.")}</div></li>
+{figure("checklist", "A chase draft's checklist source: each outstanding item, the period and the checklist version it was built from.", "shot-narrow")}</div></li>
 <li class="step"><div class="step-head"><h3>Chase drafted, approved and sent by you</h3></div><div class="step-body"><p>The chase is built only from the checklist, never from document text. You approve the exact message; it opens pre-filled in your own Gmail or mail app; you press Send.</p>
-{figure("chain", "The proof chain of one message: drafted, then approved with the full message fingerprint. Opening it is not proof it was sent.")}</div></li>
+{figure("chain", "The proof chain of one message: drafted, then approved with the full message fingerprint. Opening it is not proof it was sent.", "shot-narrow")}</div></li>
 </ol>
 </section>
 <section class="honest wrap" aria-labelledby="honest">

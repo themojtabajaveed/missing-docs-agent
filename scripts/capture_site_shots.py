@@ -1,6 +1,6 @@
 """Screenshots of every state of the public DocsDue demo site at 390 px and 1280 px (M10 craft pass): before/after evidence for design review.
 
-  python scripts/capture_site_shots.py OUT_DIR [--src SRC_DIR]
+  python scripts/capture_site_shots.py OUT_DIR [--src SRC_DIR] [--widths 390,1280] [--only demo-queue,demo-review]
 
 Runs the public app in-process (synthetic snapshot; the pilot form backed by a recording fake, never a database) under uvicorn on loopback, one
 instance per state that needs different settings (open form, closed form, a failing store, a tiny rate limit, maintenance, a forced 500), and
@@ -9,11 +9,12 @@ failure, closed), privacy, 404, 429, 500 and 503. Nothing leaves the machine; ev
 another checkout's src/ (used to capture the BEFORE state from the M10 branch with this same script)."""
 import argparse, itertools, json, pathlib, socket, sys, threading, time
 
-WIDTHS = {"390": {"width": 390, "height": 844}, "1280": {"width": 1280, "height": 900}}
+WIDTHS = {"390": {"width": 390, "height": 844}, "1024": {"width": 1024, "height": 768}, "1280": {"width": 1280, "height": 900}, "1440": {"width": 1440, "height": 900}}
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("--src", default=str(pathlib.Path(__file__).resolve().parents[1] / "src"))
+    ap.add_argument("--widths", default="390,1280"); ap.add_argument("--only", default="", help="comma-separated state names (prefixes); default: every state")
     a = ap.parse_args(argv)
     sys.path.insert(0, a.src)
     import uvicorn
@@ -54,16 +55,22 @@ def main(argv=None) -> int:
     try:
         with sync_playwright() as p:
             b = p.chromium.launch()
-            for wname, vp in WIDTHS.items():
+            only = [o for o in a.only.split(",") if o]
+            for wname, vp in ((w, WIDTHS[w]) for w in a.widths.split(",")):
                 ctx = b.new_context(viewport=vp, device_scale_factor=1)
                 ctx.route("**/*", lambda route: route.continue_() if route.request.url.startswith("http://127.0.0.1:") else route.abort())
                 page = ctx.new_page()
 
                 def shot(name):
+                    if only and not any(name.startswith(o) for o in only): return
                     page.wait_for_timeout(250)
+                    # decoded pictures only: a full-page capture can otherwise paint a loaded picture as an empty frame
+                    page.evaluate("Promise.all([...document.images].filter(i => i.complete && i.naturalWidth).map(i => i.decode().catch(() => null)))")
                     path = out / f"{name}-{wname}.png"; page.screenshot(path=str(path), full_page=True); shots.append(path.name)
 
-                page.goto(main_url + "/"); shot("landing")
+                page.goto(main_url + "/")                                # load the pictures a visitor would see on scrolling down
+                page.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(i => { i.loading = 'eager'; })")
+                page.wait_for_function("[...document.images].every(i => i.complete && i.naturalWidth > 0)"); shot("landing")
                 page.goto(main_url + "/demo"); page.wait_for_selector("ol#rows li[data-job]"); shot("demo-queue")
                 page.goto(main_url + "/demo#/clients"); page.wait_for_selector("#client-rows li[data-client]"); shot("demo-clients")
                 page.goto(main_url + f"/demo#/job/{wrong_period}/review"); page.wait_for_selector("text=Structured chase facts"); page.wait_for_timeout(400); shot("demo-review")

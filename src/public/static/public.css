@@ -102,6 +102,7 @@ h3 { font-family: var(--sans); font-weight: 600; font-size: var(--t-h3); line-he
 .step-head h3::before { content: counter(step); font-family: var(--serif); font-weight: 400; font-size: 1.75rem; line-height: 1; color: var(--accent); min-width: 1.6rem; }
 .step-body > p { max-width: var(--measure); color: var(--ink-2); }
 .step-body .shot { margin-top: var(--s5); max-width: 46rem; }
+.step-body .shot.shot-narrow { max-width: calc(498px + 2px); }      /* a narrow slice is shown at its own size, never enlarged */
 .honest { padding-top: var(--s7); padding-bottom: var(--s7); }
 .honest-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); background: var(--card); border: 1px solid var(--rule-strong);
                border-top: 3px solid var(--accent); border-radius: var(--radius); padding: var(--s5) var(--s5) var(--s3); }
