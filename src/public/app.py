@@ -61,7 +61,11 @@ class Guard:
         started, path, method = time.monotonic(), scope.get("path", ""), scope.get("method", "GET")
         status = {"code": 0}
 
+        head = method == "HEAD"
+        if head: scope = {**scope, "method": "GET"}                      # HEAD is GET without the body
+
         async def send_safe(message):
+            if head and message["type"] == "http.response.body": message = {**message, "body": b""}
             if message["type"] == "http.response.start":
                 status["code"] = message["status"]
                 headers = [(k, v) for k, v in message.get("headers", []) if k.lower() not in OWNED]
@@ -184,11 +188,12 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
         raw = await request.body()
         try: form = parse_qs(raw.decode("utf-8", errors="strict"), keep_blank_values=True, strict_parsing=False, max_num_fields=12)
         except (UnicodeDecodeError, ValueError): return error_response(415, "/pilot", "That form could not be read. Nothing was saved.")
-        fresh = pilot.make_token(settings.form_secret, clock())
+        now = clock()                                                     # one reading: the token is checked against the same instant
+        fresh = pilot.make_token(settings.form_secret, now)
         if (form.get("website") or [""])[0]:                              # the honeypot: look successful, store nothing
             log.info("pilot_request refused reason=honeypot")
             return RedirectResponse("/pilot/thanks", status_code=303)
-        why = pilot.check_token(settings.form_secret, (form.get("t") or [""])[0], clock())
+        why = pilot.check_token(settings.form_secret, (form.get("t") or [""])[0], now)
         values, errors = pilot.validate(form)
         if why:
             log.info("pilot_request refused reason=%s", why)

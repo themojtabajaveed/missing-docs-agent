@@ -1,0 +1,394 @@
+"""The public DocsDue demo site (M10) over HTTP, without a database (storage is a recording fake). Part of: make test-public.
+
+Proves: the app starts only with MDA_PUBLIC_DEMO=1 and exposes exactly its listed routes; safe headers and no cookie on every response,
+including errors; the banner and the honest claims on every page; no inline script or style; the demo dataset is read-only and identical for
+every visitor; the pilot form's validation, honeypot, time token, closed states, success and failure states; rate limits and the proxy rule;
+body and method limits; and the abuse cases of docs/milestones/M10_PLAN.md section 10 (oversized, malformed, injection, CRLF, path traversal,
+enumeration, repeated posts, open redirect, SSRF, log injection). It also proves the app opens no outbound connection and reads no key."""
+import hashlib, html, json, logging, pathlib, re, socket, subprocess, sys
+import pytest
+from fastapi.testclient import TestClient
+from public import app as P, pages, pilot
+from public.settings import NotPublicDemo, Settings, from_env
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
+T = SNAP["tenant_id"]
+OPEN = dict(database_url="postgresql://fake.invalid/db", operator_name="Example Operator (test)", contact_email="privacy@example.test", form_secret=b"k" * 32)
+
+
+class Clock:
+    """Time for the form token: each read moves on 10 seconds, so a test's form is never 'too fast' unless it asks to be."""
+    def __init__(self, t=1_800_000_000.0): self.t = t
+    def __call__(self): self.t += 10; return self.t
+
+
+class Store:
+    def __init__(self, fail=None): self.rows, self.fail = [], fail
+    def __call__(self, url, values, notice, per_day, total):
+        if self.fail: raise self.fail
+        self.rows.append(values); return "00000000-0000-4000-8000-000000000001"
+
+
+def site(store=None, clock=None, **kw):
+    st = store if store is not None else Store()
+    app = P.create_public_app(Settings(**{**OPEN, **kw}), store=st, clock=clock or Clock())
+    return TestClient(app, raise_server_exceptions=False), st, app
+
+
+def token(c): return re.search(r'name="t" value="([^"]+)"', c.get("/pilot").text).group(1)
+
+
+def good(c, **over):
+    return {"t": token(c), "website": "", "name": "Ada Lovelace", "firm": "Lovelace & Co", "email": "ada@lovelace.example.test", "message": "Hello", "consent": "yes", **over}
+
+
+def post(c, data, headers=None):
+    """POST /pilot as a browser would (form-encoded); a str or bytes body is sent exactly as given."""
+    if isinstance(data, (str, bytes)):
+        return c.post("/pilot", content=data, headers={"content-type": "application/x-www-form-urlencoded", **(headers or {})}, follow_redirects=False)
+    return c.post("/pilot", data=data, headers=headers, follow_redirects=False)
+
+
+# ============================================================================================ start-up and surface
+def test_the_site_starts_only_in_public_demo_mode():
+    with pytest.raises(NotPublicDemo): from_env({})
+    with pytest.raises(NotPublicDemo): from_env({"MDA_PUBLIC_DEMO": "true"})
+    s = from_env({"MDA_PUBLIC_DEMO": "1"})
+    assert s.form_open is False and s.form_closed_reason == "operator_not_set" and len(s.form_secret) == 32, "closed by default; a random form secret"
+    s = from_env({"MDA_PUBLIC_DEMO": "1", "DOCSDUE_CONTACT_EMAIL": "x@y.test\r\nBcc: a@b.test", "DOCSDUE_OPERATOR_NAME": "Op", "DATABASE_URL": "postgresql://h/d"})
+    assert s.contact_email is None and s.form_closed_reason == "operator_not_set", "an unusable contact address closes the form instead of being shown"
+    assert from_env({"MDA_PUBLIC_DEMO": "1", "DOCSDUE_PILOT_FORM": "off", "DOCSDUE_OPERATOR_NAME": "Op", "DOCSDUE_CONTACT_EMAIL": "a@b.test", "DATABASE_URL": "x"}).form_closed_reason == "switched_off"
+    r = subprocess.run([sys.executable, "-m", "public.serve"], cwd=ROOT / "src", env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 2 and "REFUSED" in r.stderr
+
+
+def test_the_site_has_exactly_its_listed_routes_and_no_staff_api():
+    _, _, app = site()
+    def flat(routes):                                                     # FastAPI nests an included router as one route
+        for r in routes:
+            if hasattr(r, "original_router"): yield from flat(r.original_router.routes)
+            else: yield r
+    paths = sorted({r.path for r in flat(app.fastapi.routes)})
+    assert paths == ["/", "/demo", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz", "/review/static/fonts/{name}", "/review/static/{name}",
+                     "/static/public.css", "/v1/me", "/v1/tenants/{rest:path}"], paths
+    c, _, _ = site()
+    for p in ("/review", "/staff", "/u/abc", "/docs", "/openapi.json", "/redoc", "/v1/tenants/" + T + "/jobs/x/uploads"):
+        assert c.get(p).status_code == 404, p
+
+
+def test_the_public_app_loads_no_staff_worker_provider_or_mail_module_and_reads_no_key():
+    code = ("import sys; sys.path.insert(0, 'src'); from public.settings import from_env; from public.app import create_public_app; "
+            "create_public_app(from_env({'MDA_PUBLIC_DEMO': '1'})); "
+            "print(sorted(m for m in sys.modules if m.split('.')[0] in ('jwt', 'httpx', 'requests', 'smtplib', 'extraction', 'extract', 'dispatch', 'intake', 'drafts', 'mdb', 'requirements')))")
+    r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=60, env={"PATH": "/usr/bin:/bin"})
+    assert r.returncode == 0 and r.stdout.strip() == "[]", (r.stdout, r.stderr[-500:])
+    src = "\n".join(p.read_text() for p in (ROOT / "src/public").rglob("*.py"))
+    assert not re.search(r"_API_KEY|GEMINI|GROQ|OPENAI|urllib\.request|http\.client|smtplib|requests\.|httpx", src), "no key is read and no outbound client exists"
+
+
+def test_no_outbound_connection_is_opened_while_every_page_is_served(monkeypatch):
+    opened = []
+    real = socket.socket.connect
+    def connect(self, addr): opened.append(addr); return real(self, addr)
+    monkeypatch.setattr(socket.socket, "connect", connect)
+    monkeypatch.setattr(socket, "create_connection", lambda *a, **k: opened.append(a) or (_ for _ in ()).throw(OSError("blocked")))
+    c, st, _ = site()
+    for p in ("/", "/demo", "/pilot", "/privacy", "/healthz", "/v1/me", *list(SNAP["responses"])[:40], "/nope"): c.get(p)
+    assert post(c, good(c)).status_code == 303 and st.rows
+    assert opened == [], f"the public app opened {opened}"
+
+
+# ============================================================================================ headers, banner, honesty
+HTML_PAGES = ("/", "/demo", "/pilot", "/privacy", "/pilot/thanks", "/no-such-page")
+
+
+def test_every_response_has_the_safe_headers_and_none_sets_a_cookie():
+    c, _, _ = site()
+    probes = [("GET", p) for p in (*HTML_PAGES, "/healthz", "/readyz", "/v1/me", "/static/public.css", "/review/static/app.js", "/review/static/fonts/ibm-plex-sans.LICENSE.txt")]
+    probes += [("POST", "/v1/tenants/x"), ("DELETE", "/"), ("POST", "/demo")]
+    for m, p in probes:
+        r = c.request(m, p)
+        h = r.headers
+        assert h["content-security-policy"] == P.CSP and "unsafe-inline" not in P.CSP and "frame-ancestors 'none'" in P.CSP, p
+        assert h["strict-transport-security"].startswith("max-age=31536000") and h["x-content-type-options"] == "nosniff", p
+        assert h["referrer-policy"] == "no-referrer" and h["x-frame-options"] == "DENY" and "camera=()" in h["permissions-policy"], p
+        assert h["cross-origin-opener-policy"] == "same-origin" and h["cross-origin-resource-policy"] == "same-origin", p
+        assert "set-cookie" not in h, (m, p)
+        assert h.get_list("content-security-policy") == [P.CSP], "one CSP, not one per layer"
+    assert c.get("/v1/me").headers["x-robots-tag"] == "noindex, nofollow" and c.get("/demo").headers["x-robots-tag"] == "noindex, nofollow"
+
+
+def test_every_page_carries_the_banner_and_no_inline_script_or_style():
+    c, _, _ = site()
+    for p in HTML_PAGES:
+        html = c.get(p).text
+        assert pages.BANNER in html, p
+        assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html, re.I) and not re.search(r"\sstyle\s*=", html, re.I) and not re.search(r"\son[a-z]+\s*=", html, re.I), p
+        assert not re.search(r"""(src|href)\s*=\s*["']?(https?:)?//""", html.replace('href="mailto:', 'href="x')), f"{p} loads nothing from another origin"
+    demo = c.get("/demo").text
+    assert '<meta name="mda-demo" content="1">' in demo and "nothing is saved or sent" in demo and SNAP["built_at"][:10] in demo
+
+
+def test_the_claims_are_honest():
+    c, _, _ = site()
+    text = re.sub(r"<[^>]+>", " ", " ".join(c.get(p).text for p in ("/", "/privacy", "/pilot", "/demo")))
+    text = re.sub(r"\s+", " ", text)
+    for must in ("demo on a fixed, fictional dataset", "not deployed to any firm", "no firm is using it", "The system never sends email", "nothing is saved or sent",
+                 "not production-ready", "no security certification or compliance accreditation"):
+        assert must in text, must
+    for never in (r"(?<!not )production-ready", r"trusted by", r"testimonial", r"ISO ?27001", r"SOC ?2", r"GDPR[- ]compliant", r"Cyber Essentials", r"\bcustomers?\b",
+                  r"\d+ (firms|practices) (use|trust)", r"bank-grade", r"military-grade", r"guarantee"):
+        assert not re.search(never, text, re.I), never
+
+
+# ============================================================================================ the demo dataset (read-only, the same for everyone)
+def test_the_demo_api_serves_exactly_the_recorded_answers():
+    c, _, _ = site(pages_burst=10_000)
+    assert c.get("/v1/me").json() == SNAP["me"] and SNAP["me"]["memberships"][0]["role"] == "read_only" and SNAP["me"]["demo"] is True
+    for key, rec in SNAP["responses"].items():
+        r = c.get(key)
+        assert r.status_code == rec["status"], key
+        if "json" in rec: assert r.json() == rec["json"], key
+        else: assert r.headers["content-type"] == rec["type"] and r.content[:8] == b"\x89PNG\r\n\x1a\n", key
+    assert c.get(f"/v1/tenants/{T}/clients?limit=200").json() == SNAP["responses"][f"/v1/tenants/{T}/clients"]["json"], "the query string is ignored"
+    q = SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]
+    assert len(q["items"]) == 20 and not [x for x in q["items"] if "[" in x["client"] or x["title"].startswith("Year end")]
+
+
+def test_no_visitor_can_change_what_another_visitor_sees():
+    c, _, _ = site()
+    before = hashlib.sha256((ROOT / "src/public/demo_snapshot/index.json").read_bytes()).hexdigest()
+    first = {k: c.get(k).content for k in list(SNAP["responses"])[:30]}
+    d = next(iter(k for k in SNAP["responses"] if k.endswith("/drafts") and SNAP["responses"][k]["json"]["items"]))
+    did = SNAP["responses"][d]["json"]["items"][0]["id"]
+    for m, path, body in (("POST", f"/v1/tenants/{T}/drafts/{did}/approvals", {"message_sha256": "0" * 64}), ("POST", f"/v1/tenants/{T}/drafts/{did}/handoffs", {"kind": "gmail"}),
+                          ("POST", f"/v1/tenants/{T}/drafts/{did}/send-report", {"kind": "sent_unchanged"}), ("PUT", f"/v1/tenants/{T}/jobs/x/checklist", {}),
+                          ("PATCH", f"/v1/tenants/{T}/clients/x", {"name": "x"}), ("DELETE", f"/v1/tenants/{T}/queue", None), ("POST", f"/v1/tenants/{T}/send-intents", {}),
+                          ("POST", f"/v1/tenants/{T}/jobs/x/uploads", None)):
+        r = c.request(m, path, json=body)
+        assert r.status_code == 403 and r.json() == P.DEMO_ONLY, (m, path)
+    assert {k: c.get(k).content for k in first} == first
+    assert hashlib.sha256((ROOT / "src/public/demo_snapshot/index.json").read_bytes()).hexdigest() == before
+
+
+def test_ids_and_other_tenants_cannot_be_enumerated():
+    c, _, _ = site()
+    some = next(k for k in SNAP["responses"] if "/jobs/" in k and k.count("/") == 5)
+    jid = some.split("/")[-1]
+    for p in (f"/v1/tenants/00000000-0000-0000-0000-000000000000/jobs/{jid}", f"/v1/tenants/{T}/jobs/{jid[:-1]}{'1' if jid[-1] == '0' else '0'}", f"/v1/tenants/{T}/jobs/{jid}/../..",
+              f"/v1/tenants/{T}/jobs/{jid.upper()}", f"/v1/tenants/{T}/board", f"/v1/tenants/{T}/members", f"/v1/tenants/{T}"):
+        r = c.get(p)
+        assert r.status_code == 404 and r.json() == {"error": "not_found"}, p
+
+
+def test_the_snapshot_is_synthetic_and_holds_no_secret():
+    raw = (ROOT / "src/public/demo_snapshot/index.json").read_text()
+    assert not re.search(r"eyJ[A-Za-z0-9_\-]{10,}\.|AIza[0-9A-Za-z_\-]{20,}|sk-[A-Za-z0-9_\-]{20,}|gsk_|PRIVATE KEY|Bearer\s", raw)
+    emails = set(re.findall(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", raw))
+    assert emails and all(e.endswith(".example.test") for e in emails), sorted(e for e in emails if not e.endswith(".example.test"))
+    assert "(SYNTHETIC)" in raw
+
+
+# ============================================================================================ the pilot form
+def test_a_valid_request_is_stored_once_and_answered_with_a_fixed_redirect():
+    c, st, _ = site()
+    r = post(c, good(c, name="  Adá Lovelace​  ", message="Line one\r\nLine two"))
+    assert r.status_code == 303 and r.headers["location"] == "/pilot/thanks"
+    assert st.rows == [{"name": "Adá Lovelace", "firm": "Lovelace & Co", "email": "ada@lovelace.example.test", "message": "Line one\nLine two"}], "NFC, control characters removed, trimmed"
+    page = c.get("/pilot/thanks").text
+    assert "Your request has been saved" in page and "Nothing has been sent to you automatically" in page
+
+
+@pytest.mark.parametrize("field, value, message", [
+    ("name", "", "Enter your name."), ("firm", "   ", "Enter your firm's name."), ("email", "", "Enter your work email."),
+    ("email", "not-an-email", "Enter one email address"), ("email", "a@b.test\r\nBcc: victim@evil.example", "Enter one email address"),
+    ("email", "a@b.test, c@d.test", "Enter one email address"), ("name", "x" * 101, "under 100"), ("message", "x" * 2001, "under 2,000"),
+    ("consent", "", "Tick to confirm")])
+def test_invalid_requests_are_refused_and_nothing_is_stored(field, value, message):
+    c, st, _ = site()
+    r = post(c, good(c, **{field: value}))
+    assert r.status_code == 422 and message in html.unescape(r.text) and 'aria-invalid="true"' in r.text and st.rows == []
+
+
+def test_unknown_or_repeated_fields_are_refused():
+    c, st, _ = site()
+    assert post(c, {**good(c), "role": "admin"}).status_code == 422
+    body = "&".join(f"{k}={v}" for k, v in good(c).items()) + "&email=second@x.test"
+    r = post(c, body)
+    assert r.status_code == 422 and "Nothing was saved" in r.text and st.rows == []
+
+
+def test_the_honeypot_looks_successful_and_stores_nothing():
+    c, st, _ = site()
+    r = post(c, good(c, website="https://spam.example"))
+    assert r.status_code == 303 and r.headers["location"] == "/pilot/thanks" and st.rows == []
+
+
+def test_the_time_token_refuses_bots_old_forms_and_forgeries():
+    clock = Clock()
+    c, st, _ = site(clock=clock, per_ip_pilot_per_hour=100)              # refused attempts count towards the limit; this test makes many
+    t = token(c); d = good(c, t=t)
+    clock.t = int(t.split(".")[0]) - 9                                     # the next reading is 1 second after the form was shown
+    assert post(c, d).status_code == 400 and st.rows == []
+    t = token(c); d = good(c, t=t)
+    clock.t = int(t.split(".")[0]) + 3 * 3600
+    r = post(c, d)
+    assert r.status_code == 400 and "open for a long time" in r.text and st.rows == []
+    for forged in ("", "123", "9999999999.00", t.split(".")[0] + "." + "0" * 64, "abc.def"):
+        assert post(c, good(c, t=forged)).status_code == 400, forged
+    assert st.rows == []
+    assert pilot.check_token(b"k" * 32, pilot.make_token(b"other" * 8, 100), 110) == "bad_token", "a token from another secret is refused"
+
+
+def test_closed_states_collect_nothing():
+    for kw, text in ((dict(database_url=None), "nowhere safe to store"), (dict(operator_name=None), "operator's name and contact address"),
+                     (dict(contact_email=None), "operator's name and contact address"), (dict(pilot_form=False), "closed at the moment")):
+        c, st, _ = site(**kw)
+        page = html.unescape(c.get("/pilot").text)
+        assert text in page and "<form" not in page, kw
+        assert c.post("/pilot", data={"name": "x"}, follow_redirects=False).status_code == 403 and st.rows == [], kw
+
+
+def test_storage_failure_and_the_site_cap_are_clear_and_save_nothing():
+    c, _, _ = site(store=Store(fail=RuntimeError("password=hunter2 host=db.internal")))
+    r = post(c, good(c))
+    assert r.status_code == 503 and "We could not save your request. Nothing was saved." in r.text and "hunter2" not in r.text and "db.internal" not in r.text
+    c, _, _ = site(store=Store(fail=pilot.Closed()))
+    r = post(c, good(c))
+    assert r.status_code == 503 and "cannot take more requests today" in r.text
+
+
+def test_an_injected_value_is_stored_as_given_and_shown_only_as_text():
+    c, st, _ = site()
+    evil = {"name": "Robert'); DROP TABLE pilot_requests;--", "firm": '<script>alert(1)</script><img src=x onerror=alert(1)>', "message": "=HYPERLINK(\"http://evil\")"}
+    r = post(c, good(c, **evil, email="x@y.test"))
+    assert r.status_code == 303 and st.rows[0]["name"] == evil["name"] and st.rows[0]["firm"] == evil["firm"]
+    r = post(c, good(c, **evil, email="bad"))
+    assert "<script>alert(1)</script>" not in r.text and "&lt;script&gt;alert(1)&lt;/script&gt;" in r.text and "onerror=alert(1)>" not in r.text.replace("&gt;", ">").split("value=")[0]
+    assert pilot.neutral("=HYPERLINK(1)") == "'=HYPERLINK(1)" and pilot.neutral("+1") == "'+1" and pilot.neutral("-1") == "'-1" and pilot.neutral("@x") == "'@x" and pilot.neutral("ok") == "ok"
+
+
+# ============================================================================================ limits and abuse
+def test_oversized_and_malformed_bodies_are_refused():
+    c, st, _ = site(per_ip_pilot_per_hour=100)
+    r = c.post("/pilot", content=b"a" * 20_000, headers={"content-type": "application/x-www-form-urlencoded"})
+    assert r.status_code == 413 and pages.BANNER in r.text
+    def chunks():
+        for _ in range(40): yield b"name=" + b"a" * 1000 + b"&"
+    r = c.post("/pilot", content=chunks(), headers={"content-type": "application/x-www-form-urlencoded"})
+    assert r.status_code == 413, "a streamed body without Content-Length is capped too"
+    assert c.post("/pilot", json={"name": "x"}).status_code == 415
+    assert c.post("/pilot", content=b"name=%ff%fe", headers={"content-type": "application/x-www-form-urlencoded"}).status_code in (400, 415, 422)
+    assert c.post("/pilot", content=b"\xff\xfe\x00", headers={"content-type": "application/x-www-form-urlencoded"}).status_code == 415
+    assert c.post("/pilot", content="&".join(f"f{i}=1" for i in range(50)), headers={"content-type": "application/x-www-form-urlencoded"}).status_code == 415
+    assert c.post("/pilot", content=b"{not json", headers={"content-type": "application/json"}).status_code == 415
+    r = c.post(f"/v1/tenants/{T}/queue", content=b"{not json", headers={"content-type": "application/json"})
+    assert r.status_code == 403 and r.json() == P.DEMO_ONLY
+    assert c.get("/", headers={"content-length": "abc"}).status_code == 413
+    assert st.rows == []
+
+
+def test_methods_other_than_get_and_the_form_post_are_refused():
+    c, _, _ = site()
+    for m, p in (("DELETE", "/"), ("PUT", "/pilot"), ("PATCH", "/privacy"), ("POST", "/"), ("POST", "/demo"), ("OPTIONS", "/"), ("TRACE", "/"), ("CONNECT", "/")):
+        assert c.request(m, p).status_code == 405, (m, p)
+    r = c.head("/")
+    assert r.status_code == 200 and r.content == b"" and r.headers["content-security-policy"] == P.CSP
+
+
+def test_pages_and_the_form_are_rate_limited_per_address():
+    c, st, _ = site()
+    codes = [c.get("/privacy").status_code for _ in range(70)]
+    assert codes[:60] == [200] * 60 and 429 in codes[60:]
+    r = c.get("/privacy")
+    assert r.status_code == 429 and int(r.headers["retry-after"]) >= 1 and pages.BANNER in r.text
+    assert c.get("/healthz").status_code == 200, "the health check is never limited"
+    c, st, _ = site()
+    results = [post(c, good(c)).status_code for _ in range(7)]
+    assert results[:5] == [303] * 5 and results[5:] == [429, 429] and len(st.rows) == 5
+
+
+def test_behind_the_proxy_the_last_forwarded_address_counts_and_cannot_be_spoofed():
+    c, st, _ = site(trust_proxy=True)
+    for i in range(5): assert post(c, good(c), headers={"x-forwarded-for": f"10.9.9.{i}, 203.0.113.7"}).status_code == 303
+    assert post(c, good(c), headers={"x-forwarded-for": "1.2.3.4, 203.0.113.7"}).status_code == 429, "a fake first entry does not buy a fresh bucket"
+    assert post(c, good(c), headers={"x-forwarded-for": "203.0.113.8"}).status_code == 303
+    assert post(c, good(c), headers={"x-forwarded-for": "not-an-ip\r\nX: y"}).status_code in (303, 429)
+
+
+def test_maintenance_closes_everything_but_the_health_check():
+    c, _, _ = site(maintenance=True)
+    for p in ("/", "/demo", "/pilot", "/v1/me"):
+        r = c.get(p)
+        assert r.status_code == 503 and r.headers["retry-after"] == "600", p
+    assert pages.BANNER in c.get("/").text and "Down for maintenance" in c.get("/").text
+    assert c.get("/healthz").json() == {"ok": True}
+
+
+def test_paths_cannot_escape_the_static_or_snapshot_files():
+    c, _, _ = site()
+    for p in ("/review/static/..%2f..%2fapp.py", "/review/static/../review_pages.py", "/review/static/fonts/..%2fapp.js", "/review/static/fonts/%2e%2e%2f%2e%2e%2fapp.py",
+              "/static/..%2fapp.py", "/static/public.css/..%2f..%2fapp.py", "/v1/tenants/%2e%2e/%2e%2e/etc/passwd", f"/v1/tenants/{T}/uploads/..%2f..%2findex.json",
+              "/review/static/fonts/ibm-plex-sans.LICENSE.txt%00.js"):
+        r = c.get(p)
+        assert r.status_code == 404 and b"def " not in r.content and b"import" not in r.content, p
+    with pytest.raises(ValueError):
+        bad = ROOT / "tests" / "_snap_tmp"; bad.mkdir(exist_ok=True)
+        try:
+            (bad / "index.json").write_text(json.dumps({"responses": {"/x": {"status": 200, "file": "../../src/public/app.py", "type": "text/plain"}}}))
+            P.load_snapshot(bad)
+        finally:
+            for f in bad.iterdir(): f.unlink()
+            bad.rmdir()
+
+
+def test_there_is_no_redirect_a_visitor_can_steer():
+    c, _, _ = site()
+    for q in ("?next=//evil.example", "?next=https://evil.example", "?redirect=https://evil.example", "?return_to=%2F%2Fevil.example"):
+        assert c.get("/pilot" + q, follow_redirects=False).status_code == 200
+        r = c.post("/pilot" + q, data=good(c), follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == "/pilot/thanks", q
+    assert "evil" not in c.get("/?next=//evil.example").text
+
+
+def test_logs_carry_no_submitted_text_and_cannot_be_forged(caplog):
+    caplog.set_level(logging.INFO)
+    c, _, _ = site()
+    c.get("/x%0d%0aINFO%20docsdue%20forged%20line")
+    post(c, good(c, name="Secret Name", firm="Secret Firm", email="secret@private.example.test", message="secret message"))
+    post(c, good(c, name="Other\r\nINJECTED", email="bad"))
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    assert "Secret" not in text and "secret" not in text and "INJECTED" not in text and "private.example" not in text
+    assert "\r" not in text and not any("forged line" in r.getMessage() and "\n" in r.getMessage() for r in caplog.records)
+    assert "\\x0d\\x0a" in text or "%0d%0a" in text.lower(), "the forged CR/LF is logged escaped"
+
+
+def test_errors_are_friendly_pages_without_internals():
+    c, _, app = site()
+    r = c.get("/nope")
+    assert r.status_code == 404 and "Page not found" in r.text and pages.BANNER in r.text
+    assert c.get("/v1/tenants/nope").json() == {"error": "not_found"}
+    orig = pages.landing
+    pages.landing = lambda *_: (_ for _ in ()).throw(RuntimeError("internal detail: /etc/secret"))
+    try: r = c.get("/")
+    finally: pages.landing = orig
+    assert r.status_code == 500 and "Something went wrong" in r.text and "internal detail" not in r.text and "Traceback" not in r.text and pages.BANNER in r.text
+
+
+def test_readiness_never_leaks_the_database_address():
+    c, _, _ = site(database_url=None)
+    assert c.get("/readyz").json() == {"ok": True, "database": "not_configured", "pilot_form": "no_database"}
+    c, _, _ = site(database_url="postgresql://user:hunter2@127.0.0.1:1/nodb?connect_timeout=1")
+    r = c.get("/readyz")
+    assert r.status_code == 503 and r.json() == {"ok": False, "database": "unreachable"} and "hunter2" not in r.text
+
+
+def test_the_privacy_notice_says_what_the_form_collects_and_who_to_ask():
+    c, _, _ = site()
+    t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", c.get("/privacy").text))
+    for must in ("Example Operator (test)", "privacy@example.test", "name, your firm, your work email", "legitimate interests", "do not store your IP address",
+                 "no cookies, no analytics, no tracking", "do not sell it or share it", "Up to 12 months", "Information Commissioner", pages.NOTICE_VERSION):
+        assert must in t, must
+    c, _, _ = site(operator_name="<b>Op</b>")
+    assert "&lt;b&gt;Op&lt;/b&gt;" in c.get("/privacy").text

@@ -1,0 +1,148 @@
+"""The public DocsDue demo site (M10) in a real browser (Playwright Chromium) against the real app under uvicorn. Part of: make test-public-ui.
+
+Checked at 390 px and 1280 px: the landing, pilot, privacy and error pages and the demo screens (queue, clients, evidence review, chase draft)
+show the banner, have no serious or critical axe-core violation and do not scroll sideways; the demo can be explored by mouse and keyboard but
+every state-changing control is disabled and labelled "Demo only: nothing is saved or sent", and the browser sends no request other than GET
+while exploring; the pilot form's error summary, success page and failure state; the "waking up" message on a slow start; no cookie is set; and
+nothing is requested from another origin. Screenshots and axe results go to MDA_BROWSER_OUT (make test-public-ui: artifacts/milestones/M10/browser/)."""
+import itertools, json, pathlib, re, socket, threading, time
+import pytest, uvicorn
+from public import app as P, pages
+from public.settings import Settings
+from test_staff_ui_browser import browser, axe, no_sideways                    # noqa: F401 (fixtures)
+from test_handoff_ui_browser import guarded
+from test_upload_page_browser import WIDTHS
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
+
+
+class Store:
+    def __init__(self): self.rows, self.fail = [], False
+    def __call__(self, url, values, notice, per_day, total):
+        if self.fail: raise RuntimeError("database unavailable (test)")
+        self.rows.append(values); return "00000000-0000-4000-8000-000000000001"
+
+
+@pytest.fixture
+def public():
+    store = Store()
+    ticks = itertools.count()
+    settings = Settings(database_url="postgresql://fake.invalid/db", operator_name="Example Operator (test)", contact_email="privacy@example.test",
+                        form_secret=b"b" * 32, pages_burst=5000, pages_per_minute=60000, per_ip_pilot_per_hour=100)
+    app = P.create_public_app(settings, store=store, clock=lambda: time.time() + 5 * next(ticks))     # each reading 5 s later: never "too fast"
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", access_log=False))
+    t = threading.Thread(target=srv.run, daemon=True); t.start()
+    for _ in range(200):
+        if srv.started: break
+        time.sleep(0.05)
+    yield f"http://127.0.0.1:{port}", store
+    srv.should_exit = True; t.join(10)
+
+
+def methods(ctx):
+    seen = []
+    ctx.on("request", lambda r: seen.append(r.method))
+    return seen
+
+
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_the_public_pages_are_accessible_and_carry_the_banner(public, browser, width):
+    base, _ = public
+    ctx, net = guarded(browser, width, bypass=True)                     # bypass ONLY so axe can be injected; the CSP is asserted below
+    try:
+        page = ctx.new_page()
+        for path, name, heading in (("/", "public-landing", "Know which client documents"), ("/pilot", "public-pilot", "Request a pilot"),
+                                    ("/privacy", "public-privacy", "Privacy notice"), ("/no-such-page", "public-404", "Page not found")):
+            r = page.goto(base + path)
+            assert r.headers["content-security-policy"] == P.CSP
+            page.wait_for_selector(f"h1:has-text('{heading}')")
+            assert page.locator(".demo-banner").inner_text().startswith(pages.BANNER), path
+            axe(page, name, width); no_sideways(page)
+        page.goto(base + "/"); page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement.className") == "skip", "the first Tab reaches the skip link"
+        page.click("text=Try the demo"); page.wait_for_selector("ol#rows li[data-job]")
+        assert ctx.cookies() == [], "no cookie is ever set"
+        assert net["blocked"] == [] and net["gmail"] == [], "nothing was requested from another origin"
+    finally: ctx.close()
+
+
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width):
+    base, _ = public
+    ctx, net = guarded(browser, width, bypass=True)
+    seen = methods(ctx)
+    try:
+        page = ctx.new_page()
+        page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        assert page.locator("ol#rows li[data-job]").count() == 20 and page.title() == "DocsDue demo: review queue"
+        banner = page.locator(".demo-banner").inner_text()
+        assert banner.startswith(pages.BANNER) and "nothing is saved or sent" in banner and SNAP["built_at"][:10] in banner
+        assert page.locator("#me").inner_text() == "DV"
+        first = page.locator("ol#rows li[data-selected='true']").get_attribute("data-job")
+        page.keyboard.press("j"); assert page.locator("ol#rows li[data-selected='true']").get_attribute("data-job") != first, "J moves"
+        assert page.locator("[data-gmail='preview']").is_disabled()
+        axe(page, "demo-queue", width); no_sideways(page)
+        page.click(".rail a[data-nav='clients']"); page.wait_for_selector("#client-rows li[data-client]")
+        assert page.locator("#client-detail a[href^='/staff']").count() == 0, "no link to a staff screen the public site does not have"
+        axe(page, "demo-clients", width); no_sideways(page)
+        q = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
+        wp = next(x for x in q if x["exception"]["code"] == "wrong_period")
+        page.goto(f"{base}/demo#/job/{wp['id']}/review"); page.wait_for_selector("text=Outside the requested quarter")
+        finding = page.locator("section[aria-label='Finding']")
+        assert finding.locator("button").count() >= 3 and all(b.is_disabled() for b in finding.locator("button").all())
+        assert finding.locator(".demo-note").inner_text().startswith("Demo only: nothing is saved or sent.")
+        assert page.locator(".pin .quote").count() == 1, "the evidence is still shown"
+        axe(page, "demo-review", width); no_sideways(page)
+        nd = next(x for x in q if x["lane"] == "not_delivered")
+        page.goto(f"{base}/demo#/job/{nd['id']}/draft"); page.wait_for_selector("h2:has-text('Approved message')")
+        card = page.locator("section.msg")
+        assert card.locator("button").count() >= 4 and all(b.is_disabled() for b in card.locator("button").all())
+        assert page.locator("[data-gmail='draft']").is_disabled() and page.locator("a[data-ready]").count() == 0, "Gmail can never open from the demo"
+        assert page.locator("#chain .mono").inner_text().startswith("sha256: ") and "Opening Gmail is not proof of sending." in page.locator("#chain").inner_text()
+        page.locator("[data-gmail='draft']").click(force=True)                 # a forced click on a disabled button does nothing
+        assert page.locator("a[data-ready]").count() == 0
+        axe(page, "demo-draft", width); no_sideways(page)
+        assert set(seen) == {"GET"}, f"exploring the demo sent only GET requests: {sorted(set(seen))}"
+        assert net["blocked"] == [] and net["gmail"] == [] and ctx.cookies() == []
+    finally: ctx.close()
+
+
+def test_the_pilot_form_shows_errors_success_and_failure(public, browser):
+    base, store = public
+    ctx, net = guarded(browser, "desktop", bypass=True)
+    try:
+        page = ctx.new_page()
+        page.goto(base + "/pilot"); page.click("button:has-text('Send request')")
+        page.wait_for_selector("text=Please check the form.")
+        assert page.locator("#name[aria-invalid='true']").count() == 1 and page.locator(".flag a[href='#email']").count() == 1
+        axe(page, "public-pilot-errors", "desktop")
+        page.fill("#name", "Ada Lovelace"); page.fill("#firm", "Lovelace & Co"); page.fill("#email", "ada@lovelace.example.test")
+        page.fill("#message", "<script>window.__pwned=1</script>"); page.check("#consent")
+        page.click("button:has-text('Send request')"); page.wait_for_selector("text=Your request has been saved.")
+        assert page.url == base + "/pilot/thanks" and store.rows[-1]["name"] == "Ada Lovelace" and page.evaluate("window.__pwned === undefined")
+        axe(page, "public-pilot-thanks", "desktop")
+        store.fail = True
+        page.goto(base + "/pilot")
+        page.fill("#name", "Ada"); page.fill("#firm", "Co"); page.fill("#email", "ada@x.example.test"); page.check("#consent")
+        page.click("button:has-text('Send request')"); page.wait_for_selector("text=We could not save your request. Nothing was saved.")
+        assert page.locator("#name").input_value() == "Ada", "what they typed is kept so they can try again"
+        axe(page, "public-pilot-failure", "desktop")
+        assert ctx.cookies() == [] and net["blocked"] == []
+    finally: ctx.close()
+
+
+def test_a_slow_start_says_the_demo_is_waking_up(public, browser):
+    base, _ = public
+    ctx, _ = guarded(browser, "desktop")
+    held = []
+    try:
+        page = ctx.new_page()
+        page.route("**/v1/me", lambda route: held.append(route))
+        page.goto(base + "/demo", wait_until="domcontentloaded")
+        page.wait_for_selector("text=Waking up the demo server, this can take about a minute", timeout=10_000)
+        held[0].continue_()
+        page.wait_for_selector("ol#rows li[data-job]")
+        assert "Waking up" not in page.locator("#status").inner_text()
+    finally: ctx.close()
