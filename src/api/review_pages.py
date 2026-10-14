@@ -6,6 +6,7 @@ accountant, who sends it from their own mailbox. The M6 staff screen (/staff) st
 import pathlib
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, Response
+from brand import fill_html
 
 HERE = pathlib.Path(__file__).resolve().parent / "static" / "review"
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; form-action 'none'; "
@@ -16,7 +17,7 @@ FONT_TYPES = {".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
 
 def make_router() -> APIRouter:
     r = APIRouter()
-    shell = (HERE / "index.html").read_bytes()
+    shell = fill_html((HERE / "index.html").read_bytes())          # the product name from brand.PRODUCT_NAME
     files = {n: (HERE / n).read_bytes() for n in ASSETS}
     fonts = {p.name: p.read_bytes() for p in (HERE / "fonts").iterdir() if p.suffix in FONT_TYPES}
 

@@ -5,9 +5,10 @@ import streamlit as st
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 for sub in ("", "chase", "checklist", "extract"): sys.path.insert(0, str(ROOT / "src" / sub))
 import pipeline, chase
+from brand import PRODUCT_NAME
 
-st.set_page_config(page_title="Missing-Docs Agent", layout="wide")
-st.title("Missing-Docs Agent")
+st.set_page_config(page_title=PRODUCT_NAME, layout="wide")
+st.title(PRODUCT_NAME)
 st.warning("SYNTHETIC DEMO DATA. No real clients. Nothing is ever sent from this screen.")
 provider = st.sidebar.text_input("Extraction provider", "regex_baseline", help="regex_baseline = offline, not AI. Use gemini,gemini_backup,groq with API keys in env.")
 if st.sidebar.button("Re-run all clients"):

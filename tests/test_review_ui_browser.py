@@ -13,6 +13,7 @@ import intake_fixtures as X
 import mda_support as M
 from fake_provider import FakeProvider
 from mdb import seed
+from brand import PRODUCT_NAME
 from test_staff_ui_browser import ui, browser, axe, no_sideways, H, CID, HOSTILE          # noqa: F401 (fixtures)
 from test_handoff_ui_browser import guarded
 from test_handoff_links import decode_gmail
@@ -133,7 +134,7 @@ def test_clients_render_in_the_review_shell_not_the_old_staff_page(rich, browser
         page = ctx.new_page(); open_queue(page, base)
         assert page.locator(".rail a[data-nav='clients']").get_attribute("href") == "#/clients"
         page.click(".rail a[data-nav='clients']"); page.wait_for_selector("#client-rows li[data-client]")
-        assert page.url.startswith(base + "/review#/clients") and page.title() == "Missing-Docs: review", "still the review shell"
+        assert page.url.startswith(base + "/review#/clients") and page.title() == PRODUCT_NAME + ": review", "still the review shell"
         assert page.locator(".rail").count() == 1 and page.locator(".rail a[data-nav='clients']").get_attribute("aria-current") == "page"
         assert page.locator("table.board").count() == 0 and page.locator("text=Something missing").count() == 0, "not the M6 staff board"
         clients = api.get(f"/v1/tenants/{TA}/clients?limit=200", headers=H()).json()["items"]

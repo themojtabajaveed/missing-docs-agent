@@ -12,6 +12,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from mdb.store import ObjectNotFound, ObjectStore
 from intake.quarantine import QuarantineWriter
 from intake.messages import present_upload
+from brand import PRODUCT_NAME
 from .auth import AuthError, Principal, TokenVerifier
 from .config import Settings
 from .db import Database, SessionRejected
@@ -62,7 +63,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         yield
         db.close()                      # return every pooled connection to the server on shutdown
 
-    app = FastAPI(title="Missing-Docs API", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app = FastAPI(title=PRODUCT_NAME + " API", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     bearer = HTTPBearer(auto_error=False)
 
     # ---------------------------------------------------------------- cross-cutting
