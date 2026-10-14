@@ -3,7 +3,7 @@
   "failing": [],
   "name": "control: unmutated copy passes the same test selection",
   "ok": true,
-  "tests_run": 36
+  "tests_run": 49
  },
  "mutations": [
   {
@@ -310,6 +310,74 @@
    "applied": true,
    "detected": true,
    "failing": [
+    "tests.test_public_site::test_a_trailing_slash_is_not_redirected_and_the_host_header_steers_nothing"
+   ],
+   "failing_total": 1,
+   "file": "src/public/app.py",
+   "name": "review: trailing-slash redirects come back (Host-steered, http://)",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_site::test_no_connection_sends_startup_options_a_pooler_would_refuse"
+   ],
+   "failing_total": 1,
+   "file": "src/public/pilot.py",
+   "name": "review: startup options a pooler refuses",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_db::test_timeouts_are_set_inside_each_transaction"
+   ],
+   "failing_total": 1,
+   "file": "src/public/pilot.py",
+   "name": "review: timeouts not set inside the transaction",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_site::test_a_database_across_a_network_always_uses_tls[postgresql://u:p@/site?host=db.example.invalid-require]",
+    "tests.test_public_site::test_a_database_across_a_network_always_uses_tls[postgresql://u:p@aws-0-eu.pooler.example.invalid:6543/postgres-require]",
+    "tests.test_public_site::test_a_database_across_a_network_always_uses_tls[postgresql://u:p@db.example.invalid:5432/postgres-require]"
+   ],
+   "failing_total": 3,
+   "file": "src/public/pilot.py",
+   "name": "review: a remote database may fall back to plaintext",
+   "tests_run": 8
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_site::test_readiness_checks_the_database_at_most_every_15_seconds"
+   ],
+   "failing_total": 1,
+   "file": "src/public/app.py",
+   "name": "review: /readyz checks the database on every call",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_site::test_an_address_is_forgotten_after_an_hour_without_requests"
+   ],
+   "failing_total": 1,
+   "file": "src/public/limits.py",
+   "name": "review: idle addresses are kept forever",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
     "tests.test_public_ui_browser::test_the_demo_can_be_explored_but_every_action_is_off[desktop]",
     "tests.test_public_ui_browser::test_the_demo_can_be_explored_but_every_action_is_off[phone]"
    ],
@@ -342,7 +410,7 @@
    "tests_run": 1
   }
  ],
- "n_mutations": 30,
+ "n_mutations": 36,
  "ok": true,
  "problems": []
 }

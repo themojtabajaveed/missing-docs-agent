@@ -17,7 +17,7 @@
   check: /pilot: CSP, HSTS, frame denial, and no cookie: ok
 
 > GET /privacy   # the /privacy page
-< 200 <html 2614 bytes>
+< 200 <html 2714 bytes>
   check: /privacy: the banner and its content: ok
   check: /privacy: CSP, HSTS, frame denial, and no cookie: ok
 
@@ -82,13 +82,13 @@
 < 404 <html 1077 bytes>
 
 > GET /privacy   # a page (1)
-< 200 <html 2614 bytes>
+< 200 <html 2714 bytes>
 
 > GET /privacy   # a page (2)
-< 200 <html 2614 bytes>
+< 200 <html 2714 bytes>
 
 > GET /privacy   # a page (3)
-< 200 <html 2614 bytes>
+< 200 <html 2714 bytes>
 
 > GET /healthz   # health
 < 200 {"ok":true}
@@ -97,7 +97,7 @@
 < 200 {"ok":true,"database":"reachable","pilot_form":"open"}
 
 $ python -m public.pilot list
-2026-10-14 10:10  'Lifecycle Tester'  'Example Firm (synthetic)'  'tester@example.test'  (17 characters of message)  id=5bee9cce-0045-4625-bc94-7226591f7ce5
+2026-10-14 10:49  'Lifecycle Tester'  'Example Firm (synthetic)'  'tester@example.test'  (17 characters of message)  id=93a73307-919b-4bcd-a7db-74a32ad6a811
 1 request(s)
   check: the operator reads the request: ok
 $ python -m public.pilot purge --older-than-days 1
