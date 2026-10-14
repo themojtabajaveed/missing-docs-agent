@@ -119,6 +119,34 @@ def test_every_finding_says_why_with_the_numbers_beside_its_document(public, bro
 
 
 @pytest.mark.parametrize("width", list(WIDTHS))
+def test_every_job_shows_its_proof_chain_in_one_line_and_the_draft_says_where_it_stands(public, browser, width):
+    """UX P1.2: the queue's detail shows the latest draft's proof chain in one line (drafted, approved, opened in Gmail, reported), with who
+    and when once the chain has loaded; a job with no draft says so; the draft page opens with one sentence on where the message stands."""
+    base, _ = public
+    ctx, net = guarded(browser, width, bypass=True)
+    try:
+        page = ctx.new_page()
+        T = SNAP["tenant_id"]; q = SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]["items"]
+        w = next(x for x in q if x["latest_draft"] and x["latest_draft"]["handoff"]["outcome"] == "sent_changed")
+        ch = SNAP["responses"][f"/v1/tenants/{T}/drafts/{w['latest_draft']['id']}/proof-chain"]["json"]
+        page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        page.locator(f"ol#rows li[data-job='{w['id']}'] .rowbtn").click()
+        line = page.locator(f"#preview ol.chainline[data-chainline='{w['latest_draft']['id']}']")
+        page.wait_for_function("document.querySelector('#preview ol.chainline li .d') && document.querySelectorAll('#preview ol.chainline li.done').length === 4")
+        steps = [li.inner_text() for li in line.locator("li").all()]
+        assert [s.split(" (done)")[0].split("\n")[0] for s in steps] == ["Drafted", "Approved", "Opened in Gmail", "Reported sent with changes"], steps
+        assert all("Reviewer Alder," in s for s in steps), "who, once the chain has loaded"
+        none = next(x for x in q if not x["latest_draft"])
+        page.locator(f"ol#rows li[data-job='{none['id']}'] .rowbtn").click()
+        assert page.locator("#preview [data-chainline='none']").inner_text().startswith("No chase drafted yet.")
+        ready = next(x for x in q if x["lane"] == "ready_to_send" and not x["latest_draft"]["handoff"]["opened_count"])
+        page.goto(f"{base}/demo#/job/{ready['id']}/draft"); page.wait_for_selector("[data-status-sentence]")
+        assert re.fullmatch(r"Approved by Reviewer Alder on \d{1,2} [A-Z][a-z]+ \d{4} at \d\d:\d\d\. Not opened in Gmail yet\.", page.locator("[data-status-sentence]").inner_text())
+        assert ch["steps"][1]["done"] and net["blocked"] == []
+    finally: ctx.close()
+
+
+@pytest.mark.parametrize("width", list(WIDTHS))
 def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width):
     base, _ = public
     ctx, net = guarded(browser, width, bypass=True)
@@ -150,7 +178,7 @@ def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width
         card = page.locator("section.msg")
         assert card.locator("button").count() >= 4 and all(b.is_disabled() for b in card.locator("button").all())
         assert page.locator("[data-gmail='draft']").is_disabled() and page.locator("a[data-ready]").count() == 0, "Gmail can never open from the demo"
-        assert page.locator("#chain .mono").inner_text().startswith("sha256: ") and "Opening Gmail is not proof of sending." in page.locator("#chain").inner_text()
+        assert re.fullmatch(r"([0-9a-f]{4} ){15}[0-9a-f]{4}", page.locator("#chain .fp .mono").inner_text()) and "Opening Gmail is not proof of sending." in page.locator("#chain").inner_text()
         page.locator("[data-gmail='draft']").click(force=True)                 # a forced click on a disabled button does nothing
         assert page.locator("a[data-ready]").count() == 0
         axe(page, "demo-draft", width); no_sideways(page)

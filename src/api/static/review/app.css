@@ -229,3 +229,16 @@ table.simple th { font-size: .72rem; letter-spacing: .06em; text-transform: uppe
   .actionbar .main > * { justify-content: center; min-height: 44px; }
   .actionbar .quiet { justify-content: flex-start; }
 }
+
+/* UX P1.2: the proof chain in one line on every job; the draft's state in one sentence; the full fingerprint grouped in fours */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.chainline { list-style: none; margin: .6rem 0 .3rem; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; font-size: .86rem; }
+.chainline li { display: inline-flex; align-items: baseline; gap: .35rem; color: var(--muted); }
+.chainline li.done { color: var(--ink); }
+.chainline .mk { flex: 0 0 auto; width: .7rem; height: .7rem; border-radius: 50%; border: 1.5px solid var(--faint); transform: translateY(.05rem); }
+.chainline li.done .mk { border-color: var(--green); background: var(--green); box-shadow: inset 0 0 0 2px var(--card); }
+.chainline .t { font-weight: 600; }
+.chainline .d { color: var(--muted); }
+.status-sentence { font-size: 1rem; line-height: 1.5; margin: .5rem 0 0; max-width: 70ch; padding: .55rem .75rem; border-left: 3px solid var(--rule-strong, #cfc8bb); background: var(--card); }
+.fp { margin: .35rem 0; }
+.fp .mono { display: block; margin-top: .15rem; letter-spacing: .02em; word-spacing: .12em; }
