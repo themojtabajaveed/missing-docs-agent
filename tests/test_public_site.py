@@ -398,3 +398,29 @@ def test_the_privacy_notice_says_what_the_form_collects_and_who_to_ask():
         assert must in t, must
     c, _, _ = site(operator_name="<b>Op</b>")
     assert "&lt;b&gt;Op&lt;/b&gt;" in c.get("/privacy").text
+
+
+# ============================================================================================ the landing page's pictures (M10 craft pass)
+def test_the_landing_pictures_are_real_screenshots_served_as_webp_with_their_size_and_a_description():
+    from PIL import Image
+    c, _, _ = site()
+    shots = ROOT / "src/public/static/shots"
+    man = json.loads((shots / "manifest.json").read_text())
+    assert set(man) == {"queue", "queue-phone", "evidence", "checklist", "chain"}, "made by scripts/capture_product_shots.py from the demo's own screens"
+    for name, m in man.items():
+        r = c.get("/static/shots/" + m["file"])
+        assert r.status_code == 200 and r.headers["content-type"] == "image/webp" and r.content[:4] == b"RIFF" and r.content[8:12] == b"WEBP", name
+        assert "max-age" in r.headers["cache-control"] and len(r.content) < 250_000, name
+        with Image.open(shots / m["file"]) as im:
+            assert im.size == (m["width"] * 2, m["height"] * 2), f"{name}: captured at twice the pixel density of its stated size"
+        assert len(m["alt"]) > 60 and "demo" in m["alt"].lower(), f"{name}: the description says what the picture shows, and that it is the demo"
+    page = c.get("/").text
+    imgs = re.findall(r"<img\b[^>]*>", page)
+    assert len(imgs) == 4, "the hero and the three steps"
+    for tag in imgs:
+        assert re.search(r'\swidth="\d+"', tag) and re.search(r'\sheight="\d+"', tag), "a fixed size: no layout shift while a picture loads"
+        assert re.search(r'\salt="[^"]{60,}"', tag), "every picture is described"
+    assert page.count('loading="lazy"') == 3 and page.count('fetchpriority="high"') == 1, "only the hero loads first"
+    assert '<source media="(max-width: 40rem)" srcset="/static/shots/queue-phone.webp"' in page, "phones get the phone-sized queue"
+    assert c.get("/static/shots/manifest.json").status_code == 404, "the manifest is read by the server, never served"
+    assert c.get("/static/shots/").status_code == 404 and c.get("/static/shots").status_code == 404, "no directory listing"

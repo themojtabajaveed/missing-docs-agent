@@ -1,0 +1,32 @@
+{
+ "chain": {
+  "alt": "Screenshot of a chase draft's proof chain in the demo: drafted, then approved with the approver, the time and the full message fingerprint; not yet opened in Gmail or reported sent; and the note that opening Gmail is not proof of sending.",
+  "file": "chain.webp",
+  "height": 550,
+  "width": 498
+ },
+ "checklist": {
+  "alt": "Screenshot of a chase draft's checklist source in the demo: each outstanding item with its status, the period and the checklist version.",
+  "file": "checklist.webp",
+  "height": 399,
+  "width": 498
+ },
+ "evidence": {
+  "alt": "Screenshot of evidence review in the demo: the document's first page with its date quoted as pinned evidence, beside the finding, which sets the quarter expected against the date observed, with the decision buttons switched off in the demo.",
+  "file": "evidence.webp",
+  "height": 600,
+  "width": 1191
+ },
+ "queue": {
+  "alt": "Screenshot of the demo's review queue: lanes counting jobs that are not delivered, need a decision, are ready to send or are waiting on the client; the list of fictional clients, each with its job's state in a word or two; and the selected job, with an invoice whose date falls outside the quarter.",
+  "file": "queue.webp",
+  "height": 780,
+  "width": 1280
+ },
+ "queue-phone": {
+  "alt": "Screenshot of the demo's review queue on a phone: the lanes and the first fictional clients in the list, each with its state.",
+  "file": "queue-phone.webp",
+  "height": 760,
+  "width": 390
+ }
+}
