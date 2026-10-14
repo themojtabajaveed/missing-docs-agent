@@ -4,7 +4,7 @@ piece of text from a document or a client is inserted as text, never as HTML. Re
 import pathlib
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, Response
-from brand import fill_html
+from .shells import fill
 
 HERE = pathlib.Path(__file__).resolve().parent / "static" / "staff"
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; form-action 'none'; "
@@ -14,7 +14,7 @@ ASSETS = {"app.js": "text/javascript", "app.css": "text/css"}
 
 def make_router() -> APIRouter:
     r = APIRouter()
-    shell = fill_html((HERE / "index.html").read_bytes())          # the product name from brand.PRODUCT_NAME
+    shell = fill((HERE / "index.html").read_bytes())               # the product name from product.NAME
     files = {n: (HERE / n).read_bytes() for n in ASSETS}
 
     @r.get("/staff")
