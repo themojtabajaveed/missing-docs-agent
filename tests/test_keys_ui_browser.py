@@ -7,11 +7,14 @@ Ctrl, Alt) ... Active only on focus." (W3C, w3c/wcag guidelines/sc/21/character-
 
 Checked at 390 px and 1280 px: the screen's character shortcuts are exactly J, K, R, D, /, 0-4 and ?; they are on by default (the M9 behaviour)
 and the switch that turns them off is on every screen, reachable by Tab and by the ? key, in an accessible dialog that returns focus; switched off,
-none of them does anything (Shift held or not) while Enter, Esc and Tab keep working, and the choice survives a reload; any of them can be remapped
-to a combination with Alt, which keeps working with single keys off; clashes, Ctrl or Cmd combinations and keys with their own jobs are refused;
-nothing fires while typing, during IME composition or with the sheet open; a held key repeats only J and K; blocked browser storage still
-switches for the page; the standard keys leave nothing in storage; the layer inserts text only and makes no request. Run: pytest
-tests/test_keys_ui_browser.py (MDA_BROWSER_OUT for screenshots and axe results)."""
+none of them does anything (Shift held or not) while Enter, Esc and Tab keep working; any of them can be remapped to a combination with Alt, which
+keeps working with single keys off; clashes, Ctrl or Cmd combinations and keys with their own jobs are refused; nothing fires while typing, during
+IME composition or with the sheet open; a held key repeats only J and K; the layer inserts text only and makes no request.
+
+Where the choice is kept: the public demo stores nothing on the visitor's device, even after the setting changes (the choice lasts until a
+reload; its cookies page promises no storage), while the staff screen remembers it in localStorage across a reload, writes it only while it
+differs from the standard keys, and still switches for the page when the browser blocks storage. Run: pytest tests/test_keys_ui_browser.py
+(MDA_BROWSER_OUT for screenshots and axe results)."""
 import json, pathlib, re
 import pytest
 import mda_support as M
@@ -28,6 +31,7 @@ STORE = "docsdue.keys"
 QUEUE = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
 WRONG_PERIOD = next(x["id"] for x in QUEUE if x["exception"]["code"] == "wrong_period")
 NOT_DELIVERED = next(x["id"] for x in QUEUE if x["lane"] == "not_delivered")
+BLOCK_STORAGE = "for (const m of ['getItem', 'setItem', 'removeItem']) Storage.prototype[m] = function () { throw new DOMException('blocked', 'SecurityError'); };"
 
 
 def demo(page, base, path="/demo"):
@@ -45,6 +49,8 @@ def state(page):
 
 
 def stored(page): return page.evaluate(f"() => localStorage.getItem({STORE!r})")
+def device_storage(page): return page.evaluate("() => ({ local: localStorage.length, session: sessionStorage.length, cookie: document.cookie })")
+def prefs(page): return page.evaluate("window.DocsDueKeys.prefs()")
 
 
 def open_sheet(page, how="button"):
@@ -58,7 +64,11 @@ def close_sheet(page):
     page.keyboard.press("Escape"); page.wait_for_selector("dialog#keysheet[open]", state="detached")
 
 
-def live(page): return page.locator("#ks-live").inner_text()
+def flip(page, how="button"):
+    """Open the sheet, press Space on its switch, close it."""
+    open_sheet(page, how); was = page.locator("#ks-single").is_checked()
+    page.keyboard.press("Space"); wait_live(page, "Single-key shortcuts are " + ("off." if was else "on."))
+    close_sheet(page)
 
 
 def wait_live(page, text): page.wait_for_function("(t) => document.getElementById('ks-live').textContent.includes(t)", arg=text)
@@ -76,7 +86,6 @@ def test_the_standard_keys_are_on_and_the_switch_is_on_every_screen(public, brow
         chars = {b for c in listed for b in c["keys"] if len(b) == 1}
         assert chars == CHARACTER_KEYS, f"the character shortcuts are exactly the known set: {sorted(chars)}"
         assert all(b in c["active"] for c in listed for b in c["keys"]), "by default every key is on (the M9 behaviour)"
-        assert stored(page) is None, "the standard keys leave nothing in storage"
         hint = page.locator("[data-keys-hint]").inner_text()
         assert hint.startswith("J / K move · Enter or R review evidence · D chase draft · / search · 1–4 lanes · 0 all"), hint
         assert page.locator(".lanes button").first.get_attribute("aria-keyshortcuts") == "1" and page.locator("#q-search").get_attribute("aria-keyshortcuts") == "/"
@@ -95,15 +104,17 @@ def test_the_standard_keys_are_on_and_the_switch_is_on_every_screen(public, brow
             assert page.evaluate("document.activeElement.id") == "keys-open", f"{path}: focus goes back to the button that opened the sheet"
         page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
         open_sheet(page, "key"); page.wait_for_timeout(250)                   # after the 160 ms fade
+        assert "Nothing is stored on your device" in page.locator("dialog#keysheet").inner_text(), "the demo says where the choice is kept"
         axe(page, "keys-sheet", width); no_sideways(page)
         close_sheet(page)
+        assert device_storage(page) == {"local": 0, "session": 0, "cookie": ""}
         assert errors == [] and net["blocked"] == []
     finally: ctx.close()
 
 
 # ============================================================================================ turn off
 @pytest.mark.parametrize("width", list(WIDTHS))
-def test_switched_off_no_character_key_does_anything_and_the_choice_is_remembered(public, browser, width):
+def test_switched_off_no_character_key_does_anything_and_the_demo_stores_nothing(public, browser, width):
     base, _ = public
     ctx, net = guarded(browser, width)
     try:
@@ -114,7 +125,6 @@ def test_switched_off_no_character_key_does_anything_and_the_choice_is_remembere
         assert not page.locator("#ks-single").is_checked() and page.locator(".ks-state").inner_text() == "Off"
         assert page.locator(".ks-off").count() == len(CHARACTER_KEYS), "each character key is shown as off"
         close_sheet(page)
-        assert json.loads(stored(page)) == {"v": 1, "single": False, "map": {}}
         assert all(not any(len(b) == 1 for b in c["active"]) for c in page.evaluate("window.DocsDueKeys.list()")), "no character binding is active"
         page.locator(".lanes button").nth(1).click(); page.locator("ol#rows li[data-job]").nth(1).locator(".rowbtn").click()
         before = state(page)
@@ -128,9 +138,8 @@ def test_switched_off_no_character_key_does_anything_and_the_choice_is_remembere
         page.wait_for_selector("a.crumb")
         assert re.search(r"#/job/[0-9a-f-]+/review$", page.url), page.url
         page.keyboard.press("Escape"); page.wait_for_selector("ol#rows li[data-job]")
-        page.reload(); page.wait_for_selector("ol#rows li[data-job]")
         first = state(page)["selected"]; page.keyboard.press("j")
-        assert state(page)["selected"] == first and page.locator("[data-keys-hint]").inner_text().startswith("Single-key shortcuts are off."), "still off after a reload"
+        assert state(page)["selected"] == first, "still off after moving between screens"
         page.evaluate("document.getElementById('main').focus()")              # where every navigation puts focus; the rail comes just before it
         for _ in range(4):                                                     # the switch is still reachable with the shortcuts off: by Tab
             page.keyboard.press("Shift+Tab")
@@ -138,9 +147,13 @@ def test_switched_off_no_character_key_does_anything_and_the_choice_is_remembere
         assert page.evaluate("document.activeElement.id") == "keys-open", "Shift+Tab from the page reaches the Shortcuts button"
         page.keyboard.press("Enter"); page.wait_for_selector("dialog#keysheet[open]")
         page.keyboard.press("Space"); wait_live(page, "Single-key shortcuts are on."); close_sheet(page)
-        assert stored(page) is None, "back to the standard keys: nothing left in storage"
         page.keyboard.press("j"); assert state(page)["selected"] != first, "J moves again"
-        assert net["blocked"] == []
+        flip(page)                                                             # off again, then a reload: the demo kept nothing
+        assert device_storage(page) == {"local": 0, "session": 0, "cookie": ""}, "the demo stores nothing on the device, even after a change"
+        page.reload(); page.wait_for_selector("ol#rows li[data-job]")
+        first = state(page)["selected"]; page.keyboard.press("j")
+        assert state(page)["selected"] != first and prefs(page)["single"] is True, "after a reload the demo starts with the standard keys"
+        assert device_storage(page) == {"local": 0, "session": 0, "cookie": ""} and net["blocked"] == []
     finally: ctx.close()
 
 
@@ -161,7 +174,7 @@ def test_a_shortcut_remapped_to_alt_keeps_working_with_single_keys_off(public, b
         page.keyboard.press("Alt+Shift+KeyN"); wait_live(page, "Next job: Alt Shift N.")
         assert page.evaluate("document.activeElement.dataset.change") == "next", "focus returns to the row's Change button"
         assert page.locator("tr[data-command='next'] .ks-keys").inner_text().replace("\n", "") == "Alt+Shift+N"
-        assert json.loads(stored(page))["map"] == {"next": {"bind": "Alt+Shift+KeyN", "key": "N"}}
+        assert prefs(page)["map"] == {"next": {"bind": "Alt+Shift+KeyN", "key": "N"}}
         page.click("[data-change='prev']"); page.wait_for_selector("input[data-capture='prev']")
         page.keyboard.press("Alt+Shift+KeyN"); wait_live(page, "Alt Shift N is already the key for Next job")
         page.keyboard.press("Escape"); wait_live(page, "Previous job: not changed.")
@@ -174,15 +187,16 @@ def test_a_shortcut_remapped_to_alt_keeps_working_with_single_keys_off(public, b
         page.keyboard.press("Alt+Shift+KeyN"); second = state(page)["selected"]; assert second != first, "Alt Shift N is"
         page.keyboard.press("f"); assert page.evaluate("document.activeElement.id") == "q-search", "F now searches"
         page.keyboard.press("Escape")
-        page.click("#keys-open"); page.wait_for_selector("dialog#keysheet[open]"); page.keyboard.press("Space"); close_sheet(page)   # single keys off
+        flip(page)                                                             # single keys off
         page.keyboard.press("Alt+Shift+KeyN"); second = state(page)["selected"]                  # (clearing the search went back to the first job)
         page.keyboard.press("k"); assert state(page)["selected"] == second, "K is off"
         page.keyboard.press("f"); assert page.evaluate("document.activeElement.id") != "q-search", "the remapped single letter F follows the switch"
         page.keyboard.press("Alt+Shift+KeyN"); assert state(page)["selected"] != second, "a shortcut with Alt keeps working with single keys off"
-        assert json.loads(stored(page)) == {"v": 1, "single": False, "map": {"next": {"bind": "Alt+Shift+KeyN", "key": "N"}, "search": {"bind": "f", "key": "F"}}}
+        assert prefs(page) == {"v": 1, "single": False, "map": {"next": {"bind": "Alt+Shift+KeyN", "key": "N"}, "search": {"bind": "f", "key": "F"}}}
         open_sheet(page); page.click("#ks-reset"); wait_live(page, "The standard keys are back.")
         assert page.locator("tr[data-command='next'] .ks-keys").inner_text().startswith("J")
-        assert json.loads(stored(page)) == {"v": 1, "single": False, "map": {}}, "the switch stays as it was"
+        assert prefs(page) == {"v": 1, "single": False, "map": {}}, "the switch stays as it was"
+        assert device_storage(page)["local"] == 0, "the demo stores nothing on the device"
     finally: ctx.close()
 
 
@@ -212,35 +226,41 @@ def test_no_shortcut_fires_while_typing_composing_or_with_the_sheet_open_and_onl
     finally: ctx.close()
 
 
-def test_blocked_browser_storage_still_switches_for_this_page(public, browser):
-    base, _ = public
-    ctx, _ = guarded(browser, "desktop")
-    try:
-        ctx.add_init_script("for (const m of ['getItem', 'setItem', 'removeItem']) Storage.prototype[m] = function () { throw new DOMException('blocked', 'SecurityError'); };")
-        page = ctx.new_page(); errors = []; page.on("pageerror", lambda e: errors.append(str(e)))
-        demo(page, base)
-        open_sheet(page); page.keyboard.press("Space"); wait_live(page, "Single-key shortcuts are off."); close_sheet(page)
-        first = state(page)["selected"]; page.keyboard.press("j"); assert state(page)["selected"] == first, "off for this page"
-        page.reload(); page.wait_for_selector("ol#rows li[data-job]")
-        page.keyboard.press("j"); assert state(page)["selected"] != first, "nothing could be kept, so a new page starts with the standard keys"
-        assert errors == []
-    finally: ctx.close()
-
-
-# ============================================================================================ the staff screen uses the same layer
-def test_the_staff_review_screen_has_the_same_switch(ui, browser):
+# ============================================================================================ the staff screen: the same layer, remembered in this browser
+def test_the_staff_screen_remembers_the_choice_in_this_browser_and_copes_with_blocked_storage(ui, browser):
     base, jid = ui
+    link = f"{base}/review#token={M.KEYS.mint(seed.user_id(A, 'reviewer'))}"
     ctx, net = guarded(browser, "desktop")
     try:
-        page = ctx.new_page()
-        page.goto(f"{base}/review#token={M.KEYS.mint(seed.user_id(A, 'reviewer'))}"); page.wait_for_selector(f"ol#rows li[data-job='{jid}']")
-        assert page.locator("#keys-open").is_visible()
-        open_sheet(page, "key"); page.keyboard.press("Space"); wait_live(page, "Single-key shortcuts are off."); close_sheet(page)
+        page = ctx.new_page(); errors = []; page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(link); page.wait_for_selector(f"ol#rows li[data-job='{jid}']")
+        assert page.locator("#keys-open").is_visible() and stored(page) is None, "the standard keys leave nothing in storage"
+        open_sheet(page, "key")
+        assert "kept in this browser only" in page.locator("dialog#keysheet").inner_text(), "the staff screen says where the choice is kept"
+        page.keyboard.press("Space"); wait_live(page, "Single-key shortcuts are off."); close_sheet(page)
+        assert json.loads(stored(page)) == {"v": 1, "single": False, "map": {}}
         page.keyboard.press("d"); assert "/draft" not in page.url, "D is off"
         page.locator(f"ol#rows li[data-job='{jid}'] .rowbtn").click()
         page.evaluate("document.activeElement.blur()"); page.keyboard.press("Enter"); page.wait_for_selector("text=Structured chase facts")
         page.keyboard.press("Escape"); page.wait_for_selector("ol#rows li[data-job]")
-        assert net["blocked"] == []
+        page.reload(); page.wait_for_selector("ol#rows li[data-job]")
+        first = state(page)["selected"]; page.keyboard.press("j")
+        assert state(page)["selected"] == first and page.locator("[data-keys-hint]").inner_text().startswith("Single-key shortcuts are off."), "remembered after a reload"
+        open_sheet(page); page.click("[data-change='next']"); page.keyboard.press("Alt+Shift+KeyN"); wait_live(page, "Next job: Alt Shift N.")
+        assert json.loads(stored(page))["map"] == {"next": {"bind": "Alt+Shift+KeyN", "key": "N"}}
+        page.click("#ks-reset"); wait_live(page, "The standard keys are back."); page.keyboard.press("Escape")
+        flip(page)                                                             # back on, standard keys: the stored value goes
+        assert stored(page) is None, "back to the standard keys: nothing left in storage"
+        assert errors == [] and net["blocked"] == []
+        blocked, _ = guarded(browser, "desktop")
+        try:
+            blocked.add_init_script(BLOCK_STORAGE)
+            p2 = blocked.new_page(); errs = []; p2.on("pageerror", lambda e: errs.append(str(e)))
+            p2.goto(link); p2.wait_for_selector("ol#rows li[data-job]")
+            flip(p2, "key")
+            first = state(p2)["selected"]; p2.keyboard.press("j")
+            assert state(p2)["selected"] == first and errs == [], "storage blocked: the switch still works for this page, without an error"
+        finally: blocked.close()
     finally: ctx.close()
 
 
@@ -248,9 +268,10 @@ def test_the_staff_review_screen_has_the_same_switch(ui, browser):
 def test_the_shortcut_layer_inserts_text_only_makes_no_request_and_is_the_only_key_handler():
     js = (ROOT / "src/api/static/review/keys.js").read_text()
     for banned in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource",
-                   "sessionStorage", "document.cookie"):
+                   "sessionStorage", "document.cookie", "indexedDB", "caches."):
         assert banned not in js, f"keys.js uses {banned}"
     assert js.count("localStorage.") == 3, "storage is read once and written in one place (set, or remove for the standard keys)"
+    assert re.search(r"if \(DEMO\) return standard;", js) and "if (!DEMO) try {" in js, "the public demo neither reads nor writes storage"
     app = (ROOT / "src/api/static/review/app.js").read_text()
     assert "keydown" not in app and "onkey" not in app.lower(), "every shortcut goes through keys.js, where the switch applies"
     css = (ROOT / "src/api/static/review/keys.css").read_text()

@@ -4,7 +4,8 @@
    0-4) can be switched off, and each of them can be remapped to a combination with Alt (Option on a Mac), from the "Shortcuts" button in every
    screen's rail or from the ? key. Keys that are not characters (Enter, Esc, Tab) are outside the criterion and always work, and every shortcut's
    action also has a button or link on screen, so switching single keys off loses nothing. Shortcuts start on (the standard keys). The choice is
-   kept in this browser only (localStorage, written only while it differs from the standard keys) and is never sent.
+   never sent. On the staff screen it is kept in this browser (localStorage, written only while it differs from the standard keys); the public
+   demo stores nothing on a visitor's device (its cookies page says so), so there the choice lasts until the page is reloaded.
 
    No shortcut fires while a person types in a field, during IME composition, while a dialog is open, or with Ctrl or Cmd held; holding a key down
    repeats only J and K. A single key never approves, decides or sends anything: the screen's own commands (window.DocsDueKeys.define) only move,
@@ -12,6 +13,7 @@
 "use strict";
 (function () {
   const STORE = "docsdue.keys";
+  const DEMO = !!document.querySelector('meta[name="mda-demo"]');                    // the public demo: nothing is stored on the device
   const MAC = /Mac|iPhone|iPad/.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "");
   const ALT = MAC ? "Option" : "Alt";
   const TEXT_INPUT = /^(text|search|email|number|password|tel|url|date|datetime-local|month|time|week)$/;
@@ -100,6 +102,7 @@
   // ---------------------------------------------------------------- the setting (this browser only)
   function load() {
     const standard = { v: 1, single: true, map: {} };
+    if (DEMO) return standard;
     try {
       const raw = JSON.parse(localStorage.getItem(STORE) || "null");
       if (!raw || raw.v !== 1 || typeof raw.map !== "object" || raw.map === null) return standard;
@@ -110,7 +113,7 @@
     } catch (_) { return standard; }                                                      // storage blocked, or not ours: the standard keys
   }
   function save() {
-    try {
+    if (!DEMO) try {
       if (prefs.single && !Object.keys(prefs.map).length) localStorage.removeItem(STORE);    // the standard keys leave nothing behind
       else localStorage.setItem(STORE, JSON.stringify(prefs));
     } catch (_) { /* storage blocked (a private window): the choice lasts until this page is closed */ }
@@ -211,7 +214,8 @@
       h("div", { id: "ks-table" }),
       h("div", { class: "ks-foot" }, h("button", { type: "button", class: "link", id: "ks-reset", onclick: () => {
           stopCapture(); prefs.map = {}; save(); say("The standard keys are back."); } }, "Use the standard keys"),
-        h("p", { class: "small muted", text: "Your choices are kept in this browser only. They are never sent." })),
+        h("p", { class: "small muted", text: DEMO ? "In this demo your choices last until you reload the page. Nothing is stored on your device."
+          : "Your choices are kept in this browser only. They are never sent." })),
       h("p", { class: "ks-sr", id: "ks-live", role: "status", "aria-live": "polite" })));
     drawTable();
     sheet.showModal();
