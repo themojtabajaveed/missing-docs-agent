@@ -139,6 +139,7 @@ def M(name, file, old, new, tests, expect): return dict(name=name, file=file, ol
 
 AP, PG, PI, SE, LI, JS = ("src/public/" + f for f in ("app.py", "pages.py", "pilot.py", "settings.py", "limits.py", "../api/static/review/app.js"))
 JS = "src/api/static/review/app.js"
+CS = "src/api/static/review/app.css"
 S1, S2 = "db/public/0001_pilot_requests.sql", "db/public/0002_app_role.sql"
 TS, TD, TU = "tests/test_public_site.py", "tests/test_public_db.py", "tests/test_public_ui_browser.py"
 TN = "tests/test_product_name.py"
@@ -193,6 +194,9 @@ MUT = [
     M("ui: a finding gives no reason", JS, 'reason ? h("p", { class: "why", "data-why": "" }, reason) : null,', "null,", [TU], ["says_why_with_the_numbers"]),
     M("ui: an overdue job looks like any other open job", JS, 'const overdue = (r) => !!(r.due_date && r.group !== "complete" && daysUntil(r.due_date) < 0);',
       "const overdue = (r) => false;", [TU], ["overdue_jobs_are_marked"]),
+    M("ui: the queue prints 'null' while jobs need a person", JS, '      doneForNow(q) || "",', "      doneForNow(q),", [TU], ["says_when_it_is_done"]),
+    M("ui: on a phone the sections are a bar at the top, out of thumb reach", CS, "  .rail { position: fixed; top: auto; bottom: 0;", "  .rail { position: sticky; top: 0; bottom: auto;", [TU], ["thumb_zone"]),
+    M("ui: on a phone the decision scrolls away with the finding", CS, "  .actionbar .main, .decide { position: sticky;", "  .actionbar .main, .decide { position: static;", [TU], ["thumb_zone"]),
 ]
 
 

@@ -317,6 +317,54 @@ def test_wcag_22_aa_targets_reflow_forced_colours_landmarks_and_text_size(public
     finally: ctx.close()
 
 
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_on_a_phone_the_tabs_and_the_decision_sit_in_the_thumb_zone(public, browser, width):
+    """UX P2.3 (R11): at 390 px the four sections are a tab bar fixed to the bottom of the screen, each tab at least 48 px tall; on a job page
+    the decision (primary and secondary) sticks just above it while the finding scrolls, with the primary full width and bottom-most, and
+    the rare or risky verbs stay in the card. Keyboard focus is never left under either bar (2.4.11). On a wide screen the rail stays left."""
+    base, _ = public
+    ctx, net = guarded(browser, width, bypass=True)
+    try:
+        page = ctx.new_page()
+        q = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
+        wp = next(x["id"] for x in q if x["exception"]["code"] == "wrong_period")
+        page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        rail = page.evaluate("() => { const r = document.querySelector('.rail').getBoundingClientRect(); return {top: r.top, bottom: r.bottom, left: r.left, h: r.height,"
+                             " vh: innerHeight, tabs: [...document.querySelectorAll('.rail a')].map(a => a.getBoundingClientRect().height)}; }")
+        if width == "desktop":
+            assert rail["left"] == 0 and rail["top"] <= 60 and rail["h"] > 600, rail
+            assert page.evaluate("getComputedStyle(document.querySelector('section[aria-label=\"Selected job\"]') || document.body).position") != "sticky"
+            return
+        assert abs(rail["bottom"] - rail["vh"]) < 1 and rail["top"] > rail["vh"] / 2, ("the tab bar sits at the bottom", rail)
+        assert len(rail["tabs"]) == 4 and min(rail["tabs"]) >= 48, rail
+        page.evaluate("window.scrollTo(0, document.body.scrollHeight)"); page.wait_for_timeout(100)
+        assert page.evaluate("document.querySelector('.foot').getBoundingClientRect().bottom <= document.querySelector('.rail').getBoundingClientRect().top + 1"), \
+            "the page ends above the tab bar, never under it"
+        page.set_viewport_size({"width": 390, "height": 640})                     # a shorter phone, so the finding runs past the bottom of the screen
+        page.goto(f"{base}/demo#/job/{wp}/review"); page.wait_for_selector("section[aria-label='Finding'] .actionbar .main .primary")
+        page.evaluate("window.scrollTo(0, 0)"); page.wait_for_timeout(100)
+        bar = page.evaluate("""() => { const b = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return {top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height}; };
+            return {main: b('.actionbar .main'), primary: b('.actionbar .main .primary'), rail: b('.rail'), quiet: b('.actionbar .quiet'),
+                    kids: [...document.querySelectorAll('.actionbar .main > *')].map(e => ({text: e.innerText, top: e.getBoundingClientRect().top, h: e.getBoundingClientRect().height}))}; }""")
+        assert abs(bar["main"]["bottom"] - bar["rail"]["top"]) < 1.5, ("the decision is held just above the tab bar", bar)
+        assert page.evaluate("[getComputedStyle(document.querySelector('.actionbar .main')).position, getComputedStyle(document.querySelector('.actionbar .quiet')).position]") \
+            == ["sticky", "static"], "only the decision is held; the rare or risky verbs stay in the card"
+        assert bar["quiet"]["bottom"] > bar["main"]["bottom"] + 40, ("held: the decision shows while the verbs before it still run below the screen", bar)
+        assert bar["kids"][-1]["text"] == "Confirm and exclude document" and all(k["top"] < bar["primary"]["top"] for k in bar["kids"][:-1]), bar["kids"]
+        assert all(k["h"] >= 48 for k in bar["kids"]) and bar["primary"]["right"] - bar["primary"]["left"] >= bar["main"]["right"] - bar["main"]["left"] - 40, bar
+        page.evaluate("window.scrollTo(0, 0); document.activeElement && document.activeElement.blur()")
+        for _ in range(40):                                                       # 2.4.11: Tab never leaves focus entirely under a bar
+            page.keyboard.press("Tab")
+            hid = page.evaluate("""() => { const el = document.activeElement; if (!el || el === document.body) return false; if (el.closest('.rail, .actionbar .main')) return false;
+                const r = el.getBoundingClientRect(); const pts = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 2, r.top + 2], [r.right - 2, r.bottom - 2]];
+                return !pts.some(([x, y]) => { const hit = document.elementFromPoint(x, y); return hit && (hit === el || el.contains(hit) || hit.contains(el)); }) && (el.innerText || el.getAttribute('aria-label') || el.tagName); }""")
+            assert not hid, f"focus is hidden behind a bar: {hid}"
+        no_sideways(page)
+        axe(page, "demo-review-phone-bars", width)
+        assert net["blocked"] == []
+    finally: ctx.close()
+
+
 def test_a_chase_draft_prints_with_its_proof_chain_and_the_demo_label(public, browser):
     """UX P2.2: printed (or saved as PDF for the client file), a draft keeps the message, the proof chain with the full fingerprint and the
     demo's truth label, and drops the navigation and buttons."""
