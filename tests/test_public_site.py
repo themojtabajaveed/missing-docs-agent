@@ -30,6 +30,13 @@ class Store:
         self.rows.append(values); return "00000000-0000-4000-8000-000000000001"
 
 
+def frozen_limits(guard, at: float = 1_000.0):
+    """Stop the per-address buckets' clock: no token is refilled while a test runs, so a count of requests gives the same answer on a fast
+    machine and a loaded one (the buckets otherwise refill on the real monotonic clock, 10 a second for pages at the launch settings)."""
+    guard.pages.clock = guard.pilot.clock = lambda: at
+    return guard
+
+
 def site(store=None, clock=None, **kw):
     st = store if store is not None else Store()
     app = P.create_public_app(Settings(**{**OPEN, **kw}), store=st, clock=clock or Clock())
@@ -345,13 +352,13 @@ def test_methods_other_than_get_and_the_form_post_are_refused():
 
 def test_pages_and_the_form_are_rate_limited_per_address():
     burst = Settings().pages_burst
-    c, st, _ = site()
+    c, st, app = site(); frozen_limits(app)
     codes = [c.get("/privacy").status_code for _ in range(burst + 10)]
-    assert codes[:burst] == [200] * burst and 429 in codes[burst:], "a flood of pages from one address is still refused"
+    assert codes == [200] * burst + [429] * 10, "exactly the burst is answered, then a flood of pages from one address is refused"
     r = c.get("/privacy")
     assert r.status_code == 429 and int(r.headers["retry-after"]) >= 1 and pages.BANNER in r.text
     assert c.get("/healthz").status_code == 200, "the health check is never limited"
-    c, st, _ = site()
+    c, st, app = site(); frozen_limits(app)
     results = [post(c, good(c)).status_code for _ in range(7)]
     assert results[:5] == [303] * 5 and results[5:] == [429, 429] and len(st.rows) == 5
 
@@ -417,7 +424,7 @@ def test_only_the_registered_stylesheets_and_their_fonts_skip_the_page_limit():
     named = {m for path in sheets for m in re.findall(r'url\("(/review/static/fonts/[^"]+\.woff2)"\)', c.get(path).text)}
     assert exempt == sheets | named and len(named) >= 5, sorted(exempt)
     assert P.maintenance_assets(static) <= exempt and "/review/static/app.js" not in exempt
-    c, _, _ = site(pages_burst=3, pages_per_minute=1)
+    c, _, app = site(pages_burst=3, pages_per_minute=1); frozen_limits(app)
     for path in sorted(exempt):
         assert [c.get(path).status_code for _ in range(8)] == [200] * 8, path
         assert c.head(path).status_code == 200, path
@@ -682,7 +689,8 @@ def test_a_long_visit_at_the_launch_limits_never_meets_429_but_a_flood_and_the_f
     """At the launch settings (render.yaml; the limits are Settings' defaults): a visitor reading every page and every sample case, with the
     stylesheet, fonts, script and recorded data each screen asks for, well over the 72 requests that met 429 before, gets no 429. One address
     flooding pages is still refused, and the pilot form keeps its own limit of 5 an hour."""
-    c = TestClient(P.create_public_app(from_env({**LAUNCH_ENV, "DOCSDUE_FORM_SECRET": "k" * 40})), raise_server_exceptions=False)
+    app = frozen_limits(P.create_public_app(from_env({**LAUNCH_ENV, "DOCSDUE_FORM_SECRET": "k" * 40})))      # no refill: the whole visit spends one burst
+    c = TestClient(app, raise_server_exceptions=False)
     assets = ["/static/public.css", "/review/static/app.css", "/review/static/app.js"] + sorted(
         set(re.findall(r'url\("(/review/static/fonts/[^"]+)"\)', c.get("/review/static/app.css").text)))
     q = SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]["items"]
@@ -694,7 +702,7 @@ def test_a_long_visit_at_the_launch_limits_never_meets_429_but_a_flood_and_the_f
     codes = collections.Counter(c.get(p).status_code for p in tour)
     assert len(tour) > 300 and codes[429] == 0 and codes[200] == len(tour), (len(tour), codes)
     flood = [c.get("/privacy").status_code for _ in range(Settings().pages_burst + 50)]
-    assert 429 in flood, "a flood of pages from one address is still refused"
-    c, st, _ = site(pilot_form=True)
+    assert 429 in flood and flood[-50:] == [429] * 50, "a flood of pages from one address is still refused"
+    c, st, app = site(pilot_form=True); frozen_limits(app)
     results = [post(c, good(c)).status_code for _ in range(7)]
     assert results[:5] == [303] * 5 and results[5:] == [429, 429] and len(st.rows) == 5, "the form's own limit is unchanged"
