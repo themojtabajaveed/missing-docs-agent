@@ -1,0 +1,20 @@
+{
+ "1440": {
+  "toast": "Search cleared.\nUndo",
+  "axe": [],
+  "tabs_to_undo": 49,
+  "ring": "solid 2px"
+ },
+ "1024": {
+  "toast": "Search cleared.\nUndo",
+  "axe": [],
+  "tabs_to_undo": 49,
+  "ring": "solid 2px"
+ },
+ "390": {
+  "toast": "Search cleared.\nUndo",
+  "axe": [],
+  "tabs_to_undo": 49,
+  "ring": "solid 2px"
+ }
+}

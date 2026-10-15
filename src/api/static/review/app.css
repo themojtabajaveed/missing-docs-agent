@@ -328,9 +328,19 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
   .decide p { margin: .45rem 0 0; }
 }
 
+/* UX P2.4: the undo toast (level 1, a floating layer), bottom centre and clear of the phone's tab bar; empty, it takes no space */
+.toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 6; max-width: min(36rem, calc(100vw - 2rem)); display: flex; align-items: center; gap: 1rem;
+         padding: .55rem .6rem .55rem 1rem; background: var(--ink); color: #fff; border-radius: 10px; box-shadow: 0 1px 2px rgb(28 27 25 / .06), 0 12px 32px -8px rgb(28 27 25 / .22); }
+.toast:empty { padding: 0; box-shadow: none; }
+.toast button { background: transparent; color: #fff; border-color: rgb(255 255 255 / .55); min-height: 36px; }
+.toast button:hover { border-color: #fff; }
+.toast button:focus-visible { outline-color: #fff; }
+@media (max-width: 640px) { .toast { bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0) + .75rem); width: calc(100vw - 2rem); justify-content: space-between; } .toast button { min-height: 48px; } }
+@media (forced-colors: active) { .toast:not(:empty) { border: 2px solid CanvasText; } }
+
 /* UX P2.2: print (a proof chain or a message kept on the client file). The demo's truth label prints too. */
 @media print {
-  .rail, .filters, .lanes, .keys, .status, .skip, .actionbar, .decide, .buttons, .crumb, dialog, .foot { display: none !important; }
+  .rail, .filters, .lanes, .keys, .status, .skip, .actionbar, .decide, .buttons, .toast, .crumb, dialog, .foot { display: none !important; }
   html, body { background: #fff; color: #000; }
   .shell { display: block; }
   .card, .docpane, .preview, .queue { border: 1px solid #999; box-shadow: none; background: #fff; }

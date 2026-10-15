@@ -222,7 +222,8 @@
         h("button", { type: "button", class: "rowbtn", "aria-current": i === S.sel ? "true" : null, onclick: () => select(i), ondblclick: () => go("#/job/" + r.id + "/review") },
           h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2" }, jobName(r) + " · ", due, " · " + age + " · ", h("abbr", { title: r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : "Unassigned", text: r.owner.initials }))));
     }) : [h("li", { class: "empty" }, h("p", {}, "No job matches these filters."), (S.lane || S.search || S.view !== "all" || S.owner !== "everyone")
-        ? h("button", { type: "button", "data-nav-only": true, onclick: () => { S.lane = null; S.view = "all"; S.owner = "everyone"; S.search = ""; S.sel = 0; queue(true); } }, "Show every job") : null)]));
+        ? h("button", { type: "button", "data-nav-only": true, onclick: () => { const was = filtersNow(); S.lane = null; S.view = "all"; S.owner = "everyone"; S.search = ""; S.sel = 0; queue(true);
+          undoable("Filters cleared: every job is shown.", filtersBack(was)); } }, "Show every job") : null)]));
     renderBulk();
     renderPreview(rows[S.sel]);
     const cur = ol.querySelector('li[data-selected="true"]'); if (cur) cur.scrollIntoView({ block: "nearest" });
@@ -729,6 +730,32 @@
     const hint = document.getElementById("keys-hint"); if (hint) hint.replaceWith(keysHint());
     say(on ? "Single-key shortcuts are on." : "Single-key shortcuts are off. Ctrl K (⌘ K on a Mac) still opens the palette.");
   }
+  // UX P2.4 (R8, C-4): undo for local actions only, such as a cleared search or cleared filters, as a toast for 10 seconds (held while the
+  // pointer or focus is on it). A decision is never undone here: each is saved with its reason, and reversing one is a new, audited decision.
+  const TOAST_MS = 10000;
+  function toastRegion() {
+    let t = document.getElementById("toast");
+    if (!t) {                                                                 // present from the start, so screen readers hear what is put in it
+      t = h("div", { id: "toast", class: "toast", role: "status", "aria-live": "polite" });
+      const hold = () => { clearTimeout(S.toastTimer); S.toastTimer = 0; }, resume = () => { if (t.childElementCount && !t.matches(":hover, :focus-within")) arm(); };
+      t.addEventListener("mouseenter", hold); t.addEventListener("focusin", hold); t.addEventListener("mouseleave", resume); t.addEventListener("focusout", () => setTimeout(resume, 0));
+      document.body.append(t);
+    }
+    return t;
+  }
+  function arm() { clearTimeout(S.toastTimer); S.toastTimer = setTimeout(() => toast(null), TOAST_MS); }
+  function toast(text, undo) {
+    const t = toastRegion(); clearTimeout(S.toastTimer); S.undo = null;
+    if (!text) { t.replaceChildren(); return; }
+    S.undo = undo || null;
+    t.replaceChildren(h("span", { text }), undo ? h("button", { type: "button", "data-undo": "", "data-nav-only": true, onclick: undoLast }, "Undo") : "");
+    arm();
+  }
+  async function undoLast() { const u = S.undo; toast(null); if (u) { await u(); say("Undone."); } }
+  function undoable(text, restore) { toast(text, restore); S.undoAt = location.hash; }
+  const filtersNow = () => ({ lane: S.lane, view: S.view, owner: S.owner, search: S.search });
+  const filtersBack = (f, focus) => async () => {                           // focus goes back where the cleared thing was, not to the page top
+    Object.assign(S, f); S.sel = 0; await queue(true); const el = focus && document.querySelector(focus); (el || main()).focus({ preventScroll: !el }); };
   function keysHint() {
     const btn = h("button", { type: "button", class: "link", "data-nav-only": true, onclick: keySheet }, "All keys");
     return S.single ? h("p", { class: "keys", id: "keys-hint" }, h("kbd", {}, "J"), " / ", h("kbd", {}, "K"), " move · ", h("kbd", {}, "Enter"), " review evidence · ",
@@ -759,12 +786,13 @@
     const to = (label, hash, key) => ({ label, key, run: () => go(hash) });
     const items = [to("Go to the queue", "#/queue", "G Q"), to("Go to clients", "#/clients", "G C"), to("Go to chase drafts", "#/drafts", "G D"), to("Go to history", "#/history", "G H"),
       { label: "Show all keyboard shortcuts", key: "?", run: keySheet },
+      S.undo ? { label: "Undo: " + (document.querySelector("#toast span") || {}).textContent, key: "", run: undoLast } : null,
       { label: S.single ? "Turn single-key shortcuts off" : "Turn single-key shortcuts on", key: "", run: () => setSingle(!S.single) }];
     for (const r of (S.q ? S.q.items : [])) {
       items.push({ label: r.client + " · " + jobName(r) + " · " + r.exception.chip, key: "", run: () => go("#/job/" + r.id + "/review") });
       if (r.latest_draft) items.push({ label: r.client + " · chase draft", key: "", run: () => go("#/job/" + r.id + "/draft") });
     }
-    return items;
+    return items.filter(Boolean);
   }
   function palette() {
     const lid = "palette-list", all = paletteItems();
@@ -805,6 +833,7 @@
     if (location.hash && !location.hash.startsWith("#/")) return;          // an in-page anchor (the skip link)
     const p = (location.hash || "#/queue").slice(2).split("/");
     say("");
+    if (S.undo && S.undoAt !== location.hash) toast(null);
     if (p[0] === "job" && p[1] && p[2] === "review") await review(p[1]);
     else if (p[0] === "job" && p[1] && p[2] === "draft") await draft(p[1]);
     else if (p[0] === "clients") await clientsView(p[1] || null);
@@ -819,7 +848,11 @@
     if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
     if (document.querySelector("dialog[open]")) return;                      // an open dialog has its own keys; Esc closes it
     const t = ev.target;
-    if (t && t.id === "q-search" && ev.key === "Escape") { t.value = ""; S.search = ""; S.sel = 0; renderList(); t.blur(); ev.preventDefault(); return; }
+    if (t && t.id === "q-search" && ev.key === "Escape") {
+      const was = filtersNow(); t.value = ""; S.search = ""; S.sel = 0; renderList(); t.blur(); ev.preventDefault();
+      if (was.search) undoable("Search cleared.", filtersBack(was, "#q-search"));
+      return;
+    }
     if (t && t.closest && t.closest("input, textarea, select, [contenteditable]")) { if (ev.key === "Escape") t.blur(); return; }
     const onQueue = !location.hash || location.hash.startsWith("#/queue");
     const rows = visible(), cur = rows[S.sel];
@@ -857,7 +890,7 @@
     else if (lk === "x" && cur) { const box = document.querySelector('#rows li[data-selected="true"] input[type=checkbox]'); if (box) box.click(); ev.preventDefault(); }
     else if (k === "/") { const sb = document.getElementById("q-search"); if (sb) { sb.focus(); ev.preventDefault(); } }
     else if (k >= "1" && k <= "4" && S.q) { const l = S.q.lanes[Number(k) - 1]; S.lane = S.lane === l ? null : l; S.view = "all"; S.sel = 0; queue(true); }
-    else if (k === "0") { S.lane = null; S.view = "all"; S.sel = 0; queue(true); }
+    else if (k === "0") { const was = filtersNow(); S.lane = null; S.view = "all"; S.sel = 0; queue(true); if (was.lane) undoable("Every lane is shown.", filtersBack(was)); }
   }
   function takeToken() {
     const frag = new URLSearchParams((location.hash || "").slice(1));
@@ -883,6 +916,7 @@
       S.wired = true;
       window.addEventListener("hashchange", () => { if (!DEMO && takeToken()) { start().catch(e => say(e.message, true)); return; } route(); });
       document.addEventListener("keydown", onKey);
+      toastRegion();
       window.addEventListener("offline", () => say("You are offline. Nothing is lost; this screen refreshes when you are back.", false, "offline"));
       window.addEventListener("online", () => { route().then(() => say("Back online. This screen has been refreshed.")); });
       document.querySelector(".skip").addEventListener("click", (ev) => { ev.preventDefault(); main().focus(); });
