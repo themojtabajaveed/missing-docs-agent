@@ -160,14 +160,18 @@ def test_an_empty_list_offers_a_button_for_each_filter_hiding_everything(public,
     ctx, _ = guarded(browser, "desktop")
     try:
         page = ctx.new_page(); demo(page, base)
+        labels = lambda n: (page.wait_for_function(f"document.querySelectorAll('ol#rows li.empty button').length === {n}"),
+                            page.eval_on_selector_all("ol#rows li.empty button", "els => els.map(e => e.textContent)"))[1]
         page.fill("#q-search", "zzzz")
         empty = page.locator("ol#rows li.empty")
-        assert empty.inner_text().startswith("No job matches these filters.") and [b.inner_text() for b in empty.locator("button").all()] == ["Clear the search"]
+        assert labels(1) == ["Clear the search"] and empty.inner_text().startswith("No job matches these filters.")
         empty.locator("button").click(); page.wait_for_selector("ol#rows li[data-job]")
         assert page.input_value("#q-search") == "" and page.locator("ol#rows li[data-job]").count() == len(SNAP["responses"][QPATH]["json"]["items"])
         page.wait_for_function("document.activeElement && document.activeElement.classList.contains('rowbtn')"), "focus lands in the list it brought back"
-        page.locator(".lanes button[data-lane='not_delivered']").click(); page.fill("#q-search", "fenwick")
-        assert [b.inner_text() for b in page.locator("ol#rows li.empty button").all()] == ["Clear the search", "Show all lanes"]
+        page.locator(".lanes button[data-lane='not_delivered']").click()
+        page.wait_for_selector(".lanes button[data-lane='not_delivered'][aria-pressed='true']")    # the lane's own redraw has finished
+        page.fill("#q-search", "fenwick")
+        assert labels(2) == ["Clear the search", "Show all lanes"]
         page.locator("ol#rows li.empty button", has_text="Show all lanes").click(); page.wait_for_selector("ol#rows li[data-job]")
         assert all("Fenwick" in t for t in page.locator("ol#rows li[data-job] .name").all_inner_texts()), "the search stays; the lane goes"
     finally: ctx.close()
