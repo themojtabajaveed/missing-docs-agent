@@ -23,7 +23,7 @@
 | Area | axe violations | Keyboard | Targets | Reflow (320) | Text spacing |
 |---|---|---|---|---|---|
 | Landing, pilot (all five states), privacy, terms, cookies, refunds, accessibility, 404 | **0** | Visible, never covered | Pass | Pass | Pass |
-| Maintenance page | **1: `target-size` (2.5.8)**, see F2 | Pass | Fail (2 links) | Pass | Pass |
+| Maintenance page | **0** since 15 Oct (was 1: `target-size`, F2, fixed) | Pass | Pass (was: fail, 2 links) | Pass | Pass |
 | Demo queue, clients, review, draft | 0 | Visible, never covered | Pass | Pass | Names clipped (F3) |
 
 The legal pages are also gated at every WCAG A/AA rule, with **zero** violations allowed at 390 and 1280 px, by `tests/test_public_legal_browser.py`.
@@ -32,18 +32,28 @@ The legal pages are also gated at every WCAG A/AA rule, with **zero** violations
 
 | # | Where | WCAG 2.2 | What | Evidence | Owner (file) | Suggested fix |
 |---|---|---|---|---|---|---|
-| F1 | Demo, all screens | **2.1.4** Character Key Shortcuts (A): **fail** | J, K, R, D, `/`, `?` and 0–4 act on a single key. There is no way to turn them off or remap them, and they are not limited to a focused control. | `onKey()` in `src/api/static/review/app.js` (line 575 on this base); still the same at #22's tip (031b235) | Demo screens: `app.js` (UX plan P1.4) | An off switch, as UX_PLAN section 7 plans. If it is stored in `localStorage`, list it on `/cookies` (see `COOKIES_AND_TRACKING.md`). |
-| F2 | Maintenance page | **2.5.8** Target Size (AA): **fail** (axe `target-size`) | With `MDA_MAINTENANCE=1`, the guard answers **every** path except `/healthz` with the 503 page, including `/static/public.css` and the fonts. The page therefore renders unstyled, and the brand and "About" links are 17 px tall and touching. | `Guard.__call__` in `src/public/app.py` (`if self.s.maintenance and path != "/healthz"`); `GET /static/public.css` returns 503 `text/html` in maintenance | The M10 guard: `app.py` (#16/#17 owner) | Let GET `/static/` and `/review/static/` through during maintenance. **Note:** `scripts/m10_audit.py`'s planted defect "guard: maintenance leaves the demo open" matches that exact line, so update it in the same change. |
+| ~~F1~~ **fixed** | Demo, all screens | **2.1.4** Character Key Shortcuts (A): was **fail** | J, K, R, D, `/`, `?` and 0–4 act on a single key. There is no way to turn them off or remap them, and they are not limited to a focused control. | `onKey()` in `src/api/static/review/app.js` (line 575 on this base); still the same at #22's tip (031b235) | Demo screens: `app.js` (UX plan P1.4) | An off switch, as UX_PLAN section 7 plans. If it is stored in `localStorage`, list it on `/cookies` (see `COOKIES_AND_TRACKING.md`). |
+| ~~F2~~ **fixed** | Maintenance page | **2.5.8** Target Size (AA): was **fail** (axe `target-size`) | With `MDA_MAINTENANCE=1`, the guard answers **every** path except `/healthz` with the 503 page, including `/static/public.css` and the fonts. The page therefore renders unstyled, and the brand and "About" links are 17 px tall and touching. | `Guard.__call__` in `src/public/app.py` (`if self.s.maintenance and path != "/healthz"`); `GET /static/public.css` returns 503 `text/html` in maintenance | The M10 guard: `app.py` (#16/#17 owner) | Let GET `/static/` and `/review/static/` through during maintenance. **Note:** `scripts/m10_audit.py`'s planted defect "guard: maintenance leaves the demo open" matches that exact line, so update it in the same change. |
 | F3 | Demo queue and clients lists at 390 px | **1.4.12** Text Spacing (AA): **to review** | Client names use one line with an ellipsis (`.rowbtn .l1 .name`). They are not clipped at default spacing, but with 1.4.12's spacing 5 names are cut in the queue and 2 in the clients list. The full name appears in the detail pane once the row is selected; the row has no `title` and no other full-text route. | `artifacts/compliance/a11y/report.json`: `default_clipped` is `[]`, and `spacing_clipped` lists the names | Demo screens: `app.css` / `app.js` | Let the name wrap to two lines, or put the full name in the row's accessible name or `title`. |
 | F4 | Demo, menu rail | **4.1.2** Name, Role, Value (A): **to review** (axe "incomplete": `aria-prohibited-attr`) | `<p class="mark" aria-label="DocsDue">DD</p>` puts `aria-label` on a paragraph, where ARIA does not allow it. Screen readers will probably read "DD". Not checked with a screen reader. | `src/api/static/review/index.html` line 15; the demo shell's replacement in `src/public/app.py` (#21 changes this line) | The demo shell's owner | `<p class="mark"><span aria-hidden="true">DD</span><span class="visually-hidden">DocsDue</span></p>`, or `role="img"` with the label |
 
-`/accessibility` lists F1–F4 in plain words (`A11Y_KNOWN` in `src/public/legal.py`).
+`/accessibility` lists the open findings, F3 and F4, in plain words (`A11Y_KNOWN` in `src/public/legal.py`).
+
+### Fixed since the audit (integration preview `docsdue/release-integration`, 15 Oct 2026)
+- **F1 (2.1.4):** #35 added a switch for single-key shortcuts, in the keyboard sheet (`?`) and in the Ctrl/⌘ K palette. Every character-key shortcut in `onKey()` is behind it: J, K, R, D, X, A, E, `/`, `?`, 0–4 and the G sequences. Ctrl/⌘ K, Esc, Enter and the arrow keys are not character keys and stay on.
+  - Checked by code read.
+  - Checked in Chromium by `tests/test_public_legal_browser.py::test_with_single_key_shortcuts_off_no_character_key_does_anything`.
+  - The choice is kept in `localStorage`, and `/cookies` says so.
+- **F2 (2.5.8):** in maintenance, the page's own stylesheet and the fonts it names answer GET and HEAD; everything else stays 503.
+  - Re-run of `make audit-a11y`: the maintenance page has 0 violations and 0 small targets at 320, 390 and 1280 px.
+  - The planted defects in `scripts/m10_audit.py` cover it.
+- **The tick box below (2.5.8 margin):** at 640 px and narrower it is now 24×24 px itself, so it no longer depends on the spacing exception there. At 390 px, next to the bottom tab bar, the 15 px box had failed.
 
 **When a finding is fixed,** remove it from `A11Y_KNOWN` and from the expected list in `tests/test_public_legal.py::test_the_accessibility_statement_says_how_it_was_tested_and_what_still_fails`, in the same PR.
 
 ## Passing, but close to the limit
 
-**The queue's selection tick box is 15×15 px.** It passes 2.5.8 only through the spacing exception, by **0.8 px**:
+**The queue's selection tick box is 15×15 px** on wider screens (24×24 px at 640 px and narrower since 15 Oct; see "Fixed since the audit"). At 1280 px it passes 2.5.8 only through the spacing exception, by **0.8 px**:
 - its centre is 12.8 px from the row button, and the circle needs 12 px;
 - measured at both 390 and 1280 px.
 
@@ -82,12 +92,12 @@ Any change to the gap fails it. UX plan item A2 (24 px hit areas) would remove t
 | 1.4.4, 1.4.10 | Pass | No sideways scrolling at 320 px on any page. |
 | 1.4.12 | Pass on the public pages; F3 on the demo | Text-spacing overrides |
 | 2.1.1, 2.4.3 | Pass | The keyboard walk reached every control in DOM order, with the skip link first. |
-| 2.1.4 | Public pages: no shortcuts. Demo: **F1** | Code read |
+| 2.1.4 | Pass. Public pages: no shortcuts. Demo: they can be switched off (F1, fixed). | Code read, plus a browser test |
 | 2.4.1, 2.4.2, 3.1.1 | Pass | Skip link, a title on every page, `lang="en-GB"` |
 | 2.4.4, 2.4.6 | Pass | Footer links name their pages; headings describe their sections. |
 | 2.4.7, 2.4.11 | Pass | 2 px ink outline with a 2 px offset; nothing sticky covers focus. |
 | 2.5.3 | Pass | Visible labels match accessible names. |
-| 2.5.8 | Pass, except the maintenance page (**F2**) | axe `target-size` plus measurement |
+| 2.5.8 | Pass (the maintenance page since F2 was fixed) | axe `target-size` plus measurement |
 | 3.2.2 | Pass | No change of context on input |
 | **3.2.6 Consistent Help (A, new in 2.2)** | Pass | The contact address sits in the same place in the footer of every public page (added by #23). |
 | 3.3.1, 3.3.2, 3.3.3 | Pass | Text errors per field, an error summary, and the fix to make ("Enter one email address, like name@firm.co.uk.") |

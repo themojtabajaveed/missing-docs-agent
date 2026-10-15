@@ -590,3 +590,44 @@ def test_the_favicon_is_the_monogram_of_the_product_name_and_pages_describe_them
     home = c.get("/").text
     assert f'<meta property="og:title" content="A review queue for missing client documents · {product.NAME}">' in home
     assert "og:image" not in home, "no picture card: nothing that could pass for a logo or a badge"
+
+
+# ============================================================================================ launch: no upload anywhere, the form off
+LAUNCH_ENV = {"MDA_PUBLIC_DEMO": "1", "DOCSDUE_HOST": "127.0.0.1", "MDA_TRUST_PROXY": "1", "MDA_MAINTENANCE": "0", "DOCSDUE_PILOT_FORM": "off"}   # render.yaml
+
+
+def test_at_launch_no_route_accepts_a_file_and_the_pilot_form_is_off():
+    """Why the launch can accept the ClamAV suite failing in this environment: the public site has no upload route at all, and its only
+    write (the pilot form) is off. (1) The routes: every declared route is GET or HEAD, except POST /pilot. (2) Over HTTP, at render.yaml's
+    settings: a multipart file sent to every upload path of the staff product, and to every route this site declares, is refused and
+    nothing is stored; the form is closed. (3) The public app never imports the upload, intake or scanner code."""
+    calls = []
+    app = P.create_public_app(from_env(LAUNCH_ENV), store=lambda *a, **k: calls.append(a))
+    def flat(rs):
+        for r in rs:
+            if hasattr(r, "original_router"): yield from flat(r.original_router.routes)
+            else: yield r
+    writes = sorted((m, r.path) for r in flat(app.fastapi.routes) for m in (getattr(r, "methods", None) or ()) if m not in ("GET", "HEAD"))   # app.fastapi: the app behind the Guard
+    assert writes == [("POST", "/pilot")], writes
+    c = TestClient(app, raise_server_exceptions=False)
+    jid = SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]["items"][0]["id"]
+    staff_upload_paths = ["/upload", "/u/abc", f"/u/{jid}/upload", f"/v1/tenants/{T}/uploads", f"/v1/tenants/{T}/jobs/{jid}/uploads",
+                          f"/v1/tenants/{T}/jobs/{jid}/link-uploads", f"/v1/tenants/{T}/jobs/{jid}/links"]
+    declared = sorted({re.sub(r"\{[^}]+\}", "x", r.path) for r in flat(app.fastapi.routes) if hasattr(r, "path")})
+    pdf = ("statement.pdf", b"%PDF-1.4\n%synthetic\n", "application/pdf")
+    for path in staff_upload_paths + declared:
+        for method in ("POST", "PUT", "PATCH"):
+            r = c.request(method, path, files={"file": pdf})
+            assert r.status_code in (403, 404, 405, 413, 415), (method, path, r.status_code)
+    r = c.post("/pilot", data={"name": "Ada", "firm": "Co", "email": "ada@x.example.test", "message": "", "consent": "yes"})
+    assert r.status_code == 403 and "Pilot requests are closed at the moment." in html.unescape(r.text), "the form is off: closed before the body is read"
+    assert calls == [], "nothing was stored"
+    page = c.get("/pilot").text
+    assert "<form" not in page and not re.search(r'type\s*=\s*["\']?file', page, re.I)
+    demo = c.get("/demo").text
+    assert not re.search(r'<input[^>]*type\s*=\s*["\']?file|enctype|multipart', demo, re.I), "the demo shell has no file input or upload form"
+    probe = ("import sys, public.app as P, public.settings as S; P.create_public_app(S.from_env(%r)); "
+             "print(sorted(m for m in sys.modules if m.split('.')[0] in ('intake', 'extract', 'extraction', 'pipeline') "
+             "or m in ('api.app', 'api.client_pages', 'api.staff_pages', 'api.db', 'mdb') or 'clam' in m.lower()))") % LAUNCH_ENV           # intake.scanner is the ClamAV client
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ROOT / "src", capture_output=True, text=True, check=True).stdout.strip()
+    assert out == "[]", f"the public app loads upload or scanning code: {out}"

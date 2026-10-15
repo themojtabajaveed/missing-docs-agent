@@ -129,7 +129,7 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--rule)
 .page-img img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .pin { border-left: 4px solid var(--amber-edge); background: var(--amber-bg); padding: .65rem .8rem; margin: 0 0 .8rem; border-radius: 0 4px 4px 0; }
 .pin .quote { font-weight: 600; font-size: 1.02rem; overflow-wrap: anywhere; }
-.compare { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem 1rem; margin: .8rem 0; }
+.compare { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .2rem 1rem; margin: .8rem 0; }   /* the label keeps its width: on a phone a long value wraps instead of running over it */
 .compare .v { font-size: 1.05rem; font-weight: 600; }
 .compare .r { text-align: right; }
 
@@ -287,6 +287,7 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
 @media (max-width: 1023px) { .draft { grid-template-columns: minmax(0, 1fr); } }                 /* side by side from 1024 px, as the evidence page */
 .rows label.pick { display: flex; align-items: center; justify-content: center; align-self: stretch; min-width: 28px; min-height: 40px; cursor: pointer; }
 .rows label.pick input[type="checkbox"] { margin: 0; }                                         /* 2.5.8: the target is the whole first column, not the 15 px box */
+@media (max-width: 640px) { .rows label.pick input[type="checkbox"] { width: 24px; height: 24px; } }   /* 2.5.8 on a phone: the box itself is 24 px, as it sits by the bottom tab bar */
 .field-error { color: var(--red); font-weight: 600; margin: .1rem 0 0; min-height: 0; }
 .field-error:empty { display: none; }
 @media (max-width: 640px) { html { scroll-padding-top: 4.5rem; } }                             /* 2.4.11: focus never hides under the sticky bar */

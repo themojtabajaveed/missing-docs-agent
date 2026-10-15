@@ -162,6 +162,9 @@ MUT = [
     M("maintenance: its assets answer to any method", AP, 'and not (method in ("GET", "HEAD") and path in self.assets):', 'and not (path in self.assets):', [TS], ["maintenance_still_refuses"]),
     M("maintenance: the page loses its stylesheet", AP, "    return frozenset(css) | frozenset(named)", "    return frozenset(named)", [TS], ["keeps_its_own_stylesheet"]),
     M("maintenance: its assets skip the rate limit", AP, '            if path != "/healthz":\n                ip = client_ip(scope, self.s.trust_proxy)', '            if path != "/healthz" and path not in self.assets:\n                ip = client_ip(scope, self.s.trust_proxy)', [TS], ["keep_the_rate_limit"]),
+    M("launch: an upload route appears", AP, "    # ---- the demo dataset: exactly the recorded GET answers, nothing else\n",
+      '    @app.post("/upload")\n    async def upload(request: Request): return {"ok": True}\n\n    # ---- the demo dataset: exactly the recorded GET answers, nothing else\n',
+      [TS], ["no_route_accepts_a_file"]),
     M("limits: the first (visitor-chosen) forwarded address is trusted", LI, 'last = lines[-1].decode("latin-1").split(",")[-1].strip()', 'last = lines[0].decode("latin-1").split(",")[0].strip()', [TS], ["cannot_be_spoofed"]),
     M("logs: request paths are logged raw", AP, '    return "".join(ch if 32 <= ord(ch) < 127 else f"\\\\x{ord(ch) & 0xff:02x}" for ch in text[:limit])', "    return text[:limit]", [TS], ["logs_carry_no"]),
     # ---- the demo dataset

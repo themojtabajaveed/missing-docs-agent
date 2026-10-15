@@ -241,9 +241,11 @@ def test_the_accessibility_statement_says_how_it_was_tested_and_what_still_fails
     for where, what, sc in legal.A11Y_KNOWN:
         assert f"{where}: {what} ({sc})" in t, what
     open_findings = sorted({sc.split(" ")[0] for _, _, sc in legal.A11Y_KNOWN})
-    assert open_findings == ["1.4.12", "2.1.4", "2.5.8", "4.1.2"], \
+    assert open_findings == ["1.4.12", "4.1.2"], \
         "the open findings of docs/compliance/ACCESSIBILITY_AUDIT.md: when one is fixed, remove it from the statement and from this list together"
     assert not re.search(r"fully (meets|accessible|compliant)|\bconforms\b|accessible to everyone|WCAG[- ]compliant", t, re.I)
+    for fixed in ("cannot be switched off", "shows without its styles"):        # F1 (#35's switch) and F2 (the maintenance page's own assets), fixed
+        assert fixed not in t, f"the statement still lists a fixed problem: {fixed}"
     audit = (ROOT / "docs/compliance/ACCESSIBILITY_AUDIT.md").read_text()
     for _, _, sc in legal.A11Y_KNOWN:
         assert sc.split(" ")[0] in audit, f"{sc}: the statement's known problems come from the audit"

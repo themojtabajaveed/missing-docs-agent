@@ -201,14 +201,12 @@ def refunds() -> str:
 </div>""")
 
 
-A11Y_TESTED = "14 October 2026"
+A11Y_TESTED = "15 October 2026"
 A11Y_KNOWN = (    # what the audit found and has not been fixed (docs/compliance/ACCESSIBILITY_AUDIT.md): (where, what, WCAG 2.2 success criterion)
-    ("The demo", "Single-key shortcuts (J and K to move, R, D, the digits 0 to 4, / and ?) cannot be switched off.", "2.1.4 Character Key Shortcuts (A)"),
     ("The demo's lists", "Long client names are cut short with “…”, more so with larger letter and word spacing. The full name shows when you select the row.",
      "1.4.12 Text Spacing (AA)"),
     ("The demo", "The two-letter mark at the top of the menu may be read out as its letters rather than as the product's name (not yet checked with a "
      "screen reader).", "4.1.2 Name, Role, Value (A)"),
-    ("Maintenance page", "While the site is closed for maintenance, the page shows without its styles, so its links are small.", "2.5.8 Target Size (Minimum) (AA)"),
 )
 
 

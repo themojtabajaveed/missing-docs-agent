@@ -104,3 +104,35 @@ def test_the_device_keeps_nothing_but_the_shortcut_switch_the_cookies_page_names
         assert "indexedDB" not in script and re.findall(r"localStorage\.\w+\((\w+)", script) == ["KEYS_PREF", "KEYS_PREF"], \
             "the review script uses local storage only for the shortcut switch, and never IndexedDB (its sessionStorage use is for the staff sign-in, never in the demo)"
     finally: ctx.close()
+
+
+STATE = """() => ({hash: location.hash, sel: (document.querySelector('#rows li[data-selected="true"]') || {}).dataset?.job || null,
+                  active: document.activeElement === document.body ? 'body' : document.activeElement.tagName + '#' + document.activeElement.id,
+                  dialogs: document.querySelectorAll('dialog[open]').length, rows: document.querySelectorAll('#rows li[data-job]').length,
+                  ticked: document.querySelectorAll('#rows input[type=checkbox]:checked').length})"""
+
+
+def test_with_single_key_shortcuts_off_no_character_key_does_anything(site, browser):
+    """The accessibility statement no longer lists WCAG 2.1.4 (docs/compliance/ACCESSIBILITY_AUDIT.md, F1 fixed): with the switch off, every
+    character-key shortcut the key sheet lists does nothing, on the queue and on a case's review page; Ctrl K stays on (not a character key)."""
+    ctx, net = guarded(browser, "desktop")
+    try:
+        page = ctx.new_page()
+        page.goto(site + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        page.evaluate("() => document.activeElement.blur()")
+        before = page.evaluate(STATE); page.keyboard.press("j")
+        assert page.evaluate(STATE)["sel"] != before["sel"], "J moves while single-key shortcuts are on"
+        page.keyboard.press("?"); page.locator("[data-single-switch]").click()
+        assert page.locator("[data-single-switch]").get_attribute("aria-pressed") == "false"
+        page.keyboard.press("Escape"); page.wait_for_selector("dialog[open]", state="detached")
+        for where in ("/demo", f"/demo#/job/{SNAP['responses'][f'/v1/tenants/{SNAP['tenant_id']}/queue']['json']['items'][0]['id']}/review"):
+            page.goto(site + where); page.wait_for_selector("ol#rows li[data-job]" if where == "/demo" else "main h2"); page.wait_for_timeout(200)
+            page.evaluate("() => document.activeElement.blur()")
+            base = page.evaluate(STATE)
+            for keys in ("j", "k", "r", "d", "x", "/", "?", "1", "2", "3", "4", "0", "a", "e", "g q", "g c", "g d", "g h"):
+                for k in keys.split(): page.keyboard.press(k)
+                page.wait_for_timeout(60)
+                assert page.evaluate(STATE) == base, (where, keys, page.evaluate(STATE), base)
+        page.keyboard.press("Control+k"); page.wait_for_selector("dialog[open]")      # not a character key: always on
+        assert net["blocked"] == []
+    finally: ctx.close()
