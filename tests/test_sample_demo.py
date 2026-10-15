@@ -113,8 +113,8 @@ def test_every_manifest_row_is_built_from_its_fixture_or_listed_with_its_reason(
     for case in SC.cases():
         rec = SNAP["responses"][f"/v1/tenants/{T}/jobs/{next(c['job_id'] for c in SNAP['cases'] if c['id'] == case.id)}/requirements"]["json"]
         exp = case.expected()
-        assert {i["key"]: (i["state"], sorted(i["reasons"])) for i in rec["items"]} == {i["key"]: (i["state"], sorted(i["reasons"])) for i in exp["items"]}, \
-            f"{case.id}: what the demo shows is the engine's own answer for the fixture"
+        key = lambda r: {i["key"]: (i["state"], sorted(i["reasons"]), sorted(p for c in i.get("candidates") or [] for p in c.get("problems") or [])) for i in r["items"]}
+        assert key(rec) == key(exp), f"{case.id}: what the demo shows is the engine's own answer for the fixture (states, reasons, each document's problems)"
         assert case.template.content["period_kind"] == "vat_quarter", f"{case.id}: no tax-year or calendar-year case"
 
 
