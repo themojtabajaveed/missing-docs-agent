@@ -142,6 +142,12 @@ def cmd_verify(a):
         public = [r for r in rows if not r["page"].startswith("demo-") and r["page"] != "maintenance"]
         if len({r["page"] for r in rows}) < 17 or any(r["violations"] or r.get("focus_problems") or r.get("targets") or r["sideways"] for r in public):
             problems.append("the accessibility audit is incomplete or records a failure on a public page")
+    notes = ROOT / "docs/milestones/LEGAL_RISK_NOTES.md"
+    if not notes.exists(): problems.append("missing deliverable: docs/milestones/LEGAL_RISK_NOTES.md")
+    else:
+        t = notes.read_text()
+        for must in ("not legal advice", "## 1. Business facts used, and the blanks to fill", "## 3. What specifically needs a solicitor", "## Sources", "blocked"):
+            if must not in t: problems.append(f"LEGAL_RISK_NOTES.md lacks {must!r}")
     if business.POSTAL_ADDRESS is not None or business.VAT_NUMBER is not None or business.COMPANY_NUMBER is not None:
         problems.append("a business detail that the operator has not given is filled in")
     return finish(problems)
