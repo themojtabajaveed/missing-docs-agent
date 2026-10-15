@@ -1,0 +1,24 @@
+/* DocsDue on a phone (UX_PLAN.md P2.3, UX_10_OF_10 W1): below 641 px the rail becomes a tab bar along the bottom, where a thumb reaches it, with
+   every target at least 48 px tall. Whatever Tab or Shift+Tab scrolls to stops above the bar (WCAG 2.2 2.4.11), the page ends above it, and the
+   undo notice and a decision bar sit just over it. Wider screens are unchanged. */
+@media (max-width: 640px) {
+  :root { --tabbar: calc(56px + env(safe-area-inset-bottom, 0px)); }      /* the bar's own height: the page's end and the notice use the same */
+  .rail { position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 6; height: var(--tabbar); align-items: center;
+          padding: 3px .25rem calc(3px + env(safe-area-inset-bottom, 0px));
+          border-bottom: 0; border-top: 1px solid var(--rule); background: var(--soft); }
+  .rail a, .rail .keys-btn { flex: 1 1 0; min-width: 0; min-height: 48px; justify-content: center; padding: .3rem .1rem; }
+  .page { padding-bottom: var(--tabbar); }
+  html { scroll-padding-top: 0; scroll-padding-bottom: calc(var(--tabbar) + .75rem); }
+  .toast { bottom: calc(var(--tabbar) + .75rem); }
+  /* the decision bar (the UX P1 work's .actionbar) stays in reach above the tab bar while a long page scrolls under it */
+  .actionbar { position: sticky; bottom: var(--tabbar); z-index: 4; background: var(--card); padding-bottom: .6rem; }
+  .actionbar button, .actionbar .btn { min-height: 48px; }
+}
+
+/* the narrowest phones (WCAG 2.1 1.4.10, 320 px): tables keep their columns and their table semantics, with tighter cells, so a list such as the
+   Chase drafts table no longer pushes the page sideways */
+@media (max-width: 360px) {
+  table.simple { font-size: .82rem; }
+  table.simple th, table.simple td { padding: .35rem .25rem; }
+  table.simple th { letter-spacing: .02em; }
+}
