@@ -1,0 +1,290 @@
+{
+ "control": {
+  "failing": [],
+  "name": "control: unmutated copy passes the same test selection",
+  "ok": true,
+  "tests_run": 16
+ },
+ "mutations": [
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_every_page_names_who_runs_the_site_where_and_how_to_reach_them_and_links_the_legal_pages"
+   ],
+   "failing_total": 1,
+   "file": "src/public/business.py",
+   "name": "footer: who runs the site is dropped",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_every_page_names_who_runs_the_site_where_and_how_to_reach_them_and_links_the_legal_pages"
+   ],
+   "failing_total": 1,
+   "file": "src/public/business.py",
+   "name": "footer: the refunds page is not linked",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_every_page_names_who_runs_the_site_where_and_how_to_reach_them_and_links_the_legal_pages"
+   ],
+   "failing_total": 1,
+   "file": "src/public/app.py",
+   "name": "footer: the demo screen loses the legal links",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_contact_address_location_and_operator_are_each_written_once"
+   ],
+   "failing_total": 1,
+   "file": "src/public/pages.py",
+   "name": "contact: the address is typed into the layout as well",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_operator_details_come_from_business_py_not_the_environment"
+   ],
+   "failing_total": 1,
+   "file": "src/public/settings.py",
+   "name": "settings: the contact address comes from the environment again",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_site::test_the_site_starts_only_in_public_demo_mode"
+   ],
+   "failing_total": 1,
+   "file": "src/public/settings.py",
+   "name": "settings: an unusable contact address is shown",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_no_business_detail_is_invented"
+   ],
+   "failing_total": 1,
+   "file": "src/public/business.py",
+   "name": "business: a postal address is made up",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_no_business_detail_is_invented"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "terms: a company number is shown",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_privacy_notice_covers_what_article_13_asks_for"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "privacy: the form's lawful basis is legitimate interests again",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_privacy_notice_covers_what_article_13_asks_for"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "privacy: the database's location is wrong",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_hosting_is_stated_with_both_locations_on_the_privacy_and_cookie_pages",
+    "tests.test_public_legal::test_the_privacy_notice_covers_what_article_13_asks_for"
+   ],
+   "failing_total": 2,
+   "file": "src/public/legal.py",
+   "name": "privacy: says the details stay EU-only",
+   "tests_run": 2
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_privacy_notice_covers_what_article_13_asks_for"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "privacy: the transfer to India is not disclosed",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_privacy_notice_covers_what_article_13_asks_for"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "privacy: complaints to us first are dropped",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_privacy_notice_version_is_the_one_stored_with_each_request"
+   ],
+   "failing_total": 1,
+   "file": "src/public/pages.py",
+   "name": "privacy: the stored notice version is not the one shown",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_pilot_form_asks_only_for_name_firm_work_email_and_a_message_with_a_tick_box_that_says_why"
+   ],
+   "failing_total": 1,
+   "file": "src/public/pages.py",
+   "name": "consent: the tick box is ticked in advance",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_pilot_form_asks_only_for_name_firm_work_email_and_a_message_with_a_tick_box_that_says_why"
+   ],
+   "failing_total": 1,
+   "file": "src/public/business.py",
+   "name": "consent: the tick box no longer says why",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_pilot_form_asks_only_for_name_firm_work_email_and_a_message_with_a_tick_box_that_says_why"
+   ],
+   "failing_total": 1,
+   "file": "src/public/pages.py",
+   "name": "form: a phone number is asked for",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_legal_pages_are_served_with_the_banner_safe_headers_and_no_cookie"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "legal: the draft label is dropped",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_legal_pages_are_served_with_the_banner_safe_headers_and_no_cookie"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "legal: a page loads a stylesheet from another origin",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_cookie_page_says_what_the_site_does_and_why_there_is_no_banner"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "cookies: the host's security-cookie caveat is dropped",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_refunds_page_sells_nothing"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "refunds: a price appears",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_no_legal_page_claims_what_the_product_cannot_back_up"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "terms: claims production readiness",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_accessibility_statement_says_how_it_was_tested_and_what_still_fails"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "accessibility: claims full conformance",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_accessibility_statement_says_how_it_was_tested_and_what_still_fails"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "accessibility: a known problem is dropped",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_a_rename_reaches_the_legal_pages_and_the_footer",
+    "tests.test_public_legal::test_these_files_never_type_the_product_name"
+   ],
+   "failing_total": 2,
+   "file": "src/public/legal.py",
+   "name": "terms: the product name is typed",
+   "tests_run": 2
+  }
+ ],
+ "n_mutations": 25,
+ "ok": true,
+ "problems": []
+}

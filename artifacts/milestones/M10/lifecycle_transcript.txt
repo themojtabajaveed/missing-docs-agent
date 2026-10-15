@@ -1,0 +1,109 @@
+# M10 lifecycle: the public DocsDue demo site under uvicorn on loopback TCP, with its own throwaway PostgreSQL 16.
+# Synthetic data only. Nothing is deployed and the system sends nothing.
+
+> GET /   # the / page
+< 200 <html 3420 bytes>
+  check: /: the banner and its content: ok
+  check: /: CSP, HSTS, frame denial, and no cookie: ok
+
+> GET /demo   # the /demo page
+< 200 <html 1763 bytes>
+  check: /demo: the banner and its content: ok
+  check: /demo: CSP, HSTS, frame denial, and no cookie: ok
+
+> GET /pilot   # the /pilot page
+< 200 <html 2669 bytes>
+  check: /pilot: the banner and its content: ok
+  check: /pilot: CSP, HSTS, frame denial, and no cookie: ok
+
+> GET /privacy   # the /privacy page
+< 200 <html 2714 bytes>
+  check: /privacy: the banner and its content: ok
+  check: /privacy: CSP, HSTS, frame denial, and no cookie: ok
+
+> GET /v1/me   # the demo dataset: who is visiting
+< 200 {"demo": true, "memberships": [{"mfa_required": false, "role": "read_only", "tenant_id": "de08fe03-ad56-56ee-9f6d-fc460950f5ec", "tenant_name": "Alder Row Accountancy (SYNTHETIC)"}], "mfa": false, "session_expires_at": null, "user": {"display_name": "Demo visitor", "email": null, "id": "00000000-000
+  check: the visitor is a read-only demo visitor: ok
+
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # the demo queue
+< 200 {"jobs": 20, "counts": {"being_read": 2, "complete": 1, "needs_decision": 10, "not_delivered": 2, "ready_to_send": 3, "waiting_on_client": 2}}
+  check: exactly the 20 fictional jobs: ok
+
+> POST /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/33e0dd7d-6b5c-4f3d-bb43-78f7b4e63eaa/drafts   # a write to the demo (POST)
+< 403 {"error":"demo_read_only","message":"Demo only: nothing is saved or sent."}
+  check: POST is refused as demo-only: ok
+
+> PUT /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/jobs/33e0dd7d-6b5c-4f3d-bb43-78f7b4e63eaa/checklist   # a write to the demo (PUT)
+< 403 {"error":"demo_read_only","message":"Demo only: nothing is saved or sent."}
+  check: PUT is refused as demo-only: ok
+
+> DELETE /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # a write to the demo (DELETE)
+< 403 {"error":"demo_read_only","message":"Demo only: nothing is saved or sent."}
+  check: DELETE is refused as demo-only: ok
+
+> GET /v1/tenants/de08fe03-ad56-56ee-9f6d-fc460950f5ec/queue   # the queue again
+< 200 unchanged
+  check: the dataset is unchanged for the next visitor: ok
+
+> GET /v1/tenants/00000000-0000-0000-0000-000000000000/queue   # another tenant
+< 404 {"error":"not_found"}
+
+> GET /pilot   # the pilot form
+< 200 <html 2669 bytes>
+
+> POST /pilot   # sent at once (a bot)
+< 400 <html 2846 bytes>
+
+> POST /pilot   # a pilot request
+< 303 /pilot/thanks
+  check: a fixed redirect to the thanks page: ok
+
+> POST /pilot   # the honeypot (looks successful)
+< 303 /pilot/thanks
+
+> POST /pilot   # an email with a header injection
+< 422 <html 3032 bytes>
+
+# rows in docsdue.pilot_requests (read as the owner): [('Lifecycle Tester', 'Example Firm (synthetic)', 'tester@example.test', 'Synthetic request')]
+  check: exactly one request stored, as sent: ok
+  check: the site's login cannot read requests: ok
+
+> POST /pilot   # an oversized body
+< 413 <html 1080 bytes>
+
+> POST /pilot x3   # more (refused) requests from the same address
+< [429, 429, 429]
+  check: the per-address limit (5 an hour, refused attempts included) answers 429: ok
+
+> GET /review/static/..%2f..%2fapp.py   # path traversal
+< 404 <html 1077 bytes>
+
+> GET /review   # a staff route that does not exist here
+< 404 <html 1077 bytes>
+
+> GET /privacy   # a page (1)
+< 200 <html 2714 bytes>
+
+> GET /privacy   # a page (2)
+< 200 <html 2714 bytes>
+
+> GET /privacy   # a page (3)
+< 200 <html 2714 bytes>
+
+> GET /healthz   # health
+< 200 {"ok":true}
+
+> GET /readyz   # readiness
+< 200 {"ok":true,"database":"reachable","pilot_form":"open"}
+
+$ python -m public.pilot list
+2026-10-14 10:49  'Lifecycle Tester'  'Example Firm (synthetic)'  'tester@example.test'  (17 characters of message)  id=93a73307-919b-4bcd-a7db-74a32ad6a811
+1 request(s)
+  check: the operator reads the request: ok
+$ python -m public.pilot purge --older-than-days 1
+deleted 0 request(s) older than 1 days
+  check: purge keeps a request younger than the cut-off: ok
+
+# key or password values found in it: 0
+
+# steps: 29; failures: 0

@@ -22,14 +22,16 @@ human approval -> hand-off to the reviewer's own mailbox (M8: "Open in Gmail", "
                                       decision, ready to send, waiting on the client, being read, complete), each put there through the API.
                                       Exactly 20 jobs on every run: the practice is seeded without its year-end jobs, the "[alder]" tag is taken
                                       off the three demo clients, and each dense job's synthetic history is moved back by its days in that state
-                                      (this throwaway database only) so the queue shows real ages
+                                      (this throwaway database only) so the queue shows real ages. Its VAT periods are worked out from the
+                                      day it runs (see vat_quarter): most jobs on the quarter that has just ended, a few on the quarter in
+                                      progress and three genuinely late, so the deadlines look like a real practice's on that day
   python scripts/demo.py --check      the same, then check the screen and the API answer, and stop (used by the tests)
 
 What is real: the database, row-level security, the intake state machine, the parser sandbox, the extraction worker and its evidence checks, the
 checklist engine, the draft and approval rules, the staff screen. What is not: the virus scanner is the test FakeScanner (real ClamAV is M3's
 evidence), the model is the loopback fake provider (tests/fake_provider.py), and the sign-in links are tokens signed by a key made for this run only
 (there is no identity provider yet, R28). Bound to 127.0.0.1 only."""
-import argparse, json, os, pathlib, shutil, sys, tempfile, threading, time
+import argparse, datetime as dt, json, os, pathlib, shutil, sys, tempfile, threading, time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
 
@@ -188,14 +190,16 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
         if n: raise RuntimeError(f"the dense demo needs an empty practice, but this fresh database already has {n} jobs")
         for cname, ref in seed.CLIENTS:                                            # the seed tags names with the practice ("[alder]"); the dense demo does not
             ok(api.patch(f"/v1/tenants/{T}/clients/{seed.client_id('alder', ref)}", headers=H(), json={"name": cname}), 200)
+    bq = vat_quarter(1) if dense else None                                         # --dense: dated like the rest of the dense practice (see DENSE)
     for (cname, ref), plan in zip(seed.CLIENTS, ("gaps", "nearly", "pending")):
         cid = seed.client_id("alder", ref)
         short = cname
+        title = f"VAT {bq['name']} - {short}" if bq else f"VAT Q1 2026 - {short}"
         contact = mine if (mine and plan == "gaps") else f"accounts@{ref.lower()}.example.test"
         ok(api.patch(f"/v1/tenants/{T}/clients/{cid}", headers=H(), json={"contact_email": contact}), 200)
         ok(api.post(f"/v1/tenants/{T}/clients/{cid}/aliases", headers=H("admin"), json={"alias": short}), 201)
-        j = ok(api.post(f"/v1/tenants/{T}/jobs", headers=H(), json={"client_id": str(cid), "title": f"VAT Q1 2026 - {short}", "period_start": "2026-01-01",
-                                                                   "period_end": "2026-03-31", "status": "open"}), 201).json()["id"]
+        j = ok(api.post(f"/v1/tenants/{T}/jobs", headers=H(), json={"client_id": str(cid), "title": title, "period_start": bq["start"] if bq else "2026-01-01",
+                                                                   "period_end": bq["end"] if bq else "2026-03-31", "status": "open"}), 201).json()["id"]
         c_ = ok(api.put(f"/v1/tenants/{T}/jobs/{j}/checklist", headers=H(), json={"template_id": vat}), 200).json()
         for k, v in (("bank_accounts", ["Main current account"]), ("issued_credit_notes", False), ("vat_scheme", "standard")):
             c_ = ok(api.post(f"/v1/tenants/{T}/jobs/{j}/requirements/facts", headers=H(), json={"key": k, "value": v, "checklist_version": c_["checklist_version"]}), 200).json()
@@ -204,14 +208,14 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
                           ("invoice-other-business.pdf", inv("Ridgeway Plumbing Ltd", "20 February 2026", "£55.00"))],
                  "nearly": [("statement-q1.pdf", stmt(short, "1 January 2026", "31 March 2026")), ("invoice-jan.pdf", inv(short, "9 January 2026", "£64.20")),
                             ("sales-invoice-001.pdf", [short.upper(), "SALES INVOICE", "Invoice date: 3 February 2026", "Billed to: Ashby Surveyors", "Total due: £950.00"])],
-                 "pending": [("photo-of-receipt.pdf", inv(short, "2 March 2026", "£12.00"))]}[plan]
+                 "pending": [("photo-of-receipt.pdf", inv(short, "2 March 2026", "£12.00"))]}[plan] if not bq else base_files(plan, short, bq, stmt, inv)
         for name, lines in files:
             if plan == "pending": unread.append((j, name, lines)); continue           # uploaded last of all, so no later drain reads it
             ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": name}, headers=H(), content=X.text_pdf([lines])), 202)
         if plan != "pending":
             with FakeProvider() as fake:
                 env.drain(**intake_kw); env.drain_extraction(fake.url, **extract_kw)
-        jobs.append({"id": j, "title": f"VAT Q1 2026 - {short}", "plan": plan, "contact_is_yours": bool(mine and plan == "gaps")})
+        jobs.append({"id": j, "title": title, "plan": plan, "contact_is_yours": bool(mine and plan == "gaps")})
     if dense:
         extra = seed_dense(env, api, ok, T, H, vat, stmt, inv, intake_kw, extract_kw)
         backdate(env, [(x["id"], x["client_id"], x["days"]) for x in extra])
@@ -224,28 +228,69 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
 # --dense (M9): seventeen more fictional VAT jobs, every one put in its state through the same API a person would use (uploads through the real
 # intake and extraction workers, drafts, approvals, hand-offs and send reports through their endpoints), so the review queue has a realistic spread.
 # Names and addresses are invented; every contact is an .example.test address, which goes nowhere. The default demo does not run this.
-QUARTERS = {"Q4 2025": ("2025-10-01", "2025-12-31", "1 October 2025", "31 December 2025"), "Q1 2026": ("2026-01-01", "2026-03-31", "1 January 2026", "31 March 2026"),
-            "Q2 2026": ("2026-04-01", "2026-06-30", "1 April 2026", "30 June 2026"), "Q3 2026": ("2026-07-01", "2026-09-30", "1 July 2026", "30 September 2026")}
-DENSE = (  # (client, reference, quarter, owner, plan, days in that state: the job's synthetic history is moved this far back, see backdate())
-    ("Harrowgate Joinery", "HJ10", "Q2 2026", "reviewer", "not_delivered", 9),
-    ("Pellow & Daughters Florists", "PD11", "Q3 2026", "admin", "not_delivered", 3),
-    ("Saltmarsh Veterinary Practice", "SV12", "Q3 2026", "reviewer", "wrong_period", 2),
-    ("Corbel Architects", "CA13", "Q3 2026", "admin", "wrong_client", 5),
-    ("Linden Lane Nursery", "LL14", "Q2 2026", "reviewer", "unreadable", 1),
-    ("Brackwater Cycles", "BC15", "Q3 2026", "reviewer", "needs_review", 0),
-    ("Tolland Coffee Roasters", "TC16", "Q3 2026", "admin", "question", 12),
-    ("Ember & Oak Kitchens", "EO17", "Q2 2026", "reviewer", "missing", 21),
-    ("Greyfriars Print Studio", "GP18", "Q3 2026", "reviewer", "awaiting_approval", 1),
-    ("Moorcroft Dental Care", "MD19", "Q2 2026", "admin", "approval_stale", 4),
-    ("Kestrel Lane Removals", "KL20", "Q3 2026", "reviewer", "ready", 2),
-    ("Whitlow Garden Design", "WG21", "Q2 2026", "admin", "ready", 6),
-    ("Fernhill Yoga Studio", "FY22", "Q3 2026", "reviewer", "reported_not_sent", 3),
-    ("Ashdown Electrical", "AE23", "Q2 2026", "reviewer", "waiting", 14),
-    ("Penrose Tailoring", "PT24", "Q4 2025", "admin", "waiting_changed", 27),
-    ("Calder Bridge Bakehouse", "CB25", "Q3 2026", "reviewer", "being_read", 0),
-    ("Orchard Row Physiotherapy", "OR26", "Q1 2026", "admin", "complete", 8),
-)
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+STAGGERS = {1: (3, 6, 9, 12), 2: (1, 4, 7, 10), 3: (2, 5, 8, 11)}               # the months a VAT quarter ends in, for each of HMRC's three staggers
 
+
+def _months(y: int, m: int, k: int) -> tuple[int, int]:
+    t = y * 12 + (m - 1) + k
+    return t // 12, t % 12 + 1
+
+
+def vat_quarter(stagger: int, back: int = 0, today: dt.date | None = None) -> dict:
+    """A VAT quarter of one stagger, named by its months as a practice names it ("Jul–Sep 2026"; "Q3" is ambiguous across staggers). back=0 is
+    the latest quarter that has ended before today, 1 the one before it, -1 the quarter in progress. Dated from the day the demo runs, so the
+    dense practice's deadlines (period end + 1 month + 7 days) look like a real practice's on that day, whenever it is built."""
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    y, m = _months(today.year, today.month, -1)
+    while m not in STAGGERS[stagger]: y, m = _months(y, m, -1)
+    y, m = _months(y, m, -3 * back)
+    sy, sm = _months(y, m, -2)
+    start, end = dt.date(sy, sm, 1), dt.date(*_months(y, m, 1), 1) - dt.timedelta(days=1)
+    name = f"{MONTHS[sm - 1][:3]}–{MONTHS[m - 1][:3]} {y}" if sy == y else f"{MONTHS[sm - 1][:3]} {sy}–{MONTHS[m - 1][:3]} {y}"
+    long = lambda d: f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+    return {"name": name, "start": start.isoformat(), "end": end.isoformat(), "a": long(start), "b": long(end),
+            "month": [f"{MONTHS[mm - 1]} {yy}" for yy, mm in (_months(sy, sm, k) for k in (-1, 0, 1, 2))]}   # the month before, then its three months
+
+
+def base_files(plan: str, short: str, q: dict, stmt, inv) -> list:
+    """The three base demo jobs' documents, as in the plain demo but dated inside quarter q (--dense only)."""
+    before, m1, m2, m3 = q["month"]
+    ab = lambda m: m.split()[0][:3].lower()
+    last1 = (dt.date.fromisoformat(q["start"]).replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+    return {"gaps": [(f"statement-{ab(m1)}.pdf", stmt(short, f"1 {m1}", f"{last1.day} {m1}")), (f"statement-{ab(m3)}.pdf", stmt(short, f"1 {m3}", q["b"])),
+                     (f"invoice-{ab(m2)}.pdf", inv(short, f"14 {m2}", "£120.00")), (f"invoice-{ab(before)}-{before.split()[1]}.pdf", inv(short, f"14 {before}", "£80.00")),
+                     ("invoice-other-business.pdf", inv("Ridgeway Plumbing Ltd", f"20 {m2}", "£55.00"))],
+            "nearly": [(f"statement-{ab(m1)}-{ab(m3)}.pdf", stmt(short, q["a"], q["b"])), (f"invoice-{ab(m1)}.pdf", inv(short, f"9 {m1}", "£64.20")),
+                       ("sales-invoice-001.pdf", [short.upper(), "SALES INVOICE", f"Invoice date: 3 {m2}", "Billed to: Ashby Surveyors", "Total due: £950.00"])],
+            "pending": [("photo-of-receipt.pdf", inv(short, f"2 {m3}", "£12.00"))]}[plan]
+
+
+# (client, reference, (stagger, back), owner, plan, days in that state: the job's synthetic history is moved this far back, see backdate()).
+# Dated from the day the demo runs (vat_quarter). On 14 Oct 2026, when the public snapshot was built: thirteen jobs on stagger 1's Jul–Sep
+# quarter (due 7 Nov), four on stagger 2's Aug–Oct quarter in progress (due 7 Dec; no documents dated after the build), and three genuinely
+# late: stagger 3's Jun–Aug (due 7 Oct) for the bounced chase and the client who has sent nothing in three weeks, and stagger 2's May–Jul
+# (due 7 Sep) for the client chased again with a line about the deadline. The review screen marks those three as overdue.
+LATEST, PREVIOUS_S2, IN_PROGRESS = (1, 0), (2, 0), (2, -1)
+DENSE = (
+    ("Harrowgate Joinery", "HJ10", (3, 0), "reviewer", "not_delivered", 9),
+    ("Pellow & Daughters Florists", "PD11", LATEST, "admin", "not_delivered", 3),
+    ("Saltmarsh Veterinary Practice", "SV12", LATEST, "reviewer", "wrong_period", 2),
+    ("Corbel Architects", "CA13", LATEST, "admin", "wrong_client", 5),
+    ("Linden Lane Nursery", "LL14", LATEST, "reviewer", "unreadable", 1),
+    ("Brackwater Cycles", "BC15", LATEST, "reviewer", "needs_review", 0),
+    ("Tolland Coffee Roasters", "TC16", LATEST, "admin", "question", 12),
+    ("Ember & Oak Kitchens", "EO17", (3, 0), "reviewer", "missing", 21),
+    ("Greyfriars Print Studio", "GP18", IN_PROGRESS, "reviewer", "awaiting_approval", 1),
+    ("Moorcroft Dental Care", "MD19", IN_PROGRESS, "admin", "approval_stale", 4),
+    ("Kestrel Lane Removals", "KL20", LATEST, "reviewer", "ready", 2),
+    ("Whitlow Garden Design", "WG21", IN_PROGRESS, "admin", "ready", 6),
+    ("Fernhill Yoga Studio", "FY22", IN_PROGRESS, "reviewer", "reported_not_sent", 3),
+    ("Ashdown Electrical", "AE23", LATEST, "reviewer", "waiting", 14),
+    ("Penrose Tailoring", "PT24", PREVIOUS_S2, "admin", "waiting_changed", 27),
+    ("Calder Bridge Bakehouse", "CB25", LATEST, "reviewer", "being_read", 0),
+    ("Orchard Row Physiotherapy", "OR26", LATEST, "admin", "complete", 8),
+)
 DENSE_PLANS = [d[4] for d in DENSE]
 
 
@@ -282,8 +327,9 @@ def seed_dense(env, api, ok, T, H, vat, stmt, inv, intake_kw, extract_kw):
     import intake_fixtures as X
     from fake_provider import FakeProvider
     out, later = [], []
-    for name, ref, quarter, owner, plan, days in DENSE:
-        ps, pe, a, b = QUARTERS[quarter]
+    for name, ref, (stagger, back), owner, plan, days in DENSE:
+        q = vat_quarter(stagger, back)
+        ps, pe, a, b, quarter = q["start"], q["end"], q["a"], q["b"], q["name"]
         cid = ok(api.post(f"/v1/tenants/{T}/clients", headers=H(), json={"name": name, "reference": ref, "contact_email": f"accounts@{ref.lower()}.example.test"}), 201).json()["id"]
         ok(api.post(f"/v1/tenants/{T}/clients/{cid}/aliases", headers=H("admin"), json={"alias": name}), 201)
         title = f"VAT {quarter} - {name}"

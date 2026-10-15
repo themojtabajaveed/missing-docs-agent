@@ -37,7 +37,12 @@ M2_DB_TESTS = ("test_migrations", "test_isolation", "test_db_security", "test_ap
                # M8: hand-offs, send reports and four-eyes on a real database, and the hand-off buttons in a real browser (the link builder stays in the baseline). Run under `make verify-m8`.
                "test_handoff_db", "test_handoff_api", "test_handoff_ui_browser", "test_demo_modes",
                # M9: the review queue and proof chain on a real database, and the review screen in a real browser. Run under `make verify-m9`.
-               "test_review_queue", "test_review_ui_browser")
+               "test_review_queue", "test_review_ui_browser",
+               # M10: the public site's storage on a real database, and the public site in a real browser (the HTTP and abuse tests stay in the baseline). Run under `make verify-m10`.
+               "test_public_db", "test_public_ui_browser", "test_sample_demo_browser",
+               # Integration preview: a git checkout (git ls-files: #21, #23; they run under verify-m10 and verify-compliance), Chromium on
+               # loopback (#23/#45; verify-compliance), and PostgreSQL plus Chromium (#27; the full suite). None of them works in this offline copy.
+               "test_product_name", "test_public_legal", "test_public_legal_browser", "test_staff_edge_browser")
 
 
 def now():

@@ -1,0 +1,63 @@
+From c2f8891fc650be34e6389b09f1aeade5e2f9c55d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 15 Oct 2026 18:51:38 +0000
+Subject: [PATCH] Staff screen: ignore only a second WRITE while one is in
+ flight; keep the edge browser test out of the offline M0 baseline
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01ADyrTZAbyAdyqYrCQWB9GW
+---
+ scripts/m0_audit.py         |  4 +++-
+ src/api/static/staff/app.js | 13 +++++++++----
+ 2 files changed, 12 insertions(+), 5 deletions(-)
+
+diff --git a/scripts/m0_audit.py b/scripts/m0_audit.py
+index 6dc5d63..9da2426 100644
+--- a/scripts/m0_audit.py
++++ b/scripts/m0_audit.py
+@@ -37,7 +37,9 @@ M2_DB_TESTS = ("test_migrations", "test_isolation", "test_db_security", "test_ap
+                # M8: hand-offs, send reports and four-eyes on a real database, and the hand-off buttons in a real browser (the link builder stays in the baseline). Run under `make verify-m8`.
+                "test_handoff_db", "test_handoff_api", "test_handoff_ui_browser", "test_demo_modes",
+                # M9: the review queue and proof chain on a real database, and the review screen in a real browser. Run under `make verify-m9`.
+-               "test_review_queue", "test_review_ui_browser")
++               "test_review_queue", "test_review_ui_browser",
++               # Staff-screen edge cases in a real browser on a real database (PostgreSQL plus Chromium). Run under the full suite.
++               "test_staff_edge_browser")
+ 
+ 
+ def now():
+diff --git a/src/api/static/staff/app.js b/src/api/static/staff/app.js
+index c80339e..5bca505 100644
+--- a/src/api/static/staff/app.js
++++ b/src/api/static/staff/app.js
+@@ -29,6 +29,13 @@
+     const s = document.getElementById("status"); s.replaceChildren(h("p", { class: error ? "error" : "", text }));
+   }
+   async function api(method, path, body, raw) {
++    const write = method !== "GET";
++    if (write && S.writing) throw Object.assign(new Error(""), { ignored: true });   // a second press while a write is in flight: ignored
++    if (write) { S.writing = true; main().setAttribute("aria-busy", "true"); }
++    try { return await request(method, path, body, raw); }
++    finally { if (write) { S.writing = false; main().removeAttribute("aria-busy"); } }
++  }
++  async function request(method, path, body, raw) {
+     let r;
+     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
+     try {
+@@ -66,11 +73,9 @@
+     return f;
+   }
+   async function act(fn, ok) {
+-    if (S.busy) return;                                                    // a second press while the first request is in flight is ignored
+-    S.busy = true; main().setAttribute("aria-busy", "true");
++    // one write at a time (api() ignores a second one while the first is in flight); reads and the refresh after a write never block a press
+     try { say("Working…"); await fn(); if (ok) say(ok); }
+-    catch (e) { if (e.status === 401) signedOutScreen(); else { say(e.message, true); if (e.status === 409) await route(); } }
+-    finally { S.busy = false; main().removeAttribute("aria-busy"); }
++    catch (e) { if (e.ignored) return; if (e.status === 401) signedOutScreen(); else { say(e.message, true); if (e.status === 409) await route(); } }
+   }
+ 
+   // ---------------------------------------------------------------- board
+-- 
+2.43.0
+

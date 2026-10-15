@@ -13,6 +13,7 @@ import intake_fixtures as X
 import mda_support as M
 from fake_provider import FakeProvider
 from mdb import seed
+import product
 from test_staff_ui_browser import ui, browser, axe, no_sideways, H, CID, HOSTILE          # noqa: F401 (fixtures)
 from test_handoff_ui_browser import guarded
 from test_handoff_links import decode_gmail
@@ -133,7 +134,7 @@ def test_clients_render_in_the_review_shell_not_the_old_staff_page(rich, browser
         page = ctx.new_page(); open_queue(page, base)
         assert page.locator(".rail a[data-nav='clients']").get_attribute("href") == "#/clients"
         page.click(".rail a[data-nav='clients']"); page.wait_for_selector("#client-rows li[data-client]")
-        assert page.url.startswith(base + "/review#/clients") and page.title() == "Missing-Docs: review", "still the review shell"
+        assert page.url.startswith(base + "/review#/clients") and page.title() == product.NAME + ": review", "still the review shell"
         assert page.locator(".rail").count() == 1 and page.locator(".rail a[data-nav='clients']").get_attribute("aria-current") == "page"
         assert page.locator("table.board").count() == 0 and page.locator("text=Something missing").count() == 0, "not the M6 staff board"
         clients = api.get(f"/v1/tenants/{TA}/clients?limit=200", headers=H()).json()["items"]
@@ -167,8 +168,8 @@ def test_age_is_shown_as_days_in_the_current_state(env, rich, browser):
     try:
         page = ctx.new_page(); open_queue(page, base)
         row = page.locator(f"ol#rows li[data-job='{j2}']")
-        assert " · 6 days · " in row.locator(".l2").inner_text(), row.inner_text()
-        assert " · today · " in page.locator(f"ol#rows li[data-job='{jid}'] .l2").inner_text()
+        assert " · 6 days at this stage · " in row.locator(".l2").inner_text(), row.inner_text()
+        assert " · new today · " in page.locator(f"ol#rows li[data-job='{jid}'] .l2").inner_text()
         row.locator(".rowbtn").click()
         assert page.locator("#preview [data-age]").inner_text().startswith("6 days in this state, since the document arrived (")
     finally: ctx.close()
@@ -190,7 +191,10 @@ def test_a_wrong_period_finding_is_confirmed_with_a_required_reason(rich, browse
         facts = page.locator("section[aria-label='Structured chase facts']")
         assert facts.locator("dd.mono").inner_text() == f"checklist {row['checklist_version'][:12]} · item {row['exception']['item']}"
         assert facts.locator("text=Drafts use checklist facts only.").count() == 1
-        assert [b.inner_text() for b in page.locator("section[aria-label='Finding'] .buttons").first.locator("button").all()] == ["Confirm finding", "Edit", "Reject"]
+        bar = page.locator("section[aria-label='Finding'] .actionbar")             # UX P1.1: outcome labels; the rare or risky verbs quiet, apart from the primary
+        assert [x.inner_text() for x in bar.locator(".quiet button").all()] == ["Dispute the date…", "Waive item…", "Not applicable…"]
+        assert [x.inner_text() for x in bar.locator(".main button").all()] == ["Correct the date…", "Confirm and exclude document"]
+        assert page.locator("section[aria-label='Finding'] [data-why]").inner_text() == "The invoice is dated 14 December 2025, 18 days before the quarter starts (1 January 2026)."
         page.wait_for_function("document.querySelector('.page-img img') !== null")
         axe(page, "review-evidence", width); no_sideways(page)
         page.click("[data-verb='confirm']")
@@ -230,7 +234,10 @@ def test_a_document_waiting_for_a_person_is_accepted_with_a_reason(rich, browser
     try:
         page = ctx.new_page(); open_queue(page, base)
         page.goto(f"{base}/review#/job/{jid}/review"); page.wait_for_selector("text=A person needs to check this document")
-        assert [b.inner_text() for b in page.locator("section[aria-label='Finding'] .buttons").first.locator("button").all()] == ["Accept document", "Edit", "Reject document"]
+        bar = page.locator("section[aria-label='Finding'] .actionbar")
+        assert [x.inner_text() for x in bar.locator(".quiet button").all()] == ["Reject document…", "Waive item…", "Not applicable…"]
+        assert [x.inner_text() for x in bar.locator(".main button").all()] == ["Correct the date…", "Accept document…"]
+        assert page.locator("section[aria-label='Finding'] [data-why]").inner_text().startswith("Nothing was flagged: every automatic check passed.")
         page.click("[data-verb='accept-document']")
         page.locator("section[aria-label='Finding'] form input").fill("checked bank, account and dates")
         page.locator("section[aria-label='Finding'] form button[type=submit]").click()
@@ -259,7 +266,8 @@ def test_gmail_unlocks_only_for_the_exact_approved_message_and_locks_again_after
         page.click("[data-verb='approve']"); page.wait_for_selector("h2:has-text('Approved message')")
         d = api.get(f"/v1/tenants/{TA}/jobs/{jid}/drafts", headers=H()).json()["items"][0]
         assert d["status"] == "approved"
-        assert page.locator("#chain .mono").inner_text() == "sha256: " + d["message_sha256"], "the proof chain shows the full fingerprint"
+        fp = page.locator("#chain .fp .mono")                                     # UX P1.2: the full fingerprint, grouped in fours for reading aloud
+        assert fp.get_attribute("data-sha256") == d["message_sha256"] and fp.inner_text().replace(" ", "") == d["message_sha256"], "the proof chain shows the full fingerprint"
         gmail = page.locator("[data-gmail='draft']"); assert gmail.is_enabled()
         axe(page, "review-draft-approved", width); no_sideways(page)
         gmail.click(); page.wait_for_selector("a[data-ready='gmail']")
