@@ -11,6 +11,9 @@ from . import business
 
 BANNER = "Synthetic data. Not for real client documents."
 NOTICE_VERSION = business.LEGAL_VERSION                    # the privacy notice's version, stored with each pilot request
+# the hands-on sample demo (/demo): these two sentences are shown exactly as written, and tests compare them character for character
+DEMO_BANNER = "Interactive demo using sample data. Changes reset. No real documents or emails."
+UPLOAD_REFUSAL = "To try it with your own files, contact us."
 CLOSED = {"switched_off": "Pilot requests are closed at the moment.",
           "operator_not_set": "Pilot requests open once the operator's name and contact address are published in the privacy notice.",
           "no_database": "Pilot requests are closed at the moment: there is nowhere safe to store them yet."}
@@ -91,11 +94,11 @@ def figure(name: str, caption: str, cls: str = "", lazy: bool = True, phone: str
     return f'<figure class="shot {cls}"><div class="shot-frame"><picture>{source}{img}</picture></div><figcaption>{caption}</figcaption></figure>'
 
 
-def landing(built_at: str | None) -> str:
+def landing(built_at: str | None, cases: int = 0) -> str:
     fixed = uk_date(built_at)
-    as_of = f" The demo dataset was fixed on {e(fixed)}." if fixed else ""
-    hero = figure("queue", "The review queue in the demo. Lanes count the jobs by what they need; each row is one client's job, with its state in a "
-                           "word or two; the selected job sits beside the list. Every client, document and date here is fictional.",
+    as_of = f" The sample dataset was built on {e(fixed)}." if fixed else ""
+    hero = figure("queue", "The review queue in the demo. Lanes count the sample cases by what they need; each row is one made-up client's case, with its "
+                           "state in a word or two; the selected case sits beside the list. Every client, document and date here is made up.",
                   "shot-hero", lazy=False, phone="queue-phone")
     return layout("A review queue for missing client documents", f"""
 <section class="hero wrap" aria-labelledby="top">
@@ -103,7 +106,7 @@ def landing(built_at: str | None) -> str:
 <h1 id="top" class="display">Know which client documents are still missing, and chase them without the busywork.</h1>
 <p class="lede">{e(product.NAME)} reads the documents a client sends for their VAT return, checks each one against what the period needs, and drafts the chase email for anything still missing. A person approves the exact message. It opens in their own mailbox, and they press Send.</p>
 <p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/pilot">Request a pilot</a></p>
-<p class="fineprint">Fictional data throughout. Nothing you do in the demo is saved or sent.</p>
+<p class="fineprint">Sample data throughout. What you do in the demo stays in your browser tab and resets. Nothing is saved or sent.</p>
 </section>
 <div class="wrap">{hero}</div>
 <section class="how wrap" aria-labelledby="how">
@@ -111,19 +114,20 @@ def landing(built_at: str | None) -> str:
 <ol class="steps" role="list">
 <li class="step"><div class="step-head"><h3>Documents in</h3></div><div class="step-body"><p>The client uploads statements and invoices through a private link.</p></div></li>
 <li class="step"><div class="step-head"><h3>Checked</h3></div><div class="step-body"><p>Each document is read, and its dates, names and totals are checked against the document's own words.</p>
-{figure("evidence", "Evidence review: an invoice dated outside the quarter, shown with the words it was read from.")}</div></li>
+{figure("evidence", "Evidence review in a sample case: a statement from the wrong year, set against the quarter it was asked for, with the reason it is excluded.")}</div></li>
 <li class="step"><div class="step-head"><h3>Missing items found</h3></div><div class="step-body"><p>A checklist for the period shows what is complete, what is missing and what needs a person, with the reason.</p>
 {figure("checklist", "A chase draft's checklist source: each outstanding item, the period and the checklist version it was built from.", "shot-narrow")}</div></li>
 <li class="step"><div class="step-head"><h3>Chase drafted, approved and sent by you</h3></div><div class="step-body"><p>The chase is built only from the checklist, never from document text. You approve the exact message; it opens pre-filled in your own Gmail or mail app; you press Send.</p>
-{figure("chain", "The proof chain of one message: drafted, then approved with the full message fingerprint. Opening it is not proof it was sent.", "shot-narrow")}</div></li>
+{figure("chain", "The proof chain of one message, approved in the demo: drafted, then approved with the full message fingerprint. Opening it is not proof it was sent.", "shot-narrow")}</div></li>
 </ol>
 </section>
 <section class="honest wrap" aria-labelledby="honest">
 <h2 id="honest">What this is, honestly</h2>
 <div class="honest-grid">
 <div class="honest-col"><h3>What it is</h3><ul>
-<li>This is a <strong>demo on a fixed, fictional dataset</strong> of 20 VAT jobs.{as_of}</li>
-<li>In the demo you can look around, but <strong>nothing is saved or sent</strong>, and you cannot change what other visitors see.</li>
+<li>This is a <strong>hands-on demo on sample data</strong>: {cases} made-up cases covering common document-checking scenarios for a VAT quarter, each built from one of the product's own test fixtures.{as_of}</li>
+<li>In the demo you can accept or reject a document, waive an item, answer a question, and draft and approve a chase. What you do stays in your browser tab and resets when you reload or press Reset demo: <strong>nothing is saved or sent</strong>, and you cannot change what other visitors see.</li>
+<li>The {cases} scenarios are common ones, not every situation a practice meets. One is labelled as a known limit of the product.</li>
 <li><strong>The system never sends email.</strong> In the real product a person sends every chase from their own mailbox; in this demo nothing can be sent at all.</li>
 </ul></div>
 <div class="honest-col"><h3>What it is not</h3><ul>
@@ -135,7 +139,7 @@ def landing(built_at: str | None) -> str:
 </section>
 <section class="closing wrap" aria-labelledby="try">
 <h2 id="try">See it for yourself</h2>
-<p>Open the <a href="/demo">demo</a>: a review queue sorted by what needs a decision first, each client's jobs, the evidence behind each finding, and the chase draft with its approval trail. Then, if it would help your practice, <a href="/pilot">request a pilot</a>.</p>
+<p>Open the <a href="/demo">demo</a>: {cases} sample cases in a review queue sorted by what needs a decision first, the reason behind each finding, and a chase draft you can approve, with its approval trail. Then, if it would help your practice, <a href="/pilot">request a pilot</a>.</p>
 <p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/pilot">Request a pilot</a></p>
 </section>
 """, "home")
@@ -202,26 +206,31 @@ def pilot_thanks() -> str:
 </div>""", "pilot")
 
 
-def trust(built_at: str | None) -> str:
-    """UX P2.1: one page that says exactly what the demo does, stores and logs. Every sentence is a fact about this code (UX_10_OF_10 R10)."""
+def trust(built_at: str | None, cases: list | None = None, not_built: dict | None = None) -> str:
+    """UX P2.1: one page that says exactly what the demo does, stores and logs. Every sentence is a fact about this code (UX_10_OF_10 R10).
+    With the sample cases it also lists every case the demo holds and how many rows of the same list are left out."""
     n, fixed = e(product.NAME), uk_date(built_at)
+    cases, not_built = cases or [], not_built or {}
+    listing = "".join(f'<li><strong>{e(c["id"])}</strong> {e(c["scenario"])} <span class="muted">({e(c["client"])})</span>'
+                      + (' <strong>Labelled known limit.</strong>' if c.get("known_limit") else "") + "</li>" for c in cases)
     return layout("What it does and does not do", f"""<div class="wrap doc page-pad">
 <p class="eyebrow">Plainly</p>
 <h1>What {n} does and does not do</h1>
-<p class="lede">{n} is a demo on a fixed, fictional dataset. This page says exactly what this site does with what you see and send, and nothing more.</p>
+<p class="lede">{n} is a hands-on demo on sample data. This page says exactly what this site does with what you see and send, and nothing more.</p>
 <div class="trust-grid">
 <section aria-labelledby="t-does"><h2 id="t-does">What the demo does</h2><ul>
-<li>It shows a review queue of 20 fictional VAT jobs, recorded once from the real pipeline running on synthetic documents{" on " + e(fixed) if fixed else ""}. Every visitor sees the same recording.</li>
-<li>Every finding shows the document's own words and the page they came from. Nothing is accepted without a person.</li>
+<li>It holds {len(cases)} made-up sample cases covering common document-checking scenarios for a VAT quarter. Each is built from one of the product's own test fixtures, then put through the real checklist and API once{" on " + e(fixed) if fixed else ""} and recorded. Every visitor starts from the same recording.</li>
+<li>You can act on each case: accept or reject a document, waive an item, answer a question, draft a chase and approve it. Each of those steps was recorded from the real API in advance, and your choice only picks which recording your tab shows. Reloading the page, or Reset demo, starts again.</li>
+<li>Every finding says why a person is needed, in the checklist's own words. Nothing is accepted without a person.</li>
 <li>Every chase message shows its proof chain: drafted, approved (who, when, and the fingerprint of the exact words), opened in Gmail, reported sent.</li>
 </ul></section>
 <section aria-labelledby="t-not"><h2 id="t-not">What it does not do</h2><ul>
-<li><strong>It never sends email.</strong> In the demo every change is refused ("Demo only"). In the product an approved message opens in your own Gmail or mail app, and you press Send; its only mail connection is a test stand-in that cannot reach a real address.</li>
+<li><strong>It never sends email.</strong> The demo has no mail connection at all: what you do never leaves your browser tab, and the buttons that would open a mailbox are switched off. In the product an approved message opens in your own Gmail or mail app, and you press Send; its only mail connection is a test stand-in that cannot reach a real address.</li>
 <li>It does not touch real client data. Do not upload or type real client details anywhere on this site.</li>
 <li>It is not deployed to any firm, no firm uses it, and it holds no certification or compliance accreditation.</li>
 </ul></section>
 <section aria-labelledby="t-stores"><h2 id="t-stores">What this site stores</h2><ul>
-<li>Nothing from the demo. Looking around and pressing buttons stores nothing on this site. The one thing the demo can keep is on your own device: its keyboard-shortcut setting, if you use that switch (see the <a href="/cookies">cookies page</a>).</li>
+<li>Nothing from the demo. What you decide in it stays in your browser tab's memory and is gone when you reload or press Reset demo. The one thing the demo can keep is on your own device: its keyboard-shortcut setting, if you use that switch (see the <a href="/cookies">cookies page</a>).</li>
 <li>If you send the pilot form, and only when the operator has switched it on and set up storage: your name, firm, work email, message, the time you sent it and the version of the privacy notice you read. Nothing deletes it automatically: the operator deletes requests by hand. See the <a href="/privacy">privacy notice</a>.</li>
 </ul></section>
 <section aria-labelledby="t-logs"><h2 id="t-logs">What it logs, and what it does not</h2><ul>
@@ -230,6 +239,9 @@ def trust(built_at: str | None) -> str:
 <li>No cookies, no analytics, no tracking, and nothing is loaded from any other website. The site's hosting provider may keep its own short-lived access logs, as web hosts do.</li>
 </ul></section>
 </div>
+{f"""<section class="cases" aria-labelledby="t-cases"><h2 id="t-cases">What the sample covers</h2>
+<p>These {len(cases)} cases, and nothing more. {len(not_built)} more scenarios from the same list are not in the sample yet: each needs details its test fixture does not give, so it is left out until they are agreed.</p>
+<ol class="caselist" role="list">{listing}</ol></section>""" if cases else ""}
 <p class="fineprint">This page describes the demo as it stands{" with the dataset of " + e(fixed) if fixed else ""}. If any of it changes, this page changes with it.</p>
 <p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/privacy">Privacy notice</a></p>
 </div>""", "trust")

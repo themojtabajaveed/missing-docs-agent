@@ -349,9 +349,25 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
   .msg .body .ln[data-from]::after { position: absolute; top: .2rem; left: calc(100% + 1.25rem); width: 13.75rem; margin: 0; }
 }
 
+/* the hands-on sample demo: its controls sit in their own bar under the banner, so the banner reads exactly its one sentence */
+.demo-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .4rem 1rem; background: var(--paper); border-bottom: 1px solid var(--accent-rule); font-size: .86rem; }
+.demo-tools button { min-height: 32px; padding: .3rem .7rem; }
+.demo-tools-date { color: var(--muted); }
+.demo-tools a { color: var(--accent); }
+.demo-upload-msg { flex: 1 0 100%; margin: 0; font-weight: 600; color: var(--accent); }
+.demo-upload-msg:empty { display: none; }
+@media (max-width: 640px) { .demo-tools button { min-height: 44px; } }
+
+/* the hands-on sample demo: which sample case this is, and the one case labelled as a known limit, in words and never by colour alone */
+.casenote { max-width: 62rem; margin: .4rem 0 1rem; padding: .7rem .9rem; background: var(--card); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; }
+.casenote p { margin: .2rem 0; }
+.casenote .limit, .flag.limit { color: var(--amber); background: var(--amber-bg); border-left: 3px solid var(--amber-edge); padding: .35rem .6rem; margin: .35rem 0; }
+.chip.limit { background: var(--amber-bg); color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber-edge); }
+.chip.limit::before { content: "!"; width: auto; height: auto; font-weight: 700; }
+
 /* UX P2.2: print (a proof chain or a message kept on the client file). The demo's truth label prints too. */
 @media print {
-  .rail, .filters, .lanes, .keys, .status, .skip, .actionbar, .decide, .buttons, .toast, .crumb, dialog, .foot { display: none !important; }
+  .rail, .filters, .lanes, .keys, .status, .skip, .actionbar, .decide, .buttons, .toast, .demo-tools, .crumb, dialog, .foot { display: none !important; }
   html, body { background: #fff; color: #000; }
   .shell { display: block; }
   .card, .docpane, .preview, .queue { border: 1px solid #999; box-shadow: none; background: #fff; }

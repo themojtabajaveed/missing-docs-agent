@@ -10,7 +10,7 @@ EVIDENCE := artifacts/milestones/M0
 SETUP_LOG := $(EVIDENCE)/setup_transcript.txt
 
 # M2 needs PostgreSQL 16 SERVER binaries (initdb, pg_ctl) for its throwaway test cluster; it fails loudly if they are missing.
-.PHONY: test-public test-public-db test-public-ui demo-snapshot product-shots demo-public evidence-m10 negative-check-m10 verify-m10 test-review test-review-ui demo-dense evidence-m9 negative-check-m9 verify-m9 test-handoff test-handoff-ui evidence-m8 negative-check-m8 verify-m8 test-dispatch test-send-races evidence-m7 negative-check-m7 verify-m7 test-approval test-ui demo evidence-m6 negative-check-m6 verify-m6 test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
+.PHONY: test-public test-public-db test-public-ui demo-snapshot sample-demo product-shots demo-public evidence-m10 negative-check-m10 verify-m10 test-review test-review-ui demo-dense evidence-m9 negative-check-m9 verify-m9 test-handoff test-handoff-ui evidence-m8 negative-check-m8 verify-m8 test-dispatch test-send-races evidence-m7 negative-check-m7 verify-m7 test-approval test-ui demo evidence-m6 negative-check-m6 verify-m6 test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
 
 # Create the virtualenv and install the hashed lockfile (refuses unhashed or mismatched packages).
 # The full transcript, including `pip check` and the resulting package list, is saved as evidence. Re-running rewrites it.
@@ -351,7 +351,7 @@ M10_EVIDENCE := artifacts/milestones/M10
 # The site over HTTP without a database: routes, headers, banner, honest claims, the read-only dataset, the form, limits and every abuse case.
 test-public:
 	mkdir -p $(M10_EVIDENCE)
-	$(M2_PYTEST) tests/test_public_site.py tests/test_product_name.py tests/test_public_legal.py --junitxml=$(M10_EVIDENCE)/public_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public.log
+	$(M2_PYTEST) tests/test_public_site.py tests/test_product_name.py tests/test_public_legal.py tests/test_sample_demo.py --junitxml=$(M10_EVIDENCE)/public_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public.log
 
 # The site's storage on a real PostgreSQL 16: the SQL, the least-privilege login, caps under a race, the operator's command line.
 test-public-db:
@@ -361,11 +361,16 @@ test-public-db:
 # The site in Chromium at 390 px and 1280 px: axe, keyboard, the demo with every action off, the form's states, waking up, no cookie.
 test-public-ui:
 	rm -rf $(M10_EVIDENCE)/browser; mkdir -p $(M10_EVIDENCE)/browser
-	MDA_BROWSER_OUT=$(M10_EVIDENCE)/browser $(M2_PYTEST) tests/test_public_ui_browser.py --junitxml=$(M10_EVIDENCE)/public_ui_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public_ui.log
+	MDA_BROWSER_OUT=$(M10_EVIDENCE)/browser $(M2_PYTEST) tests/test_public_ui_browser.py tests/test_sample_demo_browser.py --junitxml=$(M10_EVIDENCE)/public_ui_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public_ui.log
 
 # Rebuild the public demo's fixed dataset from the dense demo (synthetic; the real pipeline). Review the diff before committing it.
 demo-snapshot:
 	$(PY) scripts/build_demo_snapshot.py
+
+# The live public demo's dataset: the hands-on sample cases from docs/sample_demo/docsdue-fixture-test-manifest.csv, each from its fixture, recorded
+# from the real API on a throwaway PostgreSQL 16 (scripts/build_sample_demo.py). Review the diff before committing it.
+sample-demo:
+	$(PY) scripts/build_sample_demo.py
 
 # The landing page's pictures: real screenshots of the demo's own screens (Chromium over the synthetic snapshot, nothing leaves the machine).
 # Re-run after a change to the review screens or the dataset, and look at every picture before committing it.

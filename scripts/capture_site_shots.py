@@ -25,7 +25,7 @@ def main(argv=None) -> int:
     snap = json.loads((pathlib.Path(a.src) / "public" / "demo_snapshot" / "index.json").read_text())
     q = snap["responses"][f"/v1/tenants/{snap['tenant_id']}/queue"]["json"]["items"]
     wrong_period = next(x["id"] for x in q if x["exception"]["code"] == "wrong_period")
-    ready = next(x["id"] for x in q if x["lane"] == "ready_to_send")
+    ready = next((x["id"] for x in q if x["lane"] == "ready_to_send"), None) or next(c["job_id"] for c in snap["cases"] if c["id"] == "DD-03")   # the sample cases: a case's draft page
 
     class Store:
         def __init__(self, fail=False): self.fail = fail
@@ -74,7 +74,7 @@ def main(argv=None) -> int:
                 page.goto(main_url + "/demo"); page.wait_for_selector("ol#rows li[data-job]"); shot("demo-queue")
                 page.goto(main_url + "/demo#/clients"); page.wait_for_selector("#client-rows li[data-client]"); shot("demo-clients")
                 page.goto(main_url + f"/demo#/job/{wrong_period}/review"); page.wait_for_selector("text=Structured chase facts"); page.wait_for_timeout(400); shot("demo-review")
-                page.goto(main_url + f"/demo#/job/{ready}/draft"); page.wait_for_selector("#chain .steps"); shot("demo-draft")
+                page.goto(main_url + f"/demo#/job/{ready}/draft"); page.wait_for_selector("#chain .steps, section.casenote"); shot("demo-draft")
                 held = []
                 page.route("**/v1/me", lambda route: held.append(route))
                 page.goto(main_url + "/demo", wait_until="domcontentloaded"); page.wait_for_selector("text=Waking up the demo server", timeout=10_000); shot("demo-waking")

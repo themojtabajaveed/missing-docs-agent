@@ -16,7 +16,11 @@ from test_upload_page_browser import WIDTHS
 OUT = pathlib.Path(os.environ["MDA_BROWSER_OUT"]) if os.environ.get("MDA_BROWSER_OUT") else None
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
+# The review screen's features (overdue marks, approved drafts and their proof chain, not-delivered chases, printing...) are tested on the M10
+# demo's 20-job dataset, kept as a fixture: the live public demo now serves the hands-on sample cases instead, which do not contain those
+# states (tests/test_sample_demo_browser.py tests the live demo). Same recording format, same public app, same screen.
+LEGACY = ROOT / "tests" / "fixtures" / "m10_demo_snapshot"
+SNAP = json.loads((LEGACY / "index.json").read_text())
 
 
 class Store:
@@ -32,7 +36,7 @@ def public():
     ticks = itertools.count()
     settings = Settings(database_url="postgresql://fake.invalid/db", operator_name="Example Operator (test)", contact_email="privacy@example.test",
                         form_secret=b"b" * 32, pages_burst=5000, pages_per_minute=60000, per_ip_pilot_per_hour=100)
-    app = P.create_public_app(settings, store=store, clock=lambda: time.time() + 5 * next(ticks))     # each reading 5 s later: never "too fast"
+    app = P.create_public_app(settings, snapshot_dir=LEGACY, store=store, clock=lambda: time.time() + 5 * next(ticks))     # each reading 5 s later: never "too fast"
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", access_log=False))
     t = threading.Thread(target=srv.run, daemon=True); t.start()
@@ -332,7 +336,7 @@ def test_on_a_phone_the_tabs_and_the_decision_sit_in_the_thumb_zone(public, brow
         rail = page.evaluate("() => { const r = document.querySelector('.rail').getBoundingClientRect(); return {top: r.top, bottom: r.bottom, left: r.left, h: r.height,"
                              " vh: innerHeight, tabs: [...document.querySelectorAll('.rail a')].map(a => a.getBoundingClientRect().height)}; }")
         if width == "desktop":
-            assert rail["left"] == 0 and rail["top"] <= 60 and rail["h"] > 600, rail
+            assert rail["left"] == 0 and rail["top"] <= 120 and rail["h"] > 600, rail          # under the banner and the demo controls
             assert page.evaluate("getComputedStyle(document.querySelector('section[aria-label=\"Selected job\"]') || document.body).position") != "sticky"
             return
         assert abs(rail["bottom"] - rail["vh"]) < 1 and rail["top"] > rail["vh"] / 2, ("the tab bar sits at the bottom", rail)
@@ -482,7 +486,7 @@ def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width
         page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
         assert page.locator("ol#rows li[data-job]").count() == 20 and page.title() == f"{product.NAME} demo: review queue"
         banner = page.locator(".demo-banner").inner_text()
-        assert banner.startswith(pages.BANNER) and "nothing is saved or sent" in banner and pages.uk_date(SNAP["built_at"]) in banner
+        assert banner == pages.DEMO_BANNER and pages.uk_date(SNAP["built_at"]) in page.locator(".demo-tools").inner_text()
         assert page.locator("#me").inner_text() == "DV"
         first = page.locator("ol#rows li[data-selected='true']").get_attribute("data-job")
         page.keyboard.press("j"); assert page.locator("ol#rows li[data-selected='true']").get_attribute("data-job") != first, "J moves"
