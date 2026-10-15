@@ -58,6 +58,18 @@
   const ageShort = (r) => r.age_days === null || r.age_days === undefined ? "age unknown" : r.age_days === 0 ? "today" : r.age_days === 1 ? "1 day" : r.age_days + " days";
   const ageLong = (r) => r.age_since ? (r.age_days === 0 ? "Today" : (r.age_days === 1 ? "1 day" : r.age_days + " days")) + " in this state, " + r.age_basis + " (" + dayShort(r.age_since) + ")" : "";
   const jobName = (r) => r.title.replace(" - " + r.client, "");
+  // the day deadlines are counted from: the public demo's own dataset date (its ages are frozen on that day too), otherwise today in the UK
+  const AS_OF = (function () {
+    const m = document.querySelector('meta[name="mda-as-of"]'); if (m && /^\d{4}-\d{2}-\d{2}$/.test(m.content)) return m.content;
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); }
+  })();
+  const daysUntil = (iso) => Math.round((Date.parse(iso.slice(0, 10) + "T00:00:00Z") - Date.parse(AS_OF + "T00:00:00Z")) / 86400000);
+  // display only: an unfinished job whose deadline has passed is marked overdue (the order and the lanes are the server's)
+  const overdue = (r) => !!(r.due_date && r.group !== "complete" && daysUntil(r.due_date) < 0);
+  const nDays = (n) => n === 1 ? "1 day" : n + " days";
+  const dueLine = (r) => r.due_date && r.group !== "complete" ? (overdue(r)
+      ? h("p", { class: "flag overdue-flag", "data-overdue": String(-daysUntil(r.due_date)) }, "Overdue: VAT was due " + day(r.due_date) + ", " + nDays(-daysUntil(r.due_date)) + (DEMO ? " before this dataset's date." : " ago."))
+      : h("p", { class: "small muted", "data-due-in": String(daysUntil(r.due_date)) }, daysUntil(r.due_date) === 0 ? "VAT is due today." : "VAT due in " + nDays(daysUntil(r.due_date)) + (DEMO ? ", counted from this dataset's date." : "."))) : null;
   function reasonForm(label, button, onSubmit, opts) {
     const id = "f" + Math.random().toString(36).slice(2);
     const input = h("input", { type: "text", id, required: true, minlength: "3", maxlength: "500", autocomplete: "off" });
@@ -155,10 +167,10 @@
     if (S.sel >= rows.length) S.sel = Math.max(0, rows.length - 1);
     ol.replaceChildren(...(rows.length ? rows.map((r, i) => {
       const box = h("input", { type: "checkbox", "aria-label": "Select " + r.client, checked: S.picked.has(r.id), onchange: (ev) => { ev.target.checked ? S.picked.add(r.id) : S.picked.delete(r.id); renderBulk(); } });
-      const meta = [jobName(r), r.due_date ? "due " + dayShort(r.due_date) : "no due date", ageShort(r), r.owner.initials].join(" · ");
+      const due = !r.due_date ? "no due date" : overdue(r) ? h("span", { class: "overdue" }, "Overdue since " + dayShort(r.due_date)) : "due " + dayShort(r.due_date);
       return h("li", { "data-selected": String(i === S.sel), "data-job": r.id }, box,
         h("button", { type: "button", class: "rowbtn", "aria-current": i === S.sel ? "true" : null, onclick: () => { S.sel = i; renderList(); }, ondblclick: () => go("#/job/" + r.id + "/review") },
-          h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2", text: meta })));
+          h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2" }, jobName(r) + " · ", due, " · " + ageShort(r) + " · " + r.owner.initials)));
     }) : [h("li", { class: "empty" }, "No job matches these filters.")]));
     renderBulk();
     renderPreview(rows[S.sel]);
@@ -187,6 +199,7 @@
     const parts = [h("h2", { class: "serif", style: null }, h("span", { class: "serif", text: r.client })),
       h("p", { class: "muted", text: [jobName(r), r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : "Unassigned", r.due_date ? "VAT due " + day(r.due_date) + " (derived)" : "no due date"].join(" / ") }),
       r.age_since ? h("p", { class: "small muted", "data-age": String(r.age_days), text: ageLong(r) }) : null,
+      dueLine(r),
       h("div", { class: "qhead" }, chip(r.exception.chip, r.tone), h("span", { class: "sel", text: "Selected " + String(idx + 1).padStart(2, "0") + " / " + String(rows.length).padStart(2, "0") })),
       h("hr"), h("h3", { text: heading })];
     if (r.exception.explanation) parts.push(h("p", { class: "muted", text: r.exception.explanation }));
@@ -506,7 +519,7 @@
       return h("li", { class: "norow", "data-client": c.id, "data-selected": String(sel && c.id === sel.id) },
         h("a", { class: "rowbtn", href: "#/clients/" + c.id, "aria-current": sel && c.id === sel.id ? "true" : null },
           h("span", { class: "l1" }, h("span", { class: "name serif", text: c.name }), w ? chip(w.exception.chip, w.tone) : chip("No jobs", "neutral")),
-          h("span", { class: "l2", text: [c.reference || "no reference", js.length + (js.length === 1 ? " job" : " jobs"), w && w.due_date ? "next due " + dayShort(w.due_date) : null].filter(Boolean).join(" · ") })));
+          h("span", { class: "l2", text: [c.reference || "no reference", js.length + (js.length === 1 ? " job" : " jobs"), w && w.due_date ? (overdue(w) ? "overdue since " : "next due ") + dayShort(w.due_date) : null].filter(Boolean).join(" · ") })));
     }) : [h("li", { class: "empty" }, "No client matches this search.")]);
     const detail = h("section", { class: "preview", id: "client-detail", "aria-label": "Selected client" });
     if (sel) {
@@ -516,6 +529,7 @@
         h("hr"), h("h3", { text: js.length ? "Jobs (" + js.length + ")" : "No jobs yet" }),
         js.length ? h("ol", { class: "jobs" }, js.map(r => h("li", { "data-job": r.id },
           h("div", { class: "l1" }, h("strong", { text: jobName(r) }), chip(r.exception.chip, r.tone)),
+          overdue(r) ? h("p", { class: "small overdue", text: "Overdue since " + dayShort(r.due_date) }) : null,
           h("p", { class: "small muted", text: [r.period_text || (dayShort(r.period_start) + " to " + dayShort(r.period_end)), r.due_date ? "VAT due " + dayShort(r.due_date) + " (derived)" : "no due date", ageShort(r),
             r.latest_draft ? "draft " + (DRAFT_TEXT[r.latest_draft.status] || r.latest_draft.status).toLowerCase() : "no draft"].join(" · ") }),
           h("div", { class: "buttons" }, h("a", { class: "btn", href: "#/job/" + r.id + "/review" }, "Review evidence"), h("a", { class: "btn", href: "#/job/" + r.id + "/draft" }, "Chase draft"))))) : null,
