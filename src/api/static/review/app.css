@@ -246,3 +246,24 @@ table.simple th { font-size: .72rem; letter-spacing: .06em; text-transform: uppe
 /* UX P1.3: a long list stays cheap (rows off screen are not rendered, yet stay in the page for find and screen readers); a wait is shown */
 .rows li { content-visibility: auto; contain-intrinsic-size: auto 49px; }
 main[aria-busy] { cursor: progress; }
+
+/* UX P1.4: the command palette and the shortcut sheet, the one floating layer (UX_PLAN.md section 4: level 1) */
+dialog.sheet { border: 1px solid var(--rule-strong, #cfc8bb); border-radius: 10px; padding: 0; width: min(36rem, calc(100vw - 2rem)); max-height: min(80vh, 42rem);
+               background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgb(28 27 25 / .06), 0 12px 32px -8px rgb(28 27 25 / .22); }
+dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
+#palette input { width: 100%; max-width: none; border: 0; border-bottom: 1px solid var(--rule); border-radius: 10px 10px 0 0; padding: .9rem 1rem; font-size: 1rem; min-height: 48px; }
+#palette ul { list-style: none; margin: 0; padding: .35rem; max-height: 22rem; overflow-y: auto; }
+#palette li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem .65rem; border-radius: 6px; cursor: pointer; min-height: 36px; }
+#palette li[aria-selected="true"] { background: var(--soft); box-shadow: inset 3px 0 0 var(--accent); }
+#palette li.empty { color: var(--muted); cursor: default; }
+#palette .pl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.palette-foot { margin: 0; padding: .5rem 1rem; border-top: 1px solid var(--rule); }
+#keys { padding: 1rem 1.25rem 1.25rem; }
+#keys .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .4rem; }
+#keys h3 { margin: 1rem 0 .3rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.keys-table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.keys-table th { text-align: left; font-weight: 400; padding: .3rem 1rem .3rem 0; white-space: nowrap; vertical-align: top; }
+.keys-table td { padding: .3rem 0; border-top: 1px solid var(--rule); }
+[data-single-switch][aria-pressed="false"] { border-color: var(--ink); }
+@media (prefers-reduced-motion: no-preference) { dialog.sheet[open] { animation: mda-in 160ms cubic-bezier(.2, 0, 0, 1); } }
+@keyframes mda-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

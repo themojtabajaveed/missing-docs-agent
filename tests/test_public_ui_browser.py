@@ -180,6 +180,52 @@ def test_moving_through_600_jobs_stays_instant_and_changes_two_rows_not_the_list
 
 
 @pytest.mark.parametrize("width", list(WIDTHS))
+def test_keyboard_first_palette_and_sheet_and_single_keys_can_be_turned_off(public, browser, width):
+    """UX P1.4 and WCAG 2.1.4 (Character Key Shortcuts, Level A): Ctrl K opens a real dialog that finds any job, client or action and runs
+    it; ? opens the list of keys; single-key shortcuts can be turned off (and stay off after a reload) while Ctrl K, Esc, Enter and the
+    arrows keep working; G then C goes to clients; A on a draft moves to Approve and never approves."""
+    base, _ = public
+    ctx, net = guarded(browser, width, bypass=True)
+    seen = methods(ctx)
+    try:
+        page = ctx.new_page()
+        q = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
+        target = next(x for x in q if x["exception"]["code"] == "wrong_client")
+        page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        sel = lambda: page.locator("ol#rows li[data-selected='true']").get_attribute("data-job")
+        page.keyboard.press("Control+k"); page.wait_for_selector("dialog#palette[open]")
+        assert page.evaluate("document.activeElement.id") == "palette-input"
+        page.keyboard.type(target["client"][:8].lower())
+        first = page.locator("#palette li[role=option]").first
+        assert target["client"] in first.inner_text() and first.get_attribute("aria-selected") == "true"
+        axe(page, "demo-palette", width)
+        page.keyboard.press("Enter"); page.wait_for_url(f"**#/job/{target['id']}/review"); page.wait_for_selector("[data-why]")
+        assert page.locator("dialog#palette[open]").count() == 0
+        page.keyboard.press("Escape"); page.wait_for_selector("ol#rows li[data-job]")
+        page.keyboard.press("?"); page.wait_for_selector("dialog#keys[open]")
+        axe(page, "demo-keys", width)
+        page.locator("[data-single-switch]").click()
+        assert page.locator("[data-single-switch]").get_attribute("aria-pressed") == "false"
+        page.keyboard.press("Escape"); assert page.locator("dialog#keys[open]").count() == 0
+        before = sel(); page.keyboard.press("j"); assert sel() == before, "J does nothing while single-key shortcuts are off"
+        assert "Single-key shortcuts are off." in page.locator("#keys-hint").inner_text()
+        page.reload(); page.wait_for_selector("ol#rows li[data-job]")
+        before = sel(); page.keyboard.press("j"); assert sel() == before, "and they stay off after a reload"
+        page.locator(f"ol#rows li[data-selected='true'] .rowbtn").focus(); page.keyboard.press("ArrowDown"); assert sel() != before, "the arrows in the list stay on"
+        page.keyboard.press("Control+k"); page.wait_for_selector("dialog#palette[open]")
+        page.keyboard.type("turn single"); page.keyboard.press("Enter")
+        assert page.locator("dialog#palette[open]").count() == 0 and "Single-key shortcuts are on." in page.locator("#status").inner_text()
+        page.locator("main").focus(); before = sel(); page.keyboard.press("j"); assert sel() != before, "J moves again"
+        page.keyboard.press("g"); page.keyboard.press("c"); page.wait_for_url("**#/clients"); page.wait_for_selector("#client-rows li[data-client]")
+        ready = next(x for x in q if x["lane"] == "ready_to_send")
+        page.goto(f"{base}/demo#/job/{ready['id']}/draft"); page.wait_for_selector("[data-status-sentence]")
+        page.locator("main").focus(); page.keyboard.press("a")
+        assert "Demo only: nothing is saved or sent." in page.locator("#status").inner_text(), "in the demo A says so; it approves nothing"
+        assert set(seen) == {"GET"} and net["blocked"] == [] and ctx.cookies() == []
+    finally: ctx.close()
+
+
+@pytest.mark.parametrize("width", list(WIDTHS))
 def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width):
     base, _ = public
     ctx, net = guarded(browser, width, bypass=True)
