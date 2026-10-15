@@ -365,6 +365,58 @@ def test_on_a_phone_the_tabs_and_the_decision_sit_in_the_thumb_zone(public, brow
     finally: ctx.close()
 
 
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_undo_is_offered_for_local_actions_only_and_never_for_a_decision(public, browser, width):
+    """UX P2.4 (R8, C-4): clearing the search (Esc), the lane (0) or every filter ("Show every job") offers Undo in a toast for 10 seconds,
+    held while the pointer is on it. Undo puts back exactly what was cleared and focus where it was. Leaving the screen drops the offer.
+    No decision is ever undone this way: every undoable action is screen state, and none of them calls the API."""
+    from test_staff_ui_browser import axe_source
+    js = (ROOT / "src/api/static/review/app.js").read_text()
+    calls = [ln for ln in js.splitlines() if "undoable(" in ln and "function undoable" not in ln]
+    assert len(calls) == 3 and not any("api(" in ln or "act(" in ln for ln in calls), calls
+    assert "const filtersBack = (f, focus) => async () => {" in js and "api(" not in js.split("const filtersBack")[1].split("\n  function keysHint")[0]
+    base, _ = public
+    ctx, net = guarded(browser, width, bypass=True)
+    try:
+        page = ctx.new_page(); page.clock.install()
+        toast = page.locator("#toast")
+        rows = lambda: page.locator("ol#rows li[data-job]").count()
+        page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        assert toast.count() == 1 and toast.get_attribute("role") == "status" and toast.inner_text() == "", "the live region is there, empty, from the start"
+        page.fill("#q-search", "Harrowgate"); page.wait_for_function("document.querySelectorAll('ol#rows li[data-job]').length === 1")
+        page.press("#q-search", "Escape"); assert rows() == 20
+        assert toast.inner_text().startswith("Search cleared.") and toast.locator("button[data-undo]").inner_text() == "Undo"
+        box = toast.bounding_box(); vw = page.viewport_size
+        assert abs(box["x"] + box["width"] / 2 - vw["width"] / 2) < 2, "bottom centre"
+        rail = page.locator(".rail").bounding_box()
+        if width == "phone": assert box["y"] + box["height"] <= rail["y"], "clear of the tab bar"
+        toast.locator("button[data-undo]").click()
+        page.wait_for_function("document.querySelectorAll('ol#rows li[data-job]').length === 1")
+        assert page.input_value("#q-search") == "Harrowgate" and page.evaluate("document.activeElement.id") == "q-search" and toast.inner_text() == ""
+        page.press("#q-search", "Escape"); page.locator("main").focus()
+        page.keyboard.press("1"); page.keyboard.press("0")                       # a lane, then every lane
+        assert toast.inner_text().startswith("Every lane is shown.")
+        page.clock.run_for(9000); assert toast.inner_text() != ""
+        toast.hover(); page.clock.run_for(5000); assert toast.inner_text() != "", "held while the pointer is on it"
+        page.mouse.move(5, 5); page.clock.run_for(10500); assert toast.inner_text() == "", "gone after 10 seconds"
+        assert page.locator(".lanes button[aria-pressed='true']").count() == 0, "an expired offer changes nothing"
+        page.fill("#q-search", "zzz-nothing"); page.wait_for_selector("text=No job matches these filters.")
+        page.locator("ol#rows li.empty button").click(); page.wait_for_function("document.querySelectorAll('ol#rows li[data-job]').length === 20")
+        assert toast.inner_text().startswith("Filters cleared")
+        page.add_script_tag(content=axe_source())
+        res = page.evaluate("async () => await axe.run(document, {runOnly: ['region', 'color-contrast', 'target-size'], resultTypes: ['violations']})")
+        assert res["violations"] == [], [v["id"] for v in res["violations"]]
+        page.keyboard.press("Control+k"); page.fill("#palette-input", "undo"); page.keyboard.press("Enter")
+        page.wait_for_selector("text=No job matches these filters.")
+        assert page.input_value("#q-search") == "zzz-nothing" and toast.inner_text() == "", "the palette offers the same undo"
+        page.locator("ol#rows li.empty button").click(); assert toast.inner_text() != ""
+        q = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
+        page.goto(f"{base}/demo#/job/{q[0]['id']}/review"); page.wait_for_selector("section[aria-label='Finding']")
+        assert toast.inner_text() == "", "an undo only restores the screen it was made on"
+        assert net["blocked"] == []
+    finally: ctx.close()
+
+
 def test_a_chase_draft_prints_with_its_proof_chain_and_the_demo_label(public, browser):
     """UX P2.2: printed (or saved as PDF for the client file), a draft keeps the message, the proof chain with the full fingerprint and the
     demo's truth label, and drops the navigation and buttons."""

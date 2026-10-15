@@ -196,6 +196,9 @@ MUT = [
       "const overdue = (r) => false;", [TU], ["overdue_jobs_are_marked"]),
     M("ui: the queue prints 'null' while jobs need a person", JS, '      doneForNow(q) || "",', "      doneForNow(q),", [TU], ["says_when_it_is_done"]),
     M("ui: on a phone the sections are a bar at the top, out of thumb reach", CS, "  .rail { position: fixed; top: auto; bottom: 0;", "  .rail { position: sticky; top: 0; bottom: auto;", [TU], ["thumb_zone"]),
+    M("ui: Undo puts nothing back", JS, "    Object.assign(S, f); S.sel = 0; await queue(true);", "    S.sel = 0; await queue(true);", [TU], ["undo_is_offered"]),
+    M("ui: the undo toast never goes away", JS, "S.toastTimer = setTimeout(() => toast(null), TOAST_MS);", "S.toastTimer = 0;", [TU], ["undo_is_offered"]),
+    M("ui: an undo outlives the screen it was made on", JS, "    if (S.undo && S.undoAt !== location.hash) toast(null);\n", "", [TU], ["undo_is_offered"]),
     M("ui: on a phone the decision scrolls away with the finding", CS, "  .actionbar .main, .decide { position: sticky;", "  .actionbar .main, .decide { position: static;", [TU], ["thumb_zone"]),
 ]
 
