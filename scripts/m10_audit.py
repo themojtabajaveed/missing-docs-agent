@@ -70,7 +70,7 @@ def cmd_lifecycle(a):
                    "# Synthetic data only. Nothing is deployed and the system sends nothing.")
         for path, head in (("/", "Know which client documents"), ("/demo", f"{product.NAME} demo"), ("/pilot", "Request a pilot"), ("/privacy", "Privacy notice")):
             r = req(f"the {path} page", "GET", path, 200)
-            expect(pages.BANNER in r.text and head in r.text, f"{path}: the banner and its content")
+            expect((pages.DEMO_BANNER if path == "/demo" else pages.BANNER) in r.text and head in r.text, f"{path}: the banner and its content")
             expect(r.headers.get("content-security-policy") == P.CSP and "strict-transport-security" in r.headers and r.headers.get("x-frame-options") == "DENY"
                    and "set-cookie" not in r.headers, f"{path}: CSP, HSTS, frame denial, and no cookie")
         r = req("the demo dataset: who is visiting", "GET", "/v1/me", 200, show=lambda r: json.dumps(r.json())[:300])

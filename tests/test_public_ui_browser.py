@@ -332,7 +332,7 @@ def test_on_a_phone_the_tabs_and_the_decision_sit_in_the_thumb_zone(public, brow
         rail = page.evaluate("() => { const r = document.querySelector('.rail').getBoundingClientRect(); return {top: r.top, bottom: r.bottom, left: r.left, h: r.height,"
                              " vh: innerHeight, tabs: [...document.querySelectorAll('.rail a')].map(a => a.getBoundingClientRect().height)}; }")
         if width == "desktop":
-            assert rail["left"] == 0 and rail["top"] <= 60 and rail["h"] > 600, rail
+            assert rail["left"] == 0 and rail["top"] <= 120 and rail["h"] > 600, rail          # under the banner and the demo controls
             assert page.evaluate("getComputedStyle(document.querySelector('section[aria-label=\"Selected job\"]') || document.body).position") != "sticky"
             return
         assert abs(rail["bottom"] - rail["vh"]) < 1 and rail["top"] > rail["vh"] / 2, ("the tab bar sits at the bottom", rail)
@@ -482,7 +482,7 @@ def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width
         page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
         assert page.locator("ol#rows li[data-job]").count() == 20 and page.title() == f"{product.NAME} demo: review queue"
         banner = page.locator(".demo-banner").inner_text()
-        assert banner.startswith(pages.BANNER) and "nothing is saved or sent" in banner and pages.uk_date(SNAP["built_at"]) in banner
+        assert banner == pages.DEMO_BANNER and pages.uk_date(SNAP["built_at"]) in page.locator(".demo-tools").inner_text()
         assert page.locator("#me").inner_text() == "DV"
         first = page.locator("ol#rows li[data-selected='true']").get_attribute("data-job")
         page.keyboard.press("j"); assert page.locator("ol#rows li[data-selected='true']").get_attribute("data-job") != first, "J moves"

@@ -123,11 +123,11 @@ def test_every_page_carries_the_banner_and_no_inline_script_or_style():
     c, _, _ = site()
     for p in HTML_PAGES:
         html = c.get(p).text
-        assert pages.BANNER in html, p
+        assert (pages.DEMO_BANNER if p == "/demo" else pages.BANNER) in html, p
         assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html, re.I) and not re.search(r"\sstyle\s*=", html, re.I) and not re.search(r"\son[a-z]+\s*=", html, re.I), p
         assert not re.search(r"""(src|href)\s*=\s*["']?(https?:)?//""", html.replace('href="mailto:', 'href="x')), f"{p} loads nothing from another origin"
     demo = c.get("/demo").text
-    assert '<meta name="mda-demo" content="1">' in demo and "nothing is saved or sent" in demo and SNAP["built_at"][:10] in demo
+    assert '<meta name="mda-demo" content="1">' in demo and pages.DEMO_BANNER in demo and SNAP["built_at"][:10] in demo
 
 
 def test_the_claims_are_honest():

@@ -9,6 +9,9 @@ from html import escape as e
 import product
 
 BANNER = "Synthetic data. Not for real client documents."
+# the hands-on sample demo (/demo): these two sentences are shown exactly as written, and tests compare them character for character
+DEMO_BANNER = "Interactive demo using sample data. Changes reset. No real documents or emails."
+UPLOAD_REFUSAL = "To try it with your own files, contact us."
 NOTICE_VERSION = "2026-10-14"
 CLOSED = {"switched_off": "Pilot requests are closed at the moment.",
           "operator_not_set": "Pilot requests open once the operator's name and contact address are published in the privacy notice.",

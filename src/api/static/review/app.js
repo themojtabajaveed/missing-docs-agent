@@ -7,7 +7,7 @@
   // the public demo site (M10) serves this screen with <meta name="mda-demo">: a fixed synthetic dataset, read-only, no sign-in
   const DEMO = !!document.querySelector('meta[name="mda-demo"]');
   const DEMO_NOTE = "Demo only: nothing is saved or sent.";
-  const S = { token: null, tenant: null, me: null, role: null, q: null, sel: 0, view: "all", lane: null, owner: "everyone", search: "", picked: new Set(), docs: {} };
+  const S = { token: null, tenant: null, me: null, role: null, q: null, sel: 0, view: "all", lane: null, owner: "everyone", search: "", picked: new Set(), docs: {}, sandbox: {} };
   const main = () => document.getElementById("main");
   const LANE_TEXT = { not_delivered: "Not delivered", needs_decision: "Needs decision", ready_to_send: "Ready to send", waiting_on_client: "Waiting on client" };
   const LANE_TONE = { not_delivered: "red", needs_decision: "amber", ready_to_send: "neutral", waiting_on_client: "neutral" };
@@ -909,6 +909,28 @@
     else if (k >= "1" && k <= "4" && S.q) { const l = S.q.lanes[Number(k) - 1]; S.lane = S.lane === l ? null : l; S.view = "all"; S.sel = 0; queue(true); }
     else if (k === "0") { const was = filtersNow(); S.lane = null; S.view = "all"; S.sel = 0; queue(true); if (was.lane) undoable("Every lane is shown.", filtersBack(was)); }
   }
+  // the hands-on sample demo: what a visitor changes lives in this tab's memory only (S.sandbox), never in storage and never on the server;
+  // Reset puts every sample case back. "Upload documents" accepts no file, whether clicked or dropped on, and says how to try your own.
+  function refuseUpload() {
+    const b = document.getElementById("demo-upload"), msg = document.getElementById("demo-upload-msg"); if (!b || !msg) return;
+    const text = b.dataset.refusal || "", at = text.indexOf("contact us");
+    msg.replaceChildren(...(at < 0 ? [text] : [text.slice(0, at), h("a", { href: "/pilot", text: "contact us" }), text.slice(at + "contact us".length)]));
+  }
+  function resetDemo() {
+    S.sandbox = {}; S.q = null; S.docs = {}; S.picked.clear(); S.view = "all"; S.lane = null; S.owner = "everyone"; S.search = ""; S.sel = 0; S.flash = null;
+    toast(null); document.querySelectorAll("dialog[open]").forEach(d => d.close());
+    const msg = document.getElementById("demo-upload-msg"); if (msg) msg.replaceChildren();
+    const done = () => say("The demo has been reset. Every sample case is back to how it started.");
+    if (location.hash === "#/queue") route().then(done); else { S.flash = "The demo has been reset. Every sample case is back to how it started."; go("#/queue"); }
+  }
+  function wireDemo() {
+    const up = document.getElementById("demo-upload"), reset = document.getElementById("demo-reset");
+    if (up) up.addEventListener("click", refuseUpload);
+    if (reset) reset.addEventListener("click", resetDemo);
+    const files = (ev) => ev.dataTransfer && [...(ev.dataTransfer.types || [])].includes("Files");
+    document.addEventListener("dragover", (ev) => { if (files(ev)) { ev.preventDefault(); ev.dataTransfer.dropEffect = "none"; } });
+    document.addEventListener("drop", (ev) => { if (files(ev)) { ev.preventDefault(); refuseUpload(); } });   // a dropped file is never read
+  }
   function takeToken() {
     const frag = new URLSearchParams((location.hash || "").slice(1));
     if (!frag.get("token")) return false;
@@ -934,6 +956,7 @@
       window.addEventListener("hashchange", () => { if (!DEMO && takeToken()) { start().catch(e => say(e.message, true)); return; } route(); });
       document.addEventListener("keydown", onKey);
       toastRegion();
+      if (DEMO) wireDemo();
       window.addEventListener("offline", () => say("You are offline. Nothing is lost; this screen refreshes when you are back.", false, "offline"));
       window.addEventListener("online", () => { route().then(() => say("Back online. This screen has been refreshed.")); });
       document.querySelector(".skip").addEventListener("click", (ev) => { ev.preventDefault(); main().focus(); });
