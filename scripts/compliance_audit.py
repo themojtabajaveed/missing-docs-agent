@@ -15,7 +15,7 @@ EVID = ROOT / "artifacts" / "compliance"
 from public import business                                            # noqa: E402
 NAME_LITERAL = "Docs" + "Due"                                          # built, never typed
 MIN_MUTATIONS = 20
-JUNIT = {"legal_junit.xml": 57, "legal_ui_junit.xml": 3}              # make test-compliance, make test-compliance-ui
+JUNIT = {"legal_junit.xml": 58, "legal_ui_junit.xml": 3}              # make test-compliance, make test-compliance-ui
 
 
 def write(name, data):
@@ -26,7 +26,7 @@ def write(name, data):
 def copy_tree() -> pathlib.Path:
     """The code, the tests and the deploy files the tests read, in a throwaway git repository (the tests list tracked files)."""
     d = pathlib.Path(tempfile.mkdtemp(prefix="compliance-neg-"))
-    for p in ("src", "tests", "db", "render.yaml", ".env.example", ".gitignore"):
+    for p in ("src", "tests", "db", "docs/compliance", "render.yaml", ".env.example", ".gitignore"):
         s = ROOT / p
         (shutil.copytree(s, d / p, ignore=shutil.ignore_patterns("__pycache__")) if s.is_dir() else shutil.copy(s, d / p))
     subprocess.run(["git", "init", "-q"], cwd=d, check=True); subprocess.run(["git", "add", "-A"], cwd=d, check=True)
@@ -55,7 +55,7 @@ MUT = [
     # ---- who runs the site, in one place
     M("footer: who runs the site is dropped", BU, "    return (f'<p class=\"foot-business\">{e(operated_by())} · {e(LOCATION)} · {mailto()}</p>'\n            f'<nav",
       "    return (f'<nav", [TL], ["names_who_runs_the_site"]),
-    M("footer: the refunds page is not linked", BU, ', ("/refunds", "Refunds"))', ")", [TL], ["names_who_runs_the_site"]),
+    M("footer: the refunds page is not linked", BU, ', ("/refunds", "Refunds")', "", [TL], ["names_who_runs_the_site"]),
     M("footer: the demo screen loses the legal links", AP, "\n                        + '<span aria-hidden=\"true\"> · </span>' + business.legal_links()))", "))", [TL], ["names_who_runs_the_site"]),
     M("contact: the address is typed into the layout as well", PG, "{business.footer_html()}</footer>", "{business.footer_html()}<p>" + business.CONTACT_EMAIL + "</p></footer>",
       [TL], ["written_once"]),
@@ -91,6 +91,11 @@ MUT = [
       '<p class="lede">Nothing is for sale here, so there is nothing to refund.</p>\n<p>Plans start at £29 per month.</p>', [TL], ["sells_nothing"]),
     M("terms: claims production readiness", LE, "<li>It is not deployed to any firm, no firm is using it, and it is not production-ready.</li>",
       "<li>It is not deployed to any firm yet, but it is production-ready.</li>", [TL], ["cannot_back_up"]),
+    M("accessibility: claims full conformance", LE, "The site does not meet all of it yet: the known problems are listed below.",
+      "The site fully meets it.", [TL], ["what_still_fails"]),
+    M("accessibility: a known problem is dropped", LE,
+      '    ("The demo", "Single-key shortcuts (J and K to move, R, D, the digits 0 to 4, / and ?) cannot be switched off.", "2.1.4 Character Key Shortcuts (A)"),\n', "",
+      [TL], ["what_still_fails"]),
     M("terms: the product name is typed", LE, "def terms() -> str:\n    n = e(product.NAME)", 'def terms() -> str:\n    n = "' + NAME_LITERAL + '"', [TL],
       ["never_type_the_product_name", "rename"]),
 ]
@@ -130,6 +135,13 @@ def cmd_verify(a):
     axe = json.loads((EVID / "browser" / "axe_results.json").read_text())
     if {x["width"] for x in axe} != {"phone", "desktop"} or any(x["violations"] for x in axe):
         problems.append("axe results are incomplete or record a WCAG violation on a legal page")
+    rep = EVID / "a11y" / "report.json"                                    # make audit-a11y: the whole site, evidence for docs/compliance/ACCESSIBILITY_AUDIT.md
+    if not rep.exists(): problems.append("missing deliverable: artifacts/compliance/a11y/report.json (make audit-a11y)")
+    else:
+        rows = json.loads(rep.read_text())["rows"]
+        public = [r for r in rows if not r["page"].startswith("demo-") and r["page"] != "maintenance"]
+        if len({r["page"] for r in rows}) < 17 or any(r["violations"] or r.get("focus_problems") or r.get("targets") or r["sideways"] for r in public):
+            problems.append("the accessibility audit is incomplete or records a failure on a public page")
     if business.POSTAL_ADDRESS is not None or business.VAT_NUMBER is not None or business.COMPANY_NUMBER is not None:
         problems.append("a business detail that the operator has not given is filled in")
     return finish(problems)

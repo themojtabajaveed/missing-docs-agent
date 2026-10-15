@@ -3,7 +3,7 @@
   "failing": [],
   "name": "control: unmutated copy passes the same test selection",
   "ok": true,
-  "tests_run": 15
+  "tests_run": 16
  },
  "mutations": [
   {
@@ -253,6 +253,28 @@
    "applied": true,
    "detected": true,
    "failing": [
+    "tests.test_public_legal::test_the_accessibility_statement_says_how_it_was_tested_and_what_still_fails"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "accessibility: claims full conformance",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
+    "tests.test_public_legal::test_the_accessibility_statement_says_how_it_was_tested_and_what_still_fails"
+   ],
+   "failing_total": 1,
+   "file": "src/public/legal.py",
+   "name": "accessibility: a known problem is dropped",
+   "tests_run": 1
+  },
+  {
+   "applied": true,
+   "detected": true,
+   "failing": [
     "tests.test_public_legal::test_a_rename_reaches_the_legal_pages_and_the_footer",
     "tests.test_public_legal::test_these_files_never_type_the_product_name"
    ],
@@ -262,7 +284,7 @@
    "tests_run": 2
   }
  ],
- "n_mutations": 23,
+ "n_mutations": 25,
  "ok": true,
  "problems": []
 }

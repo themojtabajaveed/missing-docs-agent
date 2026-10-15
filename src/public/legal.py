@@ -1,7 +1,8 @@
-"""The public site's legal pages: privacy notice, terms of use, cookies and refunds. DRAFTS: none has been reviewed by a solicitor, and each
-page says so until business.LEGAL_REVIEWED is set. They are written from facts only: who runs the site, where it is hosted and what the code
-does (docs/milestones/LEGAL_RISK_NOTES.md lists the open questions). Plain HTML, no script, UK spelling, every dynamic value escaped. Nothing
-here claims certification, compliance, customers or production readiness, and nothing says the product sends email.
+"""The public site's legal pages: privacy notice, terms of use, cookies, refunds and the accessibility statement. DRAFTS: none has been
+reviewed by a solicitor, and each page says so until business.LEGAL_REVIEWED is set. They are written from facts only: who runs the site,
+where it is hosted and what the code does (docs/milestones/LEGAL_RISK_NOTES.md lists the open questions). Plain HTML, no script, UK spelling,
+every dynamic value escaped. Nothing here claims certification, compliance, customers or production readiness, and nothing says the product
+sends email.
 
 The business details come from business.py and the product's name from product.NAME, both read at render time."""
 from html import escape as e
@@ -192,4 +193,50 @@ def refunds() -> str:
 </ul>
 <p>If we ever offer something for sale, we will publish its price, its terms, and how cancellations and refunds work, including the rights the law gives you, before you can buy it.</p>
 <p>Questions: {business.mailto()}.</p>
+</div>""")
+
+
+A11Y_TESTED = "14 October 2026"
+A11Y_KNOWN = (    # what the audit found and has not been fixed (docs/compliance/ACCESSIBILITY_AUDIT.md): (where, what, WCAG 2.2 success criterion)
+    ("The demo", "Single-key shortcuts (J and K to move, R, D, the digits 0 to 4, / and ?) cannot be switched off.", "2.1.4 Character Key Shortcuts (A)"),
+    ("The demo's lists", "Long client names are cut short with “…”, more so with larger letter and word spacing. The full name shows when you select the row.",
+     "1.4.12 Text Spacing (AA)"),
+    ("The demo", "The two-letter mark at the top of the menu may be read out as its letters rather than as the product's name (not yet checked with a "
+     "screen reader).", "4.1.2 Name, Role, Value (A)"),
+    ("Maintenance page", "While the site is closed for maintenance, the page shows without its styles, so its links are small.", "2.5.8 Target Size (Minimum) (AA)"),
+)
+
+
+def accessibility() -> str:
+    """The accessibility statement: the standard aimed at, how the site was tested and what was not, the known problems, and how to ask for
+    help. It claims nothing the audit did not show."""
+    known = "".join(f"<li><strong>{e(where)}:</strong> {e(what)} <span class=\"muted\">({e(sc)})</span></li>" for where, what, sc in A11Y_KNOWN)
+    return pages.layout("Accessibility", f"""<div class="wrap doc page-pad">
+<h1>Accessibility</h1>
+{_status()}
+<p class="lede">We want everyone to be able to use this site. We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. The site does not meet all of it yet: the known problems are listed below.</p>
+
+<h2>How we tested</h2>
+<p>Last tested on {e(A11Y_TESTED)}, on every public page, every state of the pilot form and the demo's four screens:</p>
+<ul>
+<li>automated checks with axe-core 4.10.3, using every WCAG 2.0, 2.1 and 2.2 level A and AA rule, in Chromium, at 320, 390 and 1280 pixels wide;</li>
+<li>a keyboard walk of each page, checking that every stop has a visible focus outline and that nothing covers it;</li>
+<li>the size and spacing of every link and button, text spacing increased as WCAG describes, and the layout at 320 pixels wide without sideways scrolling.</li>
+</ul>
+<p>Automated checks cannot find every problem.</p>
+
+<h2>What we have not tested yet</h2>
+<ul>
+<li>No one has tested the site with a screen reader, such as VoiceOver, NVDA or JAWS, or with voice control.</li>
+<li>We have tested only in Chromium, not in Safari or Firefox, and not on real phones or tablets.</li>
+</ul>
+
+<h2>Known problems</h2>
+<ul>
+{known}
+</ul>
+<p>The public pages themselves (the home page, the pilot form, and the privacy, terms, cookies, refunds and accessibility pages) passed every check above.</p>
+
+<h2>Tell us about a problem</h2>
+<p>If something on this site does not work for you, or you need its content in another format, email {business.mailto()}. Tell us the page and what went wrong. We will reply, and do what we reasonably can to help.</p>
 </div>""")

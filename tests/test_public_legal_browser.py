@@ -16,7 +16,7 @@ from test_upload_page_browser import axe_source, WIDTHS
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
 OUT = pathlib.Path(os.environ["MDA_COMPLIANCE_OUT"]) if os.environ.get("MDA_COMPLIANCE_OUT") else None
-LEGAL = {"/privacy": "Privacy notice", "/terms": "Terms of use", "/cookies": "Cookies", "/refunds": "Refunds"}
+LEGAL = {"/privacy": "Privacy notice", "/terms": "Terms of use", "/cookies": "Cookies", "/refunds": "Refunds", "/accessibility": "Accessibility"}
 WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]
 RESULTS = []
 
@@ -84,7 +84,7 @@ def test_no_page_or_demo_screen_stores_anything_on_the_device(site, browser):
     try:
         page = ctx.new_page()
         q = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
-        visits = [("/", "h1"), ("/pilot", "h1"), ("/privacy", "h1"), ("/terms", "h1"), ("/cookies", "h1"), ("/refunds", "h1"), ("/no-such-page", "h1"),
+        visits = [("/", "h1"), ("/pilot", "h1"), ("/privacy", "h1"), ("/terms", "h1"), ("/cookies", "h1"), ("/refunds", "h1"), ("/accessibility", "h1"), ("/no-such-page", "h1"),
                   ("/demo", "ol#rows li[data-job]"), ("/demo#/clients", "#client-rows li[data-client]"),
                   (f"/demo#/job/{q[0]['id']}/review", "section[aria-label='Finding'], main h1, main h2"), (f"/demo#/job/{q[0]['id']}/draft", "main h2")]
         for path, ready in visits:
