@@ -31,9 +31,10 @@ class Clock:
 
 
 def live(**env):
-    """The site as it would start in production: settings from the environment, the business details from business.py."""
+    """The site as it would start in production, with the pilot form switched on (it is off at launch): settings from the environment, the
+    business details from business.py."""
     store = Store()
-    s = from_env({"MDA_PUBLIC_DEMO": "1", "DATABASE_URL": "postgresql://fake.invalid/db", "DOCSDUE_FORM_SECRET": "k" * 40, **env})
+    s = from_env({"MDA_PUBLIC_DEMO": "1", "DATABASE_URL": "postgresql://fake.invalid/db", "DOCSDUE_FORM_SECRET": "k" * 40, "DOCSDUE_PILOT_FORM": "on", **env})
     return TestClient(P.create_public_app(s, store=store, clock=Clock()), raise_server_exceptions=False), store
 
 
@@ -53,15 +54,20 @@ def test_the_legal_pages_are_served_with_the_banner_safe_headers_and_no_cookie()
         assert pages.BANNER in page and f"<title>{TITLES[path]} · {html.escape(product.NAME)}</title>" in page and f"<h1>{TITLES[path]}</h1>" in page, path
         assert not re.search(r"<script|\sstyle\s*=|\son[a-z]+\s*=", page, re.I), f"{path}: no script, inline style or handler"
         assert not re.search(r"""(src|href)\s*=\s*["']?(https?:)?//""", page.replace('href="mailto:', 'href="x')), f"{path} loads nothing from another origin"
-        assert f"Version {business.LEGAL_VERSION}." in text(page) and "Draft: not yet reviewed by a solicitor." in text(page), path
+        assert f"Version {business.LEGAL_VERSION}." in text(page), path
+        wip = re.search(r'<div class="wip" role="note">(.*?)</div>', page, re.S)
+        assert wip and page.index(f"<h1>{TITLES[path]}</h1>") < wip.start() < page.index('<p class="muted">Version'), f"{path}: the work-in-progress banner sits right under the heading"
+        assert text(wip.group(1)) == f"Work in progress. This page is a draft. It has not been reviewed by a solicitor, and it may change. Questions: {business.CONTACT_EMAIL}.", path
 
 
-def test_the_draft_label_goes_only_when_a_solicitor_has_reviewed_the_pages(monkeypatch):
+def test_the_work_in_progress_banner_goes_only_when_a_solicitor_has_reviewed_the_pages(monkeypatch):
     c, _ = live()
     monkeypatch.setattr(business, "LEGAL_REVIEWED", True)
     for path in LEGAL:
-        t = text(c.get(path).text)
-        assert "Draft" not in t and f"Version {business.LEGAL_VERSION}." in t, path
+        page = c.get(path).text
+        assert 'class="wip"' not in page and "Work in progress" not in text(page) and f"Version {business.LEGAL_VERSION}." in text(page), path
+    for path in ("/", "/pilot", "/trust", "/demo"):
+        assert 'class="wip"' not in c.get(path).text, f"{path}: the banner is for the legal pages only"
 
 
 def test_the_privacy_notice_version_is_the_one_stored_with_each_request():
@@ -120,15 +126,23 @@ def test_a_change_to_the_business_details_is_one_line_and_reaches_every_page(mon
     assert "operated by Test Operator, an individual based in Testtown, Testland" in t and "Contact: hello@new-domain.example.test" in t
 
 
-def test_the_email_provider_named_in_the_privacy_notice_matches_the_contact_address():
-    assert business.CONTACT_EMAIL.lower().endswith("@gmail.com") == ("Gmail" in business.EMAIL_PROVIDER), \
+def test_the_email_provider_named_in_the_privacy_notice_matches_the_contact_address(monkeypatch):
+    assert business.CONTACT_EMAIL.lower().endswith("@gmail.com") == ("Gmail" in (business.EMAIL_PROVIDER or "")), \
         "change EMAIL_PROVIDER together with CONTACT_EMAIL: the privacy notice says who holds our emails"
     c, _ = live()
-    assert f"held by {business.EMAIL_PROVIDER}, under its own terms" in text(c.get("/privacy").text)
+    t = text(c.get("/privacy").text)
+    assert f"We reply to you from {business.CONTACT_EMAIL}" in t
+    if business.EMAIL_PROVIDER is None:
+        assert "held by the provider of that mailbox, under its own terms. That provider is not named here yet." in t, "a blank is said plainly, never guessed"
+        assert not re.search(r"Google|Microsoft|Outlook|Zoho|Proton|Fastmail", t), "no provider is named while it is a blank"
+    monkeypatch.setattr(business, "EMAIL_PROVIDER", "Example Mail Ltd")
+    t = text(c.get("/privacy").text)
+    assert "held by Example Mail Ltd, under its own terms" in t and "Example Mail Ltd may hold our emails with you outside the UK" in t
 
 
 def test_the_operator_details_come_from_business_py_not_the_environment():
-    env = {"MDA_PUBLIC_DEMO": "1", "DOCSDUE_OPERATOR_NAME": "Someone Else", "DOCSDUE_CONTACT_EMAIL": "other@example.test", "DATABASE_URL": "postgresql://h/d"}
+    env = {"MDA_PUBLIC_DEMO": "1", "DOCSDUE_OPERATOR_NAME": "Someone Else", "DOCSDUE_CONTACT_EMAIL": "other@example.test", "DATABASE_URL": "postgresql://h/d",
+           "DOCSDUE_PILOT_FORM": "on"}
     s = from_env(env)
     assert (s.operator_name, s.contact_email) == (business.OPERATOR_NAME, business.CONTACT_EMAIL) and s.form_open
     for f in ("render.yaml", ".env.example"):
@@ -160,14 +174,18 @@ def test_the_privacy_notice_covers_what_article_13_asks_for():
                  "your name, your firm, your work email and anything you write in the message box", "only to reply to you about a possible pilot",
                  "Our lawful basis is your consent", "withdraw it at any time", "legitimate interests in keeping the site safe",
                  "do not store your IP address", f"{db}, in {db_where}: stores pilot requests in our database", f"{web}, in {web_where}: runs this website",
-                 "Gmail", "outside the UK", "has not recognised India as protecting personal data adequately", "European Economic Area",
-                 "Up to 12 months after you send it", "a copy of the details", "correct them", "delete them", "restrict how we use them",
+                 "held by the provider of that mailbox" if business.EMAIL_PROVIDER is None else f"held by {business.EMAIL_PROVIDER}", "outside the UK",
+                 "has not recognised India as protecting personal data adequately", "European Economic Area",
+                 "There is no fixed period yet, and nothing deletes a request automatically: a request is deleted only when the operator deletes it by hand",
+                 "You can ask us to delete yours at any time", "a copy of the details", "correct them", "delete them", "restrict how we use them",
                  "common electronic format", "right to object", "We reply within one month", "acknowledge your complaint within 30 days",
                  "Information Commissioner's Office", "ico.org.uk", "no decision about you by automated means", "do not sell it or share it",
                  "This notice does not cover a pilot", "the version its sender saw"):
         assert must in t, must
-    for never in (r"\bEU[- ]only\b", r"\bUK[- ]only\b", r"legitimate interests: replying"):
+    for never in (r"\bEU[- ]only\b", r"\bUK[- ]only\b", r"legitimate interests: replying",
+                  r"\d+ months", r"kept for up to", r"then it is deleted", r"our emails about it"):    # no period or email deletion is promised that nothing enforces
         assert not re.search(never, t, re.I), never
+    assert "The demo uses sample data only, and this site keeps nothing you do in it." in t and "keyboard-shortcut setting" in t
 
 
 def test_hosting_is_stated_with_both_locations_on_the_privacy_and_cookie_pages():
@@ -202,9 +220,13 @@ def test_the_pilot_form_asks_only_for_name_firm_work_email_and_a_message_with_a_
 def test_the_cookie_page_says_what_the_site_does_and_why_there_is_no_banner():
     c, _ = live()
     t = text(c.get("/cookies").text)
-    for must in ("This site sets no cookies, and stores nothing else on your device", "local storage, session storage", "No analytics, tracking or advertising",
+    for must in ("This site sets no cookies. The one thing it can store on your device is a setting you choose in the demo",
+                 "keeps your choice (on or off) in its local storage, under the name mda.single-key-shortcuts", "Nothing is stored until you use the switch",
+                 "No other page or setting uses your browser's local storage, session storage", "No analytics, tracking or advertising",
                  "Nothing from other websites", "__cf_bm", "strictly necessary", "Why there is no cookie banner"):
         assert must in t, must
+    assert re.search(r'KEYS_PREF = "mda\.single-key-shortcuts"', (ROOT / "src/api/static/review/app.js").read_text()), "the page names the key the demo really uses"
+    assert "stores nothing else on your device" not in t and "No page, the demo included" not in t
     for path in (*HTML, "/demo", "/static/public.css"):
         assert "set-cookie" not in c.get(path).headers, path
 
@@ -271,4 +293,4 @@ def test_a_missing_operator_or_contact_is_said_plainly_and_the_form_stays_closed
     c = TestClient(P.create_public_app(s, store=Store(), clock=Clock()), raise_server_exceptions=False)
     t = text(c.get("/privacy").text)
     assert "not yet published" in t and "<form" not in c.get("/pilot").text
-    assert legal.privacy("<b>Op</b>", "a@b.example.test", 365).count("&lt;b&gt;Op&lt;/b&gt;") == 1, "the operator's name is escaped"
+    assert legal.privacy("<b>Op</b>", "a@b.example.test").count("&lt;b&gt;Op&lt;/b&gt;") == 1, "the operator's name is escaped"

@@ -149,6 +149,7 @@ def pilot_form(token: str, closed: str | None = None, errors: dict | None = None
 <div class="notice" role="status"><h2 class="notice-title">Requests are closed for now</h2>
 <p>{e(CLOSED.get(closed, CLOSED["switched_off"]))}</p>
 <p>Nothing has been collected.</p></div>
+{f"<p>To ask about a pilot, email {business.mailto()}.</p>" if closed != "operator_not_set" else ""}
 <p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/">About {e(product.NAME)}</a></p>
 </div>""", "pilot")
     def field(name, label, kind="text", maxlength=100, required=True, autocomplete=None, hint=None):
@@ -184,7 +185,7 @@ def pilot_form(token: str, closed: str | None = None, errors: dict | None = None
 <aside class="pilot-aside" aria-labelledby="next"><h2 id="next">What happens next</h2>
 <ol class="next">
 <li>We reply by email. Nothing is sent to you automatically.</li>
-<li>Your details are used only to reply about a possible pilot, and are kept for up to 12 months.</li>
+<li>Your details are used only to reply about a possible pilot. Nothing deletes them automatically; you can ask us to delete them at any time.</li>
 <li>There are no cookies, no analytics and no tracking on this site.</li>
 </ol>
 <p><a href="/privacy">Read the privacy notice</a></p></aside>
@@ -201,10 +202,9 @@ def pilot_thanks() -> str:
 </div>""", "pilot")
 
 
-def trust(built_at: str | None, retention_days: int) -> str:
+def trust(built_at: str | None) -> str:
     """UX P2.1: one page that says exactly what the demo does, stores and logs. Every sentence is a fact about this code (UX_10_OF_10 R10)."""
     n, fixed = e(product.NAME), uk_date(built_at)
-    months = max(1, round(retention_days / 30.4))
     return layout("What it does and does not do", f"""<div class="wrap doc page-pad">
 <p class="eyebrow">Plainly</p>
 <h1>What {n} does and does not do</h1>
@@ -221,8 +221,8 @@ def trust(built_at: str | None, retention_days: int) -> str:
 <li>It is not deployed to any firm, no firm uses it, and it holds no certification or compliance accreditation.</li>
 </ul></section>
 <section aria-labelledby="t-stores"><h2 id="t-stores">What this site stores</h2><ul>
-<li>Nothing from the demo. Looking around and pressing buttons stores nothing.</li>
-<li>If you send the pilot form, and only when the operator has set up storage: your name, firm, work email, message, the time you sent it and the version of the privacy notice you read. It is kept for up to {months} months. See the <a href="/privacy">privacy notice</a>.</li>
+<li>Nothing from the demo. Looking around and pressing buttons stores nothing on this site. The one thing the demo can keep is on your own device: its keyboard-shortcut setting, if you use that switch (see the <a href="/cookies">cookies page</a>).</li>
+<li>If you send the pilot form, and only when the operator has switched it on and set up storage: your name, firm, work email, message, the time you sent it and the version of the privacy notice you read. Nothing deletes it automatically: the operator deletes requests by hand. See the <a href="/privacy">privacy notice</a>.</li>
 </ul></section>
 <section aria-labelledby="t-logs"><h2 id="t-logs">What it logs, and what it does not</h2><ul>
 <li>For each request: the method, the address on this site, the response code and how long it took. Not your IP address, and not what you typed into the form.</li>

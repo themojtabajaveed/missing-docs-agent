@@ -11,8 +11,11 @@ from . import business, pages
 
 
 def _status() -> str:
-    draft = "" if business.LEGAL_REVIEWED else " <strong>Draft: not yet reviewed by a solicitor.</strong>"
-    return f'<p class="muted">Version {e(business.LEGAL_VERSION)}.{draft}</p>'
+    """The page's version and, until a solicitor has reviewed the pages, a visible work-in-progress banner right under the heading."""
+    version = f'<p class="muted">Version {e(business.LEGAL_VERSION)}.</p>'
+    if business.LEGAL_REVIEWED: return version
+    return (f'<div class="wip" role="note"><p><strong>Work in progress.</strong> This page is a draft. It has not been reviewed by a solicitor, '
+            f'and it may change. Questions: {business.mailto()}.</p></div>\n' + version)
 
 
 def _who(operator: str) -> str:
@@ -21,21 +24,22 @@ def _who(operator: str) -> str:
             f"{e(product.NAME)} is not a registered company")
 
 
-def privacy(operator: str | None, contact: str | None, retention_days: int) -> str:
-    """The privacy notice. Its version (business.LEGAL_VERSION) is stored with every pilot request, as the record of what its sender saw."""
+def privacy(operator: str | None, contact: str | None) -> str:
+    """The privacy notice. Its version (business.LEGAL_VERSION) is stored with every pilot request, as the record of what its sender saw.
+    It states no retention period: nothing deletes a request on a schedule (python -m public.pilot purge is run by hand), so it says exactly that."""
     who = _who(e(operator)) if operator else "<em>the operator (not yet published: the pilot form stays closed until it is)</em>"
     how = business.mailto(contact) if contact else "<em>a contact address (not yet published)</em>"
-    months = max(1, round(retention_days / 30.4))
     web, web_where = business.WEB_HOST
     db, db_where = business.DATABASE_HOST
     n = e(product.NAME)
+    mail = e(business.EMAIL_PROVIDER) if business.EMAIL_PROVIDER else None
     return pages.layout("Privacy notice", f"""<div class="wrap doc page-pad">
 <h1>Privacy notice</h1>
 {_status()}
-<p class="lede">What happens to your details when you use this website, above all when you send the "Request a pilot" form. The demo itself saves nothing about you.</p>
+<p class="lede">What happens to your details when you use this website, above all when you send the "Request a pilot" form. The demo uses sample data only, and this site keeps nothing you do in it.</p>
 <aside class="in-short" aria-labelledby="short"><h2 id="short">In short</h2><ul>
 <li>We collect only what you type into the pilot form: your name, your firm, your work email and a short message.</li>
-<li>We use it only to reply to your pilot request, with your agreement, and keep it for up to {months} months.</li>
+<li>We use it only to reply to your pilot request, with your agreement. Nothing deletes it automatically; you can ask us to delete it at any time.</li>
 <li>We do not sell it or share it with anyone else. We set no cookies, and use no analytics and no tracking.</li>
 </ul></aside>
 
@@ -46,7 +50,7 @@ def privacy(operator: str | None, contact: str | None, retention_days: int) -> s
 <h2>What we collect, and why</h2>
 <p>If you send the pilot form, we collect your name, your firm, your work email and anything you write in the message box, which is optional. We also record when you sent it, and which version of this notice was on the form.</p>
 <p>We use these details only to reply to you about a possible pilot of {n}, and for nothing else.</p>
-<p><strong>Our lawful basis is your consent</strong>, which you give by ticking the box on the form. You can withdraw it at any time by writing to {how}. We then delete your request and our emails about it. Withdrawing does not make what we did before it unlawful.</p>
+<p><strong>Our lawful basis is your consent</strong>, which you give by ticking the box on the form. You can withdraw it at any time by writing to {how}. We then delete your request. Withdrawing does not make what we did before it unlawful.</p>
 <p>You do not have to send the form. We need your name, firm and work email to reply to you; the message is optional. Please do not include anything about your clients.</p>
 
 <h2>When you visit any page</h2>
@@ -60,18 +64,18 @@ def privacy(operator: str | None, contact: str | None, retention_days: int) -> s
 <li><strong>{e(db)}</strong>, in {e(db_where)}: stores pilot requests in our database.</li>
 <li><strong>{e(web)}</strong>, in {e(web_where)}: runs this website, so every page and form passes through it.</li>
 </ul>
-<p>We reply to you from a {e(business.EMAIL_PROVIDER)} address, so our emails with you are also held by {e(business.EMAIL_PROVIDER)}, under its own terms.</p>
+<p>We reply to you from {business.mailto()}, so our emails with you are also held by {f"{mail}, under its own terms" if mail else "the provider of that mailbox, under its own terms. That provider is not named here yet"}.</p>
 
 <h2>Where your details are held</h2>
 <ul>
 <li>Pilot requests are stored in {e(db_where)}.</li>
 <li>The website runs in {e(web_where)}. Germany is in the European Economic Area, which UK law recognises as protecting personal data adequately.</li>
 <li>The operator reads and answers pilot requests from {e(business.LOCATION)}, so your details are seen there. The UK has not recognised India as protecting personal data adequately.</li>
-<li>{e(business.EMAIL_PROVIDER)} may hold our emails with you outside the UK.</li>
+<li>{mail or "The provider of our mailbox"} may hold our emails with you outside the UK.</li>
 </ul>
 
 <h2>How long we keep it</h2>
-<p>Up to {months} months after you send it, and then it is deleted, together with our emails about it. You can ask us to delete it sooner.</p>
+<p>There is no fixed period yet, and nothing deletes a request automatically: a request is deleted only when the operator deletes it by hand. You can ask us to delete yours at any time.</p>
 
 <h2>Your rights</h2>
 <p>You can ask us, free of charge, to:</p>
@@ -95,7 +99,7 @@ def privacy(operator: str | None, contact: str | None, retention_days: int) -> s
 <p>A pilot would involve different information, such as your clients' documents. It would have its own written terms and privacy information, agreed before it starts. This notice does not cover a pilot.</p>
 
 <h2>The demo</h2>
-<p>The demo shows fictional clients and documents only, and saves nothing you do in it. Do not upload or type real client details anywhere on this site.</p>
+<p>The demo shows sample clients and documents only, and this site keeps nothing you do in it. The one thing the demo can store is on your own device: its keyboard-shortcut setting, if you change it (see the <a href="/cookies">cookies page</a>). Do not upload or type real client details anywhere on this site.</p>
 
 <h2>Changes to this notice</h2>
 <p>If we change this notice, its version above changes. Each pilot request records the version its sender saw.</p>
@@ -157,12 +161,13 @@ def cookies() -> str:
     return pages.layout("Cookies", f"""<div class="wrap doc page-pad">
 <h1>Cookies</h1>
 {_status()}
-<p class="lede">This site sets no cookies, and stores nothing else on your device.</p>
+<p class="lede">This site sets no cookies. The one thing it can store on your device is a setting you choose in the demo, described below.</p>
 
 <h2>What we use</h2>
 <ul>
 <li><strong>No cookies.</strong> No page asks your browser to store a cookie. Our automated tests check every page for this.</li>
-<li><strong>No other storage on your device.</strong> No page, the demo included, uses your browser's local storage, session storage or anything like them.</li>
+<li><strong>One setting in the demo, kept on your device.</strong> The demo has a switch for its single-key keyboard shortcuts. If you use it, your browser keeps your choice (on or off) in its local storage, under the name <code>mda.single-key-shortcuts</code>, so the demo remembers it next time. Nothing is stored until you use the switch. The setting is not sent to us and says nothing about you; clearing this site's data in your browser removes it.</li>
+<li><strong>No other storage on your device.</strong> No other page or setting uses your browser's local storage, session storage or anything like them.</li>
 <li><strong>No analytics, tracking or advertising.</strong> We do not measure visitors. There are no social media buttons, embedded videos, maps or adverts.</li>
 <li><strong>Nothing from other websites.</strong> The fonts, styles and script all come from this site, so your browser asks no one else for anything.</li>
 </ul>
@@ -175,7 +180,7 @@ def cookies() -> str:
 <p>One thing we can check only once the site is live: web hosts often put a network service in front of the sites they host, to block attacks. Such a service can set its own short-lived security cookie (Cloudflare's is called <code>__cf_bm</code>) to tell people from automated traffic. If one is set on this site, it is strictly necessary for security, it is not used to track you, and we will list it here.</p>
 
 <h2>Why there is no cookie banner</h2>
-<p>A cookie banner asks for your consent to cookies and similar technologies that are not strictly necessary. This site uses none, so there is nothing to ask. If that ever changes, we will update this page first, and ask for your consent wherever the law requires it.</p>
+<p>This site sets no cookies and uses no analytics, tracking or advertising, so it shows no cookie banner. The only thing it can store on your device is the demo's shortcut setting above, and only when you use the switch yourself. If that changes, we will update this page first.</p>
 
 <h2>Contact</h2>
 <p>Questions about this page: {business.mailto()}.</p>

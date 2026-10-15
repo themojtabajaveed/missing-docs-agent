@@ -1,10 +1,10 @@
 """The public site's legal pages and storage promises in a real browser (Playwright Chromium) against the real app under uvicorn. Part of:
 make test-compliance-ui.
 
-Checked at 390 px and 1280 px: each legal page shows the banner, its heading, the draft label and the footer's business line, does not scroll
-sideways, and has no axe-core violation of the WCAG 2.0, 2.1 or 2.2 A and AA rules. Across every public page and the demo's screens: no
-cookie, no local storage, session storage, IndexedDB or Cache Storage, and no request to another origin, which is what the cookies page
-promises. Writes screenshots and the axe results when MDA_COMPLIANCE_OUT is set (make test-compliance-ui: artifacts/compliance/browser/)."""
+Checked at 390 px and 1280 px: each legal page shows the banner, its heading, the work-in-progress banner and the footer's business line,
+does not scroll sideways, and has no axe-core violation of the WCAG 2.0, 2.1 or 2.2 A and AA rules. Across every public page and the demo's
+screens: no cookie, no session storage, IndexedDB or Cache Storage, no request to another origin, and nothing in local storage until a
+visitor uses the demo's shortcut switch, which then keeps exactly one entry: what the cookies page says. Writes screenshots and the axe results when MDA_COMPLIANCE_OUT is set (make test-compliance-ui: artifacts/compliance/browser/)."""
 import itertools, json, os, pathlib, re, socket, threading, time
 import pytest, uvicorn
 from public import app as P, business, pages
@@ -69,7 +69,8 @@ def test_the_legal_pages_are_accessible_and_say_who_runs_the_site(site, browser,
             assert r.headers["content-security-policy"] == P.CSP and "set-cookie" not in r.headers, path
             page.wait_for_selector(f"h1:has-text('{heading}')")
             assert page.locator(".demo-banner").inner_text().startswith(pages.BANNER), path
-            assert "Draft: not yet reviewed by a solicitor." in page.locator("main").inner_text(), path
+            wip = page.locator("main .wip")
+            assert wip.is_visible() and wip.inner_text().startswith("Work in progress.") and business.CONTACT_EMAIL in wip.inner_text(), path
             foot = page.locator("footer .foot-business").inner_text()
             assert business.operated_by() in foot and business.LOCATION in foot and business.CONTACT_EMAIL in foot, path
             no_sideways(page)
@@ -79,7 +80,7 @@ def test_the_legal_pages_are_accessible_and_say_who_runs_the_site(site, browser,
     finally: ctx.close()
 
 
-def test_no_page_or_demo_screen_stores_anything_on_the_device(site, browser):
+def test_the_device_keeps_nothing_but_the_shortcut_switch_the_cookies_page_names(site, browser):
     ctx, net = guarded(browser, "desktop")
     try:
         page = ctx.new_page()
@@ -92,8 +93,14 @@ def test_no_page_or_demo_screen_stores_anything_on_the_device(site, browser):
             if path == "/demo": page.keyboard.press("j"); page.keyboard.press("k")
             stored = page.evaluate(STORED)
             assert stored == {"cookie": "", "local": 0, "session": 0, "idb": 0, "caches": 0}, (path, stored)
+        # the one thing the cookies page says the demo keeps: the shortcut switch, and only once a visitor uses it
+        page.goto(site + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        page.keyboard.press("?"); page.locator("[data-single-switch]").click()
+        assert page.evaluate("() => Object.assign({}, localStorage)") == {"mda.single-key-shortcuts": "off"}
+        assert page.evaluate(STORED) == {"cookie": "", "local": 1, "session": 0, "idb": 0, "caches": 0}
         assert ctx.cookies() == [], "no cookie was ever set"
         assert net["blocked"] == [] and net["gmail"] == [], f"nothing was requested from another origin: {net}"
-        assert re.search(r"localStorage|indexedDB", (ROOT / "src/api/static/review/app.js").read_text()) is None, \
-            "the review script never touches local storage or IndexedDB (its sessionStorage use is for the staff sign-in, never in the demo)"
+        script = (ROOT / "src/api/static/review/app.js").read_text()
+        assert "indexedDB" not in script and re.findall(r"localStorage\.\w+\((\w+)", script) == ["KEYS_PREF", "KEYS_PREF"], \
+            "the review script uses local storage only for the shortcut switch, and never IndexedDB (its sessionStorage use is for the staff sign-in, never in the demo)"
     finally: ctx.close()

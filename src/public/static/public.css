@@ -135,6 +135,8 @@ h3 { font-family: var(--sans); font-weight: 600; font-size: var(--t-h3); line-he
 .flag { background: var(--red-soft); color: var(--red); border: 1px solid var(--red); border-left-width: 4px; border-radius: 6px; padding: var(--s4) var(--s5); margin: var(--s5) 0 0; }
 .flag p:last-child, .flag ul:last-child { margin-bottom: 0; }
 .flag a { color: var(--red); font-weight: 600; }
+.wip { background: var(--accent-soft); border: 1px solid var(--accent-rule); border-left: 4px solid var(--accent); border-radius: 6px; padding: var(--s3) var(--s4); margin: var(--s4) 0; }
+.wip p { margin: 0; }
 .summary-title { font-family: var(--sans); font-size: var(--t-h3); font-weight: 600; color: var(--red); margin-bottom: var(--s2); }
 .summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .ok { background: var(--green-soft); color: var(--green); border: 1px solid var(--green); border-left-width: 4px; border-radius: 6px; padding: var(--s4) var(--s5); margin: var(--s5) 0; }

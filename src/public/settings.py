@@ -18,14 +18,13 @@ class Settings:
     contact_email: str | None = None         # the privacy notice's contact (business.CONTACT_EMAIL); None: the form is closed
     trust_proxy: bool = False                # True on Render: the client IP is the LAST X-Forwarded-For entry (the one the proxy adds)
     maintenance: bool = False                # every page is the maintenance page, except /healthz
-    pilot_form: bool = True                  # the pilot form's kill switch
+    pilot_form: bool = True                  # the pilot form's switch. At launch it is OFF: from_env opens it only for DOCSDUE_PILOT_FORM=on
     per_ip_pilot_per_hour: int = 5
     site_pilot_per_day: int = 50
     site_pilot_total: int = 2000
     pages_per_minute: int = 120
     pages_burst: int = 60
     max_body: int = 16 * 1024
-    retention_days: int = 365
 
     @property
     def form_open(self) -> bool:
@@ -50,7 +49,7 @@ def from_env(env=os.environ) -> Settings:
     secret = (env.get("DOCSDUE_FORM_SECRET") or "").encode()
     contact = (business.CONTACT_EMAIL or "").strip() or None                 # one constant, not the environment: business.py
     if contact and not EMAIL.fullmatch(contact): contact = None              # an unusable contact address closes the form rather than showing it
-    form = (env.get("DOCSDUE_PILOT_FORM") or "on").strip().lower() not in ("off", "0", "false", "no")
+    form = (env.get("DOCSDUE_PILOT_FORM") or "").strip().lower() in ("on", "1", "true", "yes")       # off unless switched on: launch default
     return Settings(database_url=(env.get("DATABASE_URL") or "").strip() or None,
                     form_secret=secret if len(secret) >= 32 else secrets.token_bytes(32),
                     operator_name=(business.OPERATOR_NAME or "").strip()[:120] or None, contact_email=contact,

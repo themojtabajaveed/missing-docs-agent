@@ -207,10 +207,10 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
     def favicon(): return Response(pages.favicon(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/trust", response_class=HTMLResponse)
-    def trust(): return pages.trust(built_at, settings.retention_days)
+    def trust(): return pages.trust(built_at)
 
     @app.get("/privacy", response_class=HTMLResponse)
-    def privacy(): return legal.privacy(settings.operator_name, settings.contact_email, settings.retention_days)
+    def privacy(): return legal.privacy(settings.operator_name, settings.contact_email)
 
     @app.get("/terms", response_class=HTMLResponse)
     def terms(): return legal.terms()

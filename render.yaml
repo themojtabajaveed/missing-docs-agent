@@ -25,8 +25,8 @@ services:
         value: "1"
       - key: MDA_MAINTENANCE       # "1" shows the maintenance page everywhere except /healthz
         value: "0"
-      - key: DOCSDUE_PILOT_FORM    # "off" closes the pilot form
-        value: "on"
+      - key: DOCSDUE_PILOT_FORM    # OFF at launch: the pilot page shows the contact address instead. "on" opens the form (it also needs DATABASE_URL)
+        value: "off"
       - key: DOCSDUE_FORM_SECRET   # signs the form's time token; Render generates a random value
         generateValue: true
       - key: DATABASE_URL          # the site's own Postgres (Supabase). Typed in by hand; without it the pilot form stays closed

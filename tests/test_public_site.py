@@ -55,10 +55,13 @@ def test_the_site_starts_only_in_public_demo_mode(monkeypatch):
     with pytest.raises(NotPublicDemo): from_env({})
     with pytest.raises(NotPublicDemo): from_env({"MDA_PUBLIC_DEMO": "true"})
     s = from_env({"MDA_PUBLIC_DEMO": "1"})
-    assert s.form_open is False and s.form_closed_reason == "no_database" and len(s.form_secret) == 32, "closed without a database; a random form secret"
+    assert s.form_open is False and s.form_closed_reason == "switched_off" and len(s.form_secret) == 32, "the form is off unless switched on; a random form secret"
+    assert from_env({"MDA_PUBLIC_DEMO": "1", "DATABASE_URL": "x"}).form_closed_reason == "switched_off", "a database alone does not open it: off at launch"
     assert from_env({"MDA_PUBLIC_DEMO": "1", "DOCSDUE_PILOT_FORM": "off", "DATABASE_URL": "x"}).form_closed_reason == "switched_off"
+    assert from_env({"MDA_PUBLIC_DEMO": "1", "DOCSDUE_PILOT_FORM": "on"}).form_closed_reason == "no_database", "switched on, still closed without a database"
+    assert from_env({"MDA_PUBLIC_DEMO": "1", "DOCSDUE_PILOT_FORM": "on", "DATABASE_URL": "x"}).form_open
     monkeypatch.setattr(business, "CONTACT_EMAIL", "x@y.test\r\nBcc: a@b.test")                 # the operator's details are constants (business.py)
-    s = from_env({"MDA_PUBLIC_DEMO": "1", "DATABASE_URL": "postgresql://h/d"})
+    s = from_env({"MDA_PUBLIC_DEMO": "1", "DOCSDUE_PILOT_FORM": "on", "DATABASE_URL": "postgresql://h/d"})
     assert s.contact_email is None and s.form_closed_reason == "operator_not_set", "an unusable contact address closes the form instead of being shown"
     r = subprocess.run([sys.executable, "-m", "public.serve"], cwd=ROOT / "src", env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True, timeout=60)
     assert r.returncode == 2 and "REFUSED" in r.stderr
@@ -253,6 +256,16 @@ def test_closed_states_collect_nothing():
         page = html.unescape(c.get("/pilot").text)
         assert text in page and "<form" not in page, kw
         assert c.post("/pilot", data={"name": "x"}, follow_redirects=False).status_code == 403 and st.rows == [], kw
+        assert (f'href="mailto:{business.CONTACT_EMAIL}"' in page.split("<footer")[0]) == (kw.get("operator_name", 1) is not None and kw.get("contact_email", 1) is not None), \
+            "a closed form points to the contact address, unless the operator's details are what is missing"
+
+
+def test_the_pilot_form_is_off_at_launch_and_the_page_shows_the_contact_address():
+    assert re.search(r'key: DOCSDUE_PILOT_FORM\b[^\n]*\n\s*value: "off"', (ROOT / "render.yaml").read_text()), "render.yaml launches with the form off"
+    c = TestClient(P.create_public_app(from_env({"MDA_PUBLIC_DEMO": "1"})), raise_server_exceptions=False)                # the environment render.yaml gives
+    page = html.unescape(c.get("/pilot").text)
+    assert "<form" not in page and "Pilot requests are closed at the moment." in page and f"To ask about a pilot, email {business.CONTACT_EMAIL}." in re.sub(r"<[^>]+>", "", page)
+    assert c.get("/readyz").json()["pilot_form"] == "switched_off"
 
 
 def test_storage_failure_and_the_site_cap_are_clear_and_save_nothing():
@@ -436,7 +449,7 @@ def test_the_privacy_notice_says_what_the_form_collects_and_who_to_ask():
     c, _, _ = site()
     t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", c.get("/privacy").text))
     for must in ("Example Operator (test)", "privacy@example.test", "name, your firm, your work email", "legitimate interests", "do not store your IP address",
-                 "no cookies, no analytics, no tracking", "do not sell it or share it", "Up to 12 months", "Information Commissioner", pages.NOTICE_VERSION):
+                 "no cookies, no analytics, no tracking", "do not sell it or share it", "nothing deletes a request automatically", "Information Commissioner", pages.NOTICE_VERSION):
         assert must in t, must
     c, _, _ = site(operator_name="<b>Op</b>")
     assert "&lt;b&gt;Op&lt;/b&gt;" in c.get("/privacy").text
@@ -557,7 +570,9 @@ def test_the_trust_page_says_exactly_what_the_site_does_stores_and_logs():
     c, _, _ = site()
     t = html.unescape(c.get("/trust").text)
     assert "It never sends email." in t and "Not your IP address, and not what you typed into the form." in t
-    assert "Nothing from the demo." in t and "kept for up to 12 months" in t and "No cookies, no analytics, no tracking" in t
+    assert "Nothing from the demo." in t and "Nothing deletes it automatically" in t and "No cookies, no analytics, no tracking" in t
+    assert not re.search(r"\d+ months|deleted after|kept for up to", t), "no retention period is promised: nothing deletes requests on a schedule"
+    assert "keyboard-shortcut setting" in t and 'href="/cookies"' in t, "the one thing the demo keeps on the device is named"
     assert "production-ready" not in t.replace("not production-ready", ""), "never claimed"
     for page in ("/", "/privacy", "/pilot"): assert 'href="/trust"' in c.get(page).text, page
     src = (ROOT / "src/public/app.py").read_text()
