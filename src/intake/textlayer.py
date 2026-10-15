@@ -8,7 +8,7 @@ import re, unicodedata
 from .formats import Verdict, sniff
 
 MAX_PAGES, PAGE_CHARS, CSV_CHARS = 20, 20_000, 100_000
-CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f​-‏‪-‮⁠-⁤﻿]")
+CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
 
 
 def _clean(s: str, cap: int) -> str:

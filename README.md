@@ -71,6 +71,7 @@ Three clients are complete; six have planned gaps: missing months of bank statem
 Requires Python 3.12 (pinned in `.python-version`).
 
     make setup                               # virtualenv + hashed lockfile
+    pip install --require-hashes -r requirements.lock   # runtime packages only, hashed, at the tested versions (tests/test_lockfiles.py keeps it in step)
     make test-baseline                       # offline suite in a throwaway copy, keys scrubbed, network isolated if the host allows
     make verify-m0                           # fresh baseline + audit + checks that docs/STATUS.md cites real paths and test IDs
     make eval-metrics-test                   # M1: metric maths, injected faults, bytes-to-adapter, guards (offline)
