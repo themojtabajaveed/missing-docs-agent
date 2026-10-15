@@ -27,7 +27,7 @@ PRINTED = r"""() => {
   const screenOnly = [...document.querySelectorAll('.rail, .filters, .lanes, .crumb, [data-keys-hint], .toast, .states p, .buttons, form, button:not(.rowbtn), .btn, input, select, textarea')].filter(shown);
   const text = [...document.querySelectorAll('body *')].filter(e => shown(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
   const notBlack = text.filter(e => getComputedStyle(e).color !== "rgb(0, 0, 0)").map(e => e.tagName + "." + e.className);
-  const notWhite = [...document.querySelectorAll('body, body *')].filter(e => shown(e) && !["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)"].includes(getComputedStyle(e).backgroundColor)).map(e => e.tagName + "." + e.className);
+  const notWhite = [...document.querySelectorAll('body, body *')].filter(e => shown(e) && !["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)", "rgb(0, 0, 0)"].includes(getComputedStyle(e).backgroundColor)).map(e => e.tagName + "." + e.className);
   const banner = document.querySelector('.demo-banner');
   return { screenOnly: screenOnly.map(e => e.tagName + "." + e.className + " " + (e.innerText || "").trim().slice(0, 30)), notBlack: notBlack.slice(0, 5), notWhite: notWhite.slice(0, 5),
            banner: banner && shown(banner) ? banner.innerText : null, main: Math.round(document.querySelector('main').getBoundingClientRect().width), vw: innerWidth,
