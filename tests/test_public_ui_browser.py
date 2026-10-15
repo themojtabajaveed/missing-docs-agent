@@ -289,6 +289,31 @@ def test_failures_say_what_happened_whether_anything_was_lost_and_what_to_do(pub
     finally: ctx.close()
 
 
+def test_wcag_22_aa_targets_reflow_forced_colours_landmarks_and_text_size(public, browser):
+    """UX P1.7: row checkboxes have a target of at least 24 x 24 px (2.5.8); the demo reflows at 320 px with no sideways scroll (1.4.10);
+    the selected row stays visible in a Windows contrast theme (box-shadows are dropped there); every part of the page sits in a landmark;
+    and the review screen's text size follows the browser's setting instead of a fixed 14 px."""
+    from test_staff_ui_browser import axe_source
+    base, _ = public
+    assert re.search(r"html \{ font: 87\.5%/", (ROOT / "src/api/static/review/app.css").read_text()), "the root size is relative, so the reader's setting applies"
+    ctx = browser.new_context(viewport={"width": 320, "height": 700}, bypass_csp=True)
+    try:
+        page = ctx.new_page()
+        q = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
+        for path in ("/demo", f"/demo#/job/{q[0]['id']}/review", "/"):
+            page.goto(base + path); page.wait_for_timeout(400); no_sideways(page)
+        page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        box = page.locator("ol#rows li[data-job] label.pick").first.bounding_box()
+        assert box["width"] >= 24 and box["height"] >= 24, box
+        for path in ("/", "/demo"):
+            page.goto(base + path); page.wait_for_timeout(400); page.add_script_tag(content=axe_source())
+            res = page.evaluate("async () => await axe.run(document, {runOnly: ['region', 'target-size'], resultTypes: ['violations']})")
+            assert res["violations"] == [], (path, [v["id"] for v in res["violations"]])
+        page.emulate_media(forced_colors="active"); page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-selected='true']")
+        assert page.evaluate("getComputedStyle(document.querySelector('ol#rows li[data-selected=\"true\"]')).outlineStyle") != "none"
+    finally: ctx.close()
+
+
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width):
     base, _ = public

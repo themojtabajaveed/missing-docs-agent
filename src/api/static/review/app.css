@@ -17,7 +17,7 @@
   --mono: "Plex Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
-html { font: 14px/1.45 var(--sans); color: var(--ink); background: var(--paper); font-variant-numeric: tabular-nums lining-nums; }
+html { font: 87.5%/1.45 var(--sans); color: var(--ink); background: var(--paper); font-variant-numeric: tabular-nums lining-nums; }
 body { margin: 0; background: var(--paper); }
 a { color: var(--ink); }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -161,7 +161,6 @@ table.simple th { font-size: .72rem; letter-spacing: .06em; text-transform: uppe
   .lanes p.keys { flex: 1 1 45%; margin: .2rem .5rem; }
   .list { border-right: 0; border-bottom: 1px solid var(--rule); }
   .rows { max-height: 52vh; }
-  .draft { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
@@ -283,3 +282,24 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
 .problem h1 { font-size: 1.4rem; margin-bottom: .4rem; }
 .problem .what { font-size: 1.05rem; font-weight: 500; }
 .status p.offline { border-left-color: var(--ink); background: var(--soft); font-weight: 600; }
+
+/* UX P1.7, WCAG 2.2 AA (UX_PLAN.md section 11) */
+@media (max-width: 1023px) { .draft { grid-template-columns: minmax(0, 1fr); } }                 /* side by side from 1024 px, as the evidence page */
+.rows label.pick { display: flex; align-items: center; justify-content: center; align-self: stretch; min-width: 28px; min-height: 40px; cursor: pointer; }
+.rows label.pick input[type="checkbox"] { margin: 0; }                                         /* 2.5.8: the target is the whole first column, not the 15 px box */
+.field-error { color: var(--red); font-weight: 600; margin: .1rem 0 0; min-height: 0; }
+.field-error:empty { display: none; }
+@media (max-width: 640px) { html { scroll-padding-top: 4.5rem; } }                             /* 2.4.11: focus never hides under the sticky bar */
+/* status marks that differ in shape, drawn in CSS, always beside a word */
+.chip::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .35rem; vertical-align: .05rem; }
+.chip.red::before { background: currentColor; }                                                /* square: blocked */
+.chip.amber::before { background: currentColor; transform: rotate(45deg) scale(.85); }        /* diamond: needs a decision */
+.chip.neutral::before { border: 1.5px solid currentColor; border-radius: 50%; box-sizing: border-box; } /* ring: waiting */
+.chip.green::before { width: .3rem; height: .55rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-.1rem); } /* tick: done */
+/* Windows contrast themes drop box-shadows: selection and pressed lanes use outlines there */
+@media (forced-colors: active) {
+  .rows li[data-selected="true"] { outline: 3px solid Highlight; outline-offset: -3px; }
+  .lanes button[aria-pressed="true"], .filters button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  #palette li[aria-selected="true"] { outline: 2px solid Highlight; }
+  .chainline li.done .mk { background: CanvasText; }
+}

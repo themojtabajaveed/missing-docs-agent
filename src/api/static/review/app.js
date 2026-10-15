@@ -84,10 +84,13 @@
     const id = "f" + Math.random().toString(36).slice(2);
     const input = h("input", { type: "text", id, required: true, minlength: "3", maxlength: "500", autocomplete: "off" });
     const extra = (opts && opts.extra) || null;
+    const err = h("p", { class: "field-error", id: id + "-err", "aria-live": "polite" });
     return h("form", { class: "form", onsubmit: async (ev) => { ev.preventDefault();
-        const v = input.value.trim(); if (v.length < 3) { say("Give a reason of at least 3 characters.", true); input.focus(); return; }
+        const v = input.value.trim();
+        if (v.length < 3) { err.textContent = "Give a reason of at least 3 characters."; input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", id + "-err"); input.focus(); return; }
+        err.textContent = ""; input.removeAttribute("aria-invalid");
         await onSubmit(v); } },
-      extra, h("label", { for: id, text: label }), input,
+      extra, h("label", { for: id, text: label }), input, err,
       h("div", { class: "row-actions" }, h("button", { type: "submit", class: opts && opts.primary ? "primary" : "", text: button }),
         h("button", { type: "button", onclick: (ev) => ev.target.closest("form").remove() }, "Cancel")));
   }
@@ -215,7 +218,7 @@
         : r.group === "complete" ? "due " + dayShort(r.due_date) : left === 0 ? h("span", { class: "due-soon" }, "due today")
         : "due " + dayShort(r.due_date) + " (" + nDays(left) + ")";
       const age = ageShort(r) + (r.age_days ? " at this stage" : "");
-      return h("li", { "data-selected": String(i === S.sel), "data-job": r.id }, box,
+      return h("li", { "data-selected": String(i === S.sel), "data-job": r.id }, h("label", { class: "pick" }, box),
         h("button", { type: "button", class: "rowbtn", "aria-current": i === S.sel ? "true" : null, onclick: () => select(i), ondblclick: () => go("#/job/" + r.id + "/review") },
           h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2" }, jobName(r) + " · ", due, " · " + age + " · ", h("abbr", { title: r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : "Unassigned", text: r.owner.initials }))));
     }) : [h("li", { class: "empty" }, h("p", {}, "No job matches these filters."), (S.lane || S.search || S.view !== "all" || S.owner !== "everyone")
