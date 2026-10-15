@@ -52,7 +52,15 @@
   async function act(fn, ok) { if (DEMO) { say(DEMO_NOTE); return; } try { say("Working…"); await fn(); if (ok) say(ok); } catch (e) { say(e.message, true); } }
   function day(iso) { if (!iso) return "—"; const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return d + " " + MONTHS[m - 1] + " " + y; }
   function dayShort(iso) { if (!iso) return "—"; const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return d + " " + MONTHS[m - 1].slice(0, 3) + " " + y; }
-  function when(iso) { if (!iso) return "—"; return dayShort(iso) + ", " + iso.slice(11, 16); }
+  // timestamps arrive in UTC; a UK practice reads them in UK time (GMT or BST), 24-hour
+  const UK = (function () { try { return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); } catch (_) { return null; } })();
+  function ukParts(iso) {
+    if (!UK || !/T\d\d:\d\d/.test(iso)) return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
+    const p = Object.fromEntries(UK.formatToParts(new Date(iso)).map(x => [x.type, x.value]));
+    return { date: p.year + "-" + p.month + "-" + p.day, time: p.hour + ":" + p.minute };
+  }
+  function when(iso) { if (!iso) return "—"; const u = ukParts(iso); return dayShort(u.date) + ", " + u.time; }
+  const whenLong = (iso) => { const u = ukParts(iso); return day(u.date) + " at " + u.time; };
   const short = (sha) => (sha || "").slice(0, 12);
   // age = days in the current state, counted from the event that started it (the API says which)
   const ageShort = (r) => r.age_days === null || r.age_days === undefined ? "age unknown" : r.age_days === 0 ? "today" : r.age_days === 1 ? "1 day" : r.age_days + " days";
@@ -214,11 +222,14 @@
       h("p", { class: "muted", text: "Checklist " + (r.checklist_version ? short(r.checklist_version) : "—") + ": " + (r.missing.length ? r.missing.map(x => x.label.toLowerCase()).join("; ") + " outstanding." : "nothing outstanding.") }));
     const d = r.latest_draft;
     parts.push(h("div", { class: "buttons" }, chip(d ? DRAFT_TEXT[d.status] || d.status : "No draft yet", d ? DRAFT_TONE[d.status] : "neutral"), sentChip(d && d.handoff.outcome)));
+    const line = chainLine(d, d ? S.chains[d.id] : null);
+    parts.push(line);
     const approved = d && d.status === "approved";
-    parts.push(h("p", { class: "small muted", text: approved ? "This exact message is approved. Gmail opens it pre-filled; you press Send yourself." : "Exact message approval is required before Gmail opens." }));
-    parts.push(h("div", { class: "buttons" }, h("button", { type: "button", class: approved ? "primary" : "", disabled: !approved || DEMO, "aria-disabled": String(!approved || DEMO), "data-gmail": "preview",
+    parts.push(h("p", { class: "small muted", id: "gmail-why", text: approved ? "This exact message is approved. Gmail opens it pre-filled; you press Send yourself." : "Exact message approval is required before Gmail opens." }));
+    parts.push(h("div", { class: "buttons" }, h("button", { type: "button", class: approved ? "primary" : "", disabled: !approved || DEMO, "aria-disabled": String(!approved || DEMO), "data-gmail": "preview", "aria-describedby": "gmail-why",
       onclick: () => go("#/job/" + r.id + "/draft") }, "Open in Gmail"), h("button", { type: "button", onclick: () => go("#/job/" + r.id + "/draft") }, d ? "Chase draft" : "Make a chase draft")));
     p.replaceChildren(...parts.filter(Boolean));
+    if (d && !(d.id in S.chains)) chainFor(d.id).then(ch => { if (ch && line.isConnected) line.replaceWith(chainLine(d, ch)); });
     if (r.exception.document) {
       const x = await extraction(r.exception.document); const o = observed(r, x);
       if (document.getElementById("pv-box") !== box) return;
@@ -229,6 +240,36 @@
     }
   }
   const docName = (r) => { const it = r.exception.explanation || ""; const m = it.match(/([^\s:]+\.(?:pdf|png|jpe?g|csv))/i); return m ? m[1] : "the uploaded document"; };
+
+  // ---------------------------------------------------------------- the proof chain, in one line, on every job (UX P1.2)
+  const REPORTED = { sent_unchanged: "Reported sent", sent_changed: "Reported sent with changes", not_sent: "Reported not sent", not_delivered: "Reported not delivered" };
+  const person = (by) => String(by || "").replace(" (SYNTHETIC)", "");
+  S.chains = {};
+  function chainLine(d, chain) {
+    if (!d) return h("p", { class: "small muted", "data-chainline": "none" }, "No chase drafted yet. A draft is built from the checklist, and a person approves the exact message before Gmail can open.");
+    const st = chain ? chain.steps : null, out = d.handoff && d.handoff.outcome;
+    const by = (x) => x && x.at ? person(x.by) + ", " + when(x.at) : "";
+    const steps = [["Drafted", true, st ? by(st[0]) : "version " + d.version],
+      [d.status === "approval_stale" ? "Approval no longer valid" : "Approved", d.status === "approved", st && d.status === "approved" ? by(st[1]) : ""],
+      ["Opened in Gmail", !!(d.handoff && d.handoff.opened_count), st && st[2].done ? by(st[2].first) : ""],
+      [REPORTED[out] || "Reported sent", !!REPORTED[out], st && (st[3].reports || []).length ? by(st[3].reports[st[3].reports.length - 1]) : ""]];
+    return h("ol", { class: "chainline", "data-chainline": d.id, "aria-label": "Proof chain of the latest draft" }, steps.map(([t, done, detail]) =>
+      h("li", { class: done ? "done" : null }, h("span", { class: "mk", "aria-hidden": "true" }), h("span", { class: "t", text: t }),
+        h("span", { class: "visually-hidden", text: done ? " (done)" : " (not yet)" }), detail ? h("span", { class: "d", text: detail }) : null)));
+  }
+  async function chainFor(did) {
+    if (!(did in S.chains)) { try { S.chains[did] = await api("GET", "/drafts/" + did + "/proof-chain"); } catch (_) { S.chains[did] = null; } }
+    return S.chains[did];
+  }
+  function statusSentence(d, chain) {
+    const [dr, ap, op, rs] = chain.steps, last = (rs.reports || []).slice(-1)[0];
+    const t = d.status === "awaiting_approval" ? "Drafted by " + person(dr.by) + " on " + whenLong(dr.at) + ". Not approved yet: Gmail stays locked until this exact message is approved."
+      : d.status === "approval_stale" ? "The approval no longer matches the message or the checklist, so Gmail is locked again."
+      : d.status === "approved" ? "Approved by " + person(ap.by) + " on " + whenLong(ap.at) + "." + (last ? " " + person(last.by) + " " + last.text + " on " + whenLong(last.at) + "."
+          : op.done ? " Opened in Gmail by " + person(op.first.by) + " on " + whenLong(op.first.at) + "; not reported as sent yet." : " Not opened in Gmail yet.")
+      : (DRAFT_TEXT[d.status] || d.status) + ".";
+    return h("p", { class: "status-sentence", "data-status-sentence": "" }, t);
+  }
 
   // ---------------------------------------------------------------- evidence review
   // UX P1.1: every finding says why in one sentence, with the numbers; the documents for the item are listed with a verdict each; the decision
@@ -425,7 +466,8 @@
       readOnly(m.querySelector("section.card"));
       return;
     }
-    let chain; try { chain = await api("GET", "/drafts/" + d.id + "/proof-chain"); } catch (e) { say(e.message, true); return; }
+    let chain; try { chain = await api("GET", "/drafts/" + d.id + "/proof-chain"); S.chains[d.id] = chain; } catch (e) { say(e.message, true); return; }
+    head.push(statusSentence(d, chain));
     const approved = d.status === "approved";
     const stale = d.status === "approval_stale";
     const card = h("section", { class: "card msg", "aria-label": approved ? "Approved message" : "Message to approve" },
@@ -440,12 +482,12 @@
     const ready = h("div", { class: "ready", "aria-live": "polite" });
     if (d.status === "awaiting_approval" && d.is_latest) {
       card.append(h("div", { class: "buttons" },
-        h("button", { type: "button", class: "primary", "data-verb": "approve", disabled: !d.checklist_is_current, onclick: () => act(async () => {
+        h("button", { type: "button", class: "primary", "data-verb": "approve", disabled: !d.checklist_is_current, "aria-describedby": "approve-why", onclick: () => act(async () => {
           await api("POST", "/drafts/" + d.id + "/approvals", { message_sha256: d.message_sha256, checklist_version: d.checklist_version }); S.q = null; await draft(jid);
         }, "Approved this exact message. Nothing has been sent.") }, "Approve this exact message"),
         edit("Edit draft"),
         h("button", { type: "button", disabled: true, "aria-disabled": "true", "data-gmail": "draft" }, "Open in Gmail")),
-        h("p", { class: "small muted", text: d.checklist_is_current ? "Review recipient, subject and body together. Approval does not send." : "The checklist changed after this draft was made. Make a new draft before approving." }));
+        h("p", { class: "small muted", id: "approve-why", text: d.checklist_is_current ? "Review recipient, subject and body together. Approval does not send." : "The checklist changed after this draft was made. Make a new draft before approving." }));
       if (!d.checklist_is_current) card.append(h("div", { class: "buttons" }, h("button", { type: "button", onclick: make }, "Make a new draft")));
     } else if (approved) {
       const ho = d.handoff || {};
@@ -496,8 +538,10 @@
     const reports = (rs.reports || []).map(x => h("p", { class: "small muted", text: x.by + " " + x.text + (x.note ? ": " + x.note : "") + " · " + when(x.at) }));
     el.replaceChildren(h("div", { class: "card-head" }, h("div", {}, h("h2", { text: "Proof chain" }), h("p", { class: "small muted", text: "State of this exact message" }))),
       h("ol", { class: "steps" },
-        step(1, dr, "Draft", h("p", { class: "small muted", text: "Checklist " + short(dr.checklist_version) + " / " + (dr.items || []).join(", ") + " · v" + dr.version + " by " + dr.by })),
-        step(2, ap, "Approved", ap.done ? [h("p", { class: "small muted", text: ap.by + " · " + when(ap.at) }), h("p", { class: "mono", text: "sha256: " + ap.message_sha256 }),
+        step(1, dr, "Draft", h("p", { class: "small muted", text: "Version " + dr.version + " by " + dr.by + " · " + when(dr.at) + " · built from checklist " + short(dr.checklist_version) + " (" + (dr.items || []).length + (dr.items && dr.items.length === 1 ? " item)" : " items)") })),
+        step(2, ap, "Approved", ap.done ? [h("p", { class: "small muted", text: ap.by + " · " + when(ap.at) }),
+            h("p", { class: "fp" }, h("span", { class: "small muted", text: "Fingerprint (SHA-256) of this exact message" }),
+              h("code", { class: "mono", "data-sha256": ap.message_sha256, text: ap.message_sha256.replace(/(.{4})(?!$)/g, "$1 ") })),
             ap.valid ? null : h("p", { class: "small", text: "No longer valid: " + (ap.stale_text || []).join(" ") })]
           : h("p", { class: "small muted", text: ap.rejected ? "Rejected" : "Awaiting exact-message approval" }), ap.done && !ap.valid ? "stale" : null),
         step(3, op, "Opened in Gmail", h("p", { class: "small muted", text: op.done ? "Opened by " + op.first.by + " · " + when(op.first.at) + (op.count > 1 ? " · opened " + op.count + " times" : "") : "Not opened" })),

@@ -265,7 +265,8 @@ def test_gmail_unlocks_only_for_the_exact_approved_message_and_locks_again_after
         page.click("[data-verb='approve']"); page.wait_for_selector("h2:has-text('Approved message')")
         d = api.get(f"/v1/tenants/{TA}/jobs/{jid}/drafts", headers=H()).json()["items"][0]
         assert d["status"] == "approved"
-        assert page.locator("#chain .mono").inner_text() == "sha256: " + d["message_sha256"], "the proof chain shows the full fingerprint"
+        fp = page.locator("#chain .fp .mono")                                     # UX P1.2: the full fingerprint, grouped in fours for reading aloud
+        assert fp.get_attribute("data-sha256") == d["message_sha256"] and fp.inner_text().replace(" ", "") == d["message_sha256"], "the proof chain shows the full fingerprint"
         gmail = page.locator("[data-gmail='draft']"); assert gmail.is_enabled()
         axe(page, "review-draft-approved", width); no_sideways(page)
         gmail.click(); page.wait_for_selector("a[data-ready='gmail']")
