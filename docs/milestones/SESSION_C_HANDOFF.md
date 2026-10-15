@@ -3,7 +3,7 @@
 **Stop point:** all three phases are done.
 - Phase 1: PR #25.
 - Phase 3: PR #27.
-- Phase 2: this file and `MERGE_READINESS.md`, in PR STATUS_PR.
+- Phase 2: this file and `MERGE_READINESS.md`, in PR #28.
 
 Nothing was merged or deployed. No other session's branch was pushed to, and no PR was commented on.
 
@@ -12,7 +12,7 @@ Nothing was merged or deployed. No other session's branch was pushed to, and no 
 | Phase | Branch | PR | Head | State |
 |---|---|---|---|---|
 | 1. Staff screens read the one name constant | `claude/docsdue-c-rename-review` | #25 | `b5d1d3b` | Open. Full suite 1,367 passed, 0 failed; `verify-m0` PASS. |
-| 2. Merge readiness of #16–#19 | `claude/docsdue-c-merge-readiness` | STATUS_PR | see the PR | Open. Docs only. |
+| 2. Merge readiness of #16–#19 | `claude/docsdue-c-merge-readiness` | #28 | see the PR | Open. Docs only. |
 | 3. Staff screen edge cases | `claude/docsdue-c-staff-hardening` | #27 | `a425a55` | Open. Full suite 1,349 passed, 0 failed; M6 24/24 and M8 26/26 planted defects caught. |
 
 The harness's default branch for this session, `claude/admiring-gauss-kjis7z`, was not used. The founder named `claude/docsdue-c-rename-review`.
