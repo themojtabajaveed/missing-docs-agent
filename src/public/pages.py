@@ -152,8 +152,8 @@ def pilot_form(token: str, closed: str | None = None, errors: dict | None = None
 <h1>Request a pilot</h1>
 <div class="notice" role="status"><h2 class="notice-title">Requests are closed for now</h2>
 <p>{e(CLOSED.get(closed, CLOSED["switched_off"]))}</p>
-<p>Nothing has been collected.</p></div>
 {f"<p>To ask about a pilot, email {business.mailto()}.</p>" if closed != "operator_not_set" else ""}
+<p>Nothing has been collected.</p></div>
 <p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/">About {e(product.NAME)}</a></p>
 </div>""", "pilot")
     def field(name, label, kind="text", maxlength=100, required=True, autocomplete=None, hint=None):

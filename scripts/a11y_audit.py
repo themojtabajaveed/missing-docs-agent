@@ -117,7 +117,9 @@ def apps():
 def pages():
     snap = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
     q = snap["responses"][f"/v1/tenants/{snap['tenant_id']}/queue"]["json"]["items"]
-    wp = next(x for x in q if x["exception"]["code"] == "wrong_period"); nd = next(x for x in q if x["lane"] == "not_delivered")
+    wp = next(x for x in q if x["exception"]["code"] == "wrong_period")
+    # the M10 dataset has a sent-but-not-delivered draft; the sample cases (#48) have no drafts until a visitor makes one, so DD-03's draft page
+    nd = next((x["id"] for x in q if x["lane"] == "not_delivered"), None) or next(c["job_id"] for c in snap["cases"] if c["id"] == "DD-03")
     fill = lambda page: (page.fill("#name", "Ada Lovelace"), page.fill("#firm", "Lovelace & Co"), page.fill("#email", "ada@lovelace.example.test"), page.check("#consent"))
     submit = lambda page: page.click("button:has-text('Send request')")
     out = [("landing", "open", "/", "h1", None), ("pilot", "open", "/pilot", "h1", None),
@@ -127,8 +129,8 @@ def pages():
            ("privacy", "open", "/privacy", "h1", None), ("terms", "open", "/terms", "h1", None), ("cookies", "open", "/cookies", "h1", None),
            ("refunds", "open", "/refunds", "h1", None), ("not-found", "open", "/no-such-page", "h1", None), ("maintenance", "maintenance", "/", "h1", None),
            ("demo-queue", "open", "/demo", "ol#rows li[data-job]", None), ("demo-clients", "open", "/demo#/clients", "#client-rows li[data-client]", None),
-           ("demo-review", "open", f"/demo#/job/{wp['id']}/review", "text=Outside the requested quarter", None),
-           ("demo-draft", "open", f"/demo#/job/{nd['id']}/draft", "h2:has-text('Approved message')", None)]
+           ("demo-review", "open", f"/demo#/job/{wp['id']}/review", "section[aria-label='Finding']", None),
+           ("demo-draft", "open", f"/demo#/job/{nd}/draft", "#chain .steps, section.casenote", None)]
     if (ROOT / "src/public/legal.py").read_text().find("def accessibility(") >= 0: out.insert(10, ("accessibility", "open", "/accessibility", "h1", None))
     return out
 
