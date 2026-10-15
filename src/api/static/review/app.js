@@ -40,13 +40,30 @@
     const t = setTimeout(() => say("Waking up the demo server, this can take about a minute…"), 3000);
     try { return await promise; } finally { clearTimeout(t); }
   }
+  // what went wrong, in words a person can act on: what happened, whether anything was lost, what to do (UX_10_OF_10 S1, S4, S5). A read changes
+  // nothing; a write that got no clear answer may or may not have been saved, so it says to check first. states.js offers the next step.
+  function failure(kind, method, path, status, data) {
+    const read = method === "GET", unsure = " It may not have been saved: reload this screen to check before you try again.";
+    const text = kind === "offline" ? (read ? "You're offline, so this could not load. Nothing is lost; it loads again when you're back." : "You're offline." + unsure)
+      : kind === "network" ? (read ? "The server did not answer. Nothing was changed. Try again in a moment." : "The server did not answer." + unsure)
+      : kind === "signed_out" ? "Your sign-in has ended. Nothing you decided is lost. Open a new sign-in link to carry on."
+      : kind === "not_found" ? (DEMO ? "This is not in the demo dataset." : data.message || "This could not be found. It may have been removed.")
+      : kind === "server" ? "The server had a problem (HTTP " + status + ")." + (read ? " Nothing was changed. Try again in a moment." : unsure)
+      : data.message || (data.error ? data.error.replace(/_/g, " ") : "HTTP " + status);
+    const err = new Error(text); err.status = status; err.data = data; err.kind = kind;
+    document.dispatchEvent(new CustomEvent("docsdue:api-error", { detail: { kind, method, path, status, text } }));
+    return err;
+  }
   async function api(method, path, body, raw) {
-    const r = await slow(fetch("/v1/tenants/" + S.tenant + path, {
-      method, headers: Object.assign(S.token ? { Authorization: "Bearer " + S.token } : {}, body ? { "Content-Type": "application/json" } : {}),
-      body: body ? JSON.stringify(body) : undefined, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }));
+    let r;
+    try {
+      r = await slow(fetch("/v1/tenants/" + S.tenant + path, {
+        method, headers: Object.assign(S.token ? { Authorization: "Bearer " + S.token } : {}, body ? { "Content-Type": "application/json" } : {}),
+        body: body ? JSON.stringify(body) : undefined, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }));
+    } catch (_) { throw failure(navigator.onLine === false ? "offline" : "network", method, path, 0, {}); }
     if (raw) return r;
     let data = {}; try { data = await r.json(); } catch (_) { /* not JSON */ }
-    if (!r.ok) { const err = new Error(data.message || (data.error ? data.error.replace(/_/g, " ") : "HTTP " + r.status)); err.status = r.status; err.data = data; throw err; }
+    if (!r.ok) throw failure(r.status === 401 ? "signed_out" : r.status === 404 ? "not_found" : r.status >= 500 ? "server" : "refused", method, path, r.status, data);
     return data;
   }
   async function act(fn, ok) { if (DEMO) { say(DEMO_NOTE); return; } try { say("Working…"); await fn(); if (ok) say(ok); } catch (e) { say(e.message, true); } }
@@ -161,6 +178,9 @@
           h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2", text: meta })));
     }) : [h("li", { class: "empty" }, "No job matches these filters.")]));
     if (keepFocus) keepFocus();
+    if (!rows.length && States) States.emptyActions(ol.querySelector("li.empty"), [S.search && { label: "Clear the search", run: () => { S.search = ""; S.sel = 0; queue(true); } },
+      S.lane && { label: "Show all lanes", run: () => showLane(null) }, S.owner !== "everyone" && { label: "Show everyone's jobs", run: () => { S.owner = "everyone"; S.sel = 0; queue(true); } },
+      S.view !== "all" && { label: "Show all jobs", run: () => { S.view = "all"; S.sel = 0; queue(true); } }]);
     renderBulk();
     renderPreview(rows[S.sel]);
     const cur = ol.querySelector('li[data-selected="true"]'); if (cur) cur.scrollIntoView({ block: "nearest" });
@@ -550,7 +570,9 @@
     try { await loadQueue(); } catch (e) { m.replaceChildren(h("p", { class: "flag", text: e.message })); return; }
     const r = visible()[S.sel] || S.q.items[0];
     if (!r) { m.replaceChildren(h("h1", { text: "History" }), h("p", { text: "No jobs yet." })); return; }
-    const tl = await api("GET", "/jobs/" + r.id + "/timeline");
+    let tl;
+    try { tl = await api("GET", "/jobs/" + r.id + "/timeline"); }
+    catch (e) { m.replaceChildren(h("h1", { text: "History" }), h("p", { class: "flag", text: "Could not load this job's history: " + e.message })); return; }
     m.replaceChildren(h("h1", { text: "History" }), h("h2", { class: "serif", style: null }, h("span", { class: "serif", text: r.client })), h("p", { class: "muted", text: jobName(r) + " · the selected job in the queue" }),
       tl.items.length ? h("table", { class: "simple" }, h("thead", {}, h("tr", {}, ["When", "Who", "What"].map(t => h("th", { scope: "col", text: t })))),
         h("tbody", {}, tl.items.slice().reverse().map(e => h("tr", {}, h("td", { text: when(e.at) }), h("td", { text: String(e.by).replace(" (SYNTHETIC)", "") }), h("td", { text: e.text })))))
@@ -566,6 +588,7 @@
   function route() { const n = ++routes, next = () => n === routes ? routeNow() : null; routing = routing.then(next, next); return routing; }
   async function routeNow() {
     if (location.hash && !location.hash.startsWith("#/")) return;          // an in-page anchor (the skip link)
+    document.dispatchEvent(new CustomEvent("docsdue:route-start"));
     const p = (location.hash || "#/queue").slice(2).split("/");
     say("");
     if (p[0] === "job" && p[1] && p[2] === "review") await review(p[1]);
@@ -579,7 +602,7 @@
   }
   // the keys are matched, listed and changed by keys.js (WCAG 2.1.4: every single-key shortcut can be switched off or remapped there). Without it
   // the screen still works by Tab, Enter and its buttons; it just has no shortcuts. No key decides, approves or sends anything.
-  const Keys = window.DocsDueKeys || null;
+  const Keys = window.DocsDueKeys || null, States = window.DocsDueStates || null;
   const keyAttrs = (id) => Keys ? Keys.attrs(id) : {};
   const QUEUE_HINT = [[["next", "prev"], "move"], [["review"], "review evidence"], [["draft"], "chase draft"], [["search"], "search"],
                       [["lane1", "lane2", "lane3", "lane4"], "lanes"], [["lanes"], "all"], [["palette"], "palette"]];

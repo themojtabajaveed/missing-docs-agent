@@ -1,0 +1,51 @@
+/* DocsDue screen states (states.js) and the edge cases of every screen: long or right-to-left names, narrow widths, reduced motion, forced
+   colours (Windows contrast themes) and a right-to-left page. Uses the review screen's own tokens (app.css); nothing here changes a screen's
+   words or actions. */
+
+/* the line at the top of the page: offline, the sign-in ended, a screen that did not load */
+.states:empty { display: none; }
+.states p { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin: .6rem 1.6rem 0; padding: .5rem .75rem; border: 1px solid #857f73;
+            border-radius: 6px; background: var(--soft); color: var(--ink); font-size: .9rem; }
+.states p.failed { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+.states p.failed strong, .states p.failed .btn, .states p.failed button { color: var(--red); }
+.states .states-text { flex: 1 1 18rem; }
+.states button, .states .btn { min-height: 32px; padding: .25rem .75rem; font-size: .88rem; }
+@media (max-width: 640px) { .states p { margin-inline: 1rem; } }
+
+/* an empty list's way out */
+.empty-actions { display: inline-flex; flex-wrap: wrap; gap: .25rem .9rem; }
+.empty-actions button.link { min-height: 24px; color: var(--ink); }
+
+/* names that come from clients and documents: isolated, so right-to-left text (or a stray direction mark) reads in its own direction and cannot
+   reorder the screen's own words around it; long ones wrap where there is room and are cut with an ellipsis where there is not */
+.rowbtn .name, .rowbtn .l2, #client-rows .name, ol.jobs strong, .dochead strong, .pin .quote, .kv dd, .msg dd, table.simple td,
+.preview h2 > span, main h1.serif, main h2.serif > span { unicode-bidi: plaintext; }
+main h1, main h2, main h3, .preview h2, .crumb, .pin .quote, table.simple td { overflow-wrap: anywhere; }
+
+/* reduced motion: nothing moves (a fade the person did not ask to watch included) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+                           scroll-behavior: auto !important; }
+}
+
+/* forced colours (Windows contrast themes): box-shadows and backgrounds are dropped, so what they marked is drawn with an outline or a border */
+@media (forced-colors: active) {
+  .rows li[data-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .lanes button[aria-pressed="true"], .filters button[aria-pressed="true"], .rail a[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .chip, .steps .n, .dot, .ks-state { border: 1px solid CanvasText; }
+  .states p, .pin { border: 2px solid CanvasText; }
+  button:disabled, button[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
+}
+
+/* a right-to-left page (should the screen ever be translated): the bars that mark the selected row, lane and rail sit on the reading side */
+[dir="rtl"] .skip { left: auto; right: -999px; }                        /* parked on the start side, which never scrolls */
+[dir="rtl"] .skip:focus { right: .5rem; }
+[dir="rtl"] .rail { border-right: 0; border-left: 1px solid var(--rule); }
+[dir="rtl"] .rows li[data-selected="true"], [dir="rtl"] .lanes button[aria-pressed="true"], [dir="rtl"] .pal-opt[aria-selected="true"] { box-shadow: inset -3px 0 0 var(--ink); }
+@media (min-width: 1101px) {
+  [dir="rtl"] .lanes { border-right: 0; border-left: 1px solid var(--rule); }
+  [dir="rtl"] .list { border-right: 0; border-left: 1px solid var(--rule); }
+}
+[dir="rtl"] .pin { border-left: 0; border-right: 4px solid var(--amber-edge); border-radius: 4px 0 0 4px; }
+[dir="rtl"] .rowbtn, [dir="rtl"] .lanes button, [dir="rtl"] .ks-table th, [dir="rtl"] .ks-table td, [dir="rtl"] table.simple th, [dir="rtl"] table.simple td { text-align: start; }
+[dir="rtl"] .ks-act, [dir="rtl"] .kv dd, [dir="rtl"] .compare .r { text-align: end; }
