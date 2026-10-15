@@ -73,11 +73,59 @@ No ready-made patch existed. This one implements the orchestrator's proposal.
   - No schedule was added, and **no public wording was changed**.
   - The founder decides between a reliable deletion schedule and wording that matches what happens. The final user-visible wording needs approval either way.
   - A flag sits next to the retention line in `docs/DEPLOY_DEMO.md`.
+- **Local storage against the cookie page** (#35 against #23/#45). The one failing test in the full suite, and the reason `verify-compliance` fails.
+  - #23's cookie page says: "No page, the demo included, uses your browser's local storage". #35 saves the shortcut switch in `localStorage`.
+  - Session B warned about this on #26.
+  - Two ways out:
+    - **(a)** in the public demo, keep the switch for this visit only (a change to #35's code);
+    - **(b)** say on the cookie page that a preference the visitor sets is stored on their device (user-visible legal wording, which needs approval).
+  - Neither was chosen here.
 - **"together with our emails about it"** (#23, `src/public/legal.py`). The database purge cannot delete emails in the operator's mailbox. That promise depends on a manual step, so the flag covers it too.
 
 ## Results
 
-RESULTS_TABLE
+Final head: `c194f32`.
+- The full suite and `verify-m0`, `m6` and `m8` ran on `6a24831`. The only commit after it changes one matcher in `scripts/compliance_audit.py`, and the compliance checks were re-run after that commit.
+- The other verify targets ran on `e9d9247`, before three later fixes, none of which touches their code: the M0 baseline list, the staff screen's write guard, and that matcher.
+
+### Full suite: 1,492 passed, 6 xfailed, 2 failed, 6 errors (15 min 53 s, nothing excluded)
+
+| Not passing | Count | Why | PR |
+|---|---|---|---|
+| `tests/test_scanner_clamav.py` | 1 failed, 6 errors | **Environment.** No ClamAV signatures: the egress policy blocks `database.clamav.net`. `main` fails the same way here. | none |
+| `tests/test_public_legal_browser.py::test_no_page_or_demo_screen_stores_anything_on_the_device` | 1 failed | **A real conflict, left for the founder** (see "Flagged"). #23's cookie page says no page, the demo included, uses local storage. #35's shortcut switch stores `mda.single-key-shortcuts` in `localStorage` when a visitor turns shortcuts off or on. | #23/#45 against #35 |
+
+### Verify scripts
+
+| Target | Result | Detail |
+|---|---|---|
+| `verify-m0` | **PASS** | 585 offline tests, 0 failed. It failed on the first run; see "Fixed while integrating", item 1. |
+| `verify-m1` | **PASS** | |
+| `verify-m2` | **PASS** | Lifecycle passed; 66/66 planted defects caught |
+| `verify-m3a` | **FAIL: environment only** | Intake 292 passed and upload faults 17 passed. `test-scanner` fails (no ClamAV signatures), so `make` stopped. Its negative check, run on its own, caught **53/53**. |
+| `verify-m3b` | **FAIL: environment only** | 57 + 21 + 4 + 6 tests passed. The lifecycle aborts: "no ClamAV signatures". Negative check, run on its own: **48/48**. |
+| `verify-m4` | **FAIL: environment only** | 227 + 26 tests passed. The lifecycle aborts: "no ClamAV signatures". Negative check, run on its own: **57/57**. |
+| `verify-m5` | **PASS** | Lifecycle 45 steps; 39/39 |
+| `verify-m6` | **PASS** | 24/24 |
+| `verify-m7` | **PASS** | Lifecycle 37 steps; 26/26 |
+| `verify-m8` | **PASS** | 26/26. It failed on the first run; see "Fixed while integrating", item 2. |
+| `verify-m9` | **PASS** | Lifecycle 40 steps; 28/28 |
+| `verify-m10` | **PASS** | 80 + 7 + 27 tests; lifecycle 29 steps; **60/60** planted defects, including the four new maintenance ones |
+| `verify-compliance` | **FAIL: the flagged conflict only** | `test-compliance` 77 passed. `test-compliance-ui`: 2 passed, 1 failed (the local-storage conflict). Run on their own: negative check **25/25** and `compliance_audit.py verify` **PASS**, after the matcher fix in item 3. |
+| `audit-a11y` | **Ran** | Every public page has 0 axe violations at 320, 390 and 1,280 px. **The maintenance page now has 0 violations, 0 failing small targets and 0 focus problems at all three widths** (accessibility audit F2). Still open, and not from this integration: `demo-queue` has **1 small target failing** at 390 and 1,280 px, and the demo screens list 1–2 axe items "to review". |
+
+### Fixed while integrating (found by the runs above)
+1. **`verify-m0`: four tests do not fit the offline baseline**, which is a network-isolated copy of the files, not a git checkout.
+   - `test_product_name` (#21) and `test_public_legal` (#23) run `git ls-files`.
+   - `test_public_legal_browser` (#23/#45) needs Chromium on loopback.
+   - `test_staff_edge_browser` (Session C's own #27) needs PostgreSQL.
+   - They are now excluded from the baseline in `scripts/m0_audit.py`. They run under `verify-m10`, `verify-compliance` and the full suite.
+   - **#27 should carry its own line.** Its branch was not changed here.
+2. **`verify-m8`: a real bug in Session C's own #27.**
+   - #27's guard ignored a second request until the whole action had finished, including the refresh afterwards. So "Copy text" pressed right after "Open in Gmail" was silently dropped: `test_the_hand_off_is_reachable_by_keyboard` failed 2 of 3 runs.
+   - The guard now ignores only a second **write** while one is in flight.
+   - The keyboard hand-off passed 3 of 3, a double click still sends one request, and the staff, hand-off and edge browser tests all pass (23). **#27 needs the same change.**
+3. **`negative-check-compliance`: one planted-defect matcher was stale after the #23 merge.** A's footer layout wraps the legal footer in a `div`, so the matcher now follows that line.
 
 ## Not done here
 - No deployment, no real host, no DNS, no publishing.
