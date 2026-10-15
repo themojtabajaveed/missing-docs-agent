@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 import product
-from api import review_pages
+from api import review_pages, shells
 from . import business, legal, pages, pilot
 from .limits import Buckets, client_ip
 from .settings import Settings
@@ -126,20 +126,19 @@ def load_snapshot(directory: pathlib.Path = SNAPSHOT) -> dict:
 
 
 def demo_shell(built_at: str | None) -> bytes:
-    html = REVIEW_SHELL.read_text()
+    html = shells.fill(REVIEW_SHELL.read_bytes()).decode()             # the staff review shell, its {{product}} slots filled
     as_of = (f' <span class="demo-banner-date">Fixed demo dataset, as of <time datetime="{built_at[:10]}">{pages.uk_date(built_at)}</time>.</span>'
              if built_at else "")
     n = escape(product.NAME)
     banner = (f'<p class="demo-banner" role="region" aria-label="About this demo"><strong>{pages.BANNER}</strong> <span>{n} demo: nothing is saved or sent.</span>{as_of} '
               f'<a href="/">About {n}</a></p>\n')
     as_of_meta = f'\n<meta name="mda-as-of" content="{built_at[:10]}">' if built_at else ""      # deadlines count from the dataset's own date
-    out = (html.replace("<title>Missing-Docs: review</title>", f'<title>{n} demo: review queue</title>\n<meta name="mda-demo" content="1">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">' + as_of_meta)
+    out = (html.replace(f"<title>{n}: review</title>", f'<title>{n} demo: review queue</title>\n<meta name="mda-demo" content="1">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">' + as_of_meta)
                .replace('<div class="shell">', banner + '<div class="shell">', 1)
-               .replace('<p class="mark" aria-label="Missing-Docs">M/D</p>', f'<p class="mark" aria-label="{n}">{escape(product.mark())}</p>')
                .replace("Synthetic demo data · runs on this machine only · the system never sends email: you send an approved chase from your own mailbox",
                         "Synthetic demo data · nothing is saved or sent · the system never sends email: in the real product a person sends an approved chase from their own mailbox"
                         + '<span aria-hidden="true"> · </span>' + business.legal_links()))
-    for must in ('name="mda-demo"', pages.BANNER, f"{n} demo"):
+    for must in ('name="mda-demo"', pages.BANNER, f"{n} demo", "nothing is saved or sent · the system never sends email"):
         if must not in out: raise RuntimeError(f"the review shell changed; the demo shell lacks {must!r}")
     return out.encode()
 

@@ -12,7 +12,7 @@ log = logging.getLogger("docsdue.pilot")
 FIELDS = {"name": 100, "firm": 150, "email": 254, "message": 2000}
 ALLOWED = set(FIELDS) | {"t", "website", "consent"}
 MIN_SECONDS, MAX_SECONDS = 3, 2 * 3600
-CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f​-‏‪-‮⁠-⁤﻿]")
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
 
 
 class Closed(Exception):

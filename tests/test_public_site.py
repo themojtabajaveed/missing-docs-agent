@@ -198,7 +198,7 @@ def test_the_snapshot_is_synthetic_and_holds_no_secret():
 # ============================================================================================ the pilot form
 def test_a_valid_request_is_stored_once_and_answered_with_a_fixed_redirect():
     c, st, _ = site()
-    r = post(c, good(c, name="  Adá Lovelace​  ", message="Line one\r\nLine two"))
+    r = post(c, good(c, name="  Adá Lovelace\u200b  ", message="Line one\r\nLine two"))
     assert r.status_code == 303 and r.headers["location"] == "/pilot/thanks"
     assert st.rows == [{"name": "Adá Lovelace", "firm": "Lovelace & Co", "email": "ada@lovelace.example.test", "message": "Line one\nLine two"}], "NFC, control characters removed, trimmed"
     page = c.get("/pilot/thanks").text

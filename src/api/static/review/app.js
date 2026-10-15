@@ -36,6 +36,7 @@
   const chip = (text, tone) => h("span", { class: "chip " + (tone || "neutral"), text });
   function say(text, error, kind) { document.getElementById("status").replaceChildren(text ? h("p", { class: error ? "error" : (kind || ""), text }) : ""); }
   async function slow(promise) {
+    if (!DEMO) return promise;                                          // only the public demo sleeps between visitors
     // a sleeping free host takes about a minute to wake: say so instead of looking broken
     const t = setTimeout(() => say("Waking up the demo server, this can take about a minute…", false, "waking"), 3000);
     try { return await promise; } finally { clearTimeout(t); }

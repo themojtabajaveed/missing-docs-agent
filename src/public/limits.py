@@ -31,9 +31,9 @@ def client_ip(scope, trust_proxy: bool) -> str:
     """The socket's peer address; behind a trusted proxy (Render) the LAST X-Forwarded-For entry, which that proxy appended. Entries a visitor
     sends themselves come before it, so they cannot choose their own bucket."""
     if trust_proxy:
-        for k, v in scope.get("headers") or []:
-            if k == b"x-forwarded-for":
-                last = v.decode("latin-1").split(",")[-1].strip()
-                if last and len(last) <= 45 and all(ch in "0123456789abcdefABCDEF.:" for ch in last): return last
+        lines = [v for k, v in scope.get("headers") or [] if k == b"x-forwarded-for"]
+        if lines:                                                          # the LAST line's last entry: the one the proxy added, however it adds it
+            last = lines[-1].decode("latin-1").split(",")[-1].strip()
+            if last and len(last) <= 45 and all(ch in "0123456789abcdefABCDEF.:" for ch in last): return last
     client = scope.get("client")
     return client[0] if client else "unknown"
