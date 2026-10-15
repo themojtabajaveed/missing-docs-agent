@@ -1,0 +1,43 @@
+/* DocsDue on paper or as a PDF (UX_10_OF_10 M6 and its Print / PDF row): practices keep the message and its proof chain on file. Printed, a
+   screen keeps its words and loses what only works on a screen (the rail, filters, lanes, buttons, forms, key hints, notices); it is black on
+   white, with lines where colour used to mark things; the fingerprint prints in full; the demo label is kept; and no proof-chain step is split
+   across two pages. Nothing here applies to a screen. */
+@media print {
+  @page { margin: 16mm 14mm; }
+  *, *::before, *::after { background: #fff !important; color: #000 !important; box-shadow: none !important; text-shadow: none !important; }
+
+  /* one column, as wide as the paper, and nothing cut off by a scrolling box */
+  .shell, .draft, .review, .queue, .clients, .split2 { display: block; min-height: 0; }
+  .draft > * + *, .review > * + *, .split2 > * + * { margin-top: 1rem; }
+  main { padding: 0; }
+  .queue, .clients, .list { border: 0; }
+  .rows { max-height: none; overflow: visible; }
+  .rows li { grid-template-columns: minmax(0, 1fr); }
+  .rowbtn { padding-left: 0; }
+  .rowbtn .l1 .name, .rowbtn .l2 { white-space: normal; overflow: visible; text-overflow: clip; }
+  .page-img img { max-height: 120mm; width: auto; }                       /* a document page fits beside its finding, not on a sheet of its own */
+
+  /* what only works on a screen */
+  .rail, .skip, .crumb, .filters, .lanes, [data-keys-hint], .status, .states, .toast, dialog, #report, .ready, .buttons, .actionbar, form, .form,
+  button:not(.rowbtn), .btn, input, select, textarea { display: none !important; }
+  .buttons + p.small, p:has(> button) { display: none !important; }      /* a button's own hint ("Opens a pre-filled draft…"), a line of buttons */
+
+  /* lines where colour used to mark things */
+  .card, .docpane, .page-img, .box { border: 1px solid #000; border-radius: 0; }
+  .card-head, .msg .body, .preview hr, .rule, .rows li, table.simple th, table.simple td, .foot { border-color: #000; }
+  .chip, .flag, .steps .n, .pin { border: 1px solid #000; }
+  .pin { border-left-width: 4px; }
+  .demo-banner { border: 2px solid #000; text-align: left; }
+  .demo-note { border-left: 3px solid #000; padding-left: .6rem; }
+  a { text-decoration: underline; }
+  /* the UX P1 work's one-line chain marks a done step with a filled dot and says so only to screen readers: on paper it says it in words */
+  .chainline li.done .mk { background: #000 !important; }
+  .chainline .visually-hidden { position: static !important; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; }
+
+  /* the fingerprint in full, wrapping rather than cut */
+  .mono { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+
+  /* where a page may break */
+  h1, h2, h3, .card-head, dt { break-after: avoid; }
+  .steps li, .compare, .pin, .rows li, tr { break-inside: avoid; }
+}
