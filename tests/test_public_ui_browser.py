@@ -417,6 +417,41 @@ def test_undo_is_offered_for_local_actions_only_and_never_for_a_decision(public,
     finally: ctx.close()
 
 
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_each_line_of_a_draft_names_the_checklist_item_it_came_from(public, browser, width):
+    """UX P2.5 (R7, M3): a chase draft is built from checklist facts only, one line per missing item, so each such line names its item by
+    the checklist's own label: in the margin on a wide screen, under the line on a phone. The labels are drawn by CSS, so the message's
+    text (what is approved, fingerprinted and copied) is exactly the draft's body, character for character. A line a person changed
+    matches no item, and says so."""
+    base, _ = public
+    T = SNAP["tenant_id"]
+    q = SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]["items"]
+    r = next(x for x in q if x["lane"] == "ready_to_send")
+    d = SNAP["responses"][f"/v1/tenants/{T}/jobs/{r['id']}/drafts"]["json"]["items"][0]
+    labels = {i["key"]: i["label"] for i in SNAP["responses"][f"/v1/tenants/{T}/jobs/{r['id']}/requirements"]["json"]["items"]}
+    ctx, net = guarded(browser, width, bypass=True)
+    try:
+        page = ctx.new_page()
+        page.goto(f"{base}/demo#/job/{r['id']}/draft"); page.wait_for_selector("#chain .steps")
+        got = page.evaluate("""() => { const b = document.querySelector('.msg .body');
+            return {text: b.textContent, inner: b.innerText, lines: [...b.querySelectorAll('.ln[data-from]')].map(e => { const a = getComputedStyle(e, '::after'), r = e.getBoundingClientRect();
+              return {text: e.textContent, from: e.dataset.from, matched: e.dataset.matched, after: a.content, pos: a.position, right: r.right}; })}; }""")
+        assert got["text"] == d["body"], "the message on screen is exactly the draft's body"
+        assert got["inner"].replace("\n", "") == d["body"].replace("\n", ""), "the labels are not part of the message's text"
+        assert [x["from"] for x in got["lines"]] == ["From checklist item: " + labels[i["key"]] for i in d["items"]], got["lines"]
+        assert all(x["matched"] == "true" and x["from"] in x["after"] for x in got["lines"]), got["lines"]
+        assert {x["pos"] for x in got["lines"]} == ({"absolute"} if width == "desktop" else {"static"}), "in the margin on a wide screen, under the line on a phone"
+        no_sideways(page); axe(page, "demo-draft-sourced", width)
+        changed = dict(d, body=d["body"].replace("- " + d["items"][0]["request"][0].upper() + d["items"][0]["request"][1:], "- Any invoices you can find", 1))
+        page.route(f"**/v1/tenants/*/jobs/{r['id']}/drafts", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps({"items": [changed]})))
+        page.reload(); page.wait_for_selector("#chain .steps")
+        first = page.locator(".msg .body .ln[data-from]").first
+        assert first.inner_text() == "- Any invoices you can find" and first.get_attribute("data-matched") == "false"
+        assert first.get_attribute("data-from") == "Matches no checklist item: written or changed by a person"
+        assert net["blocked"] == []
+    finally: ctx.close()
+
+
 def test_a_chase_draft_prints_with_its_proof_chain_and_the_demo_label(public, browser):
     """UX P2.2: printed (or saved as PDF for the client file), a draft keeps the message, the proof chain with the full fingerprint and the
     demo's truth label, and drops the navigation and buttons."""
