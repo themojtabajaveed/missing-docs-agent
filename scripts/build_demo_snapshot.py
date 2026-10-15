@@ -9,7 +9,8 @@ the queue are frozen at build time, so the dataset carries its build date and th
 import datetime as dt, json, pathlib, re, shutil, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
-OUT = ROOT / "src" / "public" / "demo_snapshot"
+OUT = ROOT / "tests" / "fixtures" / "m10_demo_snapshot"           # the M10 dense demo, kept as the review screen's test dataset; the live demo is
+                                                                  # the sample cases (scripts/build_sample_demo.py)
 SECRET = re.compile(r"eyJ[A-Za-z0-9_\-]{10,}\.|AIza[0-9A-Za-z_\-]{20,}|sk-[A-Za-z0-9_\-]{20,}|gsk_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|Bearer\s+[A-Za-z0-9]")
 VISITOR_ID = "00000000-0000-4000-8000-00000000d3e0"
 

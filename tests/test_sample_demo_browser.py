@@ -9,7 +9,34 @@ from public import pages
 from test_staff_ui_browser import browser, axe, no_sideways                    # noqa: F401 (fixtures)
 from test_handoff_ui_browser import guarded
 from test_upload_page_browser import WIDTHS
-from test_public_ui_browser import public, SNAP                                # noqa: F401 (fixture)
+import itertools, json, pathlib, socket, threading, time
+import uvicorn
+from public import app as P
+from public.settings import Settings
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())   # the live demo: the sample cases
+
+
+class Store:
+    def __init__(self): self.rows = []
+    def __call__(self, *a, **k): self.rows.append(a); return "00000000-0000-4000-8000-000000000001"
+
+
+@pytest.fixture
+def public():
+    store, ticks = Store(), itertools.count()
+    settings = Settings(database_url="postgresql://fake.invalid/db", operator_name="Example Operator (test)", contact_email="privacy@example.test",
+                        form_secret=b"b" * 32, pages_burst=5000, pages_per_minute=60000, per_ip_pilot_per_hour=100)
+    app = P.create_public_app(settings, store=store, clock=lambda: time.time() + 5 * next(ticks))
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", access_log=False))
+    t = threading.Thread(target=srv.run, daemon=True); t.start()
+    for _ in range(200):
+        if srv.started: break
+        time.sleep(0.05)
+    yield f"http://127.0.0.1:{port}", store
+    srv.should_exit = True; t.join(10)
 
 ALLOWED_LOCAL = {"mda.single-key-shortcuts"}                                    # a keyboard preference (WCAG 2.1.4), never anything a visitor typed
 
@@ -103,4 +130,96 @@ def test_a_whole_session_makes_no_network_write_and_stores_nothing_about_the_vis
         assert ctx.cookies() == [] and page.evaluate("sessionStorage.length") == 0
         assert set(page.evaluate("Object.keys(localStorage)")) <= ALLOWED_LOCAL
         assert store.rows == []
+    finally: ctx.close()
+
+
+CASES = {c["id"]: c for c in SNAP["cases"]}
+T = SNAP["tenant_id"]
+
+
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_the_known_limit_case_is_labelled_where_it_is_listed_and_where_it_is_read(public, browser, width):
+    base, _ = public
+    ctx, net = guarded(browser, width, bypass=True)
+    try:
+        page = ctx.new_page(); page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        limit = CASES["DD-28"]
+        tagged = page.locator("ol#rows li[data-job] [data-known-limit]")
+        assert tagged.count() == 1 and tagged.inner_text() == "Known limit" and page.locator(f"li[data-job='{limit['job_id']}'] [data-known-limit]").count() == 1
+        page.goto(f"{base}/demo#/job/{limit['job_id']}/review"); page.wait_for_selector("section.casenote")
+        note = page.locator("section.casenote")
+        assert "Sample case DD-28 · labelled known limit" in note.text_content() and limit["known_limit"] in note.locator("[data-known-limit]").inner_text()
+        other = CASES["DD-03"]
+        page.goto(f"{base}/demo#/job/{other['job_id']}/review"); page.wait_for_selector("section.casenote[data-case='DD-03']")
+        assert page.locator("[data-known-limit]").count() == 0 and "Sample case DD-03" in page.locator("section.casenote").text_content()
+        axe(page, "sample-case-note", width); no_sideways(page)
+        assert net["blocked"] == []
+    finally: ctx.close()
+
+
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_a_decision_changes_this_tab_only_shows_the_recorded_answer_and_reset_puts_it_back(public, browser, width):
+    base, store = public
+    ctx, net = guarded(browser, width, bypass=True)
+    seen = requests_of(ctx)
+    try:
+        case = CASES["DD-02"]; J = case["job_id"]
+        node = next(k for k, n in case["tree"]["nodes"].items() if n["step"] and n["step"]["op"] == "link" and n["step"]["action"] == "accept" and n["parent"] == "r")
+        after = SNAP["responses"][f"/v1/tenants/{T}/sample/{J}/{node}/queue-row"]["json"]
+        page = ctx.new_page(); page.goto(f"{base}/demo#/job/{J}/review"); page.wait_for_selector("[data-verb='accept-document']")
+        page.click("[data-verb='accept-document']"); page.fill("form.form input[type=text]", "Checked in the demo"); page.click("form.form button[type=submit]")
+        page.wait_for_selector("ol#rows li[data-job]")
+        assert "Document accepted" in page.locator("#status").inner_text()
+        assert any(u.endswith(f"/sample/{J}/{node}/queue-row") for _, u in seen), "the queue shows what the real API answered after that step"
+        row = page.locator(f"ol#rows li[data-job='{J}']")
+        assert after["exception"]["chip"] in row.inner_text()
+        other = ctx.browser.new_context(viewport=WIDTHS[width]).new_page()                 # another visitor, at the same moment
+        other.goto(f"{base}/demo#/job/{J}/review"); other.wait_for_selector("[data-verb='accept-document']")
+        assert other.locator("[data-verb='accept-document']").is_enabled(), "another visitor still sees the case as it starts"
+        other.context.close()
+        n = len(seen); page.reload(); page.wait_for_selector("ol#rows li[data-job]"); page.wait_for_timeout(300)
+        assert not any("/sample/" in u for _, u in seen[n:]), "a reload starts again: nothing was kept"
+        page.goto(f"{base}/demo#/job/{J}/review"); page.wait_for_selector("[data-verb='accept-document']")
+        page.click("[data-verb='accept-document']"); page.fill("form.form input[type=text]", "Again"); page.click("form.form button[type=submit]")
+        page.wait_for_selector("ol#rows li[data-job]")
+        n = len(seen)
+        page.click("#demo-reset"); page.wait_for_function("document.getElementById('status').textContent.includes('has been reset')")
+        page.goto(f"{base}/demo#/job/{J}/review"); page.wait_for_selector("[data-verb='accept-document']"); page.wait_for_timeout(300)
+        assert page.locator("[data-verb='accept-document']").is_enabled() and not any("/sample/" in u for _, u in seen[n:]), "Reset puts the case back to how it started"
+        assert [m for m, _ in seen if m != "GET"] == [] and store.rows == [] and net["blocked"] == [], "no write ever left the browser"
+        assert ctx.cookies() == [] and page.evaluate("sessionStorage.length") == 0 and set(page.evaluate("Object.keys(localStorage)")) <= ALLOWED_LOCAL
+    finally: ctx.close()
+
+
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_a_chase_draft_can_be_made_and_approved_in_the_tab_and_nothing_opens_a_mailbox(public, browser, width):
+    base, _ = public
+    ctx, net = guarded(browser, width, bypass=True)
+    seen = requests_of(ctx)
+    try:
+        J = CASES["DD-03"]["job_id"]
+        page = ctx.new_page(); page.goto(f"{base}/demo#/job/{J}/draft"); page.wait_for_selector("text=Make a draft from the checklist")
+        page.click("text=Make a draft from the checklist"); page.wait_for_selector("[data-verb='approve']")
+        assert page.locator(".msg dd").first.inner_text().endswith(".example.test"), "a made-up address that cannot receive mail"
+        assert page.locator("[data-gmail='draft']").is_disabled()
+        page.click("[data-verb='approve']"); page.wait_for_selector("h2:has-text('Approved message')")
+        for b in page.locator("[data-gmail], [data-verb='handoff'], #report button").all():
+            assert b.is_disabled(), "in the demo nothing opens a mailbox or records a send"
+        assert "Approved (done)" in page.locator("#chain").inner_text()
+        page.goto(f"{base}/demo#/job/{J}/review"); page.wait_for_selector("[data-verb='waive']")
+        page.click("[data-verb='waive']"); page.fill("form.form input[type=text]", "One more"); page.click("form.form button[type=submit]")
+        page.wait_for_function("document.getElementById('status').textContent.includes('does not go further')")
+        assert [m for m, _ in seen if m != "GET"] == [] and net["gmail"] == [] and net["blocked"] == []
+        axe(page, "sample-after-approval", width)
+    finally: ctx.close()
+
+
+def test_no_deadline_is_counted_against_a_sample_case(public, browser):
+    base, _ = public
+    ctx, _ = guarded(browser, "desktop", bypass=True)
+    try:
+        page = ctx.new_page(); page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        text = page.locator("main").inner_text()
+        assert "Overdue" not in text and "overdue" not in text and " due " not in text and "no due date" not in text
+        assert "21 sample cases of common document-checking scenarios" in text
     finally: ctx.close()

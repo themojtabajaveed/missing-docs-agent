@@ -16,7 +16,11 @@ from test_upload_page_browser import WIDTHS
 OUT = pathlib.Path(os.environ["MDA_BROWSER_OUT"]) if os.environ.get("MDA_BROWSER_OUT") else None
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
+# The review screen's features (overdue marks, approved drafts and their proof chain, not-delivered chases, printing...) are tested on the M10
+# demo's 20-job dataset, kept as a fixture: the live public demo now serves the hands-on sample cases instead, which do not contain those
+# states (tests/test_sample_demo_browser.py tests the live demo). Same recording format, same public app, same screen.
+LEGACY = ROOT / "tests" / "fixtures" / "m10_demo_snapshot"
+SNAP = json.loads((LEGACY / "index.json").read_text())
 
 
 class Store:
@@ -32,7 +36,7 @@ def public():
     ticks = itertools.count()
     settings = Settings(database_url="postgresql://fake.invalid/db", operator_name="Example Operator (test)", contact_email="privacy@example.test",
                         form_secret=b"b" * 32, pages_burst=5000, pages_per_minute=60000, per_ip_pilot_per_hour=100)
-    app = P.create_public_app(settings, store=store, clock=lambda: time.time() + 5 * next(ticks))     # each reading 5 s later: never "too fast"
+    app = P.create_public_app(settings, snapshot_dir=LEGACY, store=store, clock=lambda: time.time() + 5 * next(ticks))     # each reading 5 s later: never "too fast"
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", access_log=False))
     t = threading.Thread(target=srv.run, daemon=True); t.start()

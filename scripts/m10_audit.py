@@ -77,7 +77,7 @@ def cmd_lifecycle(a):
         tid = r.json()["memberships"][0]["tenant_id"]
         expect(r.json()["demo"] is True and r.json()["memberships"][0]["role"] == "read_only", "the visitor is a read-only demo visitor")
         q = req("the demo queue", "GET", f"/v1/tenants/{tid}/queue", 200, show=lambda r: json.dumps({"jobs": len(r.json()["items"]), "counts": r.json()["counts"]}))
-        expect(len(q.json()["items"]) == 20, "exactly the 20 fictional jobs")
+        expect(len(q.json()["items"]) == 21, "exactly the 21 sample cases")
         jid = q.json()["items"][0]["id"]
         for m, p in (("POST", f"/v1/tenants/{tid}/jobs/{jid}/drafts"), ("PUT", f"/v1/tenants/{tid}/jobs/{jid}/checklist"), ("DELETE", f"/v1/tenants/{tid}/queue")):
             r = req(f"a write to the demo ({m})", m, p, 403, show=lambda r: r.text, json={})
@@ -143,6 +143,7 @@ CS = "src/api/static/review/app.css"
 S1, S2 = "db/public/0001_pilot_requests.sql", "db/public/0002_app_role.sql"
 TS, TD, TU = "tests/test_public_site.py", "tests/test_public_db.py", "tests/test_public_ui_browser.py"
 TN = "tests/test_product_name.py"
+TSD, TSB = "tests/test_sample_demo.py", "tests/test_sample_demo_browser.py"
 MUT = [
     # ---- start-up, surface, headers
     M("settings: the site starts without MDA_PUBLIC_DEMO=1", SE, '    if (env.get("MDA_PUBLIC_DEMO") or "").strip() != "1":\n', "    if False:\n", [TS], ["starts_only_in_public_demo"]),
@@ -200,6 +201,15 @@ MUT = [
     M("ui: a line a person changed is credited to a checklist item", JS, 'matched = !!it; from = it ? "From checklist item: "', 'matched = true; from = it ? "From checklist item: "', [TU], ["names_the_checklist_item"]),
     M("ui: the labels are written into the message's own text", JS, 'h("span", { class: "ln", "data-from": from, "data-matched": String(matched), text: ln })',
       'h("span", { class: "ln", "data-from": from, "data-matched": String(matched), text: ln + "  [" + from + "]" })', [TU], ["names_the_checklist_item"]),
+    M("sample: the banner says something else", PG, 'DEMO_BANNER = "Interactive demo using sample data. Changes reset. No real documents or emails."',
+      'DEMO_BANNER = "Interactive demo using sample data."', [TSD, TSB], ["banner_is_exactly", "banner_reads_exactly"]),
+    M("sample: Upload documents says nothing", JS, '    if (up) up.addEventListener("click", refuseUpload);\n', "", [TSB], ["upload_accepts_no_file"]),
+    M("sample: a decision is sent to the server", JS, '      if (method !== "GET") return sampleStep(path, body || {});', "", [TSB], ["changes_this_tab_only"]),
+    M("sample: Reset keeps the decisions", JS, "    S.sandbox = {}; S.q = null; S.docs = {}; S.picked.clear();", "    S.q = null; S.docs = {}; S.picked.clear();", [TSB], ["reset_puts_it_back"]),
+    M("sample: the known-limit case is not labelled in the queue", JS, 'h("span", { class: "chip limit", "data-known-limit": "", text: "Known limit" })', "null", [TSB], ["known_limit_case_is_labelled"]),
+    M("sample: deadlines are counted against fixture periods", JS, "    for (const r of q.items) { r.due_date = null; r.due_rule = null; }\n", "", [TSB], ["no_deadline_is_counted"]),
+    M("sample: a case not built from its fixture", "scripts/sample_cases.py", '    return dict(docs=(CS.inv("p1", D(2026, 2, 3), status="needs_review"),))',
+      '    return dict(docs=(CS.inv("p1", D(2026, 2, 3)),))', [TSD], ["built_from_its_fixture"]),
     M("ui: Undo puts nothing back", JS, "    Object.assign(S, f); S.sel = 0; await queue(true);", "    S.sel = 0; await queue(true);", [TU], ["undo_is_offered"]),
     M("ui: the undo toast never goes away", JS, "S.toastTimer = setTimeout(() => toast(null), TOAST_MS);", "S.toastTimer = 0;", [TU], ["undo_is_offered"]),
     M("ui: an undo outlives the screen it was made on", JS, "    if (S.undo && S.undoAt !== location.hash) toast(null);\n", "", [TU], ["undo_is_offered"]),

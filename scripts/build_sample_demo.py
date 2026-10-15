@@ -26,6 +26,43 @@ UPLOAD_TYPE = "application/pdf"
 def sid(*parts) -> str: return str(uuid.uuid5(NS, "/".join(parts)))
 
 
+REASON = "Sample decision made in the demo (what a visitor types stays in their browser tab)"
+
+
+def contact(name: str) -> str:
+    """A made-up address on the reserved .example.test domain (RFC 2606/6761): it cannot receive mail. Agreed for the demo only."""
+    return "accounts@" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") + ".example.test"
+
+
+def offered(row: dict, req: dict) -> list[dict]:
+    """The steps the evidence screen offers for this job's current finding, as app.js findingCard builds them (the same item and document,
+    the same verbs). A step that needs a value the visitor types (a corrected date or name, a list of account names) is not offered."""
+    exc, items = row["exception"], req["items"]
+    item = (next((i for i in items if i["key"] == exc["item"]), None) or next((i for i in items if i.get("candidates")), None)
+            or next((i for i in items if i["state"] in ("missing", "unclear")), None) or (items[0] if items else None))
+    if not item: return []
+    cands = item.get("candidates") or []
+    cand = next((x for x in cands if x["document"] == exc["document"]), None) or (cands[0] if cands else None)
+    waive = [] if item.get("decision") or item["state"] == "complete" else [
+        {"op": "decision", "item": item["key"], "action": "waive", "label": "Waive item"},
+        {"op": "decision", "item": item["key"], "action": "not_applicable", "label": "Not applicable"}]
+    out = []
+    if cand:
+        if not [p for p in cand["problems"] if p != "awaiting_review"]:
+            out += [{"op": "link", "item": item["key"], "document": cand["document"], "action": "reject", "label": "Reject document"},
+                    {"op": "link", "item": item["key"], "document": cand["document"], "action": "accept", "label": "Accept document"}]
+        else:
+            if "outside_period" not in cand["problems"]:
+                out.append({"op": "link", "item": item["key"], "document": cand["document"], "action": "accept", "label": "Accept anyway"})
+            out.append({"op": "link", "item": item["key"], "document": cand["document"], "action": "reject", "label": "Confirm and exclude document"})
+    else:
+        q = item.get("question") and next((x for x in req.get("questions") or [] if x["fact"] == item["question"]["fact"]), None)
+        if q and q["type"] == "boolean": out += [{"op": "fact", "key": q["fact"], "value": v, "label": "Answer: " + ("yes" if v else "no")} for v in (True, False)]
+        elif q and q["type"] == "choice": out += [{"op": "fact", "key": q["fact"], "value": o, "label": "Answer: " + o.replace("_", " ")} for o in q["options"]]
+        if exc["code"] == "unreadable_document" and exc["document"]: out.append({"op": "retry", "document": exc["document"], "label": "Retry reading"})
+    return out + waive
+
+
 def period_name(start: dt.date, end: dt.date) -> str:
     m = lambda d: d.strftime("%b")
     return f"VAT {m(start)}–{m(end)} {end.year}" if start.year == end.year else f"VAT {m(start)} {start.year}–{m(end)} {end.year}"
@@ -36,7 +73,7 @@ class Builder:
         import mda_support as M
         self.env, self.T, self.api = env, T, env.client()
         self.H = {"admin": M.bearer(admin), "reviewer": M.bearer(reviewer)}
-        self.reviewer = reviewer
+        self.reviewer, self.templates = reviewer, {}
         self.vat = next(t["id"] for t in self.ok(self.api.get(f"/v1/tenants/{T}/requirement-templates", headers=self.H["reviewer"]), 200)["items"]
                         if t["builtin"] and t["key"] == "vat_quarterly")
 
@@ -51,7 +88,7 @@ class Builder:
 
     def seed(self, case, tag="base") -> dict:
         """One case as a fresh job. tag names the copy (each hands-on branch is a separate copy of the same case). Returns its ids."""
-        cid = self.call("POST", "/clients", {"name": case.client}, code=201)["id"]
+        cid = self.call("POST", "/clients", {"name": case.client, "contact_email": contact(case.client)}, code=201)["id"]
         jid = self.call("POST", "/jobs", {"client_id": cid, "title": f"{case.id} {case.row['scenario']} - {case.client}",
                                           "period_start": case.period.start.isoformat(), "period_end": case.period.end.isoformat(), "status": "open"}, code=201)["id"]
         self.call("PUT", f"/jobs/{jid}/checklist", {"template_id": self.vat})
@@ -74,10 +111,46 @@ class Builder:
                     refused.append({"item": x.item, "action": x.action, "error": "nothing_accepted", "message": r.json().get("message")})
                 else: self.ok(r, 200)
         if case.template.sha256 != case.decided_on.sha256:                  # the rule-update case: decisions made, then the checklist's rule changes
-            t2 = self.call("POST", "/requirement-templates", {"content": case.template.content}, who="admin", code=201)["id"]
+            if case.template.sha256 not in self.templates:                   # one practice copy of the changed rule, used by every copy of the case
+                self.templates[case.template.sha256] = self.call("POST", "/requirement-templates", {"content": case.template.content}, who="admin", code=201)["id"]
+            t2 = self.templates[case.template.sha256]
             k = self.call("GET", f"/jobs/{jid}/requirements")
             self.call("PUT", f"/jobs/{jid}/checklist", {"template_id": t2, "version": k["checklist"]["version"]})
         return {"client": cid, "job": jid, "docs": docs, "refused": refused}
+
+    def step(self, ids: dict, jid: str, st: dict):
+        """Apply one step to a job copy through the API. Returns (status, json). ids maps the case's recorded document ids to this copy's."""
+        T, H = self.T, self.H["reviewer"]
+        if st["op"] == "draft":
+            r = self.api.post(f"/v1/tenants/{T}/jobs/{jid}/drafts", headers=H, json={"checklist_version": self.version(jid)})
+        elif st["op"] == "approve":
+            d = self.call("GET", f"/jobs/{jid}/drafts")["items"][0]
+            r = self.api.post(f"/v1/tenants/{T}/drafts/{d['id']}/approvals", headers=H, json={"message_sha256": d["message_sha256"], "checklist_version": d["checklist_version"]})
+        elif st["op"] == "retry":
+            r = self.api.post(f"/v1/tenants/{T}/documents/{ids[st['document']]}/extraction/retry", headers=H)
+        elif st["op"] == "link":
+            r = self.api.post(f"/v1/tenants/{T}/jobs/{jid}/requirements/links", headers=H, json={"item_key": st["item"], "upload_id": ids[st["document"]], "action": st["action"],
+                                                                                                 "reason": REASON, "checklist_version": self.version(jid)})
+        elif st["op"] == "decision":
+            r = self.api.post(f"/v1/tenants/{T}/jobs/{jid}/requirements/decisions", headers=H, json={"item_key": st["item"], "action": st["action"], "reason": REASON,
+                                                                                                     "checklist_version": self.version(jid)})
+        else:
+            r = self.api.post(f"/v1/tenants/{T}/jobs/{jid}/requirements/facts", headers=H, json={"key": st["key"], "value": st["value"], "checklist_version": self.version(jid)})
+        if r.status_code >= 500: raise RuntimeError(f"{st}: the API failed ({r.status_code}) {r.text[:200]}")
+        return r.status_code, r.json()
+
+    def job_answers(self, jid: str, docs=()) -> dict:
+        """Every GET answer the screens need for one job, keyed by the path after /v1/tenants/{T}, plus its queue row."""
+        out = {}
+        def get(path):
+            r = self.api.get(f"/v1/tenants/{self.T}{path}", headers=self.H["reviewer"]); out[path] = {"status": r.status_code, "json": r.json()}; return r.json()
+        get(f"/jobs/{jid}"); get(f"/jobs/{jid}/timeline"); get(f"/jobs/{jid}/requirements")
+        for d in (get(f"/jobs/{jid}/drafts") or {}).get("items", []):
+            get(f"/drafts/{d['id']}"); get(f"/drafts/{d['id']}/proof-chain")
+        for uid in docs: get(f"/documents/{uid}/extraction"); get(f"/uploads/{uid}")
+        row = next(x for x in self.call("GET", "/queue")["items"] if x["id"] == jid)
+        out["/queue-row"] = {"status": 200, "json": row}
+        return out
 
     def documents(self, case, jid, ids):
         """The fixture's documents as the rows the engine reads (src/requirements/store.py gather), written as the operator."""
@@ -119,6 +192,54 @@ class Builder:
         finally: a.close()
 
 
+def branches(b: "Builder", case, base: dict, responses: dict, T) -> dict:
+    """The case's hands-on tree: the root (the case as recorded), one node per step the evidence screen offers, and from the root and each of
+    those a chase draft and its approval where the API allows them. Each node is recorded from its own copy of the case, built the same way and
+    then changed only by that node's steps through the API; its answers are stored under /v1/tenants/{T}/sample/{job}/{node}/..., with the
+    copy's ids replaced by the case's own, and only where they differ from the case as recorded. A step the API refuses is recorded as that
+    refusal (the product's answer), and nothing follows it."""
+    J, P = base["job"], f"/v1/tenants/{T}"
+    root_row = next(x for x in responses[f"{P}/queue"]["json"]["items"] if x["id"] == J)
+    root_req = responses[f"{P}/jobs/{J}/requirements"]["json"]
+    nodes = {"r": {"parent": None, "step": None}}
+    ids = lambda copy: {base["docs"][k]: copy["docs"][k] for k in base["docs"]}       # the case's document ids -> this copy's
+    # only a retry changes what was read from a document; every other node keeps the case's own readings (served from the case as recorded)
+    docs = lambda copy: list(copy["docs"].values()) if copy.get("retried") else []
+    def store(node, copy, answers, extra_ids=()):
+        m = {copy["job"]: J, copy["client"]: base["client"], **{copy["docs"][k]: base["docs"][k] for k in base["docs"]}}
+        text = json.dumps(answers)
+        for a, z in m.items(): text = text.replace(a, z)
+        answers = json.loads(text)
+        keys = []
+        for path, ans in answers.items():
+            if path != "/queue-row" and responses.get(P + path) == ans: continue        # unchanged from the case as recorded
+            responses[f"{P}/sample/{J}/{node}{path}"] = ans; keys.append(path)
+        nodes[node]["keys"] = sorted(keys)
+        return answers
+    def chain(node, copy, req):
+        """make a draft, then approve it, on this copy, if the screen would offer each"""
+        if not any(i["state"] == "missing" for i in req["items"]): return
+        n1 = f"{node}d"; nodes[n1] = {"parent": node, "step": {"op": "draft", "label": "Make a draft from the checklist"}}
+        status, j = b.step(ids(copy), copy["job"], {"op": "draft"})
+        if status >= 400: nodes[n1]["error"] = {"status": status, "json": j}; return
+        a = store(n1, copy, b.job_answers(copy["job"], docs(copy)))
+        d = (a.get(f"/jobs/{J}/drafts", {}).get("json") or {}).get("items", [{}])[0]
+        if d.get("status") != "awaiting_approval": return
+        n2 = f"{n1}a"; nodes[n2] = {"parent": n1, "step": {"op": "approve", "label": "Approve this exact message"}}
+        status, j = b.step(ids(copy), copy["job"], {"op": "approve"})
+        if status >= 400: nodes[n2]["error"] = {"status": status, "json": j}; return
+        store(n2, copy, b.job_answers(copy["job"], docs(copy)))
+    chain("r", base, root_req)                                                       # the base job itself, after the base recording
+    for i, st in enumerate(offered(root_row, root_req), 1):
+        node = f"r{i}"; nodes[node] = {"parent": "r", "step": st}
+        copy = b.seed(case, tag=node); copy["retried"] = st["op"] == "retry"
+        status, j = b.step(ids(copy), copy["job"], st)
+        if status >= 400: nodes[node]["error"] = {"status": status, "json": j}; continue
+        a = store(node, copy, b.job_answers(copy["job"], docs(copy)))
+        chain(node, copy, a[f"/jobs/{J}/requirements"]["json"])
+    return {"job_id": J, "docs": base["docs"], "nodes": nodes}
+
+
 def check(case, got: dict) -> list[str]:
     """The recorded checklist must be the engine's own answer for the fixture: same items, states, reasons and candidates' problems."""
     exp = case.expected()
@@ -158,6 +279,7 @@ def main() -> int:
         for x in cases:
             problems += check(x, responses[f"/v1/tenants/{T}/jobs/{seeded[x.id]['job']}/requirements"]["json"])
         if problems: print("REFUSED: a recorded checklist differs from the engine's answer for its fixture:\n  " + "\n  ".join(problems), file=sys.stderr); return 2
+        trees = {x.id: branches(b, x, seeded[x.id], responses, T) for x in cases}
         mine = {s["client"] for s in seeded.values()}
         cl = responses[f"/v1/tenants/{T}/clients"]["json"]
         cl["items"] = [x for x in cl["items"] if x["id"] in mine]           # the seed's three practice clients have no case: they are not in the sample
@@ -172,7 +294,7 @@ def main() -> int:
     summary = SC.summary()
     cases_index = [{"id": x.id, "job_id": seeded[x.id]["job"], "client": x.client, "group": x.group, "scenario": x.row["scenario"],
                     "expected_behavior": x.row["expected_behavior"], "source": x.source, "known_limit": x.known_limit,
-                    "refused_by_api": seeded[x.id]["refused"]} for x in cases]
+                    "refused_by_api": seeded[x.id]["refused"], "contact_email": contact(x.client), "tree": trees[x.id]} for x in cases]
     index = {"format": 2, "kind": "sample_cases", "built_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(cases),
              "note": "Synthetic sample cases, each built from one fixture named in docs/sample_demo/docsdue-fixture-test-manifest.csv and recorded from the real "
                      "API. Read-only; nothing here is real.",

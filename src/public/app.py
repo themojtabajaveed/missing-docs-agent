@@ -124,7 +124,7 @@ def load_snapshot(directory: pathlib.Path = SNAPSHOT) -> dict:
     return {"index": index, "files": files}
 
 
-def demo_shell(built_at: str | None) -> bytes:
+def demo_shell(built_at: str | None, sample: bool = False) -> bytes:
     html = REVIEW_SHELL.read_text()
     as_of = (f'<span class="demo-tools-date">Sample dataset built on <time datetime="{built_at[:10]}">{pages.uk_date(built_at)}</time>.</span>'
              if built_at else "")
@@ -137,6 +137,7 @@ def demo_shell(built_at: str | None) -> bytes:
               f'<button type="button" id="demo-reset" data-nav-only>Reset demo</button>{as_of}<a href="/">About {n}</a>'
               f'<p id="demo-upload-msg" class="demo-upload-msg" role="status"></p></div>\n')
     as_of_meta = f'\n<meta name="mda-as-of" content="{built_at[:10]}">' if built_at else ""      # deadlines count from the dataset's own date
+    if sample: as_of_meta += '\n<meta name="mda-sample-cases" content="1">'                         # the hands-on sample cases (see /demo/cases.json)
     out = (html.replace("<title>Missing-Docs: review</title>", f'<title>{n} demo: review queue</title>\n<meta name="mda-demo" content="1">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">' + as_of_meta)
                .replace('<div class="shell">', banner + '<div class="shell">', 1)
                .replace('<p class="mark" aria-label="Missing-Docs">M/D</p>', f'<p class="mark" aria-label="{n}">{escape(product.mark())}</p>')
@@ -153,7 +154,11 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
     index, files = snap["index"], snap["files"]
     built_at = index.get("built_at")
     built_day = built_at[:10] if built_at else None
-    shell = demo_shell(built_at)
+    sample = index.get("kind") == "sample_cases"
+    shell = demo_shell(built_at, sample)
+    # the sample cases' notes and each case's recorded steps (scripts/build_sample_demo.py): data for the screen, read-only, the same for everyone
+    cases = {"status": "Sample cases built from docs/sample_demo/docsdue-fixture-test-manifest.csv (PROPOSED ONLY).", "cases": index.get("cases", []),
+             "not_built": index.get("not_built", {})} if sample else None
     static = {str(f.relative_to(HERE / "static").as_posix()): (f.read_bytes(), STATIC_TYPES[f.suffix])      # a fixed set, read once: no path handling
               for f in (HERE / "static").rglob("*") if f.is_file() and f.suffix in STATIC_TYPES}
     app.include_router(review_pages.make_router(serve_shell=False))
@@ -185,6 +190,11 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
 
     @app.get("/demo", response_class=HTMLResponse)
     def demo(): return HTMLResponse(shell)
+
+    @app.get("/demo/cases.json")
+    def demo_cases():
+        if cases is None: return JSONResponse({"error": "not_found"}, status_code=404)
+        return JSONResponse(cases)
 
     @app.get("/favicon.svg")
     def favicon(): return Response(pages.favicon(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})

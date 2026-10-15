@@ -7,7 +7,11 @@
   // the public demo site (M10) serves this screen with <meta name="mda-demo">: a fixed synthetic dataset, read-only, no sign-in
   const DEMO = !!document.querySelector('meta[name="mda-demo"]');
   const DEMO_NOTE = "Demo only: nothing is saved or sent.";
-  const S = { token: null, tenant: null, me: null, role: null, q: null, sel: 0, view: "all", lane: null, owner: "everyone", search: "", picked: new Set(), docs: {}, sandbox: {} };
+  // the hands-on sample demo (docsdue/sample-only-hands-on): sample cases you can act on, each step recorded from the real API in advance
+  const SAMPLE = DEMO && !!document.querySelector('meta[name="mda-sample-cases"]');
+  const SAMPLE_NOTE = "Sample case: what you decide here changes this browser tab only, and Reset demo puts it back. Nothing is saved or sent.";
+  const SAMPLE_END = "This sample case does not go further this way: each case is recorded for one decision, then a chase draft and its approval. Reset demo to try another path.";
+  const S = { token: null, tenant: null, me: null, role: null, q: null, sel: 0, view: "all", lane: null, owner: "everyone", search: "", picked: new Set(), docs: {}, sandbox: {}, idJob: {}, cases: null };
   const main = () => document.getElementById("main");
   const LANE_TEXT = { not_delivered: "Not delivered", needs_decision: "Needs decision", ready_to_send: "Ready to send", waiting_on_client: "Waiting on client" };
   const LANE_TONE = { not_delivered: "red", needs_decision: "amber", ready_to_send: "neutral", waiting_on_client: "neutral" };
@@ -42,6 +46,17 @@
   }
   async function api(method, path, body, raw) {
     if (navigator.onLine === false) { const err = new Error("You are offline"); err.offline = true; throw err; }
+    if (SAMPLE) {
+      await loadCases();
+      if (method !== "GET") return sampleStep(path, body || {});              // never sent: the step's outcome was recorded from the real API
+      if (path === "/queue") return sampleQueue();
+      path = samplePath(path);
+    }
+    const data = await fetchApi(method, path, body, raw);
+    if (SAMPLE && !raw) { const m = path.match(/\/jobs\/([^/]+)\/drafts$/); if (m && data.items) for (const d of data.items) S.idJob[d.id] = m[1]; }
+    return data;
+  }
+  async function fetchApi(method, path, body, raw) {
     const r = await slow(fetch("/v1/tenants/" + S.tenant + path, {
       method, headers: Object.assign(S.token ? { Authorization: "Bearer " + S.token } : {}, body ? { "Content-Type": "application/json" } : {}),
       body: body ? JSON.stringify(body) : undefined, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }));
@@ -50,7 +65,67 @@
     if (!r.ok) { const err = new Error(data.message || (data.error ? data.error.replace(/_/g, " ") : "HTTP " + r.status)); err.status = r.status; err.data = data; throw err; }
     return data;
   }
-  async function act(fn, ok) { if (DEMO) { say(DEMO_NOTE); return; } try { say("Working…"); await fn(); if (ok) say(ok); } catch (e) { say(e.message, true); } }
+  // ---- the sample demo's tab state. S.sandbox maps a case's job to the step it has reached in its recorded tree ("r" is the case as it starts).
+  // Nothing of it is stored or sent: a reload or Reset demo starts again. Reads of that job come from what the real API answered at that step.
+  async function loadCases() {
+    if (S.cases) return;
+    if (!S.casesLoading) S.casesLoading = fetch("/demo/cases.json", { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }).then(r => r.json()).then(d => {
+      S.cases = {}; S.caseList = d.cases || []; S.notBuilt = d.not_built || {};
+      for (const c of S.caseList) { S.cases[c.job_id] = c; for (const u of Object.values(c.tree.docs)) S.idJob[u] = c.job_id; }
+    });
+    await S.casesLoading;
+  }
+  const caseOf = (jid) => (SAMPLE && S.cases && S.cases[jid]) || null;
+  const nodeOf = (jid) => { const c = caseOf(jid); return c ? c.tree.nodes[S.sandbox[jid] || "r"] : null; };
+  function ownerOf(path) {
+    const m = path.match(/^\/jobs\/([^/?]+)/); if (m) return m[1];
+    const n = path.match(/^\/(?:drafts|documents|uploads)\/([^/?]+)/); return n ? S.idJob[n[1]] || null : null;
+  }
+  function samplePath(path) {
+    const jid = ownerOf(path), node = jid ? nodeOf(jid) : null, key = jid ? S.sandbox[jid] : null;
+    return node && key && (node.keys || []).includes(path.split("?")[0]) ? "/sample/" + jid + "/" + key + path : path;
+  }
+  async function sampleQueue() {
+    const q = JSON.parse(JSON.stringify(await fetchApi("GET", "/queue")));
+    for (const [jid, key] of Object.entries(S.sandbox)) {
+      const i = q.items.findIndex(r => r.id === jid); if (i >= 0) q.items[i] = await fetchApi("GET", "/sample/" + jid + "/" + key + "/queue-row");
+    }
+    // the server's own order (src/api/queue.py sort_key): severity, due date (none last), age (oldest first), client, id
+    const due = (r) => r.due_date || "9999-12-31";
+    q.items.sort((a, b) => a.exception.severity - b.exception.severity || (due(a) < due(b) ? -1 : due(a) > due(b) ? 1 : 0) || (b.age_days || 0) - (a.age_days || 0)
+      || a.client.toLowerCase().localeCompare(b.client.toLowerCase()) || (a.id < b.id ? -1 : 1));
+    q.counts = Object.fromEntries(Object.keys(q.counts).map(k => [k, q.items.filter(r => r.group === k).length]));
+    // sample cases are fixtures with their own fixed periods: no deadline is counted against them (display only; the order above keeps it)
+    for (const r of q.items) { r.due_date = null; r.due_rule = null; }
+    return q;
+  }
+  function sampleStep(path, body) {
+    let m, jid = null, step = null;
+    if ((m = path.match(/^\/jobs\/([^/]+)\/requirements\/links$/))) { jid = m[1]; step = { op: "link", item: body.item_key, document: body.upload_id, action: body.action }; }
+    else if ((m = path.match(/^\/jobs\/([^/]+)\/requirements\/decisions$/))) { jid = m[1]; step = { op: "decision", item: body.item_key, action: body.action }; }
+    else if ((m = path.match(/^\/jobs\/([^/]+)\/requirements\/facts$/))) { jid = m[1]; step = { op: "fact", key: body.key, value: body.value }; }
+    else if ((m = path.match(/^\/documents\/([^/]+)\/extraction\/retry$/))) { jid = S.idJob[m[1]]; step = { op: "retry", document: m[1] }; }
+    else if ((m = path.match(/^\/jobs\/([^/]+)\/drafts$/))) { jid = m[1]; step = { op: "draft" }; }
+    else if ((m = path.match(/^\/drafts\/([^/]+)\/approvals$/))) { jid = S.idJob[m[1]]; step = { op: "approve" }; }
+    const c = jid ? caseOf(jid) : null, here = S.sandbox[jid] || "r";
+    const same = (a, b) => Object.keys(b).every(k => k === "label" || a[k] === b[k]) && Object.keys(a).every(k => k in b);
+    const hit = c && step && Object.entries(c.tree.nodes).find(([, n]) => n.parent === here && n.step && same(step, n.step));
+    if (!hit) { const e = new Error(SAMPLE_END); e.status = 409; throw e; }
+    const [key, node] = hit;
+    if (node.error) { const e = new Error(node.error.json.message || node.error.json.error); e.status = node.error.status; e.data = node.error.json; throw e; }
+    S.sandbox[jid] = key; S.q = null; S.docs = {};
+    return Promise.resolve({ sample: true });
+  }
+  function caseNote(jid) {
+    const c = caseOf(jid); if (!c) return null;
+    return h("section", { class: "casenote", "aria-label": "About this sample case", "data-case": c.id },
+      h("p", { class: "label", text: "Sample case " + c.id + (c.known_limit ? " · labelled known limit" : "") }),
+      c.known_limit ? h("p", { class: "limit", "data-known-limit": "" }, h("strong", { text: "Known limit. " }), c.known_limit) : null,
+      h("p", { class: "small", text: "Scenario: " + c.scenario + ". What the product should do: " + c.expected_behavior.replace(/\.$/, "") + "." }),
+      h("p", { class: "small muted", text: "Built from " + c.source + ", with this sample client's name. " + SAMPLE_NOTE }),
+      c.refused_by_api && c.refused_by_api.length ? h("p", { class: "small muted", text: "The fixture also confirms a set of invoices as complete. With a person accepting evidence (the default), the product refuses that until a document is accepted, so it is not part of this case." }) : null);
+  }
+  async function act(fn, ok) { if (DEMO && !SAMPLE) { say(DEMO_NOTE); return; } try { say("Working…"); await fn(); if (ok) say(ok); } catch (e) { say(e.message, true); } }
   function day(iso) { if (!iso) return "—"; const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return d + " " + MONTHS[m - 1] + " " + y; }
   function dayShort(iso) { if (!iso) return "—"; const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return d + " " + MONTHS[m - 1].slice(0, 3) + " " + y; }
   // timestamps arrive in UTC; a UK practice reads them in UK time (GMT or BST), 24-hour
@@ -97,6 +172,14 @@
   // a read-only member sees everything and decides nothing: the API refuses their writes anyway; the screen does not offer them
   const READ_ONLY_NOTE = "You have read-only access: you can see this, but deciding, approving and opening a chase are for reviewers and admins.";
   function readOnly(...els) {
+    if (SAMPLE) {                     // the sample demo: the recorded steps work in this tab; steps that need a mailbox or typed values stay off
+      for (const el of els.filter(Boolean)) {
+        el.querySelectorAll("[data-verb='edit'], [data-verb='edit-draft'], [data-gmail], [data-verb='handoff'], #report button").forEach(b => {
+          b.disabled = true; b.setAttribute("aria-disabled", "true"); b.title = "Not in the sample demo: it needs a mailbox or a value you type."; });
+        if (!el.querySelector(".demo-note")) el.append(h("p", { class: "small demo-note", text: SAMPLE_NOTE }));
+      }
+      return;
+    }
     if (DEMO) {                       // the demo shows what a reviewer would see, with every action switched off and labelled
       for (const el of els.filter(Boolean)) {
         el.querySelectorAll("button:not([data-nav-only])").forEach(b => { b.disabled = true; b.setAttribute("aria-disabled", "true"); b.title = DEMO_NOTE; });
@@ -186,7 +269,9 @@
     const listHead = h("div", { class: "list-head" }, h("span", { text: "Client / job" }), h("span", { class: "bulk" }));
     const ol = h("ol", { class: "rows", id: "rows", "aria-label": "Jobs" });
     const preview = h("section", { class: "preview", id: "preview", "aria-label": "Selected job" });
-    m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Review queue" }), h("p", { class: "muted", text: "Every job, the one needing a person first. The selected job opens beside the list." })),
+    m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Review queue" }), h("p", { class: "muted", text: SAMPLE
+        ? all + " sample cases of common document-checking scenarios, the one needing a person first. Each is built from one named test fixture; its period is the fixture's own, so no deadline is counted."
+        : "Every job, the one needing a person first. The selected job opens beside the list." })),
       chip(all + " jobs", "neutral")), filters,
       doneForNow(q) || "",                                                             // replaceChildren would print a null
       h("div", { class: "queue" }, lanes, h("div", { class: "list" }, listHead, ol), preview),
@@ -214,13 +299,14 @@
     ol.replaceChildren(...(rows.length ? rows.map((r, i) => {
       const box = h("input", { type: "checkbox", "aria-label": "Select " + r.client, checked: S.picked.has(r.id), onchange: (ev) => { ev.target.checked ? S.picked.add(r.id) : S.picked.delete(r.id); renderBulk(); } });
       const left = r.due_date ? daysUntil(r.due_date) : null;
-      const due = !r.due_date ? "no due date" : overdue(r) ? h("span", { class: "overdue" }, "Overdue since " + dayShort(r.due_date))
+      const due = !r.due_date ? (SAMPLE ? null : "no due date") : overdue(r) ? h("span", { class: "overdue" }, "Overdue since " + dayShort(r.due_date))
         : r.group === "complete" ? "due " + dayShort(r.due_date) : left === 0 ? h("span", { class: "due-soon" }, "due today")
         : "due " + dayShort(r.due_date) + " (" + nDays(left) + ")";
       const age = ageShort(r) + (r.age_days ? " at this stage" : "");
       return h("li", { "data-selected": String(i === S.sel), "data-job": r.id }, h("label", { class: "pick" }, box),
         h("button", { type: "button", class: "rowbtn", "aria-current": i === S.sel ? "true" : null, onclick: () => select(i), ondblclick: () => go("#/job/" + r.id + "/review") },
-          h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2" }, jobName(r) + " · ", due, " · " + age + " · ", h("abbr", { title: r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : "Unassigned", text: r.owner.initials }))));
+          h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), caseOf(r.id) && caseOf(r.id).known_limit ? h("span", { class: "chip limit", "data-known-limit": "", text: "Known limit" }) : null,
+            chip(r.exception.chip, r.tone)), h("span", { class: "l2" }, jobName(r) + " · ", ...(due ? [due, " · "] : []), age + " · ", h("abbr", { title: r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : "Unassigned", text: r.owner.initials }))));
     }) : [h("li", { class: "empty" }, h("p", {}, "No job matches these filters."), (S.lane || S.search || S.view !== "all" || S.owner !== "everyone")
         ? h("button", { type: "button", "data-nav-only": true, onclick: () => { const was = filtersNow(); S.lane = null; S.view = "all"; S.owner = "everyone"; S.search = ""; S.sel = 0; queue(true);
           undoable("Filters cleared: every job is shown.", filtersBack(was)); } }, "Show every job") : null)]));
@@ -266,7 +352,8 @@
       : r.lane === "ready_to_send" ? "Approved and ready to send" : r.lane === "waiting_on_client" ? "Waiting on the client"
       : r.group === "being_read" ? "Documents are still being read" : r.exception.document ? "Evidence needs a decision" : "A decision is needed";
     const parts = [h("h2", { class: "serif", style: null }, h("span", { class: "serif", text: r.client })),
-      h("p", { class: "muted", text: [jobName(r), r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : "Unassigned", r.due_date ? "due " + day(r.due_date) : "no due date"].join(" · ") }),
+      h("p", { class: "muted", text: [jobName(r), r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : "Unassigned", r.due_date ? "due " + day(r.due_date) : SAMPLE ? null : "no due date"].filter(Boolean).join(" · ") }),
+      caseOf(r.id) && caseOf(r.id).known_limit ? h("p", { class: "flag limit", "data-known-limit": "" }, h("strong", { text: "Known limit. " }), caseOf(r.id).known_limit) : null,
       r.due_date ? h("p", { class: "small muted", text: "VAT returns are due 1 month and 7 days after the quarter ends (standard quarterly VAT); check the client's own HMRC deadline." }) : null,
       r.age_since ? h("p", { class: "small muted", "data-age": String(r.age_days), text: ageLong(r) }) : null,
       dueLine(r),
@@ -380,6 +467,7 @@
     const client = r ? r.client : "";
     const head = [h("a", { class: "crumb", href: "#/queue" }, "← Queue / Evidence review"), h("h1", { class: "serif", text: client || j.title }),
       h("p", { class: "muted", text: [r ? jobName(r) : j.title, r && r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : null, r && r.due_date ? "due " + day(r.due_date) : null].filter(Boolean).join(" · ") })];
+    const note = caseNote(jid); if (note) head.push(note);
     const left = h("section", { class: "docpane", "aria-label": "Document" });
     const right = h("div", { class: "findcol" }), rest = h("div", { class: "restcol" });
     m.replaceChildren(...head, h("div", { class: "review" }, right, left, rest));   // read in order: the finding, its document, then the chase facts;
@@ -429,7 +517,7 @@
         reason ? h("p", { class: "why", "data-why": "" }, reason) : null,
         h("div", { class: "compare" }, h("span", { class: "label", text: "Expected" }), h("span", { class: "label r", text: "Observed" }),
           h("span", { class: "v", text: code === "wrong_client" ? (r ? r.client : "this client") : period }), h("span", { class: "v r", text: o ? o.value : "—" })),
-        h("p", { class: "small muted", "data-provenance": "" }, o && o.f ? "Read from page " + (o.f.page || 1) + (o.f.quote ? ", in the document's own words" : "")
+        h("p", { class: "small muted", "data-provenance": "" }, o && o.f ? (o.f.page ? "Read from page " + o.f.page : "Read from the document") + (o.f.quote ? ", in the document's own words" : "")
           + (o.f.evidence_verified ? "; the words were checked against the document's text." : ".") : "No " + (o ? o.label.toLowerCase() : "value") + " could be read from this document."),
         docList(item, cand) || h("p", { class: "small muted", text: item.explanation }));
       const accept = !cand.problems.includes("outside_period");
@@ -520,6 +608,7 @@
     const head = [h("a", { class: "crumb", href: "#/queue" }, "← Queue / Chase draft"), top, h("h2", { class: "serif", style: null }, h("span", { class: "serif", text: r ? r.client : j.title })),
       h("p", { class: "muted", text: [r ? jobName(r) : j.title, r && r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : null, r && r.due_date ? "VAT due " + day(r.due_date) + " (derived)" : null].filter(Boolean).join(" / ") })];
     if (j.delivery && j.delivery.not_delivered) head.push(h("p", { class: "flag", text: "⚠ " + j.delivery.text }));
+    const note = caseNote(jid); if (note) head.push(note);
     const missing = c.items.filter(i => i.state === "missing");
     const make = () => act(async () => { await api("POST", "/jobs/" + jid + "/drafts", { checklist_version: c.checklist_version }); S.q = null; await draft(jid); }, "Draft made from the checklist. Nothing has been sent.");
     if (!d || ["rejected", "superseded"].includes(d.status) || (d.status === "approval_stale" && !d.is_latest)) {
@@ -571,8 +660,8 @@
         edit("Edit (requires reapproval)"),
         h("button", { type: "button", class: "primary", "data-gmail": "draft", disabled: !gmailOk, onclick: () => open("gmail") }, "Open in Gmail")),
         h("p", { class: "small muted", text: gmailOk ? "Opens a pre-filled draft. Nothing is sent automatically." : (opts.gmail && opts.gmail.text) || "Use Copy text." })),
-        h("p", { class: "small" }, "Or: ", h("button", { type: "button", class: "link", disabled: opts.mailto && !opts.mailto.available, onclick: () => open("mailto") }, "Open in mail app"), " · ",
-          h("button", { type: "button", class: "link", onclick: () => open("text") }, "Copy text")), ready);
+        h("p", { class: "small" }, "Or: ", h("button", { type: "button", class: "link", "data-verb": "handoff", disabled: opts.mailto && !opts.mailto.available, onclick: () => open("mailto") }, "Open in mail app"), " · ",
+          h("button", { type: "button", class: "link", "data-verb": "handoff", onclick: () => open("text") }, "Copy text")), ready);
       card.append(h("div", { id: "report" }));
     } else if (stale) {
       card.append(h("div", { class: "buttons" }, h("button", { type: "button", disabled: true, "aria-disabled": "true", "data-gmail": "draft" }, "Open in Gmail"),

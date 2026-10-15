@@ -358,6 +358,13 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
 .demo-upload-msg:empty { display: none; }
 @media (max-width: 640px) { .demo-tools button { min-height: 44px; } }
 
+/* the hands-on sample demo: which sample case this is, and the one case labelled as a known limit, in words and never by colour alone */
+.casenote { max-width: 62rem; margin: .4rem 0 1rem; padding: .7rem .9rem; background: var(--card); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; }
+.casenote p { margin: .2rem 0; }
+.casenote .limit, .flag.limit { color: var(--amber); background: var(--amber-bg); border-left: 3px solid var(--amber-edge); padding: .35rem .6rem; margin: .35rem 0; }
+.chip.limit { background: var(--amber-bg); color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber-edge); }
+.chip.limit::before { content: "!"; width: auto; height: auto; font-weight: 700; }
+
 /* UX P2.2: print (a proof chain or a message kept on the client file). The demo's truth label prints too. */
 @media print {
   .rail, .filters, .lanes, .keys, .status, .skip, .actionbar, .decide, .buttons, .toast, .demo-tools, .crumb, dialog, .foot { display: none !important; }

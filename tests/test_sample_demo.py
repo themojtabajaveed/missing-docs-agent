@@ -91,3 +91,55 @@ def test_the_demo_cannot_write_anywhere_and_has_no_email_transport():
     src = "\n".join(p.read_text() for p in (ROOT / "src/public").rglob("*.py"))
     assert not re.search(r"smtplib|\bdispatch\b|import transport|from dispatch|sendmail|outbox|mail_provider", src), "the public site has no way to send email"
     assert st.rows == []
+
+
+# ============================================================================================ the sample cases (docsdue/sample-only-hands-on)
+def manifest_rows():
+    import csv
+    return list(csv.DictReader((ROOT / "docs/sample_demo/docsdue-fixture-test-manifest.csv").open(newline="")))
+
+
+def test_every_manifest_row_is_built_from_its_fixture_or_listed_with_its_reason():
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import sample_cases as SC
+    rows = manifest_rows()
+    assert len(rows) == 28 and [r["id"] for r in rows] == [f"DD-{i:02d}" for i in range(1, 29)]
+    built = {c["id"] for c in SNAP["cases"]}
+    assert built | set(SNAP["not_built"]) == {r["id"] for r in rows} and not built & set(SNAP["not_built"]), "every row is either built or listed, never both"
+    assert len(built) == 21 and sorted(SNAP["not_built"]) == ["DD-08", "DD-09", "DD-22", "DD-24", "DD-25", "DD-26", "DD-27"]
+    assert all(len(why) > 40 for why in SNAP["not_built"].values()), "each row left out says why"
+    assert SNAP["not_built"] == SC.NOT_BUILT
+    for case in SC.cases():
+        rec = SNAP["responses"][f"/v1/tenants/{T}/jobs/{next(c['job_id'] for c in SNAP['cases'] if c['id'] == case.id)}/requirements"]["json"]
+        exp = case.expected()
+        assert {i["key"]: (i["state"], sorted(i["reasons"])) for i in rec["items"]} == {i["key"]: (i["state"], sorted(i["reasons"])) for i in exp["items"]}, \
+            f"{case.id}: what the demo shows is the engine's own answer for the fixture"
+        assert case.template.content["period_kind"] == "vat_quarter", f"{case.id}: no tax-year or calendar-year case"
+
+
+def test_the_one_known_limit_case_is_labelled_and_carries_the_scenarios_own_note():
+    from requirements import safety
+    limit = next(s for s in safety.scenarios() if s.name == "checked_but_wrong_value")
+    labelled = [c for c in SNAP["cases"] if c["known_limit"]]
+    assert [c["id"] for c in labelled] == ["DD-28"] and labelled[0]["known_limit"] == limit.known_limit and labelled[0]["group"] == "labelled known limit"
+    c, _ = site()
+    served = c.get("/demo/cases.json").json()
+    assert served["cases"] == SNAP["cases"] and served["not_built"] == SNAP["not_built"] and "PROPOSED ONLY" in served["status"]
+
+
+def test_every_recorded_step_is_a_real_api_answer_and_every_contact_cannot_receive_mail():
+    for case in SNAP["cases"]:
+        assert case["contact_email"].endswith(".example.test"), "a reserved domain: it cannot receive mail"
+        nodes = case["tree"]["nodes"]
+        assert nodes["r"]["parent"] is None and all(n["parent"] in nodes for k, n in nodes.items() if k != "r")
+        for key, n in nodes.items():
+            if key == "r" or "error" in n: continue
+            assert "/queue-row" in n["keys"], (case["id"], key)
+            for path in n["keys"]:
+                assert f"/v1/tenants/{T}/sample/{case['job_id']}/{key}{path}" in SNAP["responses"], (case["id"], key, path)
+    addresses = set(re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", json.dumps(SNAP)))      # item keys like bank_statements@current have no dot
+    assert addresses and all(a.endswith(".example.test") for a in addresses), sorted(a for a in addresses if not a.endswith(".example.test"))
+    for k, v in SNAP["responses"].items():
+        if k.endswith("/drafts") and "json" in v:
+            for d in v["json"].get("items", []): assert d["recipient"].endswith(".example.test"), k
