@@ -225,6 +225,44 @@ def test_keyboard_first_palette_and_sheet_and_single_keys_can_be_turned_off(publ
     finally: ctx.close()
 
 
+def queue_where(keep):
+    """The demo's queue answer with only the jobs keep() accepts, and the lane counts to match (to show the queue's end states)."""
+    qa = json.loads(json.dumps(SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]))
+    qa["items"] = [r for r in qa["items"] if keep(r)]
+    qa["counts"] = {g: sum(1 for r in qa["items"] if (r["lane"] or r["group"]) == g) for g in qa["counts"]}
+    return qa
+
+
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_the_queue_says_when_it_is_done_and_every_row_reads_its_deadline(public, browser, width):
+    """UX P1.5: each row says its deadline with the days left (or that it is overdue) and how long the job has been at this stage; with
+    nothing needing a person the queue says so, with what is waiting and the next deadline; an empty filter offers the way back."""
+    base, _ = public
+    ctx, net = guarded(browser, width, bypass=True)
+    try:
+        page = ctx.new_page()
+        q = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
+        page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        soon = next(x for x in q if x["group"] != "complete" and x["due_date"] > SNAP["built_at"][:10])
+        l2 = page.locator(f"ol#rows li[data-job='{soon['id']}'] .l2").inner_text()
+        assert re.search(r"· due \d{1,2} [A-Z][a-z]{2} \d{4} \(\d+ days?\) · (new today|\d+ days? at this stage) · ", l2), l2
+        assert page.locator(".donefornow").count() == 0, "jobs need a person, so the queue is not done"
+        page.fill("#q-search", "zzz-nothing"); page.wait_for_selector("text=No job matches these filters.")
+        page.locator("ol#rows li.empty button").click(); page.wait_for_function("document.querySelectorAll('ol#rows li[data-job]').length === 20")
+        page.route("**/v1/tenants/*/queue", lambda route: route.fulfill(status=200, content_type="application/json",
+                   body=json.dumps(queue_where(lambda r: r["lane"] not in ("needs_decision", "not_delivered")))))
+        page.reload(); page.wait_for_selector(".donefornow[data-done='now']")
+        done = page.locator(".donefornow").inner_text()
+        assert done.startswith("Nothing needs a decision.") and "ready to send" in done and "next deadline" in done, done
+        axe(page, "demo-queue-done", width)
+        page.unroute("**/v1/tenants/*/queue")
+        page.route("**/v1/tenants/*/queue", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(queue_where(lambda r: False))))
+        page.reload(); page.wait_for_selector(".donefornow[data-done='empty']")
+        assert page.locator(".donefornow").inner_text().startswith("No jobs yet.")
+        assert net["blocked"] == []
+    finally: ctx.close()
+
+
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width):
     base, _ = public
