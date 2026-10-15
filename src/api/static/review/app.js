@@ -63,7 +63,8 @@
     const m = document.querySelector('meta[name="mda-as-of"]'); if (m && /^\d{4}-\d{2}-\d{2}$/.test(m.content)) return m.content;
     try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); }
   })();
-  const daysUntil = (iso) => Math.round((Date.parse(iso.slice(0, 10) + "T00:00:00Z") - Date.parse(AS_OF + "T00:00:00Z")) / 86400000);
+  const daysBetween = (a, b) => Math.round((Date.parse(b.slice(0, 10) + "T00:00:00Z") - Date.parse(a.slice(0, 10) + "T00:00:00Z")) / 86400000);
+  const daysUntil = (iso) => daysBetween(AS_OF, iso);
   // display only: an unfinished job whose deadline has passed is marked overdue (the order and the lanes are the server's)
   const overdue = (r) => !!(r.due_date && r.group !== "complete" && daysUntil(r.due_date) < 0);
   const nDays = (n) => n === 1 ? "1 day" : n + " days";
@@ -230,6 +231,37 @@
   const docName = (r) => { const it = r.exception.explanation || ""; const m = it.match(/([^\s:]+\.(?:pdf|png|jpe?g|csv))/i); return m ? m[1] : "the uploaded document"; };
 
   // ---------------------------------------------------------------- evidence review
+  // UX P1.1: every finding says why in one sentence, with the numbers; the documents for the item are listed with a verdict each; the decision
+  // verbs say their outcome, with the rare or risky ones in a quiet group apart from the primary (docs/milestones/UX_PLAN.md section 6)
+  const DOC_KIND = { purchase_invoice: "invoice", sales_invoice: "sales invoice", bank_statement: "statement", receipt: "receipt" };
+  const PROBLEM = { outside_period: "dated outside the period", possible_wrong_client: "addressed to a name that is not this client's",
+                    awaiting_review: "passed every automatic check; waiting for a person" };
+  const BIDI = /[\u202A-\u202E\u2066-\u2069]/g;                // a direction override in a file name could make it read as something else
+  const fileName = (s) => String(s || "").replace(BIDI, "\uFFFD");
+  const midTrim = (s, n) => s.length <= n ? s : s.slice(0, Math.ceil((n - 1) / 2)) + "…" + s.slice(s.length - Math.floor((n - 1) / 2));
+  function why(r, c, cand, x, o, quarter) {
+    const kind = "The " + ((x && DOC_KIND[x.doc_type]) || "document");
+    if (cand.problems.includes("outside_period") && o && o.f && o.f.value_date) {
+      const d = o.f.value_date.slice(0, 10), st = c.period.start, en = c.period.end;
+      if (st && d < st) return kind + " is dated " + day(d) + ", " + nDays(daysBetween(d, st)) + " before the " + quarter + " starts (" + day(st) + ").";
+      if (en && d > en) return kind + " is dated " + day(d) + ", " + nDays(daysBetween(en, d)) + " after the " + quarter + " ends (" + day(en) + ").";
+    }
+    if (cand.problems.includes("possible_wrong_client") && o && o.value) return kind + " is addressed to " + o.value + ", not " + (r ? r.client : "this client") + ".";
+    if (!cand.problems.some(pr => pr !== "awaiting_review")) return "Nothing was flagged: every automatic check passed. The practice accepts a document only after a person has reviewed it.";
+    return null;
+  }
+  function docList(item, cand) {
+    const all = (item && item.candidates) || [];
+    if (!all.length) return null;
+    return h("div", { class: "doclist" }, h("p", { class: "label", text: all.length === 1 ? "The document for this item" : "Documents for this item (" + all.length + ")" }),
+      h("ul", {}, all.map(cd => {
+        const n = fileName(cd.filename), mine = cand && cd.document === cand.document;
+        const verdict = cd.problems.filter(pr => pr !== "awaiting_review").map(pr => PROBLEM[pr] || pr.replace(/_/g, " ")).join("; ") || PROBLEM.awaiting_review;
+        return h("li", { "data-doc": cd.document, "aria-current": mine ? "true" : null }, h("span", { class: "fname", title: n, text: midTrim(n, 44) }),
+          h("span", { class: "verdict", text: verdict + (mine ? " · shown here" : "") }));
+      })));
+  }
+  const actionBar = (quiet, main) => h("div", { class: "actionbar" }, h("div", { class: "quiet" }, quiet.filter(Boolean)), h("div", { class: "main" }, main.filter(Boolean)));
   async function review(jid) {
     setNav("queue");
     const m = main(); m.replaceChildren(h("p", { class: "muted loading", text: "Loading the evidence…" }));
@@ -244,10 +276,11 @@
     const x = uid ? await extraction(uid) : null;
     const client = r ? r.client : "";
     const head = [h("a", { class: "crumb", href: "#/queue" }, "← Queue / Evidence review"), h("h1", { class: "serif", text: client || j.title }),
-      h("p", { class: "muted", text: [r ? jobName(r) : j.title, r && r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : null, r && r.due_date ? "VAT due " + day(r.due_date) + " (derived)" : null].filter(Boolean).join(" / ") })];
+      h("p", { class: "muted", text: [r ? jobName(r) : j.title, r && r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : null, r && r.due_date ? "due " + day(r.due_date) : null].filter(Boolean).join(" · ") })];
     const left = h("section", { class: "docpane", "aria-label": "Document" });
-    const right = h("div", {});
-    m.replaceChildren(...head, h("div", { class: "review" }, left, right));
+    const right = h("div", { class: "findcol" }), rest = h("div", { class: "restcol" });
+    m.replaceChildren(...head, h("div", { class: "review" }, right, left, rest));   // read in order: the finding, its document, then the chase facts;
+                                                                                    // from 1024 px the document sits on the left of both
     // the document, with the evidence pinned as the document's own words (inserted as text)
     if (uid) {
       let up = null; try { up = await api("GET", "/uploads/" + uid); } catch (_) { /* shown below */ }
@@ -255,7 +288,7 @@
       const o = r ? observed(r, x) : null;
       left.append(h("div", { class: "dochead" }, h("strong", { text: fname }), h("span", { class: "muted", text: "Page 1 / " + ((up && up.pages) || 1) })));
       if (o && o.f && o.f.quote) left.append(h("div", { class: "pin" }, h("p", { class: "label", text: "Pinned evidence · page " + (o.f.page || 1) }), h("p", { class: "quote", text: o.f.quote }),
-        h("p", { class: "small muted", text: "The pin quotes the document's own text. Its position on the page is not recorded, so it is not drawn on the image." })));
+        h("p", { class: "small muted", text: "The document's own words. Their position on the page is not recorded." })));
       const img = h("div", { class: "page-img" }, h("p", { class: "muted small loading", text: "Loading page 1…" }));
       left.append(img, h("p", { class: "small muted", text: "Document text stays in this evidence view. It is never copied into a chase message." }));
       try {
@@ -269,7 +302,7 @@
       if (item && item.gaps && item.gaps.length) left.append(h("p", { class: "muted", text: "Days not covered: " + item.gaps.map(g => g.start === g.end ? dayShort(g.start) : dayShort(g.start) + " to " + dayShort(g.end)).join("; ") }));
     }
     const fc = findingCard(jid, c, r, item, cand, x);
-    right.append(...[fc, factsCard(c, item), draftLink(jid, r)].filter(Boolean));
+    right.append(fc); rest.append(...[factsCard(c, item), draftLink(jid, r)].filter(Boolean));
     readOnly(fc);
   }
   function findingCard(jid, c, r, item, cand, x) {
@@ -278,51 +311,55 @@
     const v = c.checklist_version, period = c.period.text;
     const forms = h("div", {});
     const done = (msg) => async () => { S.q = null; S.docs = {}; S.flash = msg; go("#/queue"); };
+    const waive = item && !item.decision && item.state !== "complete" ? [
+      h("button", { type: "button", "data-verb": "waive", onclick: () => toggleForm(forms, () => reasonForm("Why waive “" + item.label + "”?", "Waive item",
+        (why) => act(async () => { await api("POST", "/jobs/" + jid + "/requirements/decisions", { item_key: item.key, action: "waive", reason: why, checklist_version: c.checklist_version }); await done("Item waived with your reason.")(); }))) }, "Waive item…"),
+      h("button", { type: "button", "data-verb": "not-applicable", onclick: () => toggleForm(forms, () => reasonForm("Why does “" + item.label + "” not apply?", "Not applicable",
+        (why) => act(async () => { await api("POST", "/jobs/" + jid + "/requirements/decisions", { item_key: item.key, action: "not_applicable", reason: why, checklist_version: c.checklist_version }); await done("Item marked not applicable.")(); }))) }, "Not applicable…")] : [];
     if (cand) {
       const o = r ? observed(r, x) : null;
       const quarter = c.template.key && c.template.key.startsWith("vat") ? "quarter" : "period";
       const title = cand.problems.includes("outside_period") ? "Outside the requested " + quarter : cand.problems.includes("possible_wrong_client") ? "Addressed to a different name"
         : "A person needs to check this document";
+      const reason = why(r, c, cand, x, o, quarter);
       card.append(h("div", { class: "card-head" }, h("div", {}, h("p", { class: "label", text: "Finding" }), h("h2", { text: title })), chip(r ? r.exception.chip : "Needs review", "amber")),
+        reason ? h("p", { class: "why", "data-why": "" }, reason) : null,
         h("div", { class: "compare" }, h("span", { class: "label", text: "Expected" }), h("span", { class: "label r", text: "Observed" }),
           h("span", { class: "v", text: code === "wrong_client" ? (r ? r.client : "this client") : period }), h("span", { class: "v r", text: o ? o.value : "—" })),
-        h("p", { class: "small muted", text: o && o.f ? "Evidence: " + (o.f.quote ? "the highlighted " + o.label.toLowerCase() : o.label.toLowerCase()) + ", page " + (o.f.page || 1) + "." : "No extracted value for this finding." }),
-        h("p", { class: "small muted", text: item.explanation }));
+        h("p", { class: "small muted", "data-provenance": "" }, o && o.f ? "Read from page " + (o.f.page || 1) + (o.f.quote ? ", in the document's own words" : "")
+          + (o.f.evidence_verified ? "; the words were checked against the document's text." : ".") : "No " + (o ? o.label.toLowerCase() : "value") + " could be read from this document."),
+        docList(item, cand) || h("p", { class: "small muted", text: item.explanation }));
       const accept = !cand.problems.includes("outside_period");
       const flaggedProblems = cand.problems.filter(pr => pr !== "awaiting_review");
-      const linkAct = (action, why, msg) => act(async () => { await api("POST", "/jobs/" + jid + "/requirements/links", { item_key: item.key, upload_id: cand.document, action, reason: why, checklist_version: v }); await done(msg)(); });
+      const fix = o && x ? (o.field === "period_start" ? "Correct the start date…" : o.kind === "date" ? "Correct the date…" : "Correct the name…") : null;
+      const linkAct = (action, why_, msg) => act(async () => { await api("POST", "/jobs/" + jid + "/requirements/links", { item_key: item.key, upload_id: cand.document, action, reason: why_, checklist_version: v }); await done(msg)(); });
+      const edit = fix ? h("button", { type: "button", "data-verb": "edit", onclick: () => toggleForm(forms, () => editForm(jid, cand.document, o, x, done)) }, fix) : null;
       // nothing flagged: the document only waits for a person, so the verbs are about the document itself
-      const btns = !flaggedProblems.length ? h("div", { class: "buttons" },
-        h("button", { type: "button", class: "primary", "data-verb": "accept-document", onclick: () => toggleForm(forms, () => reasonForm("Why does " + cand.filename + " count for “" + item.label + "”?", "Accept document",
-          (why) => linkAct("accept", why, "Document accepted with your reason."), { primary: true })) }, "Accept document"),
-        o && x ? h("button", { type: "button", "data-verb": "edit", onclick: () => toggleForm(forms, () => editForm(jid, cand.document, o, x, done)) }, "Edit") : null,
-        h("button", { type: "button", "data-verb": "reject-document", onclick: () => toggleForm(forms, () => reasonForm("Why does " + cand.filename + " not count for “" + item.label + "”?", "Reject document",
-          (why) => linkAct("reject", why, "Document rejected with your reason."))) }, "Reject document"))
-      : h("div", { class: "buttons" },
-        h("button", { type: "button", class: "primary", "data-verb": "confirm", onclick: () => toggleForm(forms, () => reasonForm("Why does " + cand.filename + " not count for “" + item.label + "”?", "Confirm finding",
-          (why) => act(async () => { await api("POST", "/jobs/" + jid + "/requirements/links", { item_key: item.key, upload_id: cand.document, action: "reject", reason: why, checklist_version: v }); await done("Finding confirmed: the document does not count for this item.")(); }), { primary: true })) }, "Confirm finding"),
-        o && x ? h("button", { type: "button", "data-verb": "edit", onclick: () => toggleForm(forms, () => editForm(jid, cand.document, o, x, done)) }, "Edit") : null,
-        h("button", { type: "button", "data-verb": "reject", onclick: () => toggleForm(forms, () => accept
-          ? reasonForm("Why should " + cand.filename + " count for “" + item.label + "” after all?", "Reject finding · accept anyway",
-              (why) => act(async () => { await api("POST", "/jobs/" + jid + "/requirements/links", { item_key: item.key, upload_id: cand.document, action: "accept", reason: why, checklist_version: v }); await done("Finding rejected: the document was accepted with your reason.")(); }))
-          : (o && x ? editForm(jid, cand.document, o, x, done, "A document dated outside the period is not accepted as it stands. If the date was misread, correct it here; the checklist then checks it again.")
-                    : h("p", { class: "small", text: "A document dated outside the period cannot be accepted as it stands." }))) }, "Reject"));
-      card.append(btns, h("p", { class: "small muted", text: "This decision does not approve an email." }), forms);
+      const bar = !flaggedProblems.length ? actionBar([
+          h("button", { type: "button", "data-verb": "reject-document", onclick: () => toggleForm(forms, () => reasonForm("Why does " + cand.filename + " not count for “" + item.label + "”?", "Reject document",
+            (why_) => linkAct("reject", why_, "Document rejected with your reason."))) }, "Reject document…"), ...waive],
+        [edit, h("button", { type: "button", class: "primary", "data-verb": "accept-document", onclick: () => toggleForm(forms, () => reasonForm("Why does " + cand.filename + " count for “" + item.label + "”?", "Accept document",
+          (why_) => linkAct("accept", why_, "Document accepted with your reason."), { primary: true })) }, "Accept document…")])
+      : actionBar([
+          h("button", { type: "button", "data-verb": "reject", onclick: () => toggleForm(forms, () => accept
+            ? reasonForm("Why should " + cand.filename + " count for “" + item.label + "” after all?", "Accept anyway",
+                (why_) => act(async () => { await api("POST", "/jobs/" + jid + "/requirements/links", { item_key: item.key, upload_id: cand.document, action: "accept", reason: why_, checklist_version: v }); await done("Finding rejected: the document was accepted with your reason.")(); }))
+            : (o && x ? editForm(jid, cand.document, o, x, done, "A document dated outside the period is not accepted as it stands. If the date was misread, correct it here; the checklist then checks it again.")
+                      : h("p", { class: "small", text: "A document dated outside the period cannot be accepted as it stands." }))) }, accept ? "Accept anyway…" : "Dispute the date…"), ...waive],
+        [edit, h("button", { type: "button", class: "primary", "data-verb": "confirm", onclick: () => toggleForm(forms, () => reasonForm("Why does " + cand.filename + " not count for “" + item.label + "”?", "Confirm and exclude",
+          (why_) => act(async () => { await api("POST", "/jobs/" + jid + "/requirements/links", { item_key: item.key, upload_id: cand.document, action: "reject", reason: why_, checklist_version: v }); await done("Finding confirmed: the document does not count for this item.")(); }), { primary: true })) }, "Confirm and exclude document")]);
+      card.append(bar, h("p", { class: "small muted", text: "This decision does not approve an email." }), forms);
     } else if (item) {
       card.append(h("div", { class: "card-head" }, h("div", {}, h("p", { class: "label", text: "Finding" }), h("h2", { text: (ITEM_STATE[item.state] || item.state) + ": " + item.label })), chip(r ? r.exception.chip : ITEM_STATE[item.state], r ? r.tone : ITEM_TONE[item.state])),
         h("p", { text: item.explanation }));
-      const q = item.question && (c.questions || []).find(x => x.fact === item.question.fact);
+      const q = item.question && (c.questions || []).find(x_ => x_.fact === item.question.fact);
       if (q) card.append(answerForm(jid, c.checklist_version, q, done));
-      if (r && r.exception.code === "unreadable_document" && r.exception.document) card.append(h("div", { class: "buttons" },
-        h("button", { type: "button", onclick: () => act(async () => { await api("POST", "/documents/" + r.exception.document + "/extraction/retry"); await done("Asked for the document to be read again.")(); }) }, "Retry reading"),
-        DEMO ? null : h("a", { class: "btn", href: "/staff#/job/" + jid }, "Open in the staff screen")));
-      card.append(h("p", { class: "small muted", text: "This decision does not approve an email." }), forms);
+      const unreadable = r && r.exception.code === "unreadable_document" && r.exception.document;
+      card.append(actionBar(waive, unreadable ? [
+          h("button", { type: "button", onclick: () => act(async () => { await api("POST", "/documents/" + r.exception.document + "/extraction/retry"); await done("Asked for the document to be read again.")(); }) }, "Retry reading"),
+          DEMO ? null : h("a", { class: "btn", href: "/staff#/job/" + jid }, "Open in the staff screen")] : []),
+        h("p", { class: "small muted", text: "This decision does not approve an email." }), forms);
     }
-    if (item && !item.decision && item.state !== "complete") card.append(h("div", { class: "buttons" },
-      h("button", { type: "button", class: "link", "data-verb": "waive", onclick: () => toggleForm(forms, () => reasonForm("Why waive “" + item.label + "”?", "Waive item",
-        (why) => act(async () => { await api("POST", "/jobs/" + jid + "/requirements/decisions", { item_key: item.key, action: "waive", reason: why, checklist_version: c.checklist_version }); await done("Item waived with your reason.")(); }))) }, "Waive item"),
-      h("button", { type: "button", class: "link", onclick: () => toggleForm(forms, () => reasonForm("Why does “" + item.label + "” not apply?", "Not applicable",
-        (why) => act(async () => { await api("POST", "/jobs/" + jid + "/requirements/decisions", { item_key: item.key, action: "not_applicable", reason: why, checklist_version: c.checklist_version }); await done("Item marked not applicable.")(); }))) }, "Not applicable")));
     return card;
   }
   function answerForm(jid, v, q, done) {
