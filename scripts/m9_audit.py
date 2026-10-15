@@ -180,8 +180,8 @@ MUT = [
     M("api: an old approval still reads as valid after an edit", AP, '"valid": st["status"] == "approved",', '"valid": True,', [TQ], ["breaks_the_chain"]),
     M("api: a 'not sent' report reads as reported sent", AP, 'sent = [r_ for r_ in reports if r_["kind"] in ("sent_unchanged", "sent_changed")]', "sent = reports", [TQ], ["proof_chain_of_one"]),
     # ---- the screen
-    M("ui: Gmail is offered before approval", JS, 'h("button", { type: "button", disabled: true, "aria-disabled": "true", "data-gmail": "draft" }, "Open in Gmail")),\n        h("p", { class: "small muted", id: "approve-why", text: d.checklist_is_current',
-      'h("button", { type: "button", disabled: false, "data-gmail": "draft" }, "Open in Gmail")),\n        h("p", { class: "small muted", id: "approve-why", text: d.checklist_is_current', [TU], ["gmail_unlocks_only"]),
+    M("ui: Gmail is offered before approval", JS, 'h("button", { type: "button", disabled: true, "aria-disabled": "true", "data-gmail": "draft" }, "Open in Gmail"),\n        h("button", { type: "button", class: "primary", "data-verb": "approve"',
+      'h("button", { type: "button", disabled: false, "data-gmail": "draft" }, "Open in Gmail"),\n        h("button", { type: "button", class: "primary", "data-verb": "approve"', [TU], ["gmail_unlocks_only"]),
     M("ui: the queue preview unlocks Gmail without an approval", JS, 'disabled: !approved || DEMO, "aria-disabled": String(!approved || DEMO), "data-gmail": "preview"', 'disabled: DEMO, "data-gmail": "preview"', [TU], ["only_bulk_action"]),
     M("ui: the Gmail tab can reach back to the screen", JS, 'target: "_blank", rel: "noopener noreferrer", class: "go"', 'target: "_blank", rel: "opener", class: "go"', [TU], ["gmail_unlocks_only"]),
     M("ui: document text is inserted as HTML", JS, 'else if (k === "text") e.textContent = v;', 'else if (k === "text") e.innerHTML = v;', [TU], ["document_text_is_text", "cannot_reach_a_send"]),

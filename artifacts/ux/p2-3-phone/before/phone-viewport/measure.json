@@ -1,0 +1,320 @@
+{
+ "queue-top": {
+  "vh": 844,
+  "scrollY": 0,
+  "tabs": [
+   {
+    "text": "\u25a4\nQueue",
+    "x": 31,
+    "y": 74,
+    "w": 40,
+    "h": 44
+   },
+   {
+    "text": "\u2663\nClients",
+    "x": 127,
+    "y": 74,
+    "w": 40,
+    "h": 44
+   },
+   {
+    "text": "\u2709\nDrafts",
+    "x": 224,
+    "y": 74,
+    "w": 37,
+    "h": 44
+   },
+   {
+    "text": "\u25f7\nHistory",
+    "x": 317,
+    "y": 74,
+    "w": 42,
+    "h": 44
+   }
+  ],
+  "bar": [],
+  "quiet": [],
+  "sticky": [],
+  "sideways": false
+ },
+ "queue-scrolled": {
+  "vh": 844,
+  "scrollY": 420,
+  "tabs": [
+   {
+    "text": "\u25a4\nQueue",
+    "x": 31,
+    "y": 4,
+    "w": 40,
+    "h": 44
+   },
+   {
+    "text": "\u2663\nClients",
+    "x": 127,
+    "y": 4,
+    "w": 40,
+    "h": 44
+   },
+   {
+    "text": "\u2709\nDrafts",
+    "x": 224,
+    "y": 4,
+    "w": 37,
+    "h": 44
+   },
+   {
+    "text": "\u25f7\nHistory",
+    "x": 317,
+    "y": 4,
+    "w": 42,
+    "h": 44
+   }
+  ],
+  "bar": [],
+  "quiet": [],
+  "sticky": [],
+  "sideways": false
+ },
+ "review-top": {
+  "vh": 844,
+  "scrollY": 360,
+  "tabs": [
+   {
+    "text": "\u25a4\nQueue",
+    "x": 31,
+    "y": 4,
+    "w": 40,
+    "h": 44
+   },
+   {
+    "text": "\u2663\nClients",
+    "x": 127,
+    "y": 4,
+    "w": 40,
+    "h": 44
+   },
+   {
+    "text": "\u2709\nDrafts",
+    "x": 224,
+    "y": 4,
+    "w": 37,
+    "h": 44
+   },
+   {
+    "text": "\u25f7\nHistory",
+    "x": 317,
+    "y": 4,
+    "w": 42,
+    "h": 44
+   }
+  ],
+  "bar": [
+   {
+    "text": "Correct the date\u2026",
+    "x": 28,
+    "y": 330,
+    "w": 335,
+    "h": 44
+   },
+   {
+    "text": "Confirm and exclude document",
+    "x": 28,
+    "y": 381,
+    "w": 335,
+    "h": 44
+   }
+  ],
+  "quiet": [
+   {
+    "text": "Dispute the date\u2026",
+    "x": 28,
+    "y": 250,
+    "w": 132,
+    "h": 32
+   },
+   {
+    "text": "Waive item\u2026",
+    "x": 167,
+    "y": 250,
+    "w": 98,
+    "h": 32
+   },
+   {
+    "text": "Not applicable\u2026",
+    "x": 28,
+    "y": 289,
+    "w": 119,
+    "h": 32
+   }
+  ],
+  "sticky": [
+   {
+    "text": "Correct the date\u2026\nConfirm and exclude do",
+    "x": 28,
+    "y": 330,
+    "w": 335,
+    "h": 95
+   }
+  ],
+  "sideways": false
+ },
+ "review-scrolled": {
+  "vh": 844,
+  "scrollY": 420,
+  "tabs": [
+   {
+    "text": "\u25a4\nQueue",
+    "x": 31,
+    "y": 4,
+    "w": 40,
+    "h": 44
+   },
+   {
+    "text": "\u2663\nClients",
+    "x": 127,
+    "y": 4,
+    "w": 40,
+    "h": 44
+   },
+   {
+    "text": "\u2709\nDrafts",
+    "x": 224,
+    "y": 4,
+    "w": 37,
+    "h": 44
+   },
+   {
+    "text": "\u25f7\nHistory",
+    "x": 317,
+    "y": 4,
+    "w": 42,
+    "h": 44
+   }
+  ],
+  "bar": [
+   {
+    "text": "Correct the date\u2026",
+    "x": 28,
+    "y": 270,
+    "w": 335,
+    "h": 44
+   },
+   {
+    "text": "Confirm and exclude document",
+    "x": 28,
+    "y": 321,
+    "w": 335,
+    "h": 44
+   }
+  ],
+  "quiet": [
+   {
+    "text": "Dispute the date\u2026",
+    "x": 28,
+    "y": 190,
+    "w": 132,
+    "h": 32
+   },
+   {
+    "text": "Waive item\u2026",
+    "x": 167,
+    "y": 190,
+    "w": 98,
+    "h": 32
+   },
+   {
+    "text": "Not applicable\u2026",
+    "x": 28,
+    "y": 229,
+    "w": 119,
+    "h": 32
+   }
+  ],
+  "sticky": [
+   {
+    "text": "Correct the date\u2026\nConfirm and exclude do",
+    "x": 28,
+    "y": 270,
+    "w": 335,
+    "h": 95
+   }
+  ],
+  "sideways": false
+ },
+ "draft-top": {
+  "vh": 844,
+  "scrollY": 420,
+  "tabs": [
+   {
+    "text": "\u25a4\nQueue",
+    "x": 31,
+    "y": 4,
+    "w": 39,
+    "h": 44
+   },
+   {
+    "text": "\u2663\nClients",
+    "x": 126,
+    "y": 4,
+    "w": 40,
+    "h": 44
+   },
+   {
+    "text": "\u2709\nDrafts",
+    "x": 223,
+    "y": 4,
+    "w": 38,
+    "h": 44
+   },
+   {
+    "text": "\u25f7\nHistory",
+    "x": 318,
+    "y": 4,
+    "w": 42,
+    "h": 44
+   }
+  ],
+  "bar": [],
+  "quiet": [],
+  "sticky": [],
+  "sideways": false
+ },
+ "draft-scrolled": {
+  "vh": 844,
+  "scrollY": 420,
+  "tabs": [
+   {
+    "text": "\u25a4\nQueue",
+    "x": 31,
+    "y": 4,
+    "w": 39,
+    "h": 44
+   },
+   {
+    "text": "\u2663\nClients",
+    "x": 126,
+    "y": 4,
+    "w": 40,
+    "h": 44
+   },
+   {
+    "text": "\u2709\nDrafts",
+    "x": 223,
+    "y": 4,
+    "w": 38,
+    "h": 44
+   },
+   {
+    "text": "\u25f7\nHistory",
+    "x": 318,
+    "y": 4,
+    "w": 42,
+    "h": 44
+   }
+  ],
+  "bar": [],
+  "quiet": [],
+  "sticky": [],
+  "sideways": false
+ }
+}

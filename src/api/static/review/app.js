@@ -188,7 +188,7 @@
     const preview = h("section", { class: "preview", id: "preview", "aria-label": "Selected job" });
     m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Review queue" }), h("p", { class: "muted", text: "Every job, the one needing a person first. The selected job opens beside the list." })),
       chip(all + " jobs", "neutral")), filters,
-      doneForNow(q),
+      doneForNow(q) || "",                                                             // replaceChildren would print a null
       h("div", { class: "queue" }, lanes, h("div", { class: "list" }, listHead, ol), preview),
       keysHint());
     renderList();
@@ -543,13 +543,13 @@
     const edit = (label) => h("button", { type: "button", "data-verb": "edit-draft", onclick: () => toggleForm(forms, () => draftEditForm(jid, d)) }, label);
     const ready = h("div", { class: "ready", "aria-live": "polite" });
     if (d.status === "awaiting_approval" && d.is_latest) {
-      card.append(h("div", { class: "buttons" },
+      card.append(h("div", { class: "decide" }, h("div", { class: "buttons" },        // secondary first, the primary last: right on a wide screen, bottom-most on a phone
+        edit("Edit draft"),
+        h("button", { type: "button", disabled: true, "aria-disabled": "true", "data-gmail": "draft" }, "Open in Gmail"),
         h("button", { type: "button", class: "primary", "data-verb": "approve", disabled: !d.checklist_is_current, "aria-describedby": "approve-why", onclick: () => act(async () => {
           await api("POST", "/drafts/" + d.id + "/approvals", { message_sha256: d.message_sha256, checklist_version: d.checklist_version }); S.q = null; await draft(jid);
-        }, "Approved this exact message. Nothing has been sent.") }, "Approve this exact message"),
-        edit("Edit draft"),
-        h("button", { type: "button", disabled: true, "aria-disabled": "true", "data-gmail": "draft" }, "Open in Gmail")),
-        h("p", { class: "small muted", id: "approve-why", text: d.checklist_is_current ? "Review recipient, subject and body together. Approval does not send." : "The checklist changed after this draft was made. Make a new draft before approving." }));
+        }, "Approved this exact message. Nothing has been sent.") }, "Approve this exact message")),
+        h("p", { class: "small muted", id: "approve-why", text: d.checklist_is_current ? "Review recipient, subject and body together. Approval does not send." : "The checklist changed after this draft was made. Make a new draft before approving." })));
       if (!d.checklist_is_current) card.append(h("div", { class: "buttons" }, h("button", { type: "button", onclick: make }, "Make a new draft")));
     } else if (approved) {
       const ho = d.handoff || {};
@@ -566,10 +566,10 @@
         S.q = null; refreshChain(d.id);
       }, kind === "text" ? "Text ready. Nothing has been sent." : "Link ready. You send it from your own mailbox; the system sends nothing.");
       const gmailOk = !opts.gmail || opts.gmail.available;
-      card.append(h("div", { class: "buttons" },
-        h("button", { type: "button", class: "primary", "data-gmail": "draft", disabled: !gmailOk, onclick: () => open("gmail") }, "Open in Gmail"),
-        edit("Edit (requires reapproval)")),
-        h("p", { class: "small muted", text: gmailOk ? "Opens a pre-filled draft. Nothing is sent automatically." : (opts.gmail && opts.gmail.text) || "Use Copy text." }),
+      card.append(h("div", { class: "decide" }, h("div", { class: "buttons" },
+        edit("Edit (requires reapproval)"),
+        h("button", { type: "button", class: "primary", "data-gmail": "draft", disabled: !gmailOk, onclick: () => open("gmail") }, "Open in Gmail")),
+        h("p", { class: "small muted", text: gmailOk ? "Opens a pre-filled draft. Nothing is sent automatically." : (opts.gmail && opts.gmail.text) || "Use Copy text." })),
         h("p", { class: "small" }, "Or: ", h("button", { type: "button", class: "link", disabled: opts.mailto && !opts.mailto.available, onclick: () => open("mailto") }, "Open in mail app"), " · ",
           h("button", { type: "button", class: "link", onclick: () => open("text") }, "Copy text")), ready);
       card.append(h("div", { id: "report" }));
