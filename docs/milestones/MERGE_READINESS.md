@@ -114,7 +114,7 @@ Steps 1 to 3 are small, independent and green. Doing them first keeps every sess
 - #23 is left out: its conflicts with the UX stack are Session D's to resolve.
 
 **Results:**
-- **Full suite:** running when this was committed. The next commit on this branch adds the result.
+- **Full suite: 1,450 passed, 6 xfailed, 0 failed** (13 min 53 s; the ClamAV suite is excluded, as in section 2). The order works end to end once the three integration patches and the one-line `FastAPI(...)` resolution are in.
 - **Planted-defect sites (all audits):** 414 checked. All but 5 found exactly once; those 5 are the same pre-existing multi-occurrence sites as on `main`.
 
 ## 6. Findings, ranked
