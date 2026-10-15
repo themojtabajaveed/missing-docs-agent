@@ -5,7 +5,8 @@ uvicorn: the public demo (its review screen in demo mode) and the staff review s
 symbol characters, then at least one of the following is true: Turn off ... Remap ... to include one or more non-printable keyboard keys (e.g.,
 Ctrl, Alt) ... Active only on focus." (W3C, w3c/wcag guidelines/sc/21/character-key-shortcuts.html.)
 
-Checked at 390 px and 1280 px: the screen's character shortcuts are exactly J, K, R, D, /, 0-4 and ?; they are on by default (the M9 behaviour)
+Checked at 390 px and 1280 px: the screen's character shortcuts are exactly J, K, R, D, X, E, A, /, 0-4, ? and the sequences G then Q, C, D and H;
+they are on by default (the M9 behaviour, plus the keyboard flow's)
 and the switch that turns them off is on every screen, reachable by Tab and by the ? key, in an accessible dialog that returns focus; switched off,
 none of them does anything (Shift held or not) while Enter, Esc and Tab keep working; any of them can be remapped to a combination with Alt, which
 keeps working with single keys off; clashes, Ctrl or Cmd combinations and keys with their own jobs are refused; nothing fires while typing, during
@@ -26,7 +27,8 @@ from test_upload_page_browser import WIDTHS
 from test_isolation import A
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CHARACTER_KEYS = {"j", "k", "r", "d", "/", "1", "2", "3", "4", "0", "?"}            # every character shortcut the review screen has
+CHARACTER_KEYS = {"j", "k", "r", "d", "x", "e", "a", "/", "1", "2", "3", "4", "0", "?"}   # every single-character shortcut the review screen has
+SEQUENCES = {"g q", "g c", "g d", "g h"}                                            # and every sequence of characters
 STORE = "docsdue.keys"
 QUEUE = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
 WRONG_PERIOD = next(x["id"] for x in QUEUE if x["exception"]["code"] == "wrong_period")
@@ -85,6 +87,7 @@ def test_the_standard_keys_are_on_and_the_switch_is_on_every_screen(public, brow
         listed = page.evaluate("window.DocsDueKeys.list()")
         chars = {b for c in listed for b in c["keys"] if len(b) == 1}
         assert chars == CHARACTER_KEYS, f"the character shortcuts are exactly the known set: {sorted(chars)}"
+        assert {b for c in listed for b in c["keys"] if re.fullmatch(r"\S \S", b)} == SEQUENCES
         assert all(b in c["active"] for c in listed for b in c["keys"]), "by default every key is on (the M9 behaviour)"
         hint = page.locator("[data-keys-hint]").inner_text()
         assert hint.startswith("J / K move · Enter or R review evidence · D chase draft · / search · 1–4 lanes · 0 all"), hint
@@ -123,13 +126,13 @@ def test_switched_off_no_character_key_does_anything_and_the_demo_stores_nothing
         page.keyboard.press("Space")                                           # the switch, by keyboard
         wait_live(page, "Single-key shortcuts are off.")
         assert not page.locator("#ks-single").is_checked() and page.locator(".ks-state").inner_text() == "Off"
-        assert page.locator(".ks-off").count() == len(CHARACTER_KEYS), "each character key is shown as off"
+        assert page.locator(".ks-off").count() == len(CHARACTER_KEYS) + len(SEQUENCES), "each character key and sequence is shown as off"
         close_sheet(page)
         assert all(not any(len(b) == 1 for b in c["active"]) for c in page.evaluate("window.DocsDueKeys.list()")), "no character binding is active"
         page.locator(".lanes button").nth(1).click(); page.locator("ol#rows li[data-job]").nth(1).locator(".rowbtn").click()
         before = state(page)
         assert before["lanes"][1] == "true" and before["selected"]
-        for key in sorted(CHARACTER_KEYS) + ["J", "K", "R", "D"]:
+        for key in sorted(CHARACTER_KEYS) + ["J", "K", "R", "D"] + [k for seq in sorted(SEQUENCES) for k in seq.split()]:
             page.keyboard.press(key)
             assert state(page) == before, f"{key!r} did something with single-key shortcuts off"
         assert page.locator(".lanes button").first.get_attribute("aria-keyshortcuts") is None and page.locator(".lanes button").first.get_attribute("title") is None
@@ -216,7 +219,7 @@ def test_no_shortcut_fires_while_typing_composing_or_with_the_sheet_open_and_onl
         send("j"); second = state(page)["selected"]; assert second != first, "the same key outside a composition moves (the check above is real)"
         send("j", repeat=True); assert state(page)["selected"] != second, "holding J repeats"
         send("r", repeat=True); assert "/review" not in page.url, "holding R does not open anything again and again"
-        page.keyboard.press("Alt+KeyJ"); page.keyboard.press("Control+KeyK")
+        page.keyboard.press("Alt+KeyJ"); page.keyboard.press("Control+KeyJ")                 # J with a modifier is not J
         assert state(page)["selected"] != first and "/review" not in page.url
         third = state(page)["selected"]
         open_sheet(page)

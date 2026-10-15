@@ -1,5 +1,5 @@
 """The accountant review screen (M9): split-triage queue, evidence review and chase draft with its proof chain. One HTML shell, the screen's script
-and stylesheet, the keyboard-shortcut layer's (keys.js, keys.css: single-key shortcuts can be switched off or remapped, WCAG 2.1.4) and
+and stylesheet, the keyboard layer's (keys.js, keys.css: single-key shortcuts can be switched off or remapped, WCAG 2.1.4; palette.js: Ctrl K) and
 self-hosted fonts (SIL OFL 1.1, licence files beside them), all served from this origin under a strict CSP: no inline script, no
 third party, nothing fetched from another origin. Data comes only from the JSON API with the staff member's bearer token (URL fragment, then
 sessionStorage). Every string from a document or a client is inserted as text. Nothing here sends a message: an approved chase is handed to the
@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse, Response
 HERE = pathlib.Path(__file__).resolve().parent / "static" / "review"
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; form-action 'none'; "
        "frame-ancestors 'none'; base-uri 'none'")
-ASSETS = {"app.js": "text/javascript", "app.css": "text/css", "keys.js": "text/javascript", "keys.css": "text/css"}
+ASSETS = {"app.js": "text/javascript", "app.css": "text/css", "keys.js": "text/javascript", "keys.css": "text/css", "palette.js": "text/javascript"}
 FONT_TYPES = {".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
 
 

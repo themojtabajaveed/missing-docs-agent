@@ -152,6 +152,7 @@
     const ol = document.getElementById("rows"); if (!ol) return;
     const rows = visible();
     if (S.sel >= rows.length) S.sel = Math.max(0, rows.length - 1);
+    const keepFocus = Keys ? Keys.listFocus(ol) : null;                   // the list is one Tab stop; focus stays on the selected row (keys.js)
     ol.replaceChildren(...(rows.length ? rows.map((r, i) => {
       const box = h("input", { type: "checkbox", "aria-label": "Select " + r.client, checked: S.picked.has(r.id), onchange: (ev) => { ev.target.checked ? S.picked.add(r.id) : S.picked.delete(r.id); renderBulk(); } });
       const meta = [jobName(r), r.due_date ? "due " + dayShort(r.due_date) : "no due date", ageShort(r), r.owner.initials].join(" · ");
@@ -159,6 +160,7 @@
         h("button", { type: "button", class: "rowbtn", "aria-current": i === S.sel ? "true" : null, onclick: () => { S.sel = i; renderList(); }, ondblclick: () => go("#/job/" + r.id + "/review") },
           h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2", text: meta })));
     }) : [h("li", { class: "empty" }, "No job matches these filters.")]));
+    if (keepFocus) keepFocus();
     renderBulk();
     renderPreview(rows[S.sel]);
     const cur = ol.querySelector('li[data-selected="true"]'); if (cur) cur.scrollIntoView({ block: "nearest" });
@@ -558,7 +560,11 @@
   // ---------------------------------------------------------------- routing and keys
   function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
   function setNav(k) { document.querySelectorAll(".rail a[data-nav]").forEach(a => a.toggleAttribute("aria-current", false)); const a = document.querySelector('.rail a[data-nav="' + k + '"]'); if (a) a.setAttribute("aria-current", "page"); }
-  async function route() {
+  // one navigation at a time, and only the latest one waiting: a slow screen (a history timeline still loading) can never draw over the screen
+  // asked for after it, however fast the keys (G then H, G then Q)
+  let routing = Promise.resolve(), routes = 0;
+  function route() { const n = ++routes, next = () => n === routes ? routeNow() : null; routing = routing.then(next, next); return routing; }
+  async function routeNow() {
     if (location.hash && !location.hash.startsWith("#/")) return;          // an in-page anchor (the skip link)
     const p = (location.hash || "#/queue").slice(2).split("/");
     say("");
@@ -576,32 +582,60 @@
   const Keys = window.DocsDueKeys || null;
   const keyAttrs = (id) => Keys ? Keys.attrs(id) : {};
   const QUEUE_HINT = [[["next", "prev"], "move"], [["review"], "review evidence"], [["draft"], "chase draft"], [["search"], "search"],
-                      [["lane1", "lane2", "lane3", "lane4"], "lanes"], [["lanes"], "all"]];
+                      [["lane1", "lane2", "lane3", "lane4"], "lanes"], [["lanes"], "all"], [["palette"], "palette"]];
   const onQueue = () => !location.hash || location.hash.startsWith("#/queue");
   const onReview = () => ((location.hash || "").match(/^#\/job\/([^/]+)\/review$/) || [])[1] || null;
   const selectedJob = () => onQueue() && S.q ? visible()[S.sel] || null : null;
   const showLane = (l) => { S.lane = l; S.view = "all"; S.sel = 0; queue(true); };
+  const inRows = (ev) => ev.target instanceof Element && !!ev.target.closest("#rows");
+  const moveTo = (i) => { const n = visible().length; if (n) { S.sel = Math.max(0, Math.min(n - 1, i)); renderList(); } };
+  const onDraft = () => /^#\/job\/[^/]+\/draft$/.test(location.hash || "");
+  const usable = (sel) => { const b = document.querySelector(sel); return !!b && !b.disabled; };
   function defineKeys() {
     if (!Keys) return;
-    const Q = "On the queue", J = "On a job";
+    const Q = "On the queue", J = "On a job", G = "Go to";
     const lane = (n) => ({ id: "lane" + n, group: Q, keys: [String(n)], label: () => "Show lane " + n + (S.q && S.q.lanes[n - 1] ? ": " + LANE_TEXT[S.q.lanes[n - 1]] : ""),
       when: () => onQueue() && S.q && S.q.lanes[n - 1], run: () => { const l = S.q.lanes[n - 1]; showLane(S.lane === l ? null : l); } });
     Keys.define([
-      { id: "next", label: "Next job", group: Q, keys: ["j"], repeat: true, when: () => onQueue() && S.q, run: () => { if (S.sel < visible().length - 1) { S.sel++; renderList(); } } },
-      { id: "prev", label: "Previous job", group: Q, keys: ["k"], repeat: true, when: () => onQueue() && S.q, run: () => { if (S.sel > 0) { S.sel--; renderList(); } } },
-      // Enter on a button or link is that control's own Enter; R works wherever focus is
+      { id: "next", label: "Next job", group: Q, keys: ["j"], repeat: true, palette: false, when: () => onQueue() && S.q, run: () => moveTo(S.sel + 1) },
+      { id: "prev", label: "Previous job", group: Q, keys: ["k"], repeat: true, palette: false, when: () => onQueue() && S.q, run: () => moveTo(S.sel - 1) },
+      // inside the job list (one Tab stop): the arrows and Home / End move the selection, and focus follows it
+      { id: "list-move", label: "Move up or down the job list (when it has focus)", group: Q, fixed: ["ArrowUp", "ArrowDown"], repeat: true, palette: false,
+        when: (ev) => onQueue() && inRows(ev), run: (ev) => moveTo(S.sel + (ev.key === "ArrowDown" ? 1 : -1)) },
+      { id: "list-ends", label: "First or last job in the list (when it has focus)", group: Q, fixed: ["Home", "End"], palette: false,
+        when: (ev) => onQueue() && inRows(ev), run: (ev) => moveTo(ev.key === "Home" ? 0 : Infinity) },
+      // Enter on a row opens it; on any other button or link Enter stays that control's own. R works wherever focus is
       { id: "review", label: "Review the selected job's evidence", group: Q, keys: ["r"], fixed: ["Enter"],
-        when: (ev) => selectedJob() && !(ev.key === "Enter" && ev.target instanceof Element && ev.target.closest("button, a, summary")),
+        when: (ev) => selectedJob() && !(ev.key === "Enter" && ev.target instanceof Element && ev.target.closest("button, a, summary") && !inRows(ev)),
         run: () => go("#/job/" + selectedJob().id + "/review") },
       { id: "draft", label: "Open the chase draft (also from the evidence page)", group: Q, keys: ["d"], when: () => onReview() || selectedJob(),
         run: () => go("#/job/" + (onReview() || selectedJob().id) + "/draft") },
       { id: "search", label: "Search", group: Q, keys: ["/"], when: () => document.querySelector("#q-search, #c-search"), run: () => document.querySelector("#q-search, #c-search").focus() },
       lane(1), lane(2), lane(3), lane(4),
       { id: "lanes", label: "Show all lanes", group: Q, keys: ["0"], when: () => onQueue() && S.q, run: () => showLane(null) },
+      { id: "pick", label: "Select the job for export, or clear it", group: Q, keys: ["x"], when: () => !!selectedJob(),
+        run: () => { const r = selectedJob(); if (S.picked.has(r.id)) S.picked.delete(r.id); else S.picked.add(r.id); renderList(); } },
+      { id: "edit", label: "Edit the draft", group: J, keys: ["e"], when: () => onDraft() && usable("[data-verb='edit-draft']"),
+        run: () => document.querySelector("[data-verb='edit-draft']").click() },
+      // A only moves focus to Approve: approving takes Enter as well, a second deliberate key (UX_PLAN.md C-6)
+      { id: "to-approve", label: "Move to Approve (then Enter approves)", group: J, keys: ["a"], when: () => onDraft() && usable("[data-verb='approve']"),
+        run: () => document.querySelector("[data-verb='approve']").focus() },
+      { id: "go-queue", label: "Queue", group: G, keys: ["g q"], run: () => go("#/queue") },
+      { id: "go-clients", label: "Clients", group: G, keys: ["g c"], run: () => go("#/clients") },
+      { id: "go-drafts", label: "Chase drafts", group: G, keys: ["g d"], run: () => go("#/drafts") },
+      { id: "go-history", label: "History", group: G, keys: ["g h"], run: () => go("#/history") },
       { id: "clear-search", fixed: ["Escape"], inField: true, sheet: false, when: (ev) => ev.target.id === "q-search",
         run: (ev) => { ev.target.value = ""; S.search = ""; S.sel = 0; renderList(); ev.target.blur(); } },
       { id: "back", label: "Back to the queue", group: J, fixed: ["Escape"], when: () => !onQueue(), run: () => go("#/queue") },
     ]);
+  }
+  // the command palette's lists (palette.js): every job (opens its evidence) and every client (opens the client file)
+  function paletteItems() {
+    if (!S.q) return [];
+    const clients = new Map((S.clients || []).map(c => [c.id, c.name]));
+    for (const r of S.q.items) if (!clients.has(r.client_id)) clients.set(r.client_id, r.client);
+    return S.q.items.map(r => ({ group: "Jobs", label: r.client, detail: jobName(r) + " · " + r.exception.chip, words: r.title, run: () => go("#/job/" + r.id + "/review") }))
+      .concat([...clients].map(([id, name]) => ({ group: "Clients", label: name, run: () => go("#/clients/" + id) })));
   }
   function takeToken() {
     const frag = new URLSearchParams((location.hash || "").slice(1));
@@ -627,6 +661,7 @@
       S.wired = true;
       window.addEventListener("hashchange", () => { if (!DEMO && takeToken()) { start().catch(e => say(e.message, true)); return; } route(); });
       defineKeys();
+      if (window.DocsDuePalette) window.DocsDuePalette.source(paletteItems);
       document.querySelector(".skip").addEventListener("click", (ev) => { ev.preventDefault(); main().focus(); });
     }
     await route();

@@ -8,8 +8,10 @@
    demo stores nothing on a visitor's device (its cookies page says so), so there the choice lasts until the page is reloaded.
 
    No shortcut fires while a person types in a field, during IME composition, while a dialog is open, or with Ctrl or Cmd held; holding a key down
-   repeats only J and K. A single key never approves, decides or sends anything: the screen's own commands (window.DocsDueKeys.define) only move,
-   open and search. Plain script, no third party, no network; every string is inserted as text. */
+   repeats only J and K. A sequence (G then Q) waits 1.5 s for its second key and follows the switch like any character key. A single key never
+   approves, decides or sends anything: the screen's own commands (window.DocsDueKeys.define) only move, open and search, and A only moves focus to
+   Approve. The job list is one Tab stop with the arrow keys inside it (listFocus). Plain script, no third party, no network; every string is
+   inserted as text. */
 "use strict";
 (function () {
   const STORE = "docsdue.keys";
@@ -22,11 +24,11 @@
   const CODE = /^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|Slash|Backslash|IntlBackslash|Period|Comma|Semicolon|Quote|BracketLeft|BracketRight|Minus|Equal|Backquote)$/;
   const SYMBOL = { Slash: "/", Backslash: "\\", IntlBackslash: "\\", Period: ".", Comma: ",", Semicolon: ";", Quote: "'", BracketLeft: "[", BracketRight: "]",
                    Minus: "-", Equal: "=", Backquote: "`" };
-  const NAMED = { Escape: "Esc", Enter: "Enter" };
+  const NAMED = { Escape: "Esc", Enter: "Enter", ArrowUp: "↑", ArrowDown: "↓", Home: "Home", End: "End" };
   const own = [];                                   // this module's own commands, matched after the screen's
   let screen = [];                                  // the screen's commands (define), in priority order
   let prefs = load();
-  let sheet = null, back = null, capturing = null, escaping = false;
+  let sheet = null, back = null, capturing = null, escaping = false, pending = null;
   const hints = new WeakMap();
 
   // ---------------------------------------------------------------- helpers
@@ -45,10 +47,12 @@
   const label = (c) => typeof c.label === "function" ? c.label() : c.label;
 
   // ---------------------------------------------------------------- bindings
-  // A binding is one printable character ("j", "?", "/", "1"), a named key that is not a character ("Escape", "Enter"), or a combination with Alt
-  // ("Alt+Shift+KeyJ"), matched by physical key so that the characters Option types on a Mac do not matter.
+  // A binding is one printable character ("j", "?", "/", "1"), a sequence of two ("g q": G, then Q within 1.5 s), a named key that is not a
+  // character ("Escape", "Enter", "ArrowDown"), or a combination ("Alt+Shift+KeyJ", "Ctrl+KeyK"), matched by physical key so that the characters
+  // Option types on a Mac do not matter.
   function parse(s) {
     if ([...s].length === 1) return { s, char: s };
+    if (/^\S \S$/u.test(s)) return { s, seq: [s[0], s[2]] };
     const parts = s.split("+");
     if (parts.length === 1) return { s, named: s };
     const code = parts.pop(), m = new Set(parts);
@@ -61,25 +65,29 @@
     if (b.named) return ev.key === b.named && !ev.shiftKey;
     return ev.key === b.char || (/^[a-z]$/.test(b.char) && ev.key === b.char.toUpperCase());
   }
-  const single = (b) => !!b.char;                   // what WCAG 2.1.4 is about: these follow the switch
+  const single = (b) => !!(b.char || b.seq);         // what WCAG 2.1.4 is about: these follow the switch
+  const plain = (ev) => [...ev.key].length === 1 && !ev.metaKey && (altGraph(ev) || !(ev.ctrlKey || ev.altKey));
+  const charIs = (ev, ch) => ev.key === ch || (/^[a-z]$/.test(ch) && ev.key === ch.toUpperCase());
   const on = (b) => !single(b) || prefs.single;
   // every binding a command has, whatever the switch says (to refuse a clash), then the ones that work now
-  const bindings = (c) => c.fixed.map(parse).concat((prefs.map[c.id] ? [prefs.map[c.id].bind] : c.keys).map(parse));
+  const bindings = (c) => c.fixed.map(parse).concat((c.remap && prefs.map[c.id] ? [prefs.map[c.id].bind] : c.keys).map(parse));
   const active = (c) => bindings(c).filter(on);
   const same = (a, b) => a.s.toLowerCase() === b.s.toLowerCase();
   // how a binding is shown: for a changed key, the label of the key the person pressed; otherwise the character
   function parts(b, c) {
     if (b.named) return [NAMED[b.named] || b.named];
+    if (b.seq) return b.seq.map(x => /^[a-z]$/.test(x) ? x.toUpperCase() : x);
     const m = c && prefs.map[c.id], shown = m && m.bind === b.s ? m.key : null;
     if (b.char) return [shown || (/^[a-z]$/.test(b.char) ? b.char.toUpperCase() : b.char)];
     const key = shown || (/^Key/.test(b.code) ? b.code.slice(3) : /^(Digit|Numpad)/.test(b.code) ? b.code.replace(/^(Digit|Numpad)/, "") : SYMBOL[b.code] || b.code);
-    return [b.ctrl && "Ctrl", ALT, b.shift && "Shift", b.meta && (MAC ? "Cmd" : "Meta"), key].filter(Boolean);
+    return [b.ctrl && "Ctrl", b.alt && ALT, b.shift && "Shift", b.meta && (MAC ? "Cmd" : "Meta"), key].filter(Boolean);
   }
-  const words = (b, c) => parts(b, c).join(" ");
-  const kbd = (b, c) => parts(b, c).flatMap((x, i) => i ? ["+", h("kbd", { text: x })] : [h("kbd", { text: x })]);
+  const words = (b, c) => parts(b, c).join(b.seq ? " then " : " ");
+  const kbd = (b, c) => parts(b, c).flatMap((x, i) => i ? [b.seq ? " then " : "+", h("kbd", { text: x })] : [h("kbd", { text: x })]);
   // the ARIA form (aria-keyshortcuts): modifiers, then the key, joined with +
   function aria(b, c) {
     if (b.named) return b.named;
+    if (b.seq) return null;                         // ARIA has no way to write a sequence
     const p = parts(b, c), key = p[p.length - 1];
     return b.char ? key : [b.alt && "Alt", b.ctrl && "Control", b.meta && "Meta", b.shift && "Shift", key].filter(Boolean).join("+");
   }
@@ -138,6 +146,18 @@
     if (ev.defaultPrevented || ev.isComposing || ev.keyCode === 229) return;            // an IME is composing: those keys are text
     if (document.querySelector("dialog[open]")) return;                                  // a dialog keeps its own keys (Esc closes it)
     const inField = typing(ev.target);
+    if (pending && (inField || !plain(ev)) && !MODIFIER.test(ev.key)) pending = null;         // any other key ends a half-typed sequence
+    if (!inField && plain(ev) && !ev.repeat) {
+      const lead = pending; pending = null;
+      if (lead && performance.now() - lead.at < 1500) {                                // the second key of a sequence
+        for (const c of commands()) {
+          if (!active(c).some(b => b.seq && b.seq[0] === lead.ch && charIs(ev, b.seq[1])) || (c.when && !c.when(ev))) continue;
+          ev.preventDefault(); c.run(ev); return;
+        }
+      }
+      const ch = ev.key.toLowerCase();                                                 // the first key of a sequence (G): wait for the next
+      if (commands().some(c => active(c).some(b => b.seq && b.seq[0] === ch && (!c.when || c.when(ev))))) { pending = { ch, at: performance.now() }; ev.preventDefault(); return; }
+    }
     for (const c of commands()) {
       if (inField && !c.inField) continue;
       if (!active(c).some(b => matches(b, ev))) continue;
@@ -152,15 +172,39 @@
 
   // ---------------------------------------------------------------- what the screen uses
   function norm(c) {
-    return { id: c.id, label: c.label || c.id, group: c.group || "Anywhere", keys: (c.keys || []).slice(), fixed: (c.fixed || []).slice(), when: c.when || null,
-             run: c.run, repeat: !!c.repeat, inField: !!c.inField, sheet: c.sheet !== false };
+    const keys = (c.keys || []).slice();
+    return { id: c.id, label: c.label || c.id, group: c.group || "Anywhere", keys, fixed: (c.fixed || []).slice(), when: c.when || null, run: c.run,
+             repeat: !!c.repeat, inField: !!c.inField, sheet: c.sheet !== false && !!c.label, remap: c.remap !== false && keys.length === 1 && !parse(keys[0]).seq,
+             palette: c.palette === false || !c.label ? null : c.palette || (keys.some(k => parse(k).seq) ? "Go to" : "Actions") };
   }
-  // the screen's commands: [{ id, label, group, keys: ["j"], fixed: ["Enter"], when(ev), run(ev), repeat, inField, sheet }], in priority order
+  // the screen's commands: [{ id, label, group, keys: ["j"], fixed: ["Enter"], when(ev), run(ev), repeat, inField, sheet, remap, palette }], in
+  // priority order; a command with no keys is offered in the command palette only
   function define(list) { screen = list.map(norm); refresh(); }
+  function add(c) { own.unshift(norm(c)); refresh(); }                               // another module's command (the palette's Ctrl K)
+  // what the command palette offers: every command that applies now (asked as if a key were pressed where focus was), with its keys as they are
+  function actions(target) {
+    const ev = { key: null, target: target instanceof Element ? target : document.body, repeat: false, preventDefault() {} };
+    return commands().filter(c => c.palette && (!c.when || c.when(ev))).map(c => {
+      const keys = active(c).filter(b => !b.named || c.fixed.length === active(c).length);
+      return { id: c.id, label: label(c), group: c.palette, keys: keys.length ? kbd(keys[0], c) : null, run: () => c.run(ev) };
+    });
+  }
+  // a list of rows as one Tab stop: only the selected row's controls are in the Tab order (the arrow keys move between rows: the screen's
+  // commands), and when the list is redrawn focus comes back to the same control in the selected row. Call before redrawing; call what it
+  // returns after.
+  function listFocus(list) {
+    const a = document.activeElement, row = a && list.contains(a) ? a.closest("li") : null;
+    const index = row ? [...row.querySelectorAll("button, input, a")].indexOf(a) : -1;
+    return () => {
+      for (const li of list.children) { const cur = li.getAttribute("data-selected") === "true"; li.querySelectorAll("button, input, a").forEach(el => { el.tabIndex = cur ? 0 : -1; }); }
+      const sel = list.querySelector('li[data-selected="true"]');
+      if (index >= 0 && sel) { const t = sel.querySelectorAll("button, input, a")[index]; if (t) t.focus({ preventScroll: true }); }
+    };
+  }
   // attributes for a control a shortcut acts on (aria-keyshortcuts and a tooltip), kept current when the keys change
   function keyAttrs(id) {
     const c = byId(id), bs = c ? active(c) : [];
-    return bs.length ? { "aria-keyshortcuts": bs.map(b => aria(b, c)).join(" "), title: "Shortcut: " + bs.map(b => words(b, c)).join(" or ") }
+    return bs.length ? { "aria-keyshortcuts": bs.map(b => aria(b, c)).filter(Boolean).join(" ") || null, title: "Shortcut: " + bs.map(b => words(b, c)).join(" or ") }
                      : { "aria-keyshortcuts": null, title: null };
   }
   const attrs = (id) => Object.assign({ "data-key": id }, keyAttrs(id));
@@ -240,7 +284,7 @@
     const keys = all.length ? all.map((b, i) => [i ? " or " : null, h("span", { class: on(b) ? "ks-key" : "ks-key ks-off" }, kbd(b, c),
       on(b) ? null : h("span", { class: "ks-note", text: " (off)" }))]) : h("span", { class: "muted", text: "none" });
     return h("tr", { "data-command": c.id }, h("th", { scope: "row", text: label(c) }), h("td", { class: "ks-keys" }, keys),
-      h("td", { class: "ks-act" }, c.keys.length ? h("button", { type: "button", "data-change": c.id, onclick: (ev) => startCapture(c, ev.currentTarget) },
+      h("td", { class: "ks-act" }, c.remap ? h("button", { type: "button", "data-change": c.id, onclick: (ev) => startCapture(c, ev.currentTarget) },
         "Change", h("span", { class: "ks-sr", text: " the key for " + label(c) })) : null));
   }
   function startCapture(c, button) {
@@ -266,7 +310,7 @@
     const got = fromEvent(ev);
     if (got.problem) { say(got.problem); return; }
     const b = parse(got.bind);
-    const clash = commands().find(o => o !== c && bindings(o).some(x => same(x, b)));
+    const clash = commands().find(o => o !== c && bindings(o).some(x => same(x, b) || (x.seq && b.char && x.seq[0] === b.char.toLowerCase())));
     if (clash) { say(words(b, null) + " is already the key for " + label(clash) + ". Choose another key."); return; }
     if (c.keys.length === 1 && same(parse(c.keys[0]), b)) delete prefs.map[c.id]; else prefs.map[c.id] = got;
     stopCapture(); save(); refocus(c);
@@ -275,7 +319,9 @@
   function refocus(c) { const b = sheet && sheet.querySelector('[data-change="' + c.id + '"]'); if (b) b.focus(); }
 
   // ---------------------------------------------------------------- this module's own commands, and the Shortcuts button in the rail
-  own.push(norm({ id: "help", label: "Show this list of shortcuts", group: "Anywhere", keys: ["?"], run: () => open() }));
+  own.push(norm({ id: "help", label: "Show the keyboard shortcuts", group: "Anywhere", keys: ["?"], run: () => open() }));
+  own.push(norm({ id: "switch", label: () => prefs.single ? "Turn single-key shortcuts off" : "Turn single-key shortcuts on", sheet: false,
+    run: () => { prefs.single = !prefs.single; save(); } }));
   own.push(norm({ id: "leave-field", fixed: ["Escape"], inField: true, sheet: false, when: (ev) => typing(ev.target), run: (ev) => ev.target.blur() }));
   function railButton() {
     const rail = document.querySelector(".rail"); if (!rail || document.getElementById("keys-open")) return;
@@ -291,6 +337,6 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", railButton); else railButton();
 
-  window.DocsDueKeys = Object.freeze({ define, attrs, hint, open, prefs: () => JSON.parse(JSON.stringify(prefs)),
+  window.DocsDueKeys = Object.freeze({ define, add, actions, listFocus, attrs, hint, open, prefs: () => JSON.parse(JSON.stringify(prefs)),
     list: () => commands().map(c => ({ id: c.id, label: label(c), keys: bindings(c).map(b => b.s), active: active(c).map(b => b.s) })) });
 })();
