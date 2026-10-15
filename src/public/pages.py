@@ -54,7 +54,7 @@ def layout(title: str, body: str, current: str | None = None) -> str:
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<p class="demo-banner" role="note"><strong>{BANNER}</strong> {n} is a demo on a fixed fictional dataset.</p>
+<p class="demo-banner" role="region" aria-label="About this demo"><strong>{BANNER}</strong> {n} is a demo on a fixed fictional dataset.</p>
 <header class="site-head"><div class="wrap head-row"><a class="brand" href="/">{n} <span class="brand-tag">Demo</span></a><nav class="site-nav" aria-label="Main">{nav}</nav></div></header>
 <main id="main" tabindex="-1">
 {body}

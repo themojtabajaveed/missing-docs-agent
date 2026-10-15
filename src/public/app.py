@@ -129,7 +129,7 @@ def demo_shell(built_at: str | None) -> bytes:
     as_of = (f' <span class="demo-banner-date">Fixed demo dataset, as of <time datetime="{built_at[:10]}">{pages.uk_date(built_at)}</time>.</span>'
              if built_at else "")
     n = escape(product.NAME)
-    banner = (f'<p class="demo-banner" role="note"><strong>{pages.BANNER}</strong> <span>{n} demo: nothing is saved or sent.</span>{as_of} '
+    banner = (f'<p class="demo-banner" role="region" aria-label="About this demo"><strong>{pages.BANNER}</strong> <span>{n} demo: nothing is saved or sent.</span>{as_of} '
               f'<a href="/">About {n}</a></p>\n')
     as_of_meta = f'\n<meta name="mda-as-of" content="{built_at[:10]}">' if built_at else ""      # deadlines count from the dataset's own date
     out = (html.replace("<title>Missing-Docs: review</title>", f'<title>{n} demo: review queue</title>\n<meta name="mda-demo" content="1">' + as_of_meta)

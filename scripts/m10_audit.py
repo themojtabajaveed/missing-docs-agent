@@ -161,7 +161,7 @@ MUT = [
     M("demo: an unknown id answers with some other record", AP, '        r = index["responses"].get(key)\n        if r is None:', '        r = index["responses"].get(key) or next(iter(index["responses"].values()))\n        if r is None:', [TS], ["cannot_be_enumerated"]),
     M("demo: a snapshot file may point outside the snapshot", AP, "            if directory.resolve() not in p.parents: raise ValueError", "            if False: raise ValueError", [TS], ["cannot_escape"]),
     # ---- pages and honesty
-    M("pages: the banner is missing", PG, '<p class="demo-banner" role="note"><strong>{BANNER}</strong> {n} is a demo on a fixed fictional dataset.</p>', "", [TS, TU], ["carries_the_banner", "carry_the_banner"]),
+    M("pages: the banner is missing", PG, '<p class="demo-banner" role="region" aria-label="About this demo"><strong>{BANNER}</strong> {n} is a demo on a fixed fictional dataset.</p>', "", [TS, TU], ["carries_the_banner", "carry_the_banner"]),
     M("name: a page types a name instead of product.NAME", PG, '<title>{e(title)} · {n}</title>', '<title>{e(title)} · Acme</title>', [TN], ["a_rename_is_one_line"]),
     M("pages: the landing page drops 'not deployed to any firm'", PG, "It is <strong>not deployed to any firm</strong>, and ", "It is ", [TS], ["claims_are_honest"]),
     M("pages: a form value is not escaped", PG, '''value="{e(v.get(name, ""))}"{attrs}>')''', '''value="{v.get(name, "")}"{attrs}>')''', [TS], ["shown_only_as_text"]),
@@ -182,6 +182,7 @@ MUT = [
       'el.querySelectorAll("button:not([data-nav-only])").forEach(b => { b.title = DEMO_NOTE; });', [TU], ["every_action_is_off"]),
     M("ui: the queue's Gmail button is live in the demo", JS, 'disabled: !approved || DEMO, "aria-disabled": String(!approved || DEMO), "data-gmail": "preview"', 'disabled: !approved, "aria-disabled": String(!approved), "data-gmail": "preview"', [TU], ["every_action_is_off"]),
     M("ui: no waking-up message", JS, 'say("Waking up the demo server, this can take about a minute…", false, "waking")', 'say("")', [TU], ["waking_up"]),
+    M("ui: the row checkbox is a 15 px target", JS, 'h("label", { class: "pick" }, box),', "box,", [TU], ["targets_reflow_forced_colours"]),
     M("ui: a failure does not say whether anything was lost", JS, 'h("p", { class: "small muted", text: lost + " " + todo }),', "", [TU], ["whether_anything_was_lost"]),
     M("ui: the queue never says it is done", JS, "    if (need) return null;\n", "    return null;\n", [TU], ["says_when_it_is_done"]),
     M("ui: single-key shortcuts cannot be turned off", JS, "    if (!S.single || k.length !== 1) return;\n", "    if (k.length !== 1) return;\n", [TU], ["single_keys_can_be_turned_off"]),
