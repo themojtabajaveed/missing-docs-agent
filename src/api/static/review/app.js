@@ -64,7 +64,7 @@
   const whenLong = (iso) => { const u = ukParts(iso); return day(u.date) + " at " + u.time; };
   const short = (sha) => (sha || "").slice(0, 12);
   // age = days in the current state, counted from the event that started it (the API says which)
-  const ageShort = (r) => r.age_days === null || r.age_days === undefined ? "age unknown" : r.age_days === 0 ? "today" : r.age_days === 1 ? "1 day" : r.age_days + " days";
+  const ageShort = (r) => r.age_days === null || r.age_days === undefined ? "age unknown" : r.age_days === 0 ? "new today" : r.age_days === 1 ? "1 day" : r.age_days + " days";
   const ageLong = (r) => r.age_since ? (r.age_days === 0 ? "Today" : (r.age_days === 1 ? "1 day" : r.age_days + " days")) + " in this state, " + r.age_basis + " (" + dayShort(r.age_since) + ")" : "";
   const jobName = (r) => r.title.replace(" - " + r.client, "");
   // the day deadlines are counted from: the public demo's own dataset date (its ages are frozen on that day too), otherwise today in the UK
@@ -120,7 +120,8 @@
   function problem(title, e) {
     const notInDemo = DEMO && e && e.status === 404;
     const signedOut = !DEMO && e && e.status === 401;
-    const what = notInDemo ? "This job is not in the demo dataset." : signedOut ? "Your sign-in has ended." : e && e.offline ? "You are offline." : (e && e.message ? e.message + "." : "Something went wrong.");
+    const what = notInDemo ? "This job is not in the demo dataset." : signedOut ? "Your sign-in has ended." : e && e.offline ? "You are offline." : e && e.status >= 500 ? "The server could not answer this time (error " + e.status + ")."
+      : (e && e.message ? e.message.charAt(0).toUpperCase() + e.message.slice(1) + "." : "Something went wrong.");
     const lost = DEMO ? "Nothing in the demo is saved, so nothing is lost." : "Nothing you decided is lost: each decision is saved the moment you make it.";
     const todo = notInDemo ? "Go back to the queue to choose a job." : signedOut ? "Open a new sign-in link to carry on." : "Try again in a moment.";
     return h("div", { class: "problem", role: "alert", "data-problem": notInDemo ? "not-in-demo" : signedOut ? "signed-out" : "error" },
@@ -216,7 +217,7 @@
       const due = !r.due_date ? "no due date" : overdue(r) ? h("span", { class: "overdue" }, "Overdue since " + dayShort(r.due_date))
         : r.group === "complete" ? "due " + dayShort(r.due_date) : left === 0 ? h("span", { class: "due-soon" }, "due today")
         : "due " + dayShort(r.due_date) + " (" + nDays(left) + ")";
-      const age = r.age_days === 0 ? "new today" : ageShort(r) + (r.age_days === null || r.age_days === undefined ? "" : " at this stage");
+      const age = ageShort(r) + (r.age_days ? " at this stage" : "");
       return h("li", { "data-selected": String(i === S.sel), "data-job": r.id }, h("label", { class: "pick" }, box),
         h("button", { type: "button", class: "rowbtn", "aria-current": i === S.sel ? "true" : null, onclick: () => select(i), ondblclick: () => go("#/job/" + r.id + "/review") },
           h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2" }, jobName(r) + " · ", due, " · " + age + " · ", h("abbr", { title: r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : "Unassigned", text: r.owner.initials }))));

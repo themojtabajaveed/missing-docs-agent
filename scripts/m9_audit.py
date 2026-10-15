@@ -191,7 +191,7 @@ MUT = [
       'const input = h("input", { type: "text", id, maxlength: "500", autocomplete: "off" });', [TU], ["required_reason"]),
     M("ui: Clients opens the old staff board again", HT, '<a href="#/clients" data-nav="clients">', '<a href="/staff#/board" data-nav="clients">', [TU], ["clients_render"]),
     M("ui: the queue's client file is the old staff page", JS, 'href: "#/clients/" + r.client_id }, "Open client file")', 'href: "/staff#/job/" + r.id }, "Open client file")', [TU], ["clients_render"]),
-    M("ui: an age of zero reads as 0d", JS, ': r.age_days === 0 ? "today"', ': r.age_days === 0 ? "0d"', [TU], ["age_is_shown"]),
+    M("ui: an age of zero reads as 0d", JS, ': r.age_days === 0 ? "new today"', ': r.age_days === 0 ? "0d"', [TU], ["age_is_shown"]),
     M("queue: age counts from any activity", QU, "    since = events.get(event)\n", '    since = events.get("last_activity")\n', [TQ], ["age_counts_from", "needs_a_person_is_the_exception"]),
     M("api: a document finding's age ignores the document", AP, "(SELECT created_at FROM mda.uploads WHERE tenant_id = %s AND id = %s),", "(SELECT NULL::timestamptz WHERE %s IS NOT NULL OR %s IS NULL),", [TQ, TU], ["needs_a_person_is_the_exception", "age_is_shown"]),
     M("ui: the CSP allows inline script", RP, "CSP = (\"default-src 'none'; script-src 'self';", "CSP = (\"default-src 'none'; script-src 'self' 'unsafe-inline';", [TU], ["csp_holds"]),

@@ -278,7 +278,7 @@ def test_failures_say_what_happened_whether_anything_was_lost_and_what_to_do(pub
         page.route("**/v1/tenants/*/jobs/*", lambda route: route.fulfill(status=500, content_type="application/json", body='{"error": "internal_error"}'))
         page.goto(f"{base}/demo#/job/{q[0]['id']}/review"); page.wait_for_selector("[data-problem='error']")
         txt = page.locator(".problem").inner_text()
-        assert "internal error." in txt and "Nothing in the demo is saved, so nothing is lost." in txt, txt
+        assert "The server could not answer this time (error 500)." in txt and "Nothing in the demo is saved, so nothing is lost." in txt, txt
         page.unroute("**/v1/tenants/*/jobs/*")
         page.locator(".problem button:has-text('Try again')").click(); page.wait_for_selector("[data-why], section[aria-label='Finding']")
         page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
