@@ -267,3 +267,12 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
 [data-single-switch][aria-pressed="false"] { border-color: var(--ink); }
 @media (prefers-reduced-motion: no-preference) { dialog.sheet[open] { animation: mda-in 160ms cubic-bezier(.2, 0, 0, 1); } }
 @keyframes mda-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* UX P1.5: legible rows (14 px name, 13 px detail), a queue that can end, and an empty filter with a way back */
+.rowbtn .l1 { font-size: 1rem; }
+.rowbtn .l2 { font-size: .93rem; }
+.rowbtn .l2 abbr { text-decoration: none; }
+.due-soon { font-weight: 600; color: var(--ink); }
+.donefornow { margin: 0 0 1rem; padding: .8rem 1rem; background: var(--card); border: 1px solid var(--rule); border-left: 3px solid var(--green); border-radius: 0 8px 8px 0; }
+.donefornow .dn-t { font-weight: 600; font-size: 1.05rem; margin: 0 0 .2rem; }
+.rows li.empty p { margin: 0 0 .6rem; }

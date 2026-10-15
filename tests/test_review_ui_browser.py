@@ -167,8 +167,8 @@ def test_age_is_shown_as_days_in_the_current_state(env, rich, browser):
     try:
         page = ctx.new_page(); open_queue(page, base)
         row = page.locator(f"ol#rows li[data-job='{j2}']")
-        assert " · 6 days · " in row.locator(".l2").inner_text(), row.inner_text()
-        assert " · today · " in page.locator(f"ol#rows li[data-job='{jid}'] .l2").inner_text()
+        assert " · 6 days at this stage · " in row.locator(".l2").inner_text(), row.inner_text()
+        assert " · new today · " in page.locator(f"ol#rows li[data-job='{jid}'] .l2").inner_text()
         row.locator(".rowbtn").click()
         assert page.locator("#preview [data-age]").inner_text().startswith("6 days in this state, since the document arrived (")
     finally: ctx.close()

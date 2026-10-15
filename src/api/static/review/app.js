@@ -169,13 +169,26 @@
     const listHead = h("div", { class: "list-head" }, h("span", { text: "Client / job" }), h("span", { class: "bulk" }));
     const ol = h("ol", { class: "rows", id: "rows", "aria-label": "Jobs" });
     const preview = h("section", { class: "preview", id: "preview", "aria-label": "Selected job" });
-    m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Review queue" }), h("p", { class: "muted", text: "Split triage is the default. Select a row without losing the queue." })),
+    m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Review queue" }), h("p", { class: "muted", text: "Every job, the one needing a person first. The selected job opens beside the list." })),
       chip(all + " jobs", "neutral")), filters,
+      doneForNow(q),
       h("div", { class: "queue" }, lanes, h("div", { class: "list" }, listHead, ol), preview),
       keysHint());
     renderList();
-    say(rows.length + " of " + all + " jobs shown. Computed now from the checklist; nothing in this view is stored." +
+    say((rows.length === all ? all + (all === 1 ? " job" : " jobs") : rows.length + " of " + all + " jobs shown") + ". Worked out from each client's checklist when you open the queue; nothing here is stored." +
       (q.truncated ? " Only the " + q.max_jobs + " most recent jobs are listed; use the staff screen for older ones." : ""));
+  }
+  // UX P1.5: a queue that can end. When no job needs a person it says so, with what is waiting and the next deadline.
+  function doneForNow(q) {
+    const c = q.counts || {}, need = (c.not_delivered || 0) + (c.needs_decision || 0);
+    if (!q.items.length) return h("div", { class: "donefornow", "data-done": "empty" }, h("p", { class: "dn-t", text: "No jobs yet." }),
+      h("p", { class: "small muted", text: "A job appears here when a client's VAT period has a checklist." }));
+    if (need) return null;
+    const open = q.items.filter(r => r.group !== "complete" && r.due_date).sort((a, b) => a.due_date < b.due_date ? -1 : 1)[0];
+    const parts = [[c.ready_to_send, "ready to send"], [c.waiting_on_client, "waiting on the client"], [c.being_read, "being read"]].filter(([n]) => n)
+      .map(([n, t]) => n + " " + t).concat(open ? ["next deadline " + day(open.due_date) + " (" + open.client + ")"] : []);
+    return h("div", { class: "donefornow", "data-done": "now", role: "status" }, h("p", { class: "dn-t", text: "Nothing needs a decision." }),
+      parts.length ? h("p", { class: "small", text: parts.join(" · ") + "." }) : null);
   }
   function renderList() {
     const ol = document.getElementById("rows"); if (!ol) return;
@@ -183,11 +196,16 @@
     if (S.sel >= rows.length) S.sel = Math.max(0, rows.length - 1);
     ol.replaceChildren(...(rows.length ? rows.map((r, i) => {
       const box = h("input", { type: "checkbox", "aria-label": "Select " + r.client, checked: S.picked.has(r.id), onchange: (ev) => { ev.target.checked ? S.picked.add(r.id) : S.picked.delete(r.id); renderBulk(); } });
-      const due = !r.due_date ? "no due date" : overdue(r) ? h("span", { class: "overdue" }, "Overdue since " + dayShort(r.due_date)) : "due " + dayShort(r.due_date);
+      const left = r.due_date ? daysUntil(r.due_date) : null;
+      const due = !r.due_date ? "no due date" : overdue(r) ? h("span", { class: "overdue" }, "Overdue since " + dayShort(r.due_date))
+        : r.group === "complete" ? "due " + dayShort(r.due_date) : left === 0 ? h("span", { class: "due-soon" }, "due today")
+        : "due " + dayShort(r.due_date) + " (" + nDays(left) + ")";
+      const age = r.age_days === 0 ? "new today" : ageShort(r) + (r.age_days === null || r.age_days === undefined ? "" : " at this stage");
       return h("li", { "data-selected": String(i === S.sel), "data-job": r.id }, box,
         h("button", { type: "button", class: "rowbtn", "aria-current": i === S.sel ? "true" : null, onclick: () => select(i), ondblclick: () => go("#/job/" + r.id + "/review") },
-          h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2" }, jobName(r) + " · ", due, " · " + ageShort(r) + " · " + r.owner.initials)));
-    }) : [h("li", { class: "empty" }, "No job matches these filters.")]));
+          h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2" }, jobName(r) + " · ", due, " · " + age + " · ", h("abbr", { title: r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : "Unassigned", text: r.owner.initials }))));
+    }) : [h("li", { class: "empty" }, h("p", {}, "No job matches these filters."), (S.lane || S.search || S.view !== "all" || S.owner !== "everyone")
+        ? h("button", { type: "button", "data-nav-only": true, onclick: () => { S.lane = null; S.view = "all"; S.owner = "everyone"; S.search = ""; S.sel = 0; queue(true); } }, "Show every job") : null)]));
     renderBulk();
     renderPreview(rows[S.sel]);
     const cur = ol.querySelector('li[data-selected="true"]'); if (cur) cur.scrollIntoView({ block: "nearest" });
@@ -230,10 +248,11 @@
       : r.lane === "ready_to_send" ? "Approved and ready to send" : r.lane === "waiting_on_client" ? "Waiting on the client"
       : r.group === "being_read" ? "Documents are still being read" : r.exception.document ? "Evidence needs a decision" : "A decision is needed";
     const parts = [h("h2", { class: "serif", style: null }, h("span", { class: "serif", text: r.client })),
-      h("p", { class: "muted", text: [jobName(r), r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : "Unassigned", r.due_date ? "VAT due " + day(r.due_date) + " (derived)" : "no due date"].join(" / ") }),
+      h("p", { class: "muted", text: [jobName(r), r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : "Unassigned", r.due_date ? "due " + day(r.due_date) : "no due date"].join(" · ") }),
+      r.due_date ? h("p", { class: "small muted", text: "VAT returns are due 1 month and 7 days after the quarter ends (standard quarterly VAT); check the client's own HMRC deadline." }) : null,
       r.age_since ? h("p", { class: "small muted", "data-age": String(r.age_days), text: ageLong(r) }) : null,
       dueLine(r),
-      h("div", { class: "qhead" }, chip(r.exception.chip, r.tone), h("span", { class: "sel", text: "Selected " + String(idx + 1).padStart(2, "0") + " / " + String(rows.length).padStart(2, "0") })),
+      h("div", { class: "qhead" }, chip(r.exception.chip, r.tone), h("span", { class: "sel", text: (idx + 1) + " of " + rows.length })),
       h("hr"), h("h3", { text: heading })];
     if (r.exception.explanation) parts.push(h("p", { class: "muted", text: r.exception.explanation }));
     if (r.delivery && r.delivery.not_delivered) parts.push(h("p", { class: "flag", text: "⚠ " + r.delivery.text }));
