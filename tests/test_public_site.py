@@ -70,7 +70,7 @@ def test_the_site_has_exactly_its_listed_routes_and_no_staff_api():
             if hasattr(r, "original_router"): yield from flat(r.original_router.routes)
             else: yield r
     paths = sorted({r.path for r in flat(app.fastapi.routes)})
-    assert paths == ["/", "/demo", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz", "/review/static/fonts/{name}", "/review/static/{name}",
+    assert paths == ["/", "/demo", "/favicon.svg", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz", "/review/static/fonts/{name}", "/review/static/{name}",
                      "/static/{name:path}", "/trust", "/v1/me", "/v1/tenants/{rest:path}"], paths
     c, _, _ = site()
     for p in ("/review", "/staff", "/u/abc", "/docs", "/openapi.json", "/redoc", "/v1/tenants/" + T + "/jobs/x/uploads"):
@@ -520,3 +520,17 @@ def test_the_trust_page_says_exactly_what_the_site_does_stores_and_logs():
     for page in ("/", "/privacy", "/pilot"): assert 'href="/trust"' in c.get(page).text, page
     src = (ROOT / "src/public/app.py").read_text()
     assert 'log.info("%s %s %s %.0fms", method, safe(path), status["code"]' in src, "the page's logging sentence matches the one request log line"
+
+
+# ============================================================================================ identity (UX P2.2)
+def test_the_favicon_is_the_monogram_of_the_product_name_and_pages_describe_themselves():
+    import product
+    c, _, _ = site()
+    r = c.get("/favicon.svg")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and f">{product.mark()}</text>" in r.text
+    assert "<script" not in r.text and "href" not in r.text, "a plain drawing: no script, no link"
+    for page in ("/", "/trust", "/demo"):
+        assert '<link rel="icon" href="/favicon.svg" type="image/svg+xml">' in c.get(page).text, page
+    home = c.get("/").text
+    assert f'<meta property="og:title" content="A review queue for missing client documents · {product.NAME}">' in home
+    assert "og:image" not in home, "no picture card: nothing that could pass for a logo or a badge"

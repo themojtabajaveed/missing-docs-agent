@@ -314,6 +314,26 @@ def test_wcag_22_aa_targets_reflow_forced_colours_landmarks_and_text_size(public
     finally: ctx.close()
 
 
+def test_a_chase_draft_prints_with_its_proof_chain_and_the_demo_label(public, browser):
+    """UX P2.2: printed (or saved as PDF for the client file), a draft keeps the message, the proof chain with the full fingerprint and the
+    demo's truth label, and drops the navigation and buttons."""
+    base, _ = public
+    ctx, net = guarded(browser, "desktop", bypass=True)
+    try:
+        page = ctx.new_page()
+        q = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
+        ready = next(x for x in q if x["lane"] == "ready_to_send")
+        page.goto(f"{base}/demo#/job/{ready['id']}/draft"); page.wait_for_selector("#chain .fp")
+        page.emulate_media(media="print")
+        shown = lambda sel: page.evaluate(f"(() => {{ const e = document.querySelector({json.dumps(sel)}); return !!e && getComputedStyle(e).display !== 'none'; }})()")
+        assert not shown(".rail") and not shown("section.msg .buttons") and shown(".demo-banner") and shown("#chain") and shown(".fp .mono")
+        pdf = page.pdf(format="A4")
+        assert pdf[:5] == b"%PDF-" and len(pdf) > 10_000
+        if OUT: (OUT / "draft-print.pdf").write_bytes(pdf)
+        assert net["blocked"] == []
+    finally: ctx.close()
+
+
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width):
     base, _ = public

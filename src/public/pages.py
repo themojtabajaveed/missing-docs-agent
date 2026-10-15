@@ -24,6 +24,12 @@ SHOTS_DIR = pathlib.Path(__file__).resolve().parent / "static" / "shots"
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
 
+def favicon() -> str:
+    """UX P2.2: the monogram from the product's name (product.mark()), in the house serif on ink: a typographic mark, not an illustrated logo."""
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1c1b19"/>'
+            f'<text x="32" y="43" text-anchor="middle" font-family="Source Serif 4, Georgia, serif" font-size="30" font-weight="600" fill="#f6f4ef">{e(product.mark())}</text></svg>')
+
+
 def uk_date(iso: str | None) -> str | None:
     """'2026-10-14' -> '14 October 2026' (None stays None)."""
     if not iso: return None
@@ -48,6 +54,10 @@ def layout(title: str, body: str, current: str | None = None) -> str:
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="{e(description())}">
 <meta name="theme-color" content="#f6f4ef">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{e(title)} · {n}">
+<meta property="og:description" content="{e(description())}">
 <title>{e(title)} · {n}</title>
 {preload}
 <link rel="stylesheet" href="/static/public.css">

@@ -195,3 +195,6 @@ h3 { font-family: var(--sans); font-weight: 600; font-size: var(--t-h3); line-he
 .trust-grid section { border-top: 2px solid var(--accent); padding-top: var(--s4); }
 .trust-grid h2 { font-size: var(--t-h3); font-family: var(--sans); font-weight: 600; margin: 0 0 var(--s3); }
 .honest-more { margin-top: var(--s5); }
+
+/* UX P2.2: print */
+@media print { .site-nav, .actions, .skip { display: none !important; } body { background: #fff; } .demo-banner { border: 1px solid #000; background: #fff; color: #000; } }
