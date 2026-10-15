@@ -129,7 +129,8 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--rule)
 .page-img img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .pin { border-left: 4px solid var(--amber-edge); background: var(--amber-bg); padding: .65rem .8rem; margin: 0 0 .8rem; border-radius: 0 4px 4px 0; }
 .pin .quote { font-weight: 600; font-size: 1.02rem; overflow-wrap: anywhere; }
-.compare { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .2rem 1rem; margin: .8rem 0; }   /* the label keeps its width: on a phone a long value wraps instead of running over it */
+.compare { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem 1rem; margin: .8rem 0; }
+#pv-box .compare { grid-template-columns: max-content minmax(0, 1fr); }   /* label beside value: the label keeps its width, so on a phone a long value wraps instead of running over it */
 .compare .v { font-size: 1.05rem; font-weight: 600; }
 .compare .r { text-align: right; }
 
