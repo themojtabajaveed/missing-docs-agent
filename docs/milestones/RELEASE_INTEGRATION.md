@@ -17,6 +17,13 @@ Built by Session C on 15 Oct 2026, from the release merge list the user approved
 
 Legal wording is still a draft.
 
+**Round 3 (same night).** Following the orchestrator's next request:
+- open items 3, 5 and 7 are fixed;
+- the rate limit is left as it is, and noted;
+- the retention and solicitor wording stays as the work-in-progress banner says;
+- the "no upload route, form off" basis for accepting the ClamAV failures is proved by tests and by reading the routes;
+- everything is rerun on head `ac0fc7f` (section "Round 3").
+
 ## How it was built
 
 Every PR is a separate `--no-ff` merge commit (`Integration: fold #N …`), in this order:
@@ -255,29 +262,124 @@ Round 1's local-storage failure now passes.
   - **Found by eye:** the closed pilot page's contact line touching its box (fixed in `55075c2`), and the evidence-comparison label overlap on phones (open item 5).
   - **Looked wrong but was not:** the hero frame in the first full-page capture was blank. That was capture timing; the image loads (2560 px wide) and shows in a viewport capture.
 
-## ⚑ Open items found in round 2 (not fixed here)
+## Round 3 (commits `9548edf`, `ac0fc7f`; every result below is on `ac0fc7f`)
+
+### What changed
+1. **Phone layout (open item 5).** The evidence comparison in the queue's detail pane (`#pv-box .compare`) keeps its label column at its own width (`max-content`), so a long value wraps instead of running over its label.
+   - **A mistake caught in round 3:** the first version (`9548edf`) changed every `.compare`. That made the review page's Expected/Observed table worse at 320 px, where the observed value was squeezed and clipped.
+   - `ac0fc7f` scopes the rule to `#pv-box`, so the review card keeps its original grid.
+   - Measured in Chromium at 320, 390 and 1280 px: in both layouts no label or value overlaps another, and every value stays inside its box. The contact sheets were checked by eye.
+2. **Accessibility statement (open item 3).** `/accessibility` no longer lists:
+   - "single-key shortcuts cannot be switched off" (#35 added the switch);
+   - "the maintenance page shows without its styles" (fixed in round 1).
+
+   Further changes:
+   - "Last tested on 15 October 2026" (the `make audit-a11y` run below).
+   - The open findings are 1.4.12 and 4.1.2.
+   - `ACCESSIBILITY_AUDIT.md` records F1 and F2 as fixed, as its own "when a finding is fixed" rule asks.
+   - The compliance planted defect for a dropped known problem now uses the 4.1.2 entry.
+   - **New browser test:** `test_with_single_key_shortcuts_off_no_character_key_does_anything`.
+     - With the switch off, none of J, K, R, D, X, A, E, `/`, `?`, 0–4 or the G sequences does anything, on the queue or on a review page. Ctrl K stays on.
+     - It fails when the switch check is removed from `onKey()` (planted by hand, then restored).
+3. **Small target (open item 7).** At 640 px and narrower, the queue's selection tick box is 24×24 px itself.
+   - At 390 px the 15 px box sat within 24 px of the fixed bottom tab bar, and the spacing exception failed.
+   - Desktop is unchanged (15 px, which passes by spacing).
+4. **Rate limit (open item 4): left as it is.** In round 3's launch rehearsal, the scripted visitor met 429s again, after about 60 requests.
+5. **Retention and solicitor wording: unchanged.** It stays as each legal page's work-in-progress banner states.
+
+### No upload route at launch, and the pilot form off: what was checked
+The ClamAV failures are accepted for this launch only on this basis.
+
+**Read in the code (`src/public/app.py` at `ac0fc7f`):**
+- **The declared routes:**
+  - GET: `/healthz`, `/readyz`, `/static/{name:path}`, `/`, `/demo`, `/demo/cases.json`, `/favicon.svg`, `/trust`, `/privacy`, `/terms`, `/cookies`, `/refunds`, `/accessibility`, `/pilot`, `/pilot/thanks`, `/v1/me`, `/v1/tenants/{rest:path}`;
+  - from `review_pages.make_router(serve_shell=False)`: `/review/static/{name}` and `/review/static/fonts/{name}` only;
+  - and **`POST /pilot`**, the only write handler.
+- **The `Guard`, before any handler runs:**
+  - any POST to a path other than `/pilot` gets 405;
+  - any non-GET/HEAD under `/v1/` gets 403 "Demo only";
+  - PUT, PATCH, DELETE and OPTIONS get 405;
+  - every body is capped at 16 KiB (413).
+- **`POST /pilot`** answers 403 "closed" **before reading the body** whenever the form is closed. It accepts only `application/x-www-form-urlencoded`; a multipart body gets 415.
+- **`/v1/tenants/{rest:path}`** answers only recorded GET responses from the snapshot.
+- **Imports:** the public app imports no upload, intake or scanner code. From the staff side it uses `api.review_pages` and `api.shells` only.
+
+**Proved by test:** `tests/test_public_site.py::test_at_launch_no_route_accepts_a_file_and_the_pilot_form_is_off`, at `render.yaml`'s settings (`DOCSDUE_PILOT_FORM=off`, proxy trusted, no database).
+1. Across every declared route, the only method other than GET and HEAD is `POST /pilot`.
+2. A multipart PDF sent with POST, PUT and PATCH is refused (403, 404, 405, 413 or 415), and the store is never called. It was sent to:
+   - every upload path of the staff product: `/upload`, `/u/…`, `/u/…/upload`, `…/uploads`, `…/jobs/…/uploads`, `…/link-uploads`, `…/links`;
+   - every route this site declares.
+3. `POST /pilot` with a complete, valid-looking request answers 403 "Pilot requests are closed at the moment."
+4. Neither `/pilot` nor `/demo` contains a file input, `enctype` or `multipart`.
+5. A fresh interpreter that builds the app at those settings loaded no `intake.*` (including `intake.scanner`, the ClamAV client), `extract*`, `pipeline`, `mdb`, `api.app`, `api.client_pages`, `api.staff_pages` or `api.db` module.
+   - The public modules it did load: `api`, `api.review_pages`, `api.shells` and `public.*`.
+
+**Supporting checks:**
+- The existing `test_the_pilot_form_is_off_at_launch_and_the_page_shows_the_contact_address` (`render.yaml` says `"off"`; `/readyz` reports `switched_off`).
+- #48's `test_sample_demo.py` (every upload path refuses a multipart POST and stores nothing).
+- **`verify-m10` gained a planted defect** ("launch: an upload route appears"); the new test catches it.
+- **The one 404** in the launch rehearsal is a GET for `/v1/tenants/…/uploads/…/previews/1`: a recorded preview that #48 did not record (open item 6). It is a read of the snapshot, not an upload route.
+
+### Round 3 results (all on `ac0fc7f`)
+**Full suite: 1,587 passed, 6 xfailed, 1 failed, 6 errors (15 min 33 s, nothing excluded).** The only tests not passing are the 7 in `tests/test_scanner_clamav.py`: environment, no ClamAV signatures.
+
+| Target | Result | Detail |
+|---|---|---|
+| `verify-m0` | **PASS** | 663 offline tests, 0 failed |
+| `verify-m1` | **PASS** | |
+| `verify-m2` | **PASS** | **66/66** |
+| `verify-m3a` | **FAIL: ClamAV only** | Intake 292 and upload faults 17 passed. `test-scanner` and the lifecycle fail: "no ClamAV signatures". Negative check **53/53**. |
+| `verify-m3b` | **FAIL: ClamAV only** | 57 + 21 + 4 + 6 passed. The lifecycle aborts: "no ClamAV signatures". Negative check **48/48**. |
+| `verify-m4` | **FAIL: ClamAV only** | 227 + 26 passed. The lifecycle aborts: "no ClamAV signatures". Negative check **57/57**. |
+| `verify-m5` | **PASS** | Lifecycle 45 steps; **39/39** |
+| `verify-m6` | **PASS** | **24/24** |
+| `verify-m7` | **PASS** | **26/26** |
+| `verify-m8` | **PASS** | **26/26** |
+| `verify-m9` | **PASS** | Lifecycle 40 steps; **28/28** |
+| `verify-m10` | **PASS** | 158 + 7 + 42; lifecycle 29 steps; **68/68** (the new upload-route defect included) |
+| `verify-compliance` | **PASS** | 79 + 4; **29/29** |
+| `audit-a11y` | **Clean** | 51 runs (17 states × 320/390/1280): **0** axe violations, **0** small targets failing (`demo-queue` at 390 included), **0** focus problems, **0** sideways scrolling. Still listed and open: F3 (names clipped under text spacing) and F4. |
+
+**Pixel and keyboard checks of the changed screens, at 320, 390 and 1280 px:**
+- **Evidence comparison:** as above, in both layouts.
+- **Tick box:**
+  - 24×24 px at 320 and 390 px, and 15×15 px at 1280 px.
+  - Reached with Tab, with a visible focus ring. Space ticks it, and "Export selected (1) as CSV" appears.
+- **`/accessibility`:**
+  - neither fixed problem is listed;
+  - "Last tested on 15 October 2026";
+  - no sideways scrolling.
+- **Keyboard walk** (`ux_check.py`, 9 states at 1280 and 390 px): 0 serious or critical axe issues, 0 stops without visible focus, 0 hidden.
+- **Launch rehearsal at `render.yaml`'s settings, 45 screenshots (15 states × 3 widths):**
+  - no sideways scrolling;
+  - the WIP banner shows on exactly the five legal pages;
+  - the upload refusal text is exact;
+  - no cookie, nothing in local storage, no request to another origin;
+  - at all three widths, these were reached with Tab and showed a focus ring: the skip link, the WIP contact, the closed pilot page's contact, Upload documents and Reset demo.
+
+## ⚑ Open items (found in round 2; status after round 3)
 1. **The contact mailbox may not exist yet.**
    - `hello@docsdue.uk` is on every page, but `docs/DEPLOY_DEMO.md` and `M10_PLAN.md` still record `docsdue.uk` as **not bought**.
    - Until the domain and a mailbox exist, mail to the only public contact bounces. This is item 1 of the checklist below.
    - Once a provider is chosen, put its name in `business.EMAIL_PROVIDER`, and the privacy notice names it.
-2. **Questions for the solicitor review** (the pages are drafts and say so):
+2. **Questions for the solicitor review.** They stay open, as the work-in-progress banner on each legal page says:
    - **Retention:** the privacy notice now states no retention period. UK GDPR Art 13(2)(a) asks for a period or the criteria for one, so the honest wording leaves that open until a period is chosen and enforced.
    - **Consent banner:** is a consent banner needed for the shortcut switch in local storage? The page states the facts and makes no legal argument.
    - **Who handles requests:** the cookies and privacy pages still say pilot requests are stored by Supabase in London. That stays true only if the form is switched on later. With the form off, nothing is collected.
-3. **The accessibility statement understates the fixes.**
+3. **FIXED in round 3.** The accessibility statement understated the fixes.
    - It still lists "single-key shortcuts cannot be switched off" (#35 added the switch) and "the maintenance page shows without its styles" (fixed in round 1).
    - Those are known problems that are now fixed, not overclaims. Removing them needs a re-test date and the audit doc updated together (`legal.A11Y_KNOWN`, `docs/compliance/ACCESSIBILITY_AUDIT.md`), so it is left to its owner.
-4. **Per-visitor rate limit at the launch settings: 120 a minute, burst 60, per IP address.**
+4. **LEFT AS IS (orchestrator, round 3), noted. Per-visitor rate limit at the launch settings: 120 a minute, burst 60, per IP address.**
    - A scripted visitor touring 13 screens in a few seconds made 72 requests. After about 60, pages, fonts and the stylesheet got 429 and rendered unstyled.
    - A person reading at a normal pace stays well under the limit, but several staff behind one office IP address might not.
    - Keeping it, or raising it in `Settings`, is the founder's call. It was not changed.
-5. **Phone layout, the demo's evidence comparison (pre-existing since #16, made visible by #48's longer dates).**
+5. **FIXED in round 3, scoped to the queue's detail pane (see Round 3).** Phone layout, the demo's evidence comparison (pre-existing since #16, made visible by #48's longer dates).
    - At 320 and 390 px, the "Requested" and "Statement period" labels run into their values, because the grid's label column can shrink to zero.
    - Proposed one-line fix, checked in Chromium at 320, 390 and 1280 px (labels end before values start, nothing else moves): in `src/api/static/review/app.css`, `.compare { grid-template-columns: max-content minmax(0, 1fr); … }`. The file belongs to the review-screen owners, so it was not applied.
 6. **#48's sample cases ask for a preview that is not in the recording.**
    - DD-06 and DD-28 make one 404 request each, for `/v1/…/previews/1`.
    - The screen handles it ("No picture preview for this file"); only the browser console shows the 404. For #48's author.
-7. **Still open from round 1:** `demo-queue` has 1 small target failing at 390 px (A's stack).
+7. **FIXED in round 3.** `demo-queue` had 1 small target failing at 390 px: the 15 px selection tick box.
 
 ## Go-live checklist: the single final step (NOT executed)
 Everything below waits for **one exact confirmation** from the founder, relayed by the orchestrator. Nothing here has been done: no merge into `main`, no deploy, no DNS change, no account and no purchase.
@@ -285,7 +387,7 @@ Everything below waits for **one exact confirmation** from the founder, relayed 
 **Before the step (all must be true):**
 - [ ] **Mail works:** `docsdue.uk` is bought, and `hello@docsdue.uk` receives mail (send one test message). Set `business.EMAIL_PROVIDER` to the mailbox's provider.
 - [ ] **The founder has picked the merge route:** the PRs in this branch's order through their own reviews, or this integration branch as one merge. #27 takes `patches/pr27-write-guard.patch` first. #48's branch takes the M0 line (above).
-- [ ] **Optional:** the open items above are each fixed or accepted (5 is one line; 3 is the statement owner's).
+- [ ] **Accepted or fixed:** the open items left are 1 (the mailbox, above), 2 (solicitor questions, covered by the banner), 4 (the rate limit, left as is) and 6 (#48's console 404).
 - [ ] **Render:** the account exists, and the Frankfurt region is confirmed in its dashboard (the privacy and cookie pages name it).
 
 **The step itself (in this order):**
