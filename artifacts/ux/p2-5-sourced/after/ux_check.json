@@ -1,0 +1,290 @@
+[
+ {
+  "state": "demo-draft",
+  "width": 1440,
+  "axe_version": "4.10.3",
+  "axe_tags": [
+   "wcag2a",
+   "wcag2aa",
+   "wcag21a",
+   "wcag21aa",
+   "wcag22aa",
+   "best-practice"
+  ],
+  "violations": [],
+  "tab_stops": 7,
+  "no_visible_focus": [],
+  "hidden_when_focused": [],
+  "walk": [
+   {
+    "id": "a|\u2190 Queue / Chase draft|51|98",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u2190 Queue / Chase draft",
+    "ring": true,
+    "hidden": false,
+    "w": 128,
+    "h": 18
+   },
+   {
+    "id": "a|Skip to content|0|7",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "Skip to content",
+    "ring": true,
+    "hidden": false,
+    "w": 116,
+    "h": 34
+   },
+   {
+    "id": "a|About DocsDue|6|1042",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "About DocsDue",
+    "ring": true,
+    "hidden": false,
+    "w": 83,
+    "h": 17
+   },
+   {
+    "id": "a|\u25a4 Queue|84|5",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u25a4 Queue",
+    "ring": true,
+    "hidden": false,
+    "w": 65,
+    "h": 50
+   },
+   {
+    "id": "a|\u2663 Clients|137|5",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u2663 Clients",
+    "ring": true,
+    "hidden": false,
+    "w": 65,
+    "h": 50
+   },
+   {
+    "id": "a|\u2709 Drafts|191|5",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u2709 Drafts",
+    "ring": true,
+    "hidden": false,
+    "w": 65,
+    "h": 50
+   },
+   {
+    "id": "a|\u25f7 History|244|5",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u25f7 History",
+    "ring": true,
+    "hidden": false,
+    "w": 65,
+    "h": 50
+   }
+  ]
+ },
+ {
+  "state": "demo-draft",
+  "width": 1024,
+  "axe_version": "4.10.3",
+  "axe_tags": [
+   "wcag2a",
+   "wcag2aa",
+   "wcag21a",
+   "wcag21aa",
+   "wcag22aa",
+   "best-practice"
+  ],
+  "violations": [],
+  "tab_stops": 7,
+  "no_visible_focus": [],
+  "hidden_when_focused": [],
+  "walk": [
+   {
+    "id": "a|\u2190 Queue / Chase draft|51|98",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u2190 Queue / Chase draft",
+    "ring": true,
+    "hidden": false,
+    "w": 128,
+    "h": 18
+   },
+   {
+    "id": "a|Skip to content|0|7",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "Skip to content",
+    "ring": true,
+    "hidden": false,
+    "w": 116,
+    "h": 34
+   },
+   {
+    "id": "a|About DocsDue|6|834",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "About DocsDue",
+    "ring": true,
+    "hidden": false,
+    "w": 83,
+    "h": 17
+   },
+   {
+    "id": "a|\u25a4 Queue|84|5",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u25a4 Queue",
+    "ring": true,
+    "hidden": false,
+    "w": 65,
+    "h": 50
+   },
+   {
+    "id": "a|\u2663 Clients|137|5",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u2663 Clients",
+    "ring": true,
+    "hidden": false,
+    "w": 65,
+    "h": 50
+   },
+   {
+    "id": "a|\u2709 Drafts|191|5",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u2709 Drafts",
+    "ring": true,
+    "hidden": false,
+    "w": 65,
+    "h": 50
+   },
+   {
+    "id": "a|\u25f7 History|244|5",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u25f7 History",
+    "ring": true,
+    "hidden": false,
+    "w": 65,
+    "h": 50
+   }
+  ]
+ },
+ {
+  "state": "demo-draft",
+  "width": 390,
+  "axe_version": "4.10.3",
+  "axe_tags": [
+   "wcag2a",
+   "wcag2aa",
+   "wcag21a",
+   "wcag21aa",
+   "wcag22aa",
+   "best-practice"
+  ],
+  "violations": [],
+  "tab_stops": 7,
+  "no_visible_focus": [],
+  "hidden_when_focused": [],
+  "walk": [
+   {
+    "id": "a|\u2190 Queue / Chase draft|85|14",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u2190 Queue / Chase draft",
+    "ring": true,
+    "hidden": false,
+    "w": 128,
+    "h": 18
+   },
+   {
+    "id": "a|Skip to content|0|7",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "Skip to content",
+    "ring": true,
+    "hidden": false,
+    "w": 116,
+    "h": 34
+   },
+   {
+    "id": "a|About DocsDue|45|275",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "About DocsDue",
+    "ring": true,
+    "hidden": false,
+    "w": 83,
+    "h": 17
+   },
+   {
+    "id": "a|\u25a4 Queue|786|0",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u25a4 Queue",
+    "ring": true,
+    "hidden": false,
+    "w": 98,
+    "h": 58
+   },
+   {
+    "id": "a|\u2663 Clients|786|98",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u2663 Clients",
+    "ring": true,
+    "hidden": false,
+    "w": 98,
+    "h": 58
+   },
+   {
+    "id": "a|\u2709 Drafts|786|195",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u2709 Drafts",
+    "ring": true,
+    "hidden": false,
+    "w": 98,
+    "h": 58
+   },
+   {
+    "id": "a|\u25f7 History|786|293",
+    "tag": "a",
+    "role": "",
+    "type": "",
+    "name": "\u25f7 History",
+    "ring": true,
+    "hidden": false,
+    "w": 98,
+    "h": 58
+   }
+  ]
+ }
+]
