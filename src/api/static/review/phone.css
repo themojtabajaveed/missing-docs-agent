@@ -1,6 +1,6 @@
 /* DocsDue on a phone (UX_PLAN.md P2.3, UX_10_OF_10 W1): below 641 px the rail becomes a tab bar along the bottom, where a thumb reaches it, with
    every target at least 48 px tall. Whatever Tab or Shift+Tab scrolls to stops above the bar (WCAG 2.2 2.4.11), the page ends above it, and the
-   undo notice and a decision bar sit just over it. Wider screens are unchanged. */
+   undo notice sits just over it. Wider screens are unchanged. */
 @media (max-width: 640px) {
   :root { --tabbar: calc(56px + env(safe-area-inset-bottom, 0px)); }      /* the bar's own height: the page's end and the notice use the same */
   .rail { position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 6; height: var(--tabbar); align-items: center;
@@ -10,9 +10,9 @@
   .page { padding-bottom: var(--tabbar); }
   html { scroll-padding-top: 0; scroll-padding-bottom: calc(var(--tabbar) + .75rem); }
   .toast { bottom: calc(var(--tabbar) + .75rem); }
-  /* the decision bar (the UX P1 work's .actionbar) stays in reach above the tab bar while a long page scrolls under it */
-  .actionbar { position: sticky; bottom: var(--tabbar); z-index: 4; background: var(--card); padding-bottom: .6rem; }
-  .actionbar button, .actionbar .btn { min-height: 48px; }
+  /* the decision bar (the UX P1 work's .actionbar): every button 48 px tall. It stays in the page's flow: made sticky inside its finding card, the
+     five-button bar (236 px) covered the finding's own words on a short phone and let go as soon as the document came into view */
+  .actionbar button, .actionbar .btn, .actionbar .quiet button, .actionbar .main > * { min-height: 48px; }   /* the last two: as specific as the UX P1 rules (32 and 44 px) */
 }
 
 /* the narrowest phones (WCAG 2.1 1.4.10, 320 px): tables keep their columns and their table semantics, with tighter cells, so a list such as the

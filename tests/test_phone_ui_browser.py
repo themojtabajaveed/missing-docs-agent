@@ -2,9 +2,9 @@
 
 Checked at 390 px and 320 px: on every screen the rail is a tab bar along the bottom with its five places (Queue, Clients, Drafts, History,
 Shortcuts), each at least 48 px tall and inside the screen; the page ends above the bar; whatever Tab reaches is never under the bar (WCAG 2.2
-2.4.11); the undo notice sits above it; nothing scrolls sideways; and at 1280 px the rail is still the column on the left. The decision bar
-staying in reach above the tab bar applies to the UX P1 work's .actionbar, which this base does not have yet: its rule is checked here as
-written, and in a browser on a merge with that work (artifacts/ux/b5-phone/RESULTS.md). Run: pytest tests/test_phone_ui_browser.py."""
+2.4.11); the undo notice sits above it; nothing scrolls sideways; and at 1280 px the rail is still the column on the left. The UX P1 work's
+decision bar (.actionbar), which this base does not have yet, gets 48 px buttons on a phone and stays in the page's flow: the rule is checked
+here as written, and measured in a browser on a merge with that work (artifacts/ux/b5-phone/RESULTS.md). Run: pytest tests/test_phone_ui_browser.py."""
 import pathlib, re
 import pytest
 from test_staff_ui_browser import browser, axe, no_sideways                       # noqa: F401 (fixtures)
@@ -70,13 +70,14 @@ def test_wider_screens_keep_the_rail_on_the_left(public, browser):
     try:
         page = ctx.new_page(); demo(page, base)
         bar = page.evaluate(BAR)
-        assert bar["left"] == 0 and bar["width"] < 100 and bar["top"] <= 30, "the column on the left, as before"
+        assert bar["left"] == 0 and bar["width"] < 100 and bar["top"] < 100 and bar["bottom"] - bar["top"] > bar["vh"] / 2, ("the column on the left, as before", bar)
     finally: ctx.close()
 
 
-def test_the_decision_bar_rule_keeps_it_above_the_tab_bar():
+def test_the_decision_bar_buttons_are_48_px_and_the_bar_stays_in_the_flow():
     css = (ROOT / "src/api/static/review/phone.css").read_text()
-    phone = css[css.index("@media (max-width: 640px)"):]
-    assert re.search(r"\.actionbar \{ position: sticky; bottom: var\(--tabbar\);", phone), "the decision bar sticks just above the tab bar"
-    assert re.search(r"\.actionbar button, \.actionbar \.btn \{ min-height: 48px; \}", phone), "its buttons are at least 48 px tall"
+    phone = css[css.index("@media (max-width: 640px)"):css.index("@media (max-width: 360px)")]
+    assert ".actionbar button, .actionbar .btn, .actionbar .quiet button, .actionbar .main > * { min-height: 48px; }" in phone, \
+        "every decision button at least 48 px tall, as specific as the UX P1 rules that set 32 and 44 px"
+    assert not re.search(r"\.actionbar[^{}]*\{[^}]*position:\s*(sticky|fixed)", css), "the decision bar stays in the page's flow (RESULTS.md says why)"
     assert "url(" not in css and "@import" not in css
