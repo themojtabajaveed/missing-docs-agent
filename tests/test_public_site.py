@@ -133,13 +133,13 @@ def test_every_page_carries_the_banner_and_no_inline_script_or_style():
 def test_the_claims_are_honest():
     c, _, _ = site()
     box = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.search(r'<section class="honest[^"]*".*?</section>', c.get("/").text, re.S).group(0)))
-    for must in ("demo on a fixed, fictional dataset", "not deployed to any firm", "no firm is using it", "The system never sends email", "nothing is saved or sent",
-                 "not production-ready", "no security certification or compliance accreditation"):
+    for must in ("hands-on demo on sample data", "21 made-up cases covering common document-checking scenarios", "not deployed to any firm", "no firm is using it",
+                 "The system never sends email", "nothing is saved or sent", "not production-ready", "no security certification or compliance accreditation"):
         assert must in box, f"the landing page's honest box says: {must}"
     text = re.sub(r"<[^>]+>", " ", " ".join(c.get(p).text for p in ("/", "/privacy", "/pilot", "/demo")))
     text = re.sub(r"\s+", " ", text)
-    for must in ("demo on a fixed, fictional dataset", "not deployed to any firm", "no firm is using it", "The system never sends email", "nothing is saved or sent",
-                 "not production-ready", "no security certification or compliance accreditation"):
+    for must in ("hands-on demo on sample data", "21 made-up cases covering common document-checking scenarios", "not deployed to any firm", "no firm is using it",
+                 "The system never sends email", "nothing is saved or sent", "not production-ready", "no security certification or compliance accreditation"):
         assert must in text, must
     for never in (r"(?<!not )production-ready", r"trusted by", r"testimonial", r"ISO ?27001", r"SOC ?2", r"GDPR[- ]compliant", r"Cyber Essentials", r"\bcustomers?\b",
                   r"\d+ (firms|practices) (use|trust)", r"bank-grade", r"military-grade", r"guarantee"):

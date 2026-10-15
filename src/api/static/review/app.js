@@ -946,7 +946,7 @@
     else if (p[0] === "drafts") await draftsList();
     else if (p[0] === "history") await historyView();
     else await queue(Boolean(S.q));
-    if (S.flash) { say(S.flash); S.flash = null; }                         // what the last decision did, shown on the screen it returned to
+    if (S.flash) { say(S.flash + (SAMPLE && !/reset/.test(S.flash) ? " In this tab only: nothing was saved or sent." : "")); S.flash = null; }                         // what the last decision did, shown on the screen it returned to
     main().focus({ preventScroll: true });
   }
   function onKey(ev) {

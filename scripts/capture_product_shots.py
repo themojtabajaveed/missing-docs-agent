@@ -2,7 +2,7 @@
 
   python scripts/capture_product_shots.py            (or: make product-shots)
 
-Runs the public app in-process on loopback over the committed synthetic snapshot, drives Chromium at twice the pixel density (sharp text on
+Runs the public app in-process on loopback over the committed sample cases, drives Chromium at twice the pixel density (sharp text on
 high-density screens) and writes src/public/static/shots/: the review queue at 1280 px and at 390 px, and three slices of the demo
 (evidence review, a chase draft's checklist source, its proof chain) as WebP, plus manifest.json with each picture's size and description,
 which src/public/pages.py reads. Re-run it after a change to the review screens or the demo dataset, and review the pictures before
@@ -12,15 +12,14 @@ import io, json, pathlib, socket, sys, threading, time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "src" / "public" / "static" / "shots"
 ALT = {
-    "queue": ("Screenshot of the demo's review queue: lanes counting jobs that are not delivered, need a decision, are ready to send or are "
-              "waiting on the client; the list of fictional clients, each with its job's state in a word or two; and the selected job, with "
-              "an invoice whose date falls outside the quarter."),
-    "queue-phone": "Screenshot of the demo's review queue on a phone: the lanes and the first fictional clients in the list, each with its state.",
-    "evidence": ("Screenshot of evidence review in the demo: the document's first page with its date quoted as pinned evidence, beside the finding, "
-                 "which sets the quarter expected against the date observed, with the decision buttons switched off in the demo."),
+    "queue": ("Screenshot of the demo's review queue of sample cases: lanes counting cases by what they need; the list of made-up clients, each "
+              "with its case id, scenario and state; and the selected case, a statement dated outside the requested quarter."),
+    "queue-phone": "Screenshot of the demo's review queue on a phone: the lanes and the first made-up clients in the list, each with its state.",
+    "evidence": ("Screenshot of evidence review for a sample case in the demo: the finding, which sets the quarter expected against the period read from a "
+                 "statement and says why it is excluded, with the decisions a person can make."),
     "checklist": "Screenshot of a chase draft's checklist source in the demo: each outstanding item with its status, the period and the checklist version.",
-    "chain": ("Screenshot of a chase draft's proof chain in the demo: drafted, then approved with the approver, the time and the full message "
-              "fingerprint; not yet opened in Gmail or reported sent; and the note that opening Gmail is not proof of sending."),
+    "chain": ("Screenshot of a chase draft's proof chain in the demo after approving it: drafted, then approved with the approver, the time and the "
+              "full message fingerprint; not opened in Gmail or reported sent; and the note that opening Gmail is not proof of sending."),
 }
 
 
@@ -33,8 +32,9 @@ def main() -> int:
     from public.settings import Settings
     snap = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
     q = snap["responses"][f"/v1/tenants/{snap['tenant_id']}/queue"]["json"]["items"]
-    wrong_period = next(x["id"] for x in q if x["exception"]["code"] == "wrong_period")
-    ready = next(x["id"] for x in q if x["lane"] == "ready_to_send")
+    cases = {c["id"]: c["job_id"] for c in snap.get("cases", [])}
+    wrong_period = cases["DD-06"]                                                   # the sample case: a statement and invoice from the wrong year
+    drafted = cases["DD-03"]                                                        # its chase draft is made and approved in the tab, as a visitor would
     app = P.create_public_app(Settings(pages_burst=5000, pages_per_minute=60000))
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", access_log=False))
@@ -72,12 +72,14 @@ def main() -> int:
                     top = page.locator(".shell").bounding_box()["y"]
                     clip = {"x": 0, "y": top, "width": 1280, "height": 780}
                     save("queue", page.screenshot(clip=clip, full_page=True))
-                    page.goto(f"{base}/demo#/job/{wrong_period}/review"); page.wait_for_selector("text=Outside the requested quarter")
-                    page.wait_for_function("document.querySelector('.page-img img') !== null"); page.wait_for_timeout(300)
-                    clip = region(page, ".review", max_h=600)
+                    page.goto(f"{base}/demo#/job/{wrong_period}/review"); page.wait_for_selector("text=Outside the requested quarter"); page.wait_for_timeout(300)
+                    clip = region(page, "section[aria-label='Finding']", max_h=600)
                     save("evidence", page.screenshot(clip=clip, full_page=True))
-                    page.goto(f"{base}/demo#/job/{ready}/draft"); page.wait_for_selector("#chain .steps"); page.wait_for_timeout(300)
-                    clip = region(page, "#chain")
+                    page.goto(f"{base}/demo#/job/{drafted}/draft"); page.wait_for_selector("text=Make a draft from the checklist")
+                    page.click("text=Make a draft from the checklist"); page.wait_for_selector("[data-verb='approve']")
+                    page.click("[data-verb='approve']"); page.wait_for_selector("h2:has-text('Approved message')")
+                    page.mouse.move(5, 5); page.evaluate("document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0)"); page.wait_for_timeout(300)
+                    clip = region(page, "#chain")                                # measured at the top of the page: the clip is in page coordinates
                     save("chain", page.screenshot(clip=clip, full_page=True))
                     clip = region(page, "section[aria-label='Checklist source']")
                     save("checklist", page.screenshot(clip=clip, full_page=True))

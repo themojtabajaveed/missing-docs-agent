@@ -143,3 +143,20 @@ def test_every_recorded_step_is_a_real_api_answer_and_every_contact_cannot_recei
     for k, v in SNAP["responses"].items():
         if k.endswith("/drafts") and "json" in v:
             for d in v["json"].get("items", []): assert d["recipient"].endswith(".example.test"), k
+
+
+def test_the_copy_names_21_common_scenarios_and_never_claims_more():
+    """The pages say what the sample is (21 cases of common document-checking scenarios, on sample data, not live) and never overclaim:
+    not "everything" or "every case", never production-ready, never that the product or the demo sends email."""
+    c, _ = site()
+    text = " ".join(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", c.get(p).text)) for p in ("/", "/trust", "/privacy", "/pilot", "/demo"))
+    for must in ("common document-checking scenarios", "21 made-up cases", "hands-on demo on sample data", "nothing is saved or sent", "never sends email",
+                 "not every situation a practice meets", "labelled as a known limit"):
+        assert must in text, must
+    for never in (r"\beverything\b", r"\bevery (case|scenario|document type|situation)\b(?! a practice meets)", r"\ball (cases|scenarios)\b", r"\bany document\b",
+                  r"(?<!not )production-ready", r"(?<!never )sends? (an )?emails?\b(?! from)", r"\blive data\b", r"\bcomplete coverage\b"):
+        hits = [m.group(0) for m in re.finditer(never, text, re.I)]
+        assert not hits, (never, hits)
+    trust = c.get("/trust").text
+    assert all(f"<strong>{x['id']}</strong>" in trust for x in SNAP["cases"]) and "7 more scenarios from the same list are not in the sample yet" in trust
+    assert "DD-08" not in trust and "Labelled known limit." in trust

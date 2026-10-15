@@ -186,7 +186,7 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
         return Response(data, media_type=ctype, headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/", response_class=HTMLResponse)
-    def landing(): return pages.landing(built_day)
+    def landing(): return pages.landing(built_day, len(index.get("cases", [])) or index.get("jobs", 0))
 
     @app.get("/demo", response_class=HTMLResponse)
     def demo(): return HTMLResponse(shell)
@@ -200,7 +200,7 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
     def favicon(): return Response(pages.favicon(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/trust", response_class=HTMLResponse)
-    def trust(): return pages.trust(built_at, settings.retention_days)
+    def trust(): return pages.trust(built_at, settings.retention_days, index.get("cases"), index.get("not_built"))
 
     @app.get("/privacy", response_class=HTMLResponse)
     def privacy(): return pages.privacy(settings.operator_name, settings.contact_email, settings.processors, settings.retention_days)

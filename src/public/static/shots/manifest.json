@@ -1,8 +1,8 @@
 {
  "chain": {
-  "alt": "Screenshot of a chase draft's proof chain in the demo: drafted, then approved with the approver, the time and the full message fingerprint; not yet opened in Gmail or reported sent; and the note that opening Gmail is not proof of sending.",
+  "alt": "Screenshot of a chase draft's proof chain in the demo after approving it: drafted, then approved with the approver, the time and the full message fingerprint; not opened in Gmail or reported sent; and the note that opening Gmail is not proof of sending.",
   "file": "chain.webp",
-  "height": 550,
+  "height": 538,
   "width": 498
  },
  "checklist": {
@@ -12,19 +12,19 @@
   "width": 498
  },
  "evidence": {
-  "alt": "Screenshot of evidence review in the demo: the document's first page with its date quoted as pinned evidence, beside the finding, which sets the quarter expected against the date observed, with the decision buttons switched off in the demo.",
+  "alt": "Screenshot of evidence review for a sample case in the demo: the finding, which sets the quarter expected against the period read from a statement and says why it is excluded, with the decisions a person can make.",
   "file": "evidence.webp",
-  "height": 600,
-  "width": 1191
+  "height": 520,
+  "width": 602
  },
  "queue": {
-  "alt": "Screenshot of the demo's review queue: lanes counting jobs that are not delivered, need a decision, are ready to send or are waiting on the client; the list of fictional clients, each with its job's state in a word or two; and the selected job, with an invoice whose date falls outside the quarter.",
+  "alt": "Screenshot of the demo's review queue of sample cases: lanes counting cases by what they need; the list of made-up clients, each with its case id, scenario and state; and the selected case, a statement dated outside the requested quarter.",
   "file": "queue.webp",
   "height": 780,
   "width": 1280
  },
  "queue-phone": {
-  "alt": "Screenshot of the demo's review queue on a phone: the lanes and the first fictional clients in the list, each with its state.",
+  "alt": "Screenshot of the demo's review queue on a phone: the lanes and the first made-up clients in the list, each with its state.",
   "file": "queue-phone.webp",
   "height": 760,
   "width": 390
