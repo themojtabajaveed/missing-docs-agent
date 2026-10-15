@@ -4,7 +4,8 @@
    - the sign-in ended (staff screen only): nothing you decided is lost, and what to do;
    - a screen that did not load completely: what happened (the screen's own words, from app.js's api()), and Try again; for a job that is not
      there, the way back to the queue.
-   An empty list gets a button for each filter that is hiding everything. The words come from app.js's api(), which says what happened, whether
+   An empty list gets a button for each filter that is hiding everything, and a cleared filter can be put back for 10 seconds (Undo, or Z): a
+   local action only, never a decision, which keeps its reason step (UX_PLAN.md C-4). The words come from app.js's api(), which says what happened, whether
    anything was lost and what to do; this module only places them and offers the next step. Plain script, no third party, no network of its own
    (Try again asks the screen to load again); every string is inserted as text. */
 "use strict";
@@ -70,5 +71,30 @@
       setTimeout(() => { const t = document.querySelector('#rows li[data-selected="true"] .rowbtn'); if (t) t.focus(); }, 0);
     } }, a.label))));
   }
-  window.DocsDueStates = Object.freeze({ emptyActions, reload });
+  // a cleared filter can be put back for 10 seconds: a notice at the bottom with Undo (and Z), waiting while the pointer or focus is on it, gone
+  // when the screen changes. Local actions only: a decision is never undone here (it is audited, with its reason)
+  const WAIT = 10000;
+  let toast = null, undo = null, timer = null, left = 0, since = 0, paused = false;
+  function undoable(text, fn) {
+    undo = fn;
+    if (!toast) {
+      toast = h("div", { class: "toast", id: "toast", role: "status", "aria-live": "polite", hidden: true });
+      toast.addEventListener("mouseenter", hold); toast.addEventListener("mouseleave", go);
+      toast.addEventListener("focusin", hold); toast.addEventListener("focusout", (ev) => { if (!toast.contains(ev.relatedTarget)) go(); });
+      document.body.append(toast);
+    }
+    const key = window.DocsDueKeys ? window.DocsDueKeys.attrs("undo") : {};
+    toast.replaceChildren(h("p", {}, h("span", { class: "toast-text", text }), h("button", Object.assign({ type: "button", class: "toast-undo", onclick: put }, key), "Undo",
+      key.title ? h("kbd", { text: key.title.replace(/^Shortcut: /, "").split(" or ")[0] }) : null)));
+    toast.hidden = false; left = WAIT; paused = false; go();
+  }
+  function go() { if (!undo) return; paused = false; clearTimeout(timer); since = Date.now(); timer = setTimeout(drop, left); }
+  function hold() { if (!undo || paused) return; paused = true; clearTimeout(timer); left = Math.max(1000, left - (Date.now() - since)); }
+  function drop() { clearTimeout(timer); undo = null; if (toast) { toast.hidden = true; toast.replaceChildren(); } }
+  function put() { const fn = undo; drop(); if (fn) fn(); }
+  document.addEventListener("docsdue:route-start", drop);
+  if (window.DocsDueKeys) window.DocsDueKeys.add({ id: "undo", label: "Put back the filter just cleared (while its notice shows)", group: "On the queue", keys: ["z"],
+    when: () => !!undo, run: put });
+
+  window.DocsDueStates = Object.freeze({ emptyActions, reload, undoable });
 })();

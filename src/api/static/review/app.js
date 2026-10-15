@@ -178,9 +178,11 @@
           h("span", { class: "l1" }, h("span", { class: "name", text: r.client }), chip(r.exception.chip, r.tone)), h("span", { class: "l2", text: meta })));
     }) : [h("li", { class: "empty" }, "No job matches these filters.")]));
     if (keepFocus) keepFocus();
-    if (!rows.length && States) States.emptyActions(ol.querySelector("li.empty"), [S.search && { label: "Clear the search", run: () => { S.search = ""; S.sel = 0; queue(true); } },
-      S.lane && { label: "Show all lanes", run: () => showLane(null) }, S.owner !== "everyone" && { label: "Show everyone's jobs", run: () => { S.owner = "everyone"; S.sel = 0; queue(true); } },
-      S.view !== "all" && { label: "Show all jobs", run: () => { S.view = "all"; S.sel = 0; queue(true); } }]);
+    if (!rows.length && States) States.emptyActions(ol.querySelector("li.empty"), [
+      S.search && { label: "Clear the search", run: () => cleared("Search cleared.", () => { S.search = ""; S.sel = 0; queue(true); }) },
+      S.lane && { label: "Show all lanes", run: () => cleared("Showing all lanes.", () => showLane(null)) },
+      S.owner !== "everyone" && { label: "Show everyone's jobs", run: () => cleared("Showing everyone's jobs.", () => { S.owner = "everyone"; S.sel = 0; queue(true); }) },
+      S.view !== "all" && { label: "Show all jobs", run: () => cleared("Showing all jobs.", () => { S.view = "all"; S.sel = 0; queue(true); }) }]);
     renderBulk();
     renderPreview(rows[S.sel]);
     const cur = ol.querySelector('li[data-selected="true"]'); if (cur) cur.scrollIntoView({ block: "nearest" });
@@ -610,6 +612,12 @@
   const onReview = () => ((location.hash || "").match(/^#\/job\/([^/]+)\/review$/) || [])[1] || null;
   const selectedJob = () => onQueue() && S.q ? visible()[S.sel] || null : null;
   const showLane = (l) => { S.lane = l; S.view = "all"; S.sel = 0; queue(true); };
+  // clearing a filter can be put back for 10 seconds (states.js): local, never a decision (UX_PLAN.md C-4)
+  function cleared(text, change) {
+    const before = { search: S.search, lane: S.lane, owner: S.owner, view: S.view };
+    change();
+    if (States) States.undoable(text, () => { Object.assign(S, before); S.sel = 0; queue(true); });
+  }
   const inRows = (ev) => ev.target instanceof Element && !!ev.target.closest("#rows");
   const moveTo = (i) => { const n = visible().length; if (n) { S.sel = Math.max(0, Math.min(n - 1, i)); renderList(); } };
   const onDraft = () => /^#\/job\/[^/]+\/draft$/.test(location.hash || "");
@@ -618,7 +626,8 @@
     if (!Keys) return;
     const Q = "On the queue", J = "On a job", G = "Go to";
     const lane = (n) => ({ id: "lane" + n, group: Q, keys: [String(n)], label: () => "Show lane " + n + (S.q && S.q.lanes[n - 1] ? ": " + LANE_TEXT[S.q.lanes[n - 1]] : ""),
-      when: () => onQueue() && S.q && S.q.lanes[n - 1], run: () => { const l = S.q.lanes[n - 1]; showLane(S.lane === l ? null : l); } });
+      when: () => onQueue() && S.q && S.q.lanes[n - 1],
+      run: () => { const l = S.q.lanes[n - 1]; if (S.lane === l) cleared("Showing all lanes.", () => showLane(null)); else showLane(l); } });
     Keys.define([
       { id: "next", label: "Next job", group: Q, keys: ["j"], repeat: true, palette: false, when: () => onQueue() && S.q, run: () => moveTo(S.sel + 1) },
       { id: "prev", label: "Previous job", group: Q, keys: ["k"], repeat: true, palette: false, when: () => onQueue() && S.q, run: () => moveTo(S.sel - 1) },
@@ -635,7 +644,7 @@
         run: () => go("#/job/" + (onReview() || selectedJob().id) + "/draft") },
       { id: "search", label: "Search", group: Q, keys: ["/"], when: () => document.querySelector("#q-search, #c-search"), run: () => document.querySelector("#q-search, #c-search").focus() },
       lane(1), lane(2), lane(3), lane(4),
-      { id: "lanes", label: "Show all lanes", group: Q, keys: ["0"], when: () => onQueue() && S.q, run: () => showLane(null) },
+      { id: "lanes", label: "Show all lanes", group: Q, keys: ["0"], when: () => onQueue() && S.q, run: () => S.lane ? cleared("Showing all lanes.", () => showLane(null)) : showLane(null) },
       { id: "pick", label: "Select the job for export, or clear it", group: Q, keys: ["x"], when: () => !!selectedJob(),
         run: () => { const r = selectedJob(); if (S.picked.has(r.id)) S.picked.delete(r.id); else S.picked.add(r.id); renderList(); } },
       { id: "edit", label: "Edit the draft", group: J, keys: ["e"], when: () => onDraft() && usable("[data-verb='edit-draft']"),
@@ -648,7 +657,7 @@
       { id: "go-drafts", label: "Chase drafts", group: G, keys: ["g d"], run: () => go("#/drafts") },
       { id: "go-history", label: "History", group: G, keys: ["g h"], run: () => go("#/history") },
       { id: "clear-search", fixed: ["Escape"], inField: true, sheet: false, when: (ev) => ev.target.id === "q-search",
-        run: (ev) => { ev.target.value = ""; S.search = ""; S.sel = 0; renderList(); ev.target.blur(); } },
+        run: (ev) => { const t = ev.target; if (!S.search) { t.blur(); return; } cleared("Search cleared.", () => { t.value = ""; S.search = ""; S.sel = 0; renderList(); t.blur(); }); } },
       { id: "back", label: "Back to the queue", group: J, fixed: ["Escape"], when: () => !onQueue(), run: () => go("#/queue") },
     ]);
   }

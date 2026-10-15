@@ -49,3 +49,15 @@ main h1, main h2, main h3, .preview h2, .crumb, .pin .quote, table.simple td { o
 [dir="rtl"] .pin { border-left: 0; border-right: 4px solid var(--amber-edge); border-radius: 4px 0 0 4px; }
 [dir="rtl"] .rowbtn, [dir="rtl"] .lanes button, [dir="rtl"] .ks-table th, [dir="rtl"] .ks-table td, [dir="rtl"] table.simple th, [dir="rtl"] table.simple td { text-align: start; }
 [dir="rtl"] .ks-act, [dir="rtl"] .kv dd, [dir="rtl"] .compare .r { text-align: end; }
+
+/* the notice that puts a cleared filter back (Undo): bottom centre, a floating layer, 10 seconds, waiting while it has the pointer or focus */
+.toast { position: fixed; z-index: 20; left: 50%; bottom: 1.25rem; transform: translateX(-50%); max-width: calc(100vw - 2rem); }
+.toast[hidden] { display: none; }
+.toast p { display: flex; align-items: center; gap: .9rem; margin: 0; padding: .45rem .5rem .45rem 1rem; border-radius: 8px; background: var(--ink); color: #fff;
+           font-size: .9rem; box-shadow: 0 1px 2px rgb(28 27 25 / .06), 0 12px 32px -8px rgb(28 27 25 / .22); }
+.toast .toast-undo { min-height: 34px; padding: .3rem .75rem; background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .65); font-weight: 600; }
+.toast .toast-undo:hover { border-color: #fff; }
+.toast .toast-undo:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.toast kbd { margin-inline-start: .45rem; background: transparent; color: #fff; border-color: rgba(255, 255, 255, .65); }
+@media (prefers-reduced-motion: no-preference) { .toast:not([hidden]) p { animation: ks-in .16s cubic-bezier(.2, 0, 0, 1); } }
+@media (forced-colors: active) { .toast p { border: 2px solid CanvasText; } }

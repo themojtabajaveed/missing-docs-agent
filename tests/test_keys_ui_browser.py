@@ -5,7 +5,7 @@ uvicorn: the public demo (its review screen in demo mode) and the staff review s
 symbol characters, then at least one of the following is true: Turn off ... Remap ... to include one or more non-printable keyboard keys (e.g.,
 Ctrl, Alt) ... Active only on focus." (W3C, w3c/wcag guidelines/sc/21/character-key-shortcuts.html.)
 
-Checked at 390 px and 1280 px: the screen's character shortcuts are exactly J, K, R, D, X, E, A, /, 0-4, ? and the sequences G then Q, C, D and H;
+Checked at 390 px and 1280 px: the screen's character shortcuts are exactly J, K, R, D, X, E, A, Z, /, 0-4, ? and the sequences G then Q, C, D and H;
 they are on by default (the M9 behaviour, plus the keyboard flow's)
 and the switch that turns them off is on every screen, reachable by Tab and by the ? key, in an accessible dialog that returns focus; switched off,
 none of them does anything (Shift held or not) while Enter, Esc and Tab keep working; any of them can be remapped to a combination with Alt, which
@@ -27,7 +27,7 @@ from test_upload_page_browser import WIDTHS
 from test_isolation import A
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CHARACTER_KEYS = {"j", "k", "r", "d", "x", "e", "a", "/", "1", "2", "3", "4", "0", "?"}   # every single-character shortcut the review screen has
+CHARACTER_KEYS = {"j", "k", "r", "d", "x", "e", "a", "z", "/", "1", "2", "3", "4", "0", "?"}   # every single-character shortcut the review screen has
 SEQUENCES = {"g q", "g c", "g d", "g h"}                                            # and every sequence of characters
 STORE = "docsdue.keys"
 QUEUE = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
