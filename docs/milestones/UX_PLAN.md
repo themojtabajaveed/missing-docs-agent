@@ -350,3 +350,6 @@ The stack bases each PR on the one before it, starting from the UX branch (#19).
 ## 12. Changes after locking
 
 1. **5:11 PM: the founder approved D1** (realistic demo deadlines) as its own commit and PR, separate from the UX PRs. The stack becomes: #19 → **D1 data** → N → P1.1 … The data PR also marks overdue jobs as overdue (display only; no behaviour or safety rule changes).
+2. **P2.3:** the chase draft's buttons now follow section 6 at every width: secondary first and primary last. The evidence page already did. The phone's held bar contains only the decision; the quiet verbs stay in the card, so the held bar stays short.
+3. **P2.4:** the toast lives after the page, so the palette ("Undo: …") is the quick keyboard route to Undo. Section 7 is unchanged: no key was added, and Ctrl+Z stays unmapped.
+4. **P2.5:** the labels are CSS generated content, not text, so the message stays exactly what is approved and fingerprinted. They match by exact request text ("by label", the medium option of M3).
