@@ -132,7 +132,7 @@ def demo_shell(built_at: str | None) -> bytes:
     banner = (f'<p class="demo-banner" role="region" aria-label="About this demo"><strong>{pages.BANNER}</strong> <span>{n} demo: nothing is saved or sent.</span>{as_of} '
               f'<a href="/">About {n}</a></p>\n')
     as_of_meta = f'\n<meta name="mda-as-of" content="{built_at[:10]}">' if built_at else ""      # deadlines count from the dataset's own date
-    out = (html.replace("<title>Missing-Docs: review</title>", f'<title>{n} demo: review queue</title>\n<meta name="mda-demo" content="1">' + as_of_meta)
+    out = (html.replace("<title>Missing-Docs: review</title>", f'<title>{n} demo: review queue</title>\n<meta name="mda-demo" content="1">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">' + as_of_meta)
                .replace('<div class="shell">', banner + '<div class="shell">', 1)
                .replace('<p class="mark" aria-label="Missing-Docs">M/D</p>', f'<p class="mark" aria-label="{n}">{escape(product.mark())}</p>')
                .replace("Synthetic demo data · runs on this machine only · the system never sends email: you send an approved chase from your own mailbox",
@@ -180,6 +180,9 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
 
     @app.get("/demo", response_class=HTMLResponse)
     def demo(): return HTMLResponse(shell)
+
+    @app.get("/favicon.svg")
+    def favicon(): return Response(pages.favicon(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/trust", response_class=HTMLResponse)
     def trust(): return pages.trust(built_at, settings.retention_days)

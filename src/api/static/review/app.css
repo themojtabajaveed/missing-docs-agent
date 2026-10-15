@@ -303,3 +303,15 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
   #palette li[aria-selected="true"] { outline: 2px solid Highlight; }
   .chainline li.done .mk { background: CanvasText; }
 }
+
+/* UX P2.2: print (a proof chain or a message kept on the client file). The demo's truth label prints too. */
+@media print {
+  .rail, .filters, .lanes, .keys, .status, .skip, .actionbar, .buttons, .crumb, dialog, .foot { display: none !important; }
+  html, body { background: #fff; color: #000; }
+  .shell { display: block; }
+  .card, .docpane, .preview, .queue { border: 1px solid #999; box-shadow: none; background: #fff; }
+  .draft, .review { display: block; }
+  .card { break-inside: avoid; margin-bottom: 12pt; }
+  .steps li, .chainline li { break-inside: avoid; }
+  .demo-banner { background: #fff; color: #000; border: 1px solid #000; }
+}
