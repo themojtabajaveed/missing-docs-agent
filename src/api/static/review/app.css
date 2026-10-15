@@ -338,6 +338,17 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
 @media (max-width: 640px) { .toast { bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0) + .75rem); width: calc(100vw - 2rem); justify-content: space-between; } .toast button { min-height: 48px; } }
 @media (forced-colors: active) { .toast:not(:empty) { border: 2px solid CanvasText; } }
 
+/* UX P2.5: each line the checklist asked for carries its item's label beside it, in the margin from 1280 px and under the line below that.
+   The labels are generated content, so the message's own text is unchanged. */
+.msg .body .ln[data-from] { display: inline-block; width: 100%; position: relative; }
+.msg .body .ln[data-from]::after { content: attr(data-from); display: block; margin: .15rem 0 .45rem; padding-left: .6rem; border-left: 2px solid var(--green);
+                                   font-size: .8rem; line-height: 1.35; color: var(--muted); white-space: normal; }
+.msg .body .ln[data-matched="false"]::after { border-left-color: var(--amber-edge); color: var(--amber); }
+@media (min-width: 1280px) {
+  .msg .body[data-sourced] { padding-right: 15rem; }
+  .msg .body .ln[data-from]::after { position: absolute; top: .2rem; left: calc(100% + 1.25rem); width: 13.75rem; margin: 0; }
+}
+
 /* UX P2.2: print (a proof chain or a message kept on the client file). The demo's truth label prints too. */
 @media print {
   .rail, .filters, .lanes, .keys, .status, .skip, .actionbar, .decide, .buttons, .toast, .crumb, dialog, .foot { display: none !important; }

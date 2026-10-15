@@ -536,7 +536,7 @@
     const card = h("section", { class: "card msg", "aria-label": approved ? "Approved message" : "Message to approve" },
       h("div", { class: "card-head" }, h("h2", { text: approved ? "Approved message" : stale ? "Approval no longer valid" : "Message to approve" }), chip(DRAFT_TEXT[d.status] || d.status, DRAFT_TONE[d.status])),
       h("dl", {}, h("dt", { text: "To" }), h("dd", { text: d.recipient }), h("dt", { text: "Subject" }), h("dd", { text: d.subject })),
-      h("div", { class: "body", text: d.body }),
+      messageBody(d, c),
       h("p", { class: "small muted", text: "Built only from checklist " + short(d.checklist_version) + " · " + (d.items || []).map(i => i.key).join(", ") + ". No document text is ever quoted." }));
     if (d.stale_text && d.stale_text.length) card.append(h("ul", {}, d.stale_text.map(t => h("li", { text: t }))));
     if (d.four_eyes && d.status === "awaiting_approval") card.append(h("p", { class: "small", text: "This practice requires a second person to approve: the person who wrote this version cannot approve it." }));
@@ -591,6 +591,23 @@
     renderChain(chain);
     if (approved) renderReport(jid, d);
     readOnly(card);
+  }
+  // UX P2.5 (R7): a draft is built from checklist facts only (src/drafts/compose.py writes one line per missing item from its request), so each
+  // of those lines can name its item. The text stays exactly the message: the labels are drawn beside it by CSS, so they are not part of its
+  // text and are not copied with it. A line a person changed matches no item, and says so.
+  function messageBody(d, c) {
+    const cap = (t) => t ? t[0].toUpperCase() + t.slice(1) : "";
+    const lines = d.body.split("\n"), el = h("div", { class: "body", "data-sourced": "" });
+    lines.forEach((ln, i) => {
+      let from = null, matched = false;
+      if (ln.startsWith("- ")) {
+        const it = (d.items || []).find(x => "- " + cap(x.request) === ln), ci = it && c.items.find(x => x.key === it.key);
+        matched = !!it; from = it ? "From checklist item: " + (ci ? ci.label : it.label) : "Matches no checklist item: written or changed by a person";
+      }
+      el.append(from ? h("span", { class: "ln", "data-from": from, "data-matched": String(matched), text: ln }) : ln);
+      if (i < lines.length - 1) el.append("\n");
+    });
+    return el;
   }
   async function refreshChain(did) { try { renderChain(await api("GET", "/drafts/" + did + "/proof-chain")); const d = await api("GET", "/drafts/" + did); renderReport(d.job_id, d); } catch (e) { say(e.message, true); } }
   function renderChain(chain) {
