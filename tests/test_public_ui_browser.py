@@ -5,7 +5,7 @@ show the banner, have no serious or critical axe-core violation and do not scrol
 every state-changing control is disabled and labelled "Demo only: nothing is saved or sent", and the browser sends no request other than GET
 while exploring; the pilot form's error summary, success page and failure state; the "waking up" message on a slow start; no cookie is set; and
 nothing is requested from another origin. Screenshots and axe results go to MDA_BROWSER_OUT (make test-public-ui: artifacts/milestones/M10/browser/)."""
-import itertools, json, pathlib, re, socket, threading, time
+import itertools, json, os, pathlib, re, socket, threading, time
 import pytest, uvicorn
 import product
 from public import app as P, pages
@@ -13,6 +13,7 @@ from public.settings import Settings
 from test_staff_ui_browser import browser, axe, no_sideways                    # noqa: F401 (fixtures)
 from test_handoff_ui_browser import guarded
 from test_upload_page_browser import WIDTHS
+OUT = pathlib.Path(os.environ["MDA_BROWSER_OUT"]) if os.environ.get("MDA_BROWSER_OUT") else None
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
@@ -143,6 +144,38 @@ def test_every_job_shows_its_proof_chain_in_one_line_and_the_draft_says_where_it
         page.goto(f"{base}/demo#/job/{ready['id']}/draft"); page.wait_for_selector("[data-status-sentence]")
         assert re.fullmatch(r"Approved by Reviewer Alder on \d{1,2} [A-Z][a-z]+ \d{4} at \d\d:\d\d\. Not opened in Gmail yet\.", page.locator("[data-status-sentence]").inner_text())
         assert ch["steps"][1]["done"] and net["blocked"] == []
+    finally: ctx.close()
+
+
+def big_queue(n=600):
+    """The demo's queue answer with n jobs (copies of the 20 fictional ones, renamed), to measure the list at a busy practice's size."""
+    qa = json.loads(json.dumps(SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]))
+    base = qa["items"]; items = []
+    for k in range(n):
+        r = json.loads(json.dumps(base[k % len(base)])); r["id"] = f"00000000-0000-4000-8000-{k:012d}"; r["client"] = f"{r['client']} {k:03d}"
+        r["title"] = r["title"].split(" - ")[0] + " - " + r["client"]; items.append(r)
+    qa["items"] = items
+    return qa
+
+
+def test_moving_through_600_jobs_stays_instant_and_changes_two_rows_not_the_list(public, browser):
+    """UX P1.3: J and K change two rows and the detail, never the whole list, so a keypress stays well under the 100 ms that reads as
+    instant, even with 600 jobs listed. The time is measured in the page and recorded."""
+    base, _ = public
+    ctx, net = guarded(browser, "desktop", bypass=True)
+    try:
+        page = ctx.new_page()
+        page.route("**/v1/tenants/*/queue", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(big_queue())))
+        page.goto(base + "/demo"); page.wait_for_function("document.querySelectorAll('ol#rows li[data-job]').length === 600")
+        page.evaluate("window.__first = document.querySelector('ol#rows').children[3]")
+        t = page.evaluate("""() => { const out = []; for (let n = 0; n < 40; n++) { const t0 = performance.now();
+            document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true })); out.push(performance.now() - t0); }
+            out.sort((a, b) => a - b); return { median: out[20], p90: out[36], max: out[39] }; }""")
+        assert page.evaluate("document.querySelector('ol#rows').children[3] === window.__first"), "the rows are the same elements: nothing was rebuilt"
+        assert page.locator("ol#rows li[data-selected='true']").count() == 1 and page.locator("ol#rows li[data-selected='true']").get_attribute("data-job").endswith("000000000040")
+        assert t["median"] < 16 and t["p90"] < 50, f"a keypress at 600 jobs: {t}"
+        if OUT: (OUT / "keypress_600_jobs.json").write_text(json.dumps({"jobs": 600, "keypresses": 40, "ms": t}, indent=1))
+        assert net["blocked"] == []
     finally: ctx.close()
 
 
