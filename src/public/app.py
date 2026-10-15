@@ -191,6 +191,9 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
     @app.get("/demo", response_class=HTMLResponse)
     def demo(): return HTMLResponse(shell)
 
+    @app.get("/trust", response_class=HTMLResponse)
+    def trust(): return pages.trust(built_at, settings.retention_days)
+
     @app.get("/privacy", response_class=HTMLResponse)
     def privacy(): return pages.privacy(settings.operator_name, settings.contact_email, settings.processors, settings.retention_days)
 

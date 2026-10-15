@@ -163,6 +163,7 @@ MUT = [
     # ---- pages and honesty
     M("pages: the banner is missing", PG, '<p class="demo-banner" role="region" aria-label="About this demo"><strong>{BANNER}</strong> {n} is a demo on a fixed fictional dataset.</p>', "", [TS, TU], ["carries_the_banner", "carry_the_banner"]),
     M("name: a page types a name instead of product.NAME", PG, '<title>{e(title)} · {n}</title>', '<title>{e(title)} · Acme</title>', [TN], ["a_rename_is_one_line"]),
+    M("pages: the trust page drops 'It never sends email.'", PG, "<li><strong>It never sends email.</strong> In the demo", "<li>In the demo", [TS], ["trust_page_says_exactly"]),
     M("pages: the landing page drops 'not deployed to any firm'", PG, "It is <strong>not deployed to any firm</strong>, and ", "It is ", [TS], ["claims_are_honest"]),
     M("pages: a form value is not escaped", PG, '''value="{e(v.get(name, ""))}"{attrs}>')''', '''value="{v.get(name, "")}"{attrs}>')''', [TS], ["shown_only_as_text"]),
     # ---- the pilot form

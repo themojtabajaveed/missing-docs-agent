@@ -60,7 +60,7 @@ def layout(title: str, body: str, current: str | None = None) -> str:
 {body}
 </main>
 <footer class="site-foot"><div class="wrap foot-row"><p class="foot-truth">{n} is a demo on synthetic data. It is not deployed to any firm, no firm is using it, and it never sends email. Not for real client documents.</p>
-<p class="foot-links"><a href="/demo">Try the demo</a><a href="/pilot">Request a pilot</a><a href="/privacy">Privacy notice</a></p></div></footer>
+<p class="foot-links"><a href="/demo">Try the demo</a><a href="/pilot">Request a pilot</a><a href="/trust">What it does and does not do</a><a href="/privacy">Privacy notice</a></p></div></footer>
 </body>
 </html>
 """
@@ -120,6 +120,7 @@ def landing(built_at: str | None) -> str:
 <li>It is an early project, not production-ready, and it holds no security certification or compliance accreditation.</li>
 </ul></div>
 </div>
+<p class="honest-more"><a href="/trust">What {e(product.NAME)} does and does not do, what this site stores and what it logs</a></p>
 </section>
 <section class="closing wrap" aria-labelledby="try">
 <h2 id="try">See it for yourself</h2>
@@ -211,6 +212,40 @@ def privacy(operator: str | None, contact: str | None, processors: str, retentio
 <h2>Your rights</h2><p>You can ask to see, correct or delete what we hold about you, or object to our using it, by writing to the contact above. If you are unhappy with how we handle it, you can complain to the Information Commissioner's Office (ico.org.uk).</p>
 <h2>The demo</h2><p>The demo shows fictional clients and documents only. Do not upload or type real client details anywhere on this site.</p>
 </div>""", "privacy")
+
+
+def trust(built_at: str | None, retention_days: int) -> str:
+    """UX P2.1: one page that says exactly what the demo does, stores and logs. Every sentence is a fact about this code (UX_10_OF_10 R10)."""
+    n, fixed = e(product.NAME), uk_date(built_at)
+    months = max(1, round(retention_days / 30.4))
+    return layout("What it does and does not do", f"""<div class="wrap doc page-pad">
+<p class="eyebrow">Plainly</p>
+<h1>What {n} does and does not do</h1>
+<p class="lede">{n} is a demo on a fixed, fictional dataset. This page says exactly what this site does with what you see and send, and nothing more.</p>
+<div class="trust-grid">
+<section aria-labelledby="t-does"><h2 id="t-does">What the demo does</h2><ul>
+<li>It shows a review queue of 20 fictional VAT jobs, recorded once from the real pipeline running on synthetic documents{" on " + e(fixed) if fixed else ""}. Every visitor sees the same recording.</li>
+<li>Every finding shows the document's own words and the page they came from. Nothing is accepted without a person.</li>
+<li>Every chase message shows its proof chain: drafted, approved (who, when, and the fingerprint of the exact words), opened in Gmail, reported sent.</li>
+</ul></section>
+<section aria-labelledby="t-not"><h2 id="t-not">What it does not do</h2><ul>
+<li><strong>It never sends email.</strong> In the demo every change is refused ("Demo only"). In the product an approved message opens in your own Gmail or mail app, and you press Send; its only mail connection is a test stand-in that cannot reach a real address.</li>
+<li>It does not touch real client data. Do not upload or type real client details anywhere on this site.</li>
+<li>It is not deployed to any firm, no firm uses it, and it holds no certification or compliance accreditation.</li>
+</ul></section>
+<section aria-labelledby="t-stores"><h2 id="t-stores">What this site stores</h2><ul>
+<li>Nothing from the demo. Looking around and pressing buttons stores nothing.</li>
+<li>If you send the pilot form, and only when the operator has set up storage: your name, firm, work email, message, the time you sent it and the version of the privacy notice you read. It is kept for up to {months} months. See the <a href="/privacy">privacy notice</a>.</li>
+</ul></section>
+<section aria-labelledby="t-logs"><h2 id="t-logs">What it logs, and what it does not</h2><ul>
+<li>For each request: the method, the address on this site, the response code and how long it took. Not your IP address, and not what you typed into the form.</li>
+<li>To slow abuse it counts requests per address in memory. That count is never written down and is gone when the site restarts.</li>
+<li>No cookies, no analytics, no tracking, and nothing is loaded from any other website. The site's hosting provider may keep its own short-lived access logs, as web hosts do.</li>
+</ul></section>
+</div>
+<p class="fineprint">This page describes the demo as it stands{" with the dataset of " + e(fixed) if fixed else ""}. If any of it changes, this page changes with it.</p>
+<p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/privacy">Privacy notice</a></p>
+</div>""", "trust")
 
 
 ERRORS = {404: ("Page not found", "There is nothing at this address."),

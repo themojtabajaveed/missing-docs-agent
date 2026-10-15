@@ -71,7 +71,7 @@ def test_the_site_has_exactly_its_listed_routes_and_no_staff_api():
             else: yield r
     paths = sorted({r.path for r in flat(app.fastapi.routes)})
     assert paths == ["/", "/demo", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz", "/review/static/fonts/{name}", "/review/static/{name}",
-                     "/static/{name:path}", "/v1/me", "/v1/tenants/{rest:path}"], paths
+                     "/static/{name:path}", "/trust", "/v1/me", "/v1/tenants/{rest:path}"], paths
     c, _, _ = site()
     for p in ("/review", "/staff", "/u/abc", "/docs", "/openapi.json", "/redoc", "/v1/tenants/" + T + "/jobs/x/uploads"):
         assert c.get(p).status_code == 404, p
@@ -100,7 +100,7 @@ def test_no_outbound_connection_is_opened_while_every_page_is_served(monkeypatch
 
 
 # ============================================================================================ headers, banner, honesty
-HTML_PAGES = ("/", "/demo", "/pilot", "/privacy", "/pilot/thanks", "/no-such-page")
+HTML_PAGES = ("/", "/demo", "/pilot", "/privacy", "/trust", "/pilot/thanks", "/no-such-page")
 
 
 def test_every_response_has_the_safe_headers_and_none_sets_a_cookie():
@@ -508,3 +508,15 @@ def test_the_demo_dataset_is_dated_like_a_practice_on_its_own_date():
     page = c.get("/demo").text
     assert f'<meta name="mda-as-of" content="{asof.isoformat()}">' in page, "the review screen counts deadlines from the dataset's date, not the visitor's clock"
     assert f'datetime="{asof.isoformat()}"' in page and pages.uk_date(SNAP["built_at"]) in page, "and the banner still says which day that is"
+
+
+# ============================================================================================ the trust page (UX P2.1)
+def test_the_trust_page_says_exactly_what_the_site_does_stores_and_logs():
+    c, _, _ = site()
+    t = html.unescape(c.get("/trust").text)
+    assert "It never sends email." in t and "Not your IP address, and not what you typed into the form." in t
+    assert "Nothing from the demo." in t and "kept for up to 12 months" in t and "No cookies, no analytics, no tracking" in t
+    assert "production-ready" not in t.replace("not production-ready", ""), "never claimed"
+    for page in ("/", "/privacy", "/pilot"): assert 'href="/trust"' in c.get(page).text, page
+    src = (ROOT / "src/public/app.py").read_text()
+    assert 'log.info("%s %s %s %.0fms", method, safe(path), status["code"]' in src, "the page's logging sentence matches the one request log line"
