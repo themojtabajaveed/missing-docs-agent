@@ -189,3 +189,9 @@ h3 { font-family: var(--sans); font-weight: 600; font-size: var(--t-h3); line-he
   .honest-grid, .pilot-aside, .in-short, .notice { padding: var(--s4); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .btn:active, button:active { transform: none; } }
+
+/* UX P2.1: the trust page */
+.trust-grid { display: grid; gap: var(--s5) var(--s6); margin: var(--s6) 0; }
+.trust-grid section { border-top: 2px solid var(--accent); padding-top: var(--s4); }
+.trust-grid h2 { font-size: var(--t-h3); font-family: var(--sans); font-weight: 600; margin: 0 0 var(--s3); }
+.honest-more { margin-top: var(--s5); }

@@ -55,7 +55,7 @@ def main(argv=None) -> int:
     base = f"http://127.0.0.1:{port}"
     states = [("landing", "/", None), ("demo-queue", "/demo", "ol#rows li[data-job]"), ("demo-clients", "/demo#/clients", "#client-rows li[data-client]"),
               ("demo-review", f"/demo#/job/{wrong_period}/review", "section[aria-label='Finding']"), ("demo-draft", f"/demo#/job/{ready}/draft", "#chain .steps"),
-              ("pilot", "/pilot", "form"), ("privacy", "/privacy", "h1"), ("error-404", "/no-such-page", "h1")]
+              ("pilot", "/pilot", "form"), ("privacy", "/privacy", "h1"), ("trust", "/trust", "h1"), ("error-404", "/no-such-page", "h1")]
     only = [o for o in a.only.split(",") if o]
     states = [st for st in states if not only or any(st[0].startswith(o) for o in only)]
     results, bad = [], 0

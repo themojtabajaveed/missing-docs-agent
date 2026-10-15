@@ -90,6 +90,7 @@ def main(argv=None) -> int:
                 page.click("button[type=submit]"); page.wait_for_load_state(); shot("pilot-failure")
                 page.goto(closed_url + "/pilot"); shot("pilot-closed")
                 page.goto(main_url + "/privacy"); shot("privacy")
+                if page.goto(main_url + "/trust").status == 200: shot("trust")
                 page.goto(main_url + "/no-such-page"); shot("error-404")
                 for _ in range(30):                                       # browse until the address is limited (assets already cached, as for a real visitor)
                     if page.goto(limited_url + "/privacy").status == 429: break
