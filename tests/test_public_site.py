@@ -70,7 +70,7 @@ def test_the_site_has_exactly_its_listed_routes_and_no_staff_api():
             if hasattr(r, "original_router"): yield from flat(r.original_router.routes)
             else: yield r
     paths = sorted({r.path for r in flat(app.fastapi.routes)})
-    assert paths == ["/", "/demo", "/favicon.svg", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz", "/review/static/fonts/{name}", "/review/static/{name}",
+    assert paths == ["/", "/demo", "/demo/cases.json", "/favicon.svg", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz", "/review/static/fonts/{name}", "/review/static/{name}",
                      "/static/{name:path}", "/trust", "/v1/me", "/v1/tenants/{rest:path}"], paths
     c, _, _ = site()
     for p in ("/review", "/staff", "/u/abc", "/docs", "/openapi.json", "/redoc", "/v1/tenants/" + T + "/jobs/x/uploads"):
@@ -123,23 +123,23 @@ def test_every_page_carries_the_banner_and_no_inline_script_or_style():
     c, _, _ = site()
     for p in HTML_PAGES:
         html = c.get(p).text
-        assert pages.BANNER in html, p
+        assert (pages.DEMO_BANNER if p == "/demo" else pages.BANNER) in html, p
         assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html, re.I) and not re.search(r"\sstyle\s*=", html, re.I) and not re.search(r"\son[a-z]+\s*=", html, re.I), p
         assert not re.search(r"""(src|href)\s*=\s*["']?(https?:)?//""", html.replace('href="mailto:', 'href="x')), f"{p} loads nothing from another origin"
     demo = c.get("/demo").text
-    assert '<meta name="mda-demo" content="1">' in demo and "nothing is saved or sent" in demo and SNAP["built_at"][:10] in demo
+    assert '<meta name="mda-demo" content="1">' in demo and pages.DEMO_BANNER in demo and SNAP["built_at"][:10] in demo
 
 
 def test_the_claims_are_honest():
     c, _, _ = site()
     box = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.search(r'<section class="honest[^"]*".*?</section>', c.get("/").text, re.S).group(0)))
-    for must in ("demo on a fixed, fictional dataset", "not deployed to any firm", "no firm is using it", "The system never sends email", "nothing is saved or sent",
-                 "not production-ready", "no security certification or compliance accreditation"):
+    for must in ("hands-on demo on sample data", "21 made-up cases covering common document-checking scenarios", "not deployed to any firm", "no firm is using it",
+                 "The system never sends email", "nothing is saved or sent", "not production-ready", "no security certification or compliance accreditation"):
         assert must in box, f"the landing page's honest box says: {must}"
     text = re.sub(r"<[^>]+>", " ", " ".join(c.get(p).text for p in ("/", "/privacy", "/pilot", "/demo")))
     text = re.sub(r"\s+", " ", text)
-    for must in ("demo on a fixed, fictional dataset", "not deployed to any firm", "no firm is using it", "The system never sends email", "nothing is saved or sent",
-                 "not production-ready", "no security certification or compliance accreditation"):
+    for must in ("hands-on demo on sample data", "21 made-up cases covering common document-checking scenarios", "not deployed to any firm", "no firm is using it",
+                 "The system never sends email", "nothing is saved or sent", "not production-ready", "no security certification or compliance accreditation"):
         assert must in text, must
     for never in (r"(?<!not )production-ready", r"trusted by", r"testimonial", r"ISO ?27001", r"SOC ?2", r"GDPR[- ]compliant", r"Cyber Essentials", r"\bcustomers?\b",
                   r"\d+ (firms|practices) (use|trust)", r"bank-grade", r"military-grade", r"guarantee"):
@@ -157,7 +157,7 @@ def test_the_demo_api_serves_exactly_the_recorded_answers():
         else: assert r.headers["content-type"] == rec["type"] and r.content[:8] == b"\x89PNG\r\n\x1a\n", key
     assert c.get(f"/v1/tenants/{T}/clients?limit=200").json() == SNAP["responses"][f"/v1/tenants/{T}/clients"]["json"], "the query string is ignored"
     q = SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]
-    assert len(q["items"]) == 20 and not [x for x in q["items"] if "[" in x["client"] or x["title"].startswith("Year end")]
+    assert len(q["items"]) == len(SNAP["cases"]) == 21 and not [x for x in q["items"] if "[" in x["client"] or x["title"].startswith("Year end")]
 
 
 def test_no_visitor_can_change_what_another_visitor_sees():
@@ -427,23 +427,22 @@ def test_the_landing_pictures_are_real_screenshots_served_as_webp_with_their_siz
 
 
 # ============================================================================================ the demo dataset's dates (founder's approval, 14 Oct 5:11 PM)
-def test_the_demo_dataset_is_dated_like_a_practice_on_its_own_date():
-    """The fixed dataset reads as a real practice's on the day it was built: a few jobs genuinely past their VAT deadline (and marked so), most
-    due at the next deadline, some not yet due; no document dated after the dataset's own date; every person still labelled synthetic."""
-    q = SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]["items"]
-    asof = dt.date.fromisoformat(SNAP["built_at"][:10])
-    left = {r["id"]: (dt.date.fromisoformat(r["due_date"]) - asof).days for r in q if r["group"] != "complete"}
-    late, soon, later = [i for i, n in left.items() if n < 0], [i for i, n in left.items() if 0 <= n <= 31], [i for i, n in left.items() if n > 31]
-    assert 1 <= len(late) <= 3, f"a few genuinely late jobs, not half the practice: {len(late)}"
-    assert len(soon) >= 8 and len(later) >= 2, (len(soon), len(later))
-    assert all(re.fullmatch(r"VAT [A-Z][a-z]{2}–[A-Z][a-z]{2} \d{4} - .+", r["title"]) for r in q), "periods named by their months, as a practice names them"
-    assert all(r["owner"]["name"].endswith("(SYNTHETIC)") for r in q), "every person in the dataset is labelled synthetic"
-    shown = [f["value_date"] for k, v in SNAP["responses"].items() if k.endswith("/extraction") and v["status"] == 200 for f in v["json"].get("fields", []) if f.get("value_date")]
-    assert shown and max(shown) <= asof.isoformat(), "no document is dated after the dataset's own date"
+def test_the_sample_cases_are_named_from_the_manifest_and_no_deadline_is_counted_against_them():
+    """Each queue row is one sample case, titled with its manifest id and scenario and named for its synthetic client; every one is a VAT
+    quarter (no tax-year or calendar-year case); the screen is told these are sample cases, so it counts no deadline against a fixture's
+    fixed period, and the controls still say which day the dataset was built."""
+    import csv
+    rows = {r["id"]: r for r in csv.DictReader((ROOT / "docs/sample_demo/docsdue-fixture-test-manifest.csv").open())}
+    q = {r["id"]: r for r in SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]["items"]}
+    for case in SNAP["cases"]:
+        r, row = q[case["job_id"]], rows[case["id"]]
+        assert r["client"] == row["synthetic_client"] == case["client"] and r["title"] == f"{case['id']} {row['scenario']} - {row['synthetic_client']}", case["id"]
+        assert r["template"]["key"] == "vat_quarterly", case["id"]
+    assert all(r["owner"]["name"].endswith("(SYNTHETIC)") for r in q.values()), "every person in the dataset is labelled synthetic"
     c, _, _ = site()
     page = c.get("/demo").text
-    assert f'<meta name="mda-as-of" content="{asof.isoformat()}">' in page, "the review screen counts deadlines from the dataset's date, not the visitor's clock"
-    assert f'datetime="{asof.isoformat()}"' in page and pages.uk_date(SNAP["built_at"]) in page, "and the banner still says which day that is"
+    asof = SNAP["built_at"][:10]
+    assert '<meta name="mda-sample-cases" content="1">' in page and f'datetime="{asof}"' in page and pages.uk_date(SNAP["built_at"]) in page
 
 
 # ============================================================================================ the trust page (UX P2.1)

@@ -40,7 +40,7 @@ def test_a_rename_is_one_line_and_reaches_every_page_title_and_the_demo_shell(mo
     assert '<meta name="description" content="Ledgerline is a demo of a review queue' in home and '<a class="brand" href="/">Ledgerline <span' in home
     demo = c.get("/demo").text
     assert "<title>Ledgerline demo: review queue</title>" in demo and '<p class="mark" aria-label="Ledgerline">L</p>' in demo
-    assert "<span>Ledgerline demo: nothing is saved or sent.</span>" in demo
+    assert '<a href="/">About Ledgerline</a>' in demo
     closed = TestClient(P.create_public_app(Settings()), raise_server_exceptions=False).get("/pilot").text
     assert '<a class="btn" href="/">About Ledgerline</a>' in closed
 

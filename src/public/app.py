@@ -124,20 +124,26 @@ def load_snapshot(directory: pathlib.Path = SNAPSHOT) -> dict:
     return {"index": index, "files": files}
 
 
-def demo_shell(built_at: str | None) -> bytes:
+def demo_shell(built_at: str | None, sample: bool = False) -> bytes:
     html = REVIEW_SHELL.read_text()
-    as_of = (f' <span class="demo-banner-date">Fixed demo dataset, as of <time datetime="{built_at[:10]}">{pages.uk_date(built_at)}</time>.</span>'
+    as_of = (f'<span class="demo-tools-date">Sample dataset built on <time datetime="{built_at[:10]}">{pages.uk_date(built_at)}</time>.</span>'
              if built_at else "")
     n = escape(product.NAME)
-    banner = (f'<p class="demo-banner" role="region" aria-label="About this demo"><strong>{pages.BANNER}</strong> <span>{n} demo: nothing is saved or sent.</span>{as_of} '
-              f'<a href="/">About {n}</a></p>\n')
+    # the banner is exactly pages.DEMO_BANNER and nothing else; the demo's two controls sit in their own bar under it. "Upload documents" is a
+    # plain button, never a file input: it accepts no file and says so (app.js); "Reset demo" clears this tab's changes (they live in memory only)
+    banner = (f'<p class="demo-banner" role="region" aria-label="About this demo">{escape(pages.DEMO_BANNER)}</p>\n'
+              f'<div class="demo-tools" role="region" aria-label="Demo controls">'
+              f'<button type="button" id="demo-upload" data-nav-only aria-describedby="demo-upload-msg" data-refusal="{escape(pages.UPLOAD_REFUSAL)}">Upload documents</button>'
+              f'<button type="button" id="demo-reset" data-nav-only>Reset demo</button>{as_of}<a href="/">About {n}</a>'
+              f'<p id="demo-upload-msg" class="demo-upload-msg" role="status"></p></div>\n')
     as_of_meta = f'\n<meta name="mda-as-of" content="{built_at[:10]}">' if built_at else ""      # deadlines count from the dataset's own date
+    if sample: as_of_meta += '\n<meta name="mda-sample-cases" content="1">'                         # the hands-on sample cases (see /demo/cases.json)
     out = (html.replace("<title>Missing-Docs: review</title>", f'<title>{n} demo: review queue</title>\n<meta name="mda-demo" content="1">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">' + as_of_meta)
                .replace('<div class="shell">', banner + '<div class="shell">', 1)
                .replace('<p class="mark" aria-label="Missing-Docs">M/D</p>', f'<p class="mark" aria-label="{n}">{escape(product.mark())}</p>')
                .replace("Synthetic demo data · runs on this machine only · the system never sends email: you send an approved chase from your own mailbox",
-                        "Synthetic demo data · nothing is saved or sent · the system never sends email: in the real product a person sends an approved chase from their own mailbox"))
-    for must in ('name="mda-demo"', pages.BANNER, f"{n} demo"):
+                        "Sample data only · changes stay in this tab and reset · the system never sends email: in the real product a person sends an approved chase from their own mailbox"))
+    for must in ('name="mda-demo"', escape(pages.DEMO_BANNER), 'id="demo-upload"', 'id="demo-reset"'):
         if must not in out: raise RuntimeError(f"the review shell changed; the demo shell lacks {must!r}")
     return out.encode()
 
@@ -148,7 +154,11 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
     index, files = snap["index"], snap["files"]
     built_at = index.get("built_at")
     built_day = built_at[:10] if built_at else None
-    shell = demo_shell(built_at)
+    sample = index.get("kind") == "sample_cases"
+    shell = demo_shell(built_at, sample)
+    # the sample cases' notes and each case's recorded steps (scripts/build_sample_demo.py): data for the screen, read-only, the same for everyone
+    cases = {"status": "Sample cases built from docs/sample_demo/docsdue-fixture-test-manifest.csv (PROPOSED ONLY).", "cases": index.get("cases", []),
+             "not_built": index.get("not_built", {})} if sample else None
     static = {str(f.relative_to(HERE / "static").as_posix()): (f.read_bytes(), STATIC_TYPES[f.suffix])      # a fixed set, read once: no path handling
               for f in (HERE / "static").rglob("*") if f.is_file() and f.suffix in STATIC_TYPES}
     app.include_router(review_pages.make_router(serve_shell=False))
@@ -176,16 +186,21 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
         return Response(data, media_type=ctype, headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/", response_class=HTMLResponse)
-    def landing(): return pages.landing(built_day)
+    def landing(): return pages.landing(built_day, len(index.get("cases", [])) or index.get("jobs", 0))
 
     @app.get("/demo", response_class=HTMLResponse)
     def demo(): return HTMLResponse(shell)
+
+    @app.get("/demo/cases.json")
+    def demo_cases():
+        if cases is None: return JSONResponse({"error": "not_found"}, status_code=404)
+        return JSONResponse(cases)
 
     @app.get("/favicon.svg")
     def favicon(): return Response(pages.favicon(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/trust", response_class=HTMLResponse)
-    def trust(): return pages.trust(built_at, settings.retention_days)
+    def trust(): return pages.trust(built_at, settings.retention_days, index.get("cases"), index.get("not_built"))
 
     @app.get("/privacy", response_class=HTMLResponse)
     def privacy(): return pages.privacy(settings.operator_name, settings.contact_email, settings.processors, settings.retention_days)

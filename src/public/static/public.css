@@ -198,3 +198,8 @@ h3 { font-family: var(--sans); font-weight: 600; font-size: var(--t-h3); line-he
 
 /* UX P2.2: print */
 @media print { .site-nav, .actions, .skip { display: none !important; } body { background: #fff; } .demo-banner { border: 1px solid #000; background: #fff; color: #000; } }
+
+/* the trust page's list of the sample cases (docsdue/sample-only-hands-on) */
+.cases { margin: 2rem 0 1rem; }
+.caselist { columns: 2 22rem; column-gap: 2.5rem; padding-left: 0; list-style: none; margin: .8rem 0 0; }
+.caselist li { break-inside: avoid; padding: .35rem 0; border-top: 1px solid var(--rule, #e2ddd3); }
