@@ -117,7 +117,8 @@
   function problem(title, e) {
     const notInDemo = DEMO && e && e.status === 404;
     const signedOut = !DEMO && e && e.status === 401;
-    const what = notInDemo ? "This job is not in the demo dataset." : signedOut ? "Your sign-in has ended." : e && e.offline ? "You are offline." : (e && e.message ? e.message + "." : "Something went wrong.");
+    const what = notInDemo ? "This job is not in the demo dataset." : signedOut ? "Your sign-in has ended." : e && e.offline ? "You are offline." : e && e.status >= 500 ? "The server could not answer this time (error " + e.status + ")."
+      : (e && e.message ? e.message.charAt(0).toUpperCase() + e.message.slice(1) + "." : "Something went wrong.");
     const lost = DEMO ? "Nothing in the demo is saved, so nothing is lost." : "Nothing you decided is lost: each decision is saved the moment you make it.";
     const todo = notInDemo ? "Go back to the queue to choose a job." : signedOut ? "Open a new sign-in link to carry on." : "Try again in a moment.";
     return h("div", { class: "problem", role: "alert", "data-problem": notInDemo ? "not-in-demo" : signedOut ? "signed-out" : "error" },
