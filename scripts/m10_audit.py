@@ -186,7 +186,7 @@ MUT = [
     M("ui: demo actions stay enabled", JS, 'el.querySelectorAll("button:not([data-nav-only])").forEach(b => { b.disabled = true; b.setAttribute("aria-disabled", "true"); b.title = DEMO_NOTE; });',
       'el.querySelectorAll("button:not([data-nav-only])").forEach(b => { b.title = DEMO_NOTE; });', [TU], ["every_action_is_off"]),
     M("ui: the queue's Gmail button is live in the demo", JS, 'disabled: !approved || DEMO, "aria-disabled": String(!approved || DEMO), "data-gmail": "preview"', 'disabled: !approved, "aria-disabled": String(!approved), "data-gmail": "preview"', [TU], ["every_action_is_off"]),
-    M("ui: no waking-up message", JS, 'say("Waking up the demo server, this can take about a minute…")', 'say("")', [TU], ["waking_up"]),
+    M("ui: no waking-up message", JS, 'say("Waking up the demo server, this can take about a minute…", false, "waking")', 'say("")', [TU], ["waking_up"]),
 ]
 
 

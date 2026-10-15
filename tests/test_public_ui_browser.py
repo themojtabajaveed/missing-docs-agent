@@ -78,7 +78,7 @@ def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width
         page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
         assert page.locator("ol#rows li[data-job]").count() == 20 and page.title() == "DocsDue demo: review queue"
         banner = page.locator(".demo-banner").inner_text()
-        assert banner.startswith(pages.BANNER) and "nothing is saved or sent" in banner and SNAP["built_at"][:10] in banner
+        assert banner.startswith(pages.BANNER) and "nothing is saved or sent" in banner and pages.uk_date(SNAP["built_at"]) in banner
         assert page.locator("#me").inner_text() == "DV"
         first = page.locator("ol#rows li[data-selected='true']").get_attribute("data-job")
         page.keyboard.press("j"); assert page.locator("ol#rows li[data-selected='true']").get_attribute("data-job") != first, "J moves"

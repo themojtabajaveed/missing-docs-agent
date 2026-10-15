@@ -34,10 +34,10 @@
     return e;
   }
   const chip = (text, tone) => h("span", { class: "chip " + (tone || "neutral"), text });
-  function say(text, error) { document.getElementById("status").replaceChildren(text ? h("p", { class: error ? "error" : "", text }) : ""); }
+  function say(text, error, kind) { document.getElementById("status").replaceChildren(text ? h("p", { class: error ? "error" : (kind || ""), text }) : ""); }
   async function slow(promise) {
     // a sleeping free host takes about a minute to wake: say so instead of looking broken
-    const t = setTimeout(() => say("Waking up the demo server, this can take about a minute…"), 3000);
+    const t = setTimeout(() => say("Waking up the demo server, this can take about a minute…", false, "waking"), 3000);
     try { return await promise; } finally { clearTimeout(t); }
   }
   async function api(method, path, body, raw) {
@@ -121,7 +121,7 @@
   async function queue(keepSel) {
     setNav("queue");
     const m = main();
-    if (!S.q) m.replaceChildren(h("h1", { text: "Review queue" }), h("p", { class: "muted", text: "Loading the queue…" }));
+    if (!S.q) m.replaceChildren(h("h1", { text: "Review queue" }), h("p", { class: "muted loading", text: "Loading the queue…" }));
     try { await loadQueue(!keepSel); } catch (e) { m.replaceChildren(h("h1", { text: "Review queue" }), h("p", { class: "flag", text: "Could not load the queue: " + e.message })); return; }
     const q = S.q, rows = visible();
     if (S.sel >= rows.length) S.sel = Math.max(0, rows.length - 1);
@@ -192,7 +192,7 @@
     if (r.exception.explanation) parts.push(h("p", { class: "muted", text: r.exception.explanation }));
     if (r.delivery && r.delivery.not_delivered) parts.push(h("p", { class: "flag", text: "⚠ " + r.delivery.text }));
     const box = h("div", { class: "box", id: "pv-box" });
-    if (r.exception.document) { parts.push(box); box.append(h("p", { class: "muted small", text: "Reading the document's extracted values…" })); }
+    if (r.exception.document) { parts.push(box); box.append(h("p", { class: "muted small loading", text: "Reading the document's extracted values…" })); }
     parts.push(h("div", { class: "buttons" },
       h("button", { type: "button", class: "primary", onclick: () => go("#/job/" + r.id + "/review") }, "Review evidence"),
       h("a", { class: "btn", href: "#/clients/" + r.client_id }, "Open client file")));
@@ -219,7 +219,7 @@
   // ---------------------------------------------------------------- evidence review
   async function review(jid) {
     setNav("queue");
-    const m = main(); m.replaceChildren(h("p", { class: "muted", text: "Loading the evidence…" }));
+    const m = main(); m.replaceChildren(h("p", { class: "muted loading", text: "Loading the evidence…" }));
     let q, c, j;
     try { q = await loadQueue(); j = await api("GET", "/jobs/" + jid); c = await api("GET", "/jobs/" + jid + "/requirements"); }
     catch (e) { m.replaceChildren(h("h1", { text: "Not available" }), h("p", { text: e.message })); return; }
@@ -243,7 +243,7 @@
       left.append(h("div", { class: "dochead" }, h("strong", { text: fname }), h("span", { class: "muted", text: "Page 1 / " + ((up && up.pages) || 1) })));
       if (o && o.f && o.f.quote) left.append(h("div", { class: "pin" }, h("p", { class: "label", text: "Pinned evidence · page " + (o.f.page || 1) }), h("p", { class: "quote", text: o.f.quote }),
         h("p", { class: "small muted", text: "The pin quotes the document's own text. Its position on the page is not recorded, so it is not drawn on the image." })));
-      const img = h("div", { class: "page-img" }, h("p", { class: "muted small", text: "Loading page 1…" }));
+      const img = h("div", { class: "page-img" }, h("p", { class: "muted small loading", text: "Loading page 1…" }));
       left.append(img, h("p", { class: "small muted", text: "Document text stays in this evidence view. It is never copied into a chase message." }));
       try {
         const pr = await api("GET", "/uploads/" + uid + "/previews/1", null, true);
@@ -356,7 +356,7 @@
   // ---------------------------------------------------------------- chase draft and its proof chain
   async function draft(jid) {
     setNav("drafts");
-    const m = main(); m.replaceChildren(h("p", { class: "muted", text: "Loading the draft…" }));
+    const m = main(); m.replaceChildren(h("p", { class: "muted loading", text: "Loading the draft…" }));
     let q, drafts, c, j;
     try { q = await loadQueue(); j = await api("GET", "/jobs/" + jid); drafts = (await api("GET", "/jobs/" + jid + "/drafts")).items; c = await api("GET", "/jobs/" + jid + "/requirements"); }
     catch (e) { m.replaceChildren(h("h1", { text: "Not available" }), h("p", { text: e.message })); return; }
@@ -484,7 +484,7 @@
   // ---------------------------------------------------------------- clients (in this shell; the M6 staff screen stays the fallback for aliases and links)
   async function clientsView(cid) {
     setNav("clients");
-    const m = main(); m.replaceChildren(h("h1", { text: "Clients" }), h("p", { class: "muted", text: "Loading clients…" }));
+    const m = main(); m.replaceChildren(h("h1", { text: "Clients" }), h("p", { class: "muted loading", text: "Loading clients…" }));
     try { await loadQueue(true); S.clients = (await api("GET", "/clients?limit=200")).items; }
     catch (e) { m.replaceChildren(h("h1", { text: "Clients" }), h("p", { class: "flag", text: "Could not load clients: " + e.message })); return; }
     renderClients(cid);
@@ -531,7 +531,7 @@
 
   async function draftsList() {
     setNav("drafts");
-    const m = main(); m.replaceChildren(h("p", { class: "muted", text: "Loading drafts…" }));
+    const m = main(); m.replaceChildren(h("p", { class: "muted loading", text: "Loading drafts…" }));
     try { await loadQueue(true); } catch (e) { m.replaceChildren(h("p", { class: "flag", text: e.message })); return; }
     const rows = S.q.items.filter(r => r.latest_draft);
     m.replaceChildren(h("h1", { text: "Chase drafts" }), h("p", { class: "muted", text: "The latest draft of each job. None of these has been sent by the system." }),

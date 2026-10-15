@@ -1,6 +1,10 @@
 """Server-rendered pages of the public DocsDue demo site (M10): landing, pilot request, privacy notice and error pages. Plain HTML, no script,
 UK spelling. Every dynamic value is escaped. Every page carries the banner "Synthetic data. Not for real client documents." The claims are
-deliberately modest: DocsDue is a demo on a fixed fictional dataset; it is not deployed to any firm, no firm uses it, and it never sends email."""
+deliberately modest: DocsDue is a demo on a fixed fictional dataset; it is not deployed to any firm, no firm uses it, and it never sends email.
+
+The product pictures on the landing page are real screenshots of the demo screens (scripts/capture_product_shots.py), not mock-ups; their
+sizes and descriptions come from static/shots/manifest.json."""
+import json, pathlib
 from html import escape as e
 
 BANNER = "Synthetic data. Not for real client documents."
@@ -8,83 +12,145 @@ NOTICE_VERSION = "2026-10-14"
 CLOSED = {"switched_off": "Pilot requests are closed at the moment.",
           "operator_not_set": "Pilot requests open once the operator's name and contact address are published in the privacy notice.",
           "no_database": "Pilot requests are closed at the moment: there is nowhere safe to store them yet."}
+DESCRIPTION = ("DocsDue is a demo of a review queue for UK accountancy practices: it shows which client documents are still missing for a VAT "
+               "return and drafts the chase for a person to approve. Fictional data only.")
+FONTS = ("/review/static/fonts/ibm-plex-sans-latin-400-normal.woff2", "/review/static/fonts/source-serif-4-latin-400-normal.woff2")
+NAV = (("home", "/", "About"), ("demo", "/demo", "Try the demo"), ("pilot", "/pilot", "Request a pilot"), ("privacy", "/privacy", "Privacy"))
+SHOTS_DIR = pathlib.Path(__file__).resolve().parent / "static" / "shots"
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+
+def uk_date(iso: str | None) -> str | None:
+    """'2026-10-14' -> '14 October 2026' (None stays None)."""
+    if not iso: return None
+    y, m, d = (int(x) for x in iso[:10].split("-"))
+    return f"{d} {MONTHS[m - 1]} {y}"
+
+
+def shots() -> dict:
+    try: return json.loads((SHOTS_DIR / "manifest.json").read_text())
+    except (OSError, ValueError): return {}
 
 
 def layout(title: str, body: str, current: str | None = None) -> str:
-    nav = "".join(f'<a href="{href}"{" aria-current=\"page\"" if key == current else ""}>{label}</a>'
-                  for key, href, label in (("home", "/", "About"), ("demo", "/demo", "Try the demo"), ("pilot", "/pilot", "Request a pilot"), ("privacy", "/privacy", "Privacy")))
+    nav = "".join(f'<a href="{href}"{" aria-current=\"page\"" if key == current else ""}>{label}</a>' for key, href, label in NAV)
+    preload = "".join(f'<link rel="preload" href="{f}" as="font" type="font/woff2" crossorigin>' for f in FONTS)
     return f"""<!doctype html>
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<meta name="description" content="{e(DESCRIPTION)}">
+<meta name="theme-color" content="#f6f4ef">
 <title>{e(title)} · DocsDue</title>
+{preload}
 <link rel="stylesheet" href="/static/public.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <p class="demo-banner" role="note"><strong>{BANNER}</strong> DocsDue is a demo on a fixed fictional dataset.</p>
-<header class="top"><a class="brand" href="/">DocsDue</a><nav aria-label="Main">{nav}</nav></header>
+<header class="site-head"><div class="wrap head-row"><a class="brand" href="/">DocsDue <span class="brand-tag">Demo</span></a><nav class="site-nav" aria-label="Main">{nav}</nav></div></header>
 <main id="main" tabindex="-1">
 {body}
 </main>
-<footer class="foot"><p>DocsDue is a demo on synthetic data. It is not deployed to any firm, no firm is using it, and it never sends email. Not for real client documents.</p></footer>
+<footer class="site-foot"><div class="wrap foot-row"><p class="foot-truth">DocsDue is a demo on synthetic data. It is not deployed to any firm, no firm is using it, and it never sends email. Not for real client documents.</p>
+<p class="foot-links"><a href="/demo">Try the demo</a><a href="/pilot">Request a pilot</a><a href="/privacy">Privacy notice</a></p></div></footer>
 </body>
 </html>
 """
 
 
+def figure(name: str, caption: str, cls: str = "", lazy: bool = True, phone: str | None = None) -> str:
+    """A framed, real screenshot of the demo (width and height set, so nothing jumps while it loads). Empty if the shot is missing."""
+    s = shots()
+    if name not in s: return ""
+    m = s[name]
+    source = ""
+    if phone and phone in s:
+        p = s[phone]
+        source = f'<source media="(max-width: 40rem)" srcset="/static/shots/{p["file"]}" width="{p["width"]}" height="{p["height"]}">'
+    img = (f'<img src="/static/shots/{m["file"]}" width="{m["width"]}" height="{m["height"]}" alt="{e(m["alt"])}" decoding="async"'
+           + (' loading="lazy"' if lazy else ' fetchpriority="high"') + ">")
+    return f'<figure class="shot {cls}"><div class="shot-frame"><picture>{source}{img}</picture></div><figcaption>{caption}</figcaption></figure>'
+
+
 def landing(built_at: str | None) -> str:
-    as_of = f" The demo dataset was fixed on {e(built_at)}." if built_at else ""
+    fixed = uk_date(built_at)
+    as_of = f" The demo dataset was fixed on {e(fixed)}." if fixed else ""
+    hero = figure("queue", "The review queue in the demo. Lanes count the jobs by what they need; each row is one client's job, with its state in a "
+                           "word or two; the selected job sits beside the list. Every client, document and date here is fictional.",
+                  "shot-hero", lazy=False, phone="queue-phone")
     return layout("A review queue for missing client documents", f"""
-<section class="hero">
-<p class="label">For UK accountancy practices</p>
-<h1 class="serif">Know which client documents are still missing, and chase them without the busywork.</h1>
+<section class="hero wrap" aria-labelledby="top">
+<p class="eyebrow">For UK accountancy practices · VAT returns</p>
+<h1 id="top" class="display">Know which client documents are still missing, and chase them without the busywork.</h1>
 <p class="lede">DocsDue reads the documents a client sends for their VAT return, checks each one against what the period needs, and drafts the chase email for anything still missing. A person approves the exact message. It opens in their own mailbox, and they press Send.</p>
-<p class="buttons"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/pilot">Request a pilot</a></p>
+<p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/pilot">Request a pilot</a></p>
+<p class="fineprint">Fictional data throughout. Nothing you do in the demo is saved or sent.</p>
 </section>
-<section aria-labelledby="how"><h2 id="how">How it works</h2>
-<ol class="steps">
-<li><strong>Documents in.</strong> The client uploads statements and invoices through a private link.</li>
-<li><strong>Checked.</strong> Each document is read, and its dates, names and totals are checked against the document's own words.</li>
-<li><strong>Missing items found.</strong> A checklist for the period shows what is complete, what is missing and what needs a person, with the reason.</li>
-<li><strong>Chase drafted, approved and sent by you.</strong> The chase is built only from the checklist, never from document text. You approve the exact message; it opens pre-filled in your own Gmail or mail app; you press Send.</li>
-</ol></section>
-<section class="honest" aria-labelledby="honest"><h2 id="honest">What this is, honestly</h2>
-<ul>
+<div class="wrap">{hero}</div>
+<section class="how wrap" aria-labelledby="how">
+<h2 id="how">How it works</h2>
+<ol class="steps" role="list">
+<li class="step"><div class="step-head"><h3>Documents in</h3></div><div class="step-body"><p>The client uploads statements and invoices through a private link.</p></div></li>
+<li class="step"><div class="step-head"><h3>Checked</h3></div><div class="step-body"><p>Each document is read, and its dates, names and totals are checked against the document's own words.</p>
+{figure("evidence", "Evidence review: an invoice dated outside the quarter, shown with the words it was read from.")}</div></li>
+<li class="step"><div class="step-head"><h3>Missing items found</h3></div><div class="step-body"><p>A checklist for the period shows what is complete, what is missing and what needs a person, with the reason.</p>
+{figure("checklist", "A chase draft's checklist source: each outstanding item, the period and the checklist version it was built from.", "shot-narrow")}</div></li>
+<li class="step"><div class="step-head"><h3>Chase drafted, approved and sent by you</h3></div><div class="step-body"><p>The chase is built only from the checklist, never from document text. You approve the exact message; it opens pre-filled in your own Gmail or mail app; you press Send.</p>
+{figure("chain", "The proof chain of one message: drafted, then approved with the full message fingerprint. Opening it is not proof it was sent.", "shot-narrow")}</div></li>
+</ol>
+</section>
+<section class="honest wrap" aria-labelledby="honest">
+<h2 id="honest">What this is, honestly</h2>
+<div class="honest-grid">
+<div class="honest-col"><h3>What it is</h3><ul>
 <li>This is a <strong>demo on a fixed, fictional dataset</strong> of 20 VAT jobs.{as_of}</li>
-<li>It is <strong>not deployed to any firm</strong>, and <strong>no firm is using it</strong>.</li>
-<li><strong>The system never sends email.</strong> In the real product a person sends every chase from their own mailbox; in this demo nothing can be sent at all.</li>
 <li>In the demo you can look around, but <strong>nothing is saved or sent</strong>, and you cannot change what other visitors see.</li>
+<li><strong>The system never sends email.</strong> In the real product a person sends every chase from their own mailbox; in this demo nothing can be sent at all.</li>
+</ul></div>
+<div class="honest-col"><h3>What it is not</h3><ul>
+<li>It is <strong>not deployed to any firm</strong>, and <strong>no firm is using it</strong>.</li>
 <li>It is an early project, not production-ready, and it holds no security certification or compliance accreditation.</li>
-</ul></section>
-<section aria-labelledby="try"><h2 id="try">Try it</h2>
-<p>Open the <a href="/demo">demo</a>: a review queue sorted by what needs a decision first, each client's jobs, the evidence behind each finding, and the chase draft with its approval trail. Then, if it would help your practice, <a href="/pilot">request a pilot</a>.</p></section>
+</ul></div>
+</div>
+</section>
+<section class="closing wrap" aria-labelledby="try">
+<h2 id="try">See it for yourself</h2>
+<p>Open the <a href="/demo">demo</a>: a review queue sorted by what needs a decision first, each client's jobs, the evidence behind each finding, and the chase draft with its approval trail. Then, if it would help your practice, <a href="/pilot">request a pilot</a>.</p>
+<p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/pilot">Request a pilot</a></p>
+</section>
 """, "home")
 
 
 def pilot_form(token: str, closed: str | None = None, errors: dict | None = None, values: dict | None = None, failure: str | None = None) -> str:
     v, errs = values or {}, errors or {}
     if closed:
-        return layout("Request a pilot", f"""<h1>Request a pilot</h1>
-<p class="flag" role="status">{e(CLOSED.get(closed, CLOSED["switched_off"]))}</p>
-<p>Nothing has been collected. You can still <a href="/demo">try the demo</a>.</p>""", "pilot")
+        return layout("Request a pilot", f"""<div class="wrap narrow page-pad">
+<h1>Request a pilot</h1>
+<div class="notice" role="status"><h2 class="notice-title">Requests are closed for now</h2>
+<p>{e(CLOSED.get(closed, CLOSED["switched_off"]))}</p>
+<p>Nothing has been collected.</p></div>
+<p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/">About DocsDue</a></p>
+</div>""", "pilot")
     def field(name, label, kind="text", maxlength=100, required=True, autocomplete=None, hint=None):
         err = errs.get(name)
         ids = " ".join(x for x in (f"{name}-hint" if hint else "", f"{name}-error" if err else "") if x)
         attrs = (f' maxlength="{maxlength}"' + (" required" if required else "") + (f' autocomplete="{autocomplete}"' if autocomplete else "")
                  + (f' aria-describedby="{ids}"' if ids else "") + (' aria-invalid="true"' if err else ""))
-        ctrl = (f'<textarea id="{name}" name="{name}" rows="5"{attrs}>{e(v.get(name, ""))}</textarea>' if kind == "textarea"
+        ctrl = (f'<textarea id="{name}" name="{name}" rows="6"{attrs}>{e(v.get(name, ""))}</textarea>' if kind == "textarea"
                 else f'<input id="{name}" name="{name}" type="{kind}" value="{e(v.get(name, ""))}"{attrs}>')
-        return (f'<div class="field"><label for="{name}">{label}{"" if required else " (optional)"}</label>'
+        return (f'<div class="field{" has-error" if err else ""}"><label for="{name}">{label}{"" if required else " <span class=\"optional\">(optional)</span>"}</label>'
                 + (f'<p class="hint" id="{name}-hint">{hint}</p>' if hint else "")
-                + (f'<p class="error" id="{name}-error">{e(err)}</p>' if err else "") + ctrl + "</div>")
-    summary = (f'<div class="flag" role="alert"><p><strong>Please check the form.</strong></p><ul>'
+                + (f'<p class="error" id="{name}-error"><span class="visually-hidden">Error: </span>{e(err)}</p>' if err else "") + ctrl + "</div>")
+    summary = (f'<div class="flag summary" role="alert" tabindex="-1" autofocus><h2 class="summary-title">Please check the form.</h2><ul>'
                + "".join(f'<li><a href="#{k}">{e(m)}</a></li>' for k, m in errs.items() if k != "_form") + "</ul></div>") if errs else ""
-    fail = f'<p class="flag" role="alert">{e(failure)}</p>' if failure else ""
+    fail = f'<div class="flag" role="alert"><p>{e(failure)}</p></div>' if failure else ""
     consent_err = errs.get("consent")
-    return layout("Request a pilot", f"""<h1>Request a pilot</h1>
+    return layout("Request a pilot", f"""<div class="wrap page-pad pilot-grid">
+<div class="pilot-main">
+<h1>Request a pilot</h1>
 <p class="lede">Tell us who you are and we will reply by email. Nothing is sent to you automatically, and nothing is shared or sold. Read the <a href="/privacy">privacy notice</a> first.</p>
 {fail}{summary}
 <form method="post" action="/pilot" class="form" novalidate>
@@ -94,23 +160,43 @@ def pilot_form(token: str, closed: str | None = None, errors: dict | None = None
 {field("firm", "Firm", maxlength=150, autocomplete="organization")}
 {field("email", "Work email", kind="email", maxlength=254, autocomplete="email", hint="We use it only to reply to this request.")}
 {field("message", "Anything we should know", kind="textarea", maxlength=2000, required=False, hint="Up to 2,000 characters. Please do not include client details.")}
-<div class="field check"><input id="consent" name="consent" type="checkbox" value="yes" required{' aria-invalid="true" aria-describedby="consent-error"' if consent_err else ""}><label for="consent">I have read the <a href="/privacy">privacy notice</a>.</label>{f'<p class="error" id="consent-error">{e(consent_err)}</p>' if consent_err else ""}</div>
-<p><button type="submit" class="primary">Send request</button></p>
-</form>""", "pilot")
+<div class="field check{" has-error" if consent_err else ""}">{f'<p class="error" id="consent-error"><span class="visually-hidden">Error: </span>{e(consent_err)}</p>' if consent_err else ""}<div class="check-row"><input id="consent" name="consent" type="checkbox" value="yes" required{' aria-invalid="true" aria-describedby="consent-error"' if consent_err else ""}><label for="consent">I have read the <a href="/privacy">privacy notice</a>.</label></div></div>
+<p class="form-actions"><button type="submit" class="primary">Send request</button></p>
+</form>
+</div>
+<aside class="pilot-aside" aria-labelledby="next"><h2 id="next">What happens next</h2>
+<ol class="next">
+<li>We reply by email. Nothing is sent to you automatically.</li>
+<li>Your details are used only to reply about a possible pilot, and are kept for up to 12 months.</li>
+<li>There are no cookies, no analytics and no tracking on this site.</li>
+</ol>
+<p><a href="/privacy">Read the privacy notice</a></p></aside>
+</div>""", "pilot")
 
 
 def pilot_thanks() -> str:
-    return layout("Request received", """<h1>Thank you</h1>
-<p class="ok" role="status">Your request has been saved. We will reply by email. Nothing has been sent to you automatically.</p>
-<p>You can <a href="/demo">go back to the demo</a>.</p>""", "pilot")
+    return layout("Request received", """<div class="wrap narrow page-pad">
+<p class="eyebrow">Request a pilot</p>
+<h1>Request received</h1>
+<div class="ok" role="status"><p><strong>Your request has been saved.</strong> We will reply by email. Nothing has been sent to you automatically.</p></div>
+<p>Thank you. While you wait, the demo shows the review queue, the evidence behind each finding and the chase draft with its approval trail.</p>
+<p class="actions"><a class="btn primary" href="/demo">Back to the demo</a> <a class="btn" href="/">About DocsDue</a></p>
+</div>""", "pilot")
 
 
 def privacy(operator: str | None, contact: str | None, processors: str, retention_days: int) -> str:
     who = e(operator) if operator else "<em>the operator (not yet published: the pilot form stays closed until it is)</em>"
     how = f'<a href="mailto:{e(contact)}">{e(contact)}</a>' if contact else "<em>a contact address (not yet published)</em>"
     months = max(1, round(retention_days / 30.4))
-    return layout("Privacy notice", f"""<h1>Privacy notice</h1>
+    return layout("Privacy notice", f"""<div class="wrap doc page-pad">
+<h1>Privacy notice</h1>
 <p class="muted">Version {NOTICE_VERSION}. This notice covers the "Request a pilot" form only. The demo itself collects nothing about you.</p>
+<aside class="in-short" aria-labelledby="short"><h2 id="short">In short</h2><ul>
+<li>We collect only what you type into the pilot form: your name, firm, work email and message.</li>
+<li>We use it only to reply to you about a possible pilot, and keep it for up to {months} months.</li>
+<li>We do not sell it or share it with anyone else. There are no cookies, no analytics and no tracking.</li>
+</ul></aside>
+
 <h2>Who we are</h2><p>{who} runs this demo site and decides how the information below is used. Contact: {how}.</p>
 <h2>What we collect, and why</h2>
 <p>If you send the pilot form: your name, your firm, your work email and anything you write in the message box. We use it only to reply to you about a possible pilot. Our lawful basis is legitimate interests: replying to a request you chose to send.</p>
@@ -118,7 +204,8 @@ def privacy(operator: str | None, contact: str | None, processors: str, retentio
 <h2>Who sees it</h2><p>Only the operator. It is stored by {e(processors)}. We do not sell it or share it with anyone else, and we do not use it for marketing lists.</p>
 <h2>How long we keep it</h2><p>Up to {months} months after you send it, then it is deleted. You can ask us to delete it sooner.</p>
 <h2>Your rights</h2><p>You can ask to see, correct or delete what we hold about you, or object to our using it, by writing to the contact above. If you are unhappy with how we handle it, you can complain to the Information Commissioner's Office (ico.org.uk).</p>
-<h2>The demo</h2><p>The demo shows fictional clients and documents only. Do not upload or type real client details anywhere on this site.</p>""", "privacy")
+<h2>The demo</h2><p>The demo shows fictional clients and documents only. Do not upload or type real client details anywhere on this site.</p>
+</div>""", "privacy")
 
 
 ERRORS = {404: ("Page not found", "There is nothing at this address."),
@@ -128,9 +215,15 @@ ERRORS = {404: ("Page not found", "There is nothing at this address."),
           429: ("Too many requests", "You are going a little fast. Please wait a moment and try again."),
           500: ("Something went wrong", "That did not work, and nothing was saved. Please try again in a moment."),
           503: ("Down for maintenance", "The demo is closed for a short while. Please try again later.")}
+KICKER = {503: "Maintenance", 429: "Slow down"}
 
 
 def error_page(status: int, detail: str | None = None) -> str:
     title, text = ERRORS.get(status, ERRORS[500])
-    return layout(title, f"""<h1>{e(title)}</h1><p>{e(detail or text)}</p>
-<p><a href="/">Go to the start</a> · <a href="/demo">Try the demo</a></p>""")
+    kicker = KICKER.get(status, f"Error {status if status in ERRORS else 500}")
+    return layout(title, f"""<div class="wrap narrow page-pad error-page">
+<p class="eyebrow">{e(kicker)}</p>
+<h1>{e(title)}</h1>
+<p class="lede">{e(detail or text)}</p>
+<p class="actions"><a class="btn primary" href="/">Go to the start</a> <a class="btn" href="/demo">Try the demo</a></p>
+</div>""")

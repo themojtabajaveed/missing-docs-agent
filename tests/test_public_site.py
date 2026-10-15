@@ -71,7 +71,7 @@ def test_the_site_has_exactly_its_listed_routes_and_no_staff_api():
             else: yield r
     paths = sorted({r.path for r in flat(app.fastapi.routes)})
     assert paths == ["/", "/demo", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz", "/review/static/fonts/{name}", "/review/static/{name}",
-                     "/static/public.css", "/v1/me", "/v1/tenants/{rest:path}"], paths
+                     "/static/{name:path}", "/v1/me", "/v1/tenants/{rest:path}"], paths
     c, _, _ = site()
     for p in ("/review", "/staff", "/u/abc", "/docs", "/openapi.json", "/redoc", "/v1/tenants/" + T + "/jobs/x/uploads"):
         assert c.get(p).status_code == 404, p
@@ -132,7 +132,7 @@ def test_every_page_carries_the_banner_and_no_inline_script_or_style():
 
 def test_the_claims_are_honest():
     c, _, _ = site()
-    box = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.search(r'<section class="honest".*?</section>', c.get("/").text, re.S).group(0)))
+    box = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.search(r'<section class="honest[^"]*".*?</section>', c.get("/").text, re.S).group(0)))
     for must in ("demo on a fixed, fictional dataset", "not deployed to any firm", "no firm is using it", "The system never sends email", "nothing is saved or sent",
                  "not production-ready", "no security certification or compliance accreditation"):
         assert must in box, f"the landing page's honest box says: {must}"
@@ -462,3 +462,29 @@ def test_an_address_is_forgotten_after_an_hour_without_requests():
     assert set(b._b) == {"192.0.2.2", "192.0.2.3"}, "the address idle for over an hour is gone; the one seen 30 minutes ago stays"
     now[0] = 10_000; b.take("192.0.2.3")
     assert set(b._b) == {"192.0.2.3"}
+
+
+# ============================================================================================ the landing page's pictures (M10 craft pass)
+def test_the_landing_pictures_are_real_screenshots_served_as_webp_with_their_size_and_a_description():
+    from PIL import Image
+    c, _, _ = site()
+    shots = ROOT / "src/public/static/shots"
+    man = json.loads((shots / "manifest.json").read_text())
+    assert set(man) == {"queue", "queue-phone", "evidence", "checklist", "chain"}, "made by scripts/capture_product_shots.py from the demo's own screens"
+    for name, m in man.items():
+        r = c.get("/static/shots/" + m["file"])
+        assert r.status_code == 200 and r.headers["content-type"] == "image/webp" and r.content[:4] == b"RIFF" and r.content[8:12] == b"WEBP", name
+        assert "max-age" in r.headers["cache-control"] and len(r.content) < 250_000, name
+        with Image.open(shots / m["file"]) as im:
+            assert im.size == (m["width"] * 2, m["height"] * 2), f"{name}: captured at twice the pixel density of its stated size"
+        assert len(m["alt"]) > 60 and "demo" in m["alt"].lower(), f"{name}: the description says what the picture shows, and that it is the demo"
+    page = c.get("/").text
+    imgs = re.findall(r"<img\b[^>]*>", page)
+    assert len(imgs) == 4, "the hero and the three steps"
+    for tag in imgs:
+        assert re.search(r'\swidth="\d+"', tag) and re.search(r'\sheight="\d+"', tag), "a fixed size: no layout shift while a picture loads"
+        assert re.search(r'\salt="[^"]{60,}"', tag), "every picture is described"
+    assert page.count('loading="lazy"') == 3 and page.count('fetchpriority="high"') == 1, "only the hero loads first"
+    assert '<source media="(max-width: 40rem)" srcset="/static/shots/queue-phone.webp"' in page, "phones get the phone-sized queue"
+    assert c.get("/static/shots/manifest.json").status_code == 404, "the manifest is read by the server, never served"
+    assert c.get("/static/shots/").status_code == 404 and c.get("/static/shots").status_code == 404, "no directory listing"
