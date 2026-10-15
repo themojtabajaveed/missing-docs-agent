@@ -69,6 +69,12 @@ While it has traffic it stays awake. If a visitor arrives while it sleeps, the b
 
 - **Read requests:** `DATABASE_URL=<owner connection string> python -m public.pilot list`. For CSV: `python -m public.pilot export --csv`; formula characters are written as text.
 - **Retention:** run `python -m public.pilot purge --older-than-days 335` at least monthly, so no request is ever older than 12 months, as the privacy notice promises. Delete your emails about a request on the same schedule, and at once when its sender withdraws consent or asks for deletion.
+- **⚑ FLAG: retention, decision needed (not resolved in the integration preview).**
+  - Nothing deletes pilot requests on a schedule. `purge` is a command someone has to run.
+  - The privacy notice (`src/public/legal.py`) and the pilot form (`src/public/pages.py`) both say a request is kept for up to 12 months and then deleted.
+  - That is only true while someone runs the command on time. The integration preview did not add a schedule, and it did not change the public wording.
+  - The privacy notice also says the request is deleted "together with our emails about it". The database purge cannot delete emails in the operator's mailbox; that is a separate manual step.
+  - The founder decides: either a reliable deletion schedule that matches the promise, or wording that matches what actually happens. Either change needs approval of the final user-visible wording.
 - **Kill switches** (Render environment, then redeploy or restart):
   - `MDA_MAINTENANCE=1` shows the maintenance page everywhere except `/healthz`;
   - `DOCSDUE_PILOT_FORM=off` closes the form;
