@@ -38,7 +38,7 @@ This environment's egress policy blocks `database.clamav.net`, so ClamAV has no 
 | `main` `a18c25e` (baseline) | 1,342 passed, 6 xfailed; the 7 ClamAV tests fail for the environment | — |
 | #18 `5f1163e` | **1,344 passed, 0 failed** | #18's escape rewrite matches exactly the same code points as before (all 1,114,112 checked) |
 | #16 `9d3ccac` | All of #16's commits are inside #19's branch (next row) | `make verify-m10` **PASS**: 38 + 6 + 6 tests, lifecycle 29 steps, **30/30** planted defects |
-| #17 `7b7ef11` | Covered by the rehearsal (section 5) | `make verify-m10` **PASS**: 50 + 7 + 6 tests, lifecycle 29 steps, **36/36** planted defects |
+| #17 `7b7ef11` | **1,405 passed, 0 failed** (it contains all of #16) | `make verify-m10` **PASS**: 50 + 7 + 6 tests, lifecycle 29 steps, **36/36** planted defects |
 | #19 `b5109c8` | **1,393 passed, 0 failed** | `make verify-m10` **PASS**: 39 + 6 + 6 tests, lifecycle 29 steps, **30/30** planted defects |
 | #25 `b5d1d3b` (Session C) | **1,367 passed, 0 failed** | `make verify-m0` **PASS** (526 offline); all 374 audit plant sites match `main` |
 | #27 `a425a55` (Session C) | **1,349 passed, 0 failed** | M6 negative check **24/24**, M8 **26/26** |
