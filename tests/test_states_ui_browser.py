@@ -70,7 +70,8 @@ def test_a_screen_that_did_not_load_says_what_happened_and_try_again_works(publi
         view = "Could not load clients: The server had a problem (HTTP 500). Nothing was changed. Try again in a moment."
         assert page.locator(f"text={view}").count() == 1
         line = page.locator("#states [data-state='failed']")
-        assert line.inner_text().startswith("This screen did not load completely. The server had a problem (HTTP 500). Nothing was changed.")
+        assert line.inner_text().startswith("This screen did not load completely.\nTry again") or line.inner_text() == "This screen did not load completely.\nTry again", line.inner_text()
+        assert "HTTP 500" not in line.inner_text(), "the screen already says what happened: the line does not say it twice"
         axe(page, "states-failed", width); no_sideways(page)
         page.unroute("**/v1/tenants/*/clients?limit=200")
         line.locator("button", has_text="Try again").click()
@@ -90,6 +91,21 @@ def test_a_screen_whose_request_got_no_answer_says_so(public, browser):
         page.evaluate(f"location.hash = '#/job/{job}/review'")
         page.wait_for_selector("text=The server did not answer. Nothing was changed. Try again in a moment.")
         assert page.locator("#states [data-state='failed'] button", has_text="Try again").count() == 1
+    finally: ctx.close()
+
+
+def test_a_part_the_screen_does_not_mention_is_named_in_the_line(public, browser):
+    base, _ = public
+    ctx, _ = guarded(browser, "desktop")
+    try:
+        page = ctx.new_page(); demo(page, base)
+        wrong = next(x for x in SNAP["responses"][QPATH]["json"]["items"] if x["exception"]["code"] == "wrong_period")
+        page.route("**/extraction", lambda r: fail(r))                         # the evidence page carries on without the extracted values
+        page.evaluate(f"location.hash = '#/job/{wrong['id']}/review'")
+        page.wait_for_selector("section[aria-label='Finding']")
+        line = page.locator("#states [data-state='failed']")
+        line.wait_for()
+        assert "The server had a problem (HTTP 500). Nothing was changed." in line.inner_text(), "the screen says nothing about it, so the line does"
     finally: ctx.close()
 
 

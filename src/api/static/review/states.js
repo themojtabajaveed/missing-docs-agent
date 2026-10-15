@@ -30,6 +30,8 @@
     page.insertBefore(line, page.firstChild);
     return line;
   }
+  // whether the screen already says it in its own words (then the line only offers the next step, and nothing is said twice)
+  const shown = (text) => { const m = document.getElementById("main"); return !!m && (m.textContent || "").includes(text); };
   // ask the screen to load what it shows again: the same as arriving at this address (app.js listens for hashchange)
   function reload() { failed = null; draw(); window.dispatchEvent(new HashChangeEvent("hashchange")); }
   function draw() {
@@ -41,7 +43,7 @@
     if (signedOut) out.push(say("signed-out", "signed-out", "Your sign-in has ended.", "Nothing you decided is lost. Open a new sign-in link to carry on."));
     if (failed && navigator.onLine !== false && !signedOut) out.push(failed.kind === "not_found"
       ? say("failed", "not-found", DEMO ? "This job is not in the demo dataset." : "This job could not be found.", null, h("a", { href: "#/queue", class: "btn" }, "Back to the queue"))
-      : say("failed", "failed", "This screen did not load completely.", failed.text, h("button", { type: "button", onclick: reload }, "Try again")));
+      : say("failed", "failed", "This screen did not load completely.", shown(failed.text) ? null : failed.text, h("button", { type: "button", onclick: reload }, "Try again")));
     box.replaceChildren(...out);
   }
 
@@ -52,7 +54,7 @@
     if (d.method !== "GET" || !LOADS.has(d.kind) || failed) return;                  // a decision that failed is reported by the screen itself
     if (d.kind === "not_found" && !/^\/jobs\/[^/]+$/.test(d.path || "")) return;     // only the job itself missing means "not here"
     failed = { kind: d.kind, text: d.text };
-    draw();
+    setTimeout(draw, 0);                                                              // after the screen has drawn its own words, if any
   });
   document.addEventListener("docsdue:route-start", () => { if (failed) { failed = null; draw(); } });
   window.addEventListener("offline", draw);
