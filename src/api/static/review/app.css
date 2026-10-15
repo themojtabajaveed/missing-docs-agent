@@ -276,3 +276,10 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
 .donefornow { margin: 0 0 1rem; padding: .8rem 1rem; background: var(--card); border: 1px solid var(--rule); border-left: 3px solid var(--green); border-radius: 0 8px 8px 0; }
 .donefornow .dn-t { font-weight: 600; font-size: 1.05rem; margin: 0 0 .2rem; }
 .rows li.empty p { margin: 0 0 .6rem; }
+
+/* UX P1.6: honest states */
+.problem { max-width: 40rem; padding: 1.2rem 1.4rem; background: var(--card); border: 1px solid var(--rule); border-left: 3px solid var(--red); border-radius: 0 10px 10px 0; }
+.problem[data-problem="not-in-demo"] { border-left-color: var(--accent); }
+.problem h1 { font-size: 1.4rem; margin-bottom: .4rem; }
+.problem .what { font-size: 1.05rem; font-weight: 500; }
+.status p.offline { border-left-color: var(--ink); background: var(--soft); font-weight: 600; }

@@ -182,6 +182,7 @@ MUT = [
       'el.querySelectorAll("button:not([data-nav-only])").forEach(b => { b.title = DEMO_NOTE; });', [TU], ["every_action_is_off"]),
     M("ui: the queue's Gmail button is live in the demo", JS, 'disabled: !approved || DEMO, "aria-disabled": String(!approved || DEMO), "data-gmail": "preview"', 'disabled: !approved, "aria-disabled": String(!approved), "data-gmail": "preview"', [TU], ["every_action_is_off"]),
     M("ui: no waking-up message", JS, 'say("Waking up the demo server, this can take about a minute…", false, "waking")', 'say("")', [TU], ["waking_up"]),
+    M("ui: a failure does not say whether anything was lost", JS, 'h("p", { class: "small muted", text: lost + " " + todo }),', "", [TU], ["whether_anything_was_lost"]),
     M("ui: the queue never says it is done", JS, "    if (need) return null;\n", "    return null;\n", [TU], ["says_when_it_is_done"]),
     M("ui: single-key shortcuts cannot be turned off", JS, "    if (!S.single || k.length !== 1) return;\n", "    if (k.length !== 1) return;\n", [TU], ["single_keys_can_be_turned_off"]),
     M("ui: Ctrl K opens no palette", JS, 'ev.preventDefault(); if (!document.querySelector("dialog[open]")) palette(); return; }', "return; }", [TU], ["palette_and_sheet"]),

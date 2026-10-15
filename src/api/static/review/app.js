@@ -41,6 +41,7 @@
     try { return await promise; } finally { clearTimeout(t); }
   }
   async function api(method, path, body, raw) {
+    if (navigator.onLine === false) { const err = new Error("You are offline"); err.offline = true; throw err; }
     const r = await slow(fetch("/v1/tenants/" + S.tenant + path, {
       method, headers: Object.assign(S.token ? { Authorization: "Bearer " + S.token } : {}, body ? { "Content-Type": "application/json" } : {}),
       body: body ? JSON.stringify(body) : undefined, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }));
@@ -112,6 +113,18 @@
     const t = setTimeout(() => { if (parent.isConnected) parent.append(make()); }, ms === undefined ? 1000 : ms);
     return () => clearTimeout(t);
   }
+  // UX P1.6: every failure says what happened, whether anything was lost, and what to do, with a way to try again
+  function problem(title, e) {
+    const notInDemo = DEMO && e && e.status === 404;
+    const signedOut = !DEMO && e && e.status === 401;
+    const what = notInDemo ? "This job is not in the demo dataset." : signedOut ? "Your sign-in has ended." : e && e.offline ? "You are offline." : (e && e.message ? e.message + "." : "Something went wrong.");
+    const lost = DEMO ? "Nothing in the demo is saved, so nothing is lost." : "Nothing you decided is lost: each decision is saved the moment you make it.";
+    const todo = notInDemo ? "Go back to the queue to choose a job." : signedOut ? "Open a new sign-in link to carry on." : "Try again in a moment.";
+    return h("div", { class: "problem", role: "alert", "data-problem": notInDemo ? "not-in-demo" : signedOut ? "signed-out" : "error" },
+      h("h1", { text: notInDemo ? "Not in the demo" : title }), h("p", { class: "what", text: what }), h("p", { class: "small muted", text: lost + " " + todo }),
+      h("div", { class: "buttons" }, notInDemo || signedOut ? null : h("button", { type: "button", class: "primary", "data-nav-only": true, onclick: () => route() }, "Try again"),
+        h("a", { class: "btn", href: "#/queue" }, "Back to the queue")));
+  }
   function busy(on) { const m = main(); if (m) m.toggleAttribute("aria-busy", !!on); }
   function toggleForm(holder, makeForm) {
     const open = holder.querySelector("form"); if (open) { open.remove(); return; }
@@ -150,7 +163,7 @@
     const m = main();
     let cancel = () => {};
     if (!S.q) { m.replaceChildren(h("h1", { text: "Review queue" })); cancel = later(m, () => h("p", { class: "muted loading", text: "Loading the queue…" })); }
-    try { await loadQueue(!keepSel); } catch (e) { cancel(); m.replaceChildren(h("h1", { text: "Review queue" }), h("p", { class: "flag", text: "Could not load the queue: " + e.message })); return; }
+    try { await loadQueue(!keepSel); } catch (e) { cancel(); m.replaceChildren(problem("Could not load the queue", e)); return; }
     cancel();
     const q = S.q, rows = visible();
     if (S.sel >= rows.length) S.sel = Math.max(0, rows.length - 1);
@@ -351,7 +364,7 @@
     const m = main(); busy(true); const cancel = later(m, () => h("p", { class: "muted loading", text: "Loading the evidence…" }));
     let q, c, j;
     try { q = await loadQueue(); j = await api("GET", "/jobs/" + jid); c = await api("GET", "/jobs/" + jid + "/requirements"); }
-    catch (e) { cancel(); busy(false); m.replaceChildren(h("h1", { text: "Not available" }), h("p", { text: e.message })); return; }
+    catch (e) { cancel(); busy(false); m.replaceChildren(problem("Could not open this job", e)); return; }
     cancel(); busy(false);
     const r = q.items.find(x => x.id === jid) || null;
     const exc = r ? r.exception : { code: "needs_review", item: null, document: null };
@@ -494,7 +507,7 @@
     const m = main(); busy(true); const cancel = later(m, () => h("p", { class: "muted loading", text: "Loading the draft…" }));
     let q, drafts, c, j;
     try { q = await loadQueue(); j = await api("GET", "/jobs/" + jid); drafts = (await api("GET", "/jobs/" + jid + "/drafts")).items; c = await api("GET", "/jobs/" + jid + "/requirements"); }
-    catch (e) { cancel(); busy(false); m.replaceChildren(h("h1", { text: "Not available" }), h("p", { text: e.message })); return; }
+    catch (e) { cancel(); busy(false); m.replaceChildren(problem("Could not open this job", e)); return; }
     cancel(); busy(false);
     const r = q.items.find(x => x.id === jid);
     const d = drafts[0];
@@ -866,6 +879,8 @@
       S.wired = true;
       window.addEventListener("hashchange", () => { if (!DEMO && takeToken()) { start().catch(e => say(e.message, true)); return; } route(); });
       document.addEventListener("keydown", onKey);
+      window.addEventListener("offline", () => say("You are offline. Nothing is lost; this screen refreshes when you are back.", false, "offline"));
+      window.addEventListener("online", () => { route().then(() => say("Back online. This screen has been refreshed.")); });
       document.querySelector(".skip").addEventListener("click", (ev) => { ev.preventDefault(); main().focus(); });
     }
     await route();

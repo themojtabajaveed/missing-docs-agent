@@ -264,6 +264,32 @@ def test_the_queue_says_when_it_is_done_and_every_row_reads_its_deadline(public,
 
 
 @pytest.mark.parametrize("width", list(WIDTHS))
+def test_failures_say_what_happened_whether_anything_was_lost_and_what_to_do(public, browser, width):
+    """UX P1.6: a job outside the demo dataset says so; a server error says what happened, that nothing is lost, and offers Try again
+    (which works once the server answers); going offline is announced, and the screen refreshes when the connection is back."""
+    base, _ = public
+    ctx, net = guarded(browser, width, bypass=True)
+    try:
+        page = ctx.new_page()
+        q = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
+        page.goto(base + "/demo#/job/00000000-0000-4000-8000-000000000999/review"); page.wait_for_selector("[data-problem='not-in-demo']")
+        assert "This job is not in the demo dataset." in page.locator(".problem").inner_text()
+        axe(page, "demo-not-in-demo", width)
+        page.route("**/v1/tenants/*/jobs/*", lambda route: route.fulfill(status=500, content_type="application/json", body='{"error": "internal_error"}'))
+        page.goto(f"{base}/demo#/job/{q[0]['id']}/review"); page.wait_for_selector("[data-problem='error']")
+        txt = page.locator(".problem").inner_text()
+        assert "internal error." in txt and "Nothing in the demo is saved, so nothing is lost." in txt, txt
+        page.unroute("**/v1/tenants/*/jobs/*")
+        page.locator(".problem button:has-text('Try again')").click(); page.wait_for_selector("[data-why], section[aria-label='Finding']")
+        page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        ctx.set_offline(True); page.wait_for_selector("#status p.offline")
+        assert "You are offline." in page.locator("#status").inner_text()
+        ctx.set_offline(False); page.wait_for_selector("text=Back online.")
+        assert net["blocked"] == []
+    finally: ctx.close()
+
+
+@pytest.mark.parametrize("width", list(WIDTHS))
 def test_the_demo_can_be_explored_but_every_action_is_off(public, browser, width):
     base, _ = public
     ctx, net = guarded(browser, width, bypass=True)
