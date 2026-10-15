@@ -1,0 +1,57 @@
+/home/user/missing-docs-agent/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+landing         320  axe 0 violations, 0 to review; sideways False
+landing         390  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 11 stops; spacing sideways False, clipped 0; sideways False
+landing        1280  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 11 stops; spacing sideways False, clipped 0; sideways False
+pilot           320  axe 0 violations, 1 to review; sideways False
+pilot           390  axe 0 violations, 1 to review; small targets failing 0; focus problems 0 of 12 stops; spacing sideways False, clipped 0; sideways False
+pilot          1280  axe 0 violations, 1 to review; small targets failing 0; focus problems 0 of 12 stops; spacing sideways False, clipped 0; sideways False
+pilot-errors    320  axe 0 violations, 1 to review; sideways False
+pilot-errors    390  axe 0 violations, 1 to review; small targets failing 0; focus problems 0 of 16 stops; spacing sideways False, clipped 0; sideways False
+pilot-errors   1280  axe 0 violations, 1 to review; small targets failing 0; focus problems 0 of 16 stops; spacing sideways False, clipped 0; sideways False
+pilot_request failed reason=RuntimeError
+pilot-failure   320  axe 0 violations, 1 to review; sideways False
+pilot_request failed reason=RuntimeError
+pilot-failure   390  axe 0 violations, 1 to review; small targets failing 0; focus problems 0 of 12 stops; spacing sideways False, clipped 0; sideways False
+pilot_request failed reason=RuntimeError
+pilot-failure  1280  axe 0 violations, 1 to review; small targets failing 0; focus problems 0 of 12 stops; spacing sideways False, clipped 0; sideways False
+pilot-closed    320  axe 0 violations, 0 to review; sideways False
+pilot-closed    390  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 8 stops; spacing sideways False, clipped 0; sideways False
+pilot-closed   1280  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 8 stops; spacing sideways False, clipped 0; sideways False
+pilot-thanks    320  axe 0 violations, 0 to review; sideways False
+pilot-thanks    390  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 8 stops; spacing sideways False, clipped 0; sideways False
+pilot-thanks   1280  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 8 stops; spacing sideways False, clipped 0; sideways False
+privacy         320  axe 0 violations, 0 to review; sideways False
+privacy         390  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 7 stops; spacing sideways False, clipped 0; sideways False
+privacy        1280  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 7 stops; spacing sideways False, clipped 0; sideways False
+terms           320  axe 0 violations, 0 to review; sideways False
+terms           390  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 9 stops; spacing sideways False, clipped 0; sideways False
+terms          1280  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 9 stops; spacing sideways False, clipped 0; sideways False
+cookies         320  axe 0 violations, 0 to review; sideways False
+cookies         390  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 7 stops; spacing sideways False, clipped 0; sideways False
+cookies        1280  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 7 stops; spacing sideways False, clipped 0; sideways False
+refunds         320  axe 0 violations, 0 to review; sideways False
+refunds         390  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 7 stops; spacing sideways False, clipped 0; sideways False
+refunds        1280  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 7 stops; spacing sideways False, clipped 0; sideways False
+accessibility   320  axe 0 violations, 0 to review; sideways False
+accessibility   390  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 7 stops; spacing sideways False, clipped 0; sideways False
+accessibility  1280  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 7 stops; spacing sideways False, clipped 0; sideways False
+not-found       320  axe 0 violations, 0 to review; sideways False
+not-found       390  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 7 stops; spacing sideways False, clipped 0; sideways False
+not-found      1280  axe 0 violations, 0 to review; small targets failing 0; focus problems 0 of 7 stops; spacing sideways False, clipped 0; sideways False
+maintenance     320  axe 1 violations, 0 to review; sideways False
+maintenance     390  axe 1 violations, 0 to review; small targets failing 2; focus problems 0 of 7 stops; spacing sideways False, clipped 0; sideways False
+maintenance    1280  axe 1 violations, 0 to review; small targets failing 2; focus problems 0 of 7 stops; spacing sideways False, clipped 0; sideways False
+demo-queue      320  axe 0 violations, 1 to review; sideways False
+demo-queue      390  axe 0 violations, 1 to review; small targets failing 0; focus problems 0 of 11 stops; spacing sideways False, clipped 5; sideways False
+demo-queue     1280  axe 0 violations, 2 to review; small targets failing 0; focus problems 0 of 11 stops; spacing sideways False, clipped 0; sideways False
+demo-clients    320  axe 0 violations, 1 to review; sideways False
+demo-clients    390  axe 0 violations, 1 to review; small targets failing 0; focus problems 0 of 34 stops; spacing sideways False, clipped 2; sideways False
+demo-clients   1280  axe 0 violations, 2 to review; small targets failing 0; focus problems 0 of 34 stops; spacing sideways False, clipped 0; sideways False
+demo-review     320  axe 0 violations, 1 to review; sideways False
+demo-review     390  axe 0 violations, 1 to review; small targets failing 0; focus problems 0 of 13 stops; spacing sideways False, clipped 0; sideways False
+demo-review    1280  axe 0 violations, 2 to review; small targets failing 0; focus problems 0 of 13 stops; spacing sideways False, clipped 0; sideways False
+demo-draft      320  axe 0 violations, 1 to review; sideways False
+demo-draft      390  axe 0 violations, 1 to review; small targets failing 0; focus problems 0 of 12 stops; spacing sideways False, clipped 0; sideways False
+demo-draft     1280  axe 0 violations, 2 to review; small targets failing 0; focus problems 0 of 12 stops; spacing sideways False, clipped 0; sideways False
+wrote artifacts/compliance/a11y/report.json

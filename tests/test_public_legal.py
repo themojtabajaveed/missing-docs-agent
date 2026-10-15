@@ -15,8 +15,8 @@ from public import app as P, business, legal, pages
 from public.settings import Settings, from_env
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-LEGAL = ("/privacy", "/terms", "/cookies", "/refunds")
-TITLES = {"/privacy": "Privacy notice", "/terms": "Terms of use", "/cookies": "Cookies", "/refunds": "Refunds"}
+LEGAL = ("/privacy", "/terms", "/cookies", "/refunds", "/accessibility")
+TITLES = {"/privacy": "Privacy notice", "/terms": "Terms of use", "/cookies": "Cookies", "/refunds": "Refunds", "/accessibility": "Accessibility"}
 HTML = ("/", "/pilot", "/pilot/thanks", *LEGAL, "/no-such-page")
 
 
@@ -207,6 +207,24 @@ def test_the_cookie_page_says_what_the_site_does_and_why_there_is_no_banner():
         assert must in t, must
     for path in (*HTML, "/demo", "/static/public.css"):
         assert "set-cookie" not in c.get(path).headers, path
+
+
+def test_the_accessibility_statement_says_how_it_was_tested_and_what_still_fails():
+    c, _ = live()
+    t = text(c.get("/accessibility").text)
+    for must in ("WCAG) 2.2 at level AA", "does not meet all of it yet", f"Last tested on {legal.A11Y_TESTED}", "axe-core 4.10.3", "320, 390 and 1280 pixels",
+                 "keyboard walk", "Automated checks cannot find every problem", "No one has tested the site with a screen reader", "only in Chromium",
+                 f"email {business.CONTACT_EMAIL}", "another format"):
+        assert must in t, must
+    for where, what, sc in legal.A11Y_KNOWN:
+        assert f"{where}: {what} ({sc})" in t, what
+    open_findings = sorted({sc.split(" ")[0] for _, _, sc in legal.A11Y_KNOWN})
+    assert open_findings == ["1.4.12", "2.1.4", "2.5.8", "4.1.2"], \
+        "the open findings of docs/compliance/ACCESSIBILITY_AUDIT.md: when one is fixed, remove it from the statement and from this list together"
+    assert not re.search(r"fully (meets|accessible|compliant)|\bconforms\b|accessible to everyone|WCAG[- ]compliant", t, re.I)
+    audit = (ROOT / "docs/compliance/ACCESSIBILITY_AUDIT.md").read_text()
+    for _, _, sc in legal.A11Y_KNOWN:
+        assert sc.split(" ")[0] in audit, f"{sc}: the statement's known problems come from the audit"
 
 
 def test_the_refunds_page_sells_nothing():
