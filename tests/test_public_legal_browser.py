@@ -1,0 +1,99 @@
+"""The public site's legal pages and storage promises in a real browser (Playwright Chromium) against the real app under uvicorn. Part of:
+make test-compliance-ui.
+
+Checked at 390 px and 1280 px: each legal page shows the banner, its heading, the draft label and the footer's business line, does not scroll
+sideways, and has no axe-core violation of the WCAG 2.0, 2.1 or 2.2 A and AA rules. Across every public page and the demo's screens: no
+cookie, no local storage, session storage, IndexedDB or Cache Storage, and no request to another origin, which is what the cookies page
+promises. Writes screenshots and the axe results when MDA_COMPLIANCE_OUT is set (make test-compliance-ui: artifacts/compliance/browser/)."""
+import itertools, json, os, pathlib, re, socket, threading, time
+import pytest, uvicorn
+from public import app as P, business, pages
+from public.settings import Settings
+from test_staff_ui_browser import browser, no_sideways                     # noqa: F401 (fixture)
+from test_handoff_ui_browser import guarded
+from test_upload_page_browser import axe_source, WIDTHS
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
+OUT = pathlib.Path(os.environ["MDA_COMPLIANCE_OUT"]) if os.environ.get("MDA_COMPLIANCE_OUT") else None
+LEGAL = {"/privacy": "Privacy notice", "/terms": "Terms of use", "/cookies": "Cookies", "/refunds": "Refunds"}
+WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]
+RESULTS = []
+
+
+class Store:
+    def __init__(self): self.rows = []
+    def __call__(self, url, values, notice, per_day, total): self.rows.append(values); return "00000000-0000-4000-8000-000000000001"
+
+
+@pytest.fixture(scope="module")
+def site():
+    ticks = itertools.count()
+    settings = Settings(database_url="postgresql://fake.invalid/db", operator_name=business.OPERATOR_NAME, contact_email=business.CONTACT_EMAIL,
+                        form_secret=b"c" * 32, pages_burst=5000, pages_per_minute=60000, per_ip_pilot_per_hour=100)
+    app = P.create_public_app(settings, store=Store(), clock=lambda: time.time() + 5 * next(ticks))
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", access_log=False))
+    t = threading.Thread(target=srv.run, daemon=True); t.start()
+    for _ in range(200):
+        if srv.started: break
+        time.sleep(0.05)
+    yield f"http://127.0.0.1:{port}"
+    srv.should_exit = True; t.join(10)
+
+
+def wcag_axe(page, name, width):
+    """axe-core 4.10.3 (pinned, checksummed) with every WCAG A and AA rule of 2.0, 2.1 and 2.2: any violation fails, whatever its impact."""
+    page.add_script_tag(content=axe_source())
+    res = page.evaluate("async (tags) => await axe.run(document, {runOnly: {type: 'tag', values: tags}, resultTypes: ['violations']})", WCAG)
+    found = [{"id": v["id"], "impact": v["impact"], "help": v["help"], "nodes": [n["target"] for n in v["nodes"]][:5]} for v in res["violations"]]
+    RESULTS.append({"page": name, "width": width, "axe_version": res["testEngine"]["version"], "tags": WCAG, "violations": found})
+    if OUT:
+        (OUT / "screenshots").mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(OUT / "screenshots" / f"{name}-{width}.png"), full_page=True)
+        (OUT / "axe_results.json").write_text(json.dumps(RESULTS, indent=1) + "\n")
+    return found
+
+
+STORED = """async () => ({cookie: document.cookie, local: localStorage.length, session: sessionStorage.length,
+                     idb: (indexedDB.databases ? (await indexedDB.databases()).length : 0), caches: (await caches.keys()).length})"""
+
+
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_the_legal_pages_are_accessible_and_say_who_runs_the_site(site, browser, width):
+    ctx, net = guarded(browser, width, bypass=True)                     # bypass ONLY so axe can be injected; the CSP is asserted below
+    try:
+        page = ctx.new_page()
+        for path, heading in LEGAL.items():
+            r = page.goto(site + path)
+            assert r.headers["content-security-policy"] == P.CSP and "set-cookie" not in r.headers, path
+            page.wait_for_selector(f"h1:has-text('{heading}')")
+            assert page.locator(".demo-banner").inner_text().startswith(pages.BANNER), path
+            assert "Draft: not yet reviewed by a solicitor." in page.locator("main").inner_text(), path
+            foot = page.locator("footer .foot-business").inner_text()
+            assert business.operated_by() in foot and business.LOCATION in foot and business.CONTACT_EMAIL in foot, path
+            no_sideways(page)
+            found = wcag_axe(page, "legal" + path.replace("/", "-"), width)
+            assert not found, f"{path} at {width}: {found}"
+        assert net["blocked"] == [] and ctx.cookies() == []
+    finally: ctx.close()
+
+
+def test_no_page_or_demo_screen_stores_anything_on_the_device(site, browser):
+    ctx, net = guarded(browser, "desktop")
+    try:
+        page = ctx.new_page()
+        q = SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]
+        visits = [("/", "h1"), ("/pilot", "h1"), ("/privacy", "h1"), ("/terms", "h1"), ("/cookies", "h1"), ("/refunds", "h1"), ("/no-such-page", "h1"),
+                  ("/demo", "ol#rows li[data-job]"), ("/demo#/clients", "#client-rows li[data-client]"),
+                  (f"/demo#/job/{q[0]['id']}/review", "section[aria-label='Finding'], main h1, main h2"), (f"/demo#/job/{q[0]['id']}/draft", "main h2")]
+        for path, ready in visits:
+            page.goto(site + path); page.wait_for_selector(ready)
+            if path == "/demo": page.keyboard.press("j"); page.keyboard.press("k")
+            stored = page.evaluate(STORED)
+            assert stored == {"cookie": "", "local": 0, "session": 0, "idb": 0, "caches": 0}, (path, stored)
+        assert ctx.cookies() == [], "no cookie was ever set"
+        assert net["blocked"] == [] and net["gmail"] == [], f"nothing was requested from another origin: {net}"
+        assert re.search(r"localStorage|indexedDB", (ROOT / "src/api/static/review/app.js").read_text()) is None, \
+            "the review script never touches local storage or IndexedDB (its sessionStorage use is for the staff sign-in, never in the demo)"
+    finally: ctx.close()

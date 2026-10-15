@@ -59,7 +59,7 @@ def validate(form: dict) -> tuple[dict, dict]:
     em = out.get("email", "")
     if em and "email" not in errors and (not EMAIL.fullmatch(em) or "\n" in get("email") or "\r" in get("email")):
         errors["email"] = "Enter one email address, like name@firm.co.uk."
-    if get("consent") != "yes": errors["consent"] = "Tick to confirm you have read the privacy notice."
+    if get("consent") != "yes": errors["consent"] = "Tick to confirm you agree to us using these details to reply to you."
     return out, errors
 
 

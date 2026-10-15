@@ -351,7 +351,7 @@ M10_EVIDENCE := artifacts/milestones/M10
 # The site over HTTP without a database: routes, headers, banner, honest claims, the read-only dataset, the form, limits and every abuse case.
 test-public:
 	mkdir -p $(M10_EVIDENCE)
-	$(M2_PYTEST) tests/test_public_site.py tests/test_product_name.py --junitxml=$(M10_EVIDENCE)/public_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public.log
+	$(M2_PYTEST) tests/test_public_site.py tests/test_product_name.py tests/test_public_legal.py --junitxml=$(M10_EVIDENCE)/public_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public.log
 
 # The site's storage on a real PostgreSQL 16: the SQL, the least-privilege login, caps under a race, the operator's command line.
 test-public-db:
@@ -384,3 +384,25 @@ negative-check-m10:
 
 verify-m10: test-public test-public-db test-public-ui evidence-m10 negative-check-m10
 	$(PY) scripts/m10_audit.py verify
+
+# ------------------------------------------------------------------------------------------------ Compliance pass (session D): legal pages, business details, consent
+# Evidence goes to artifacts/compliance/. The legal pages are DRAFTS that no solicitor has reviewed; each page says so. Nothing is deployed.
+COMPLIANCE_EVIDENCE := artifacts/compliance
+.PHONY: test-compliance test-compliance-ui negative-check-compliance verify-compliance
+
+# The legal pages, the business details (one constant each), the pilot form's fields and consent, and the public site's own tests beside them.
+test-compliance:
+	mkdir -p $(COMPLIANCE_EVIDENCE)
+	$(M2_PYTEST) tests/test_public_legal.py tests/test_public_site.py --junitxml=$(COMPLIANCE_EVIDENCE)/legal_junit.xml 2>&1 | tee $(COMPLIANCE_EVIDENCE)/legal.log
+
+# The legal pages in Chromium at 390 px and 1280 px (axe-core, every WCAG 2.0/2.1/2.2 A and AA rule), and no storage on the device anywhere.
+test-compliance-ui:
+	rm -rf $(COMPLIANCE_EVIDENCE)/browser; mkdir -p $(COMPLIANCE_EVIDENCE)/browser
+	MDA_COMPLIANCE_OUT=$(COMPLIANCE_EVIDENCE)/browser $(M2_PYTEST) tests/test_public_legal_browser.py --junitxml=$(COMPLIANCE_EVIDENCE)/legal_ui_junit.xml 2>&1 | tee $(COMPLIANCE_EVIDENCE)/legal_ui.log
+
+# Plant defects one at a time in a copy of the tree (an invented address, a pre-ticked box, an EU-only claim, ...); each must fail a named test.
+negative-check-compliance:
+	$(PY) scripts/compliance_audit.py negative-check
+
+verify-compliance: test-compliance test-compliance-ui negative-check-compliance
+	$(PY) scripts/compliance_audit.py verify

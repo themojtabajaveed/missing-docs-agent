@@ -207,7 +207,7 @@ Sources used for the rules:
 
 - **Run it locally:** `make demo-public`, or `cd src && MDA_PUBLIC_DEMO=1 python -m public.serve`, then open http://127.0.0.1:8080. It is a separate app: no staff API, no sign-in, no uploads, no model call, nothing sent.
 - **The demo** is a fixed synthetic dataset (20 fictional VAT jobs) recorded from the dense demo by `make demo-snapshot`, and served read-only. Every action shows "Demo only: nothing is saved or sent".
-- **The pilot form** stays closed until `DATABASE_URL`, `DOCSDUE_OPERATOR_NAME` and `DOCSDUE_CONTACT_EMAIL` are set (see `.env.example`). The SQL is in `db/public/`. Read requests with `python -m public.pilot list` (from `src/`).
+- **The pilot form** stays closed until `DATABASE_URL` is set (see `.env.example`). Who runs the site, the contact address and the hosting are constants in `src/public/business.py`; the legal pages (privacy, terms, cookies, refunds) are drafts in `src/public/legal.py`, not yet reviewed by a solicitor. The SQL is in `db/public/`. Read requests with `python -m public.pilot list` (from `src/`).
 - **Deploying** is the founder's manual step, after approval: `docs/DEPLOY_DEMO.md` (`render.yaml` and `requirements-public.txt` are ready; nothing has been deployed). Before recording, wake it with `python scripts/warmup.py <url>`.
 - More: ADR-016 and `docs/milestones/M10.md`.
 
