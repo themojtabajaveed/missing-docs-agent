@@ -29,6 +29,13 @@
     const s = document.getElementById("status"); s.replaceChildren(h("p", { class: error ? "error" : "", text }));
   }
   async function api(method, path, body, raw) {
+    const write = method !== "GET";
+    if (write && S.writing) throw Object.assign(new Error(""), { ignored: true });   // a second press while a write is in flight: ignored
+    if (write) { S.writing = true; main().setAttribute("aria-busy", "true"); }
+    try { return await request(method, path, body, raw); }
+    finally { if (write) { S.writing = false; main().removeAttribute("aria-busy"); } }
+  }
+  async function request(method, path, body, raw) {
     let r;
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
     try {
@@ -66,11 +73,9 @@
     return f;
   }
   async function act(fn, ok) {
-    if (S.busy) return;                                                    // a second press while the first request is in flight is ignored
-    S.busy = true; main().setAttribute("aria-busy", "true");
+    // one write at a time (api() ignores a second one while the first is in flight); reads and the refresh after a write never block a press
     try { say("Working…"); await fn(); if (ok) say(ok); }
-    catch (e) { if (e.status === 401) signedOutScreen(); else { say(e.message, true); if (e.status === 409) await route(); } }
-    finally { S.busy = false; main().removeAttribute("aria-busy"); }
+    catch (e) { if (e.ignored) return; if (e.status === 401) signedOutScreen(); else { say(e.message, true); if (e.status === 409) await route(); } }
   }
 
   // ---------------------------------------------------------------- board
