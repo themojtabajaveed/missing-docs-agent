@@ -124,3 +124,18 @@ def test_the_form_end_to_end_stores_exactly_one_row(site_db):
     assert rows(site_db["owner"]) == [(*GOOD.values(), "2026-10-14")]
     r = c.post("/pilot", data={"t": t, "website": "", **GOOD, "email": "bad", "consent": "yes"}, follow_redirects=False)
     assert r.status_code == 422 and len(rows(site_db["owner"])) == 1
+
+
+def test_timeouts_are_set_inside_each_transaction(site_db):
+    """Review finding (pooler): the statement and lock timeouts are SET LOCAL at the start of each transaction, so they hold behind a
+    transaction pooler and end with the transaction."""
+    con = pilot.connect(site_db["app"])
+    try:
+        with con, con.cursor() as cur:
+            pilot.timeouts(cur)
+            cur.execute("SHOW statement_timeout"); assert cur.fetchone()[0] == "5s"
+            cur.execute("SHOW lock_timeout"); assert cur.fetchone()[0] == "2s"
+        with con, con.cursor() as cur:
+            cur.execute("SHOW statement_timeout"); assert cur.fetchone()[0] == "0", "SET LOCAL ends with its transaction"
+    finally: con.close()
+    assert pilot.store(site_db["app"], GOOD, "v", 50, 2000)

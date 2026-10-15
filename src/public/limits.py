@@ -1,11 +1,11 @@
 """Per-IP rate limits for the public site, kept in memory (one instance; nothing about a visitor is stored). Token buckets, bounded in size so a
-flood of distinct addresses cannot exhaust memory."""
+flood of distinct addresses cannot exhaust memory, and an address idle for an hour is forgotten (as the privacy notice says)."""
 import collections, threading, time
 
 
 class Buckets:
-    def __init__(self, capacity: float, per_second: float, max_keys: int = 20_000, clock=time.monotonic):
-        self.capacity, self.rate, self.max_keys, self.clock = float(capacity), float(per_second), max_keys, clock
+    def __init__(self, capacity: float, per_second: float, max_keys: int = 20_000, clock=time.monotonic, max_idle: float = 3600.0):
+        self.capacity, self.rate, self.max_keys, self.clock, self.max_idle = float(capacity), float(per_second), max_keys, clock, max_idle
         self._b: collections.OrderedDict[str, tuple[float, float]] = collections.OrderedDict()
         self._lock = threading.Lock()
 
@@ -19,6 +19,10 @@ class Buckets:
             if ok: tokens -= cost
             self._b[key] = (tokens, now)
             while len(self._b) > self.max_keys: self._b.popitem(last=False)      # forget the longest-idle address first
+            while self._b:                                                      # and any address idle for an hour (the privacy notice's promise)
+                k, (_, seen) = next(iter(self._b.items()))
+                if now - seen < self.max_idle: break
+                del self._b[k]
             wait = 0 if ok else max(1, int((cost - tokens) / self.rate) + 1)
             return ok, wait
 

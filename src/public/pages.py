@@ -114,7 +114,7 @@ def privacy(operator: str | None, contact: str | None, processors: str, retentio
 <h2>Who we are</h2><p>{who} runs this demo site and decides how the information below is used. Contact: {how}.</p>
 <h2>What we collect, and why</h2>
 <p>If you send the pilot form: your name, your firm, your work email and anything you write in the message box. We use it only to reply to you about a possible pilot. Our lawful basis is legitimate interests: replying to a request you chose to send.</p>
-<p>We do <strong>not</strong> store your IP address. To stop abuse, the site counts requests per address in memory for up to an hour, and then forgets it. There are no cookies, no analytics, no tracking and nothing from other websites on these pages.</p>
+<p>We do <strong>not</strong> store your IP address. To stop abuse, the site counts requests per address in memory, and forgets an address after an hour without requests. Our web hosting provider may keep its own short-lived access logs, as web hosts do. There are no cookies, no analytics, no tracking and nothing from other websites on these pages.</p>
 <h2>Who sees it</h2><p>Only the operator. It is stored by {e(processors)}. We do not sell it or share it with anyone else, and we do not use it for marketing lists.</p>
 <h2>How long we keep it</h2><p>Up to {months} months after you send it, then it is deleted. You can ask us to delete it sooner.</p>
 <h2>Your rights</h2><p>You can ask to see, correct or delete what we hold about you, or object to our using it, by writing to the contact above. If you are unhappy with how we handle it, you can complain to the Information Commissioner's Office (ico.org.uk).</p>
