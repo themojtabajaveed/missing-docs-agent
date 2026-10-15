@@ -4,7 +4,7 @@
    Nothing here sends a message: an approved chase opens pre-filled in the accountant's own Gmail or mail app, and they press Send themselves. */
 "use strict";
 (function () {
-  // the public DocsDue demo (M10) serves this screen with <meta name="mda-demo">: a fixed synthetic dataset, read-only, no sign-in
+  // the public demo site (M10) serves this screen with <meta name="mda-demo">: a fixed synthetic dataset, read-only, no sign-in
   const DEMO = !!document.querySelector('meta[name="mda-demo"]');
   const DEMO_NOTE = "Demo only: nothing is saved or sent.";
   const S = { token: null, tenant: null, me: null, role: null, q: null, sel: 0, view: "all", lane: null, owner: "everyone", search: "", picked: new Set(), docs: {} };

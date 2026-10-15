@@ -1,4 +1,4 @@
-"""Wake the public DocsDue demo before showing or recording it (M10). A free Render web service sleeps when idle and takes about a minute to wake.
+"""Wake the public demo before showing or recording it (M10). A free Render web service sleeps when idle and takes about a minute to wake.
 
   python scripts/warmup.py https://<your-service>.onrender.com        pings /healthz until it answers (up to 3 minutes), then /readyz and the
                                                                         demo pages, and prints how long each took. Read-only: it sends no form.

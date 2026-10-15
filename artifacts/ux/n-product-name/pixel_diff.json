@@ -1,0 +1,110 @@
+[
+ {
+  "file": "demo-queue-1024.png",
+  "result": "identical"
+ },
+ {
+  "file": "demo-queue-1440.png",
+  "result": "identical"
+ },
+ {
+  "file": "demo-queue-390.png",
+  "result": "identical"
+ },
+ {
+  "file": "error-404-1024.png",
+  "result": "identical"
+ },
+ {
+  "file": "error-404-1440.png",
+  "result": "identical"
+ },
+ {
+  "file": "error-404-390.png",
+  "result": "identical"
+ },
+ {
+  "file": "landing-1024.png",
+  "result": "identical"
+ },
+ {
+  "file": "landing-1440.png",
+  "result": "identical"
+ },
+ {
+  "file": "landing-390.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-1024.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-1440.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-390.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-closed-1024.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-closed-1440.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-closed-390.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-errors-1024.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-errors-1440.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-errors-390.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-failure-1024.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-failure-1440.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-failure-390.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-thanks-1024.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-thanks-1440.png",
+  "result": "identical"
+ },
+ {
+  "file": "pilot-thanks-390.png",
+  "result": "identical"
+ },
+ {
+  "file": "privacy-1024.png",
+  "result": "identical"
+ },
+ {
+  "file": "privacy-1440.png",
+  "result": "identical"
+ },
+ {
+  "file": "privacy-390.png",
+  "result": "identical"
+ }
+]

@@ -1,4 +1,4 @@
-"""M10 evidence: the public DocsDue demo site's lifecycle, the planted-defect negative check, and verify-m10.
+"""M10 evidence: the public demo site's lifecycle, the planted-defect negative check, and verify-m10.
 
   lifecycle       the real public app under uvicorn on a loopback TCP port, with its own throwaway PostgreSQL 16 (db/public/*.sql, the
                   least-privilege login): every page and its headers, the banner, the demo dataset, writes refused, one pilot request stored and
@@ -10,6 +10,7 @@ import argparse, concurrent.futures as cf, json, os, pathlib, re, secrets, shuti
 import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
+import product  # noqa: E402
 EVID = ROOT / "artifacts" / "milestones" / "M10"
 JUNIT = {"public_junit.xml": 50, "public_db_junit.xml": 7, "public_ui_junit.xml": 6}
 MIN_MUTATIONS = 31
@@ -65,9 +66,9 @@ def cmd_lifecycle(a):
         def expect(cond, what):
             out.append(f"  check: {what}: {'ok' if cond else 'FAILED'}")
             if not cond: failures.append(what)
-        out.append("# M10 lifecycle: the public DocsDue demo site under uvicorn on loopback TCP, with its own throwaway PostgreSQL 16.\n"
+        out.append("# M10 lifecycle: the public demo site under uvicorn on loopback TCP, with its own throwaway PostgreSQL 16.\n"
                    "# Synthetic data only. Nothing is deployed and the system sends nothing.")
-        for path, head in (("/", "Know which client documents"), ("/demo", "DocsDue demo"), ("/pilot", "Request a pilot"), ("/privacy", "Privacy notice")):
+        for path, head in (("/", "Know which client documents"), ("/demo", f"{product.NAME} demo"), ("/pilot", "Request a pilot"), ("/privacy", "Privacy notice")):
             r = req(f"the {path} page", "GET", path, 200)
             expect(pages.BANNER in r.text and head in r.text, f"{path}: the banner and its content")
             expect(r.headers.get("content-security-policy") == P.CSP and "strict-transport-security" in r.headers and r.headers.get("x-frame-options") == "DENY"
@@ -140,6 +141,7 @@ AP, PG, PI, SE, LI, JS = ("src/public/" + f for f in ("app.py", "pages.py", "pil
 JS = "src/api/static/review/app.js"
 S1, S2 = "db/public/0001_pilot_requests.sql", "db/public/0002_app_role.sql"
 TS, TD, TU = "tests/test_public_site.py", "tests/test_public_db.py", "tests/test_public_ui_browser.py"
+TN = "tests/test_product_name.py"
 MUT = [
     # ---- start-up, surface, headers
     M("settings: the site starts without MDA_PUBLIC_DEMO=1", SE, '    if (env.get("MDA_PUBLIC_DEMO") or "").strip() != "1":\n', "    if False:\n", [TS], ["starts_only_in_public_demo"]),
@@ -159,7 +161,8 @@ MUT = [
     M("demo: an unknown id answers with some other record", AP, '        r = index["responses"].get(key)\n        if r is None:', '        r = index["responses"].get(key) or next(iter(index["responses"].values()))\n        if r is None:', [TS], ["cannot_be_enumerated"]),
     M("demo: a snapshot file may point outside the snapshot", AP, "            if directory.resolve() not in p.parents: raise ValueError", "            if False: raise ValueError", [TS], ["cannot_escape"]),
     # ---- pages and honesty
-    M("pages: the banner is missing", PG, '<p class="demo-banner" role="note"><strong>{BANNER}</strong> DocsDue is a demo on a fixed fictional dataset.</p>', "", [TS, TU], ["carries_the_banner", "carry_the_banner"]),
+    M("pages: the banner is missing", PG, '<p class="demo-banner" role="note"><strong>{BANNER}</strong> {n} is a demo on a fixed fictional dataset.</p>', "", [TS, TU], ["carries_the_banner", "carry_the_banner"]),
+    M("name: a page types a name instead of product.NAME", PG, '<title>{e(title)} · {n}</title>', '<title>{e(title)} · Acme</title>', [TN], ["a_rename_is_one_line"]),
     M("pages: the landing page drops 'not deployed to any firm'", PG, "It is <strong>not deployed to any firm</strong>, and ", "It is ", [TS], ["claims_are_honest"]),
     M("pages: a form value is not escaped", PG, '''value="{e(v.get(name, ""))}"{attrs}>')''', '''value="{v.get(name, "")}"{attrs}>')''', [TS], ["shown_only_as_text"]),
     # ---- the pilot form

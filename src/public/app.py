@@ -1,4 +1,4 @@
-"""The public DocsDue demo website (M10): a small, separate FastAPI app. It serves the landing page, the M9 review screen in demo mode over a
+"""The public demo website (M10): a small, separate FastAPI app. It serves the landing page, the M9 review screen in demo mode over a
 fixed synthetic dataset (read-only), the pilot request form, the privacy notice and health checks, and nothing else: no staff API, no sign-in,
 no uploads, no client links, no workers, no model provider, no outbound connection. Start it with `python -m public.serve` (MDA_PUBLIC_DEMO=1).
 
@@ -6,11 +6,13 @@ Every response passes through Guard (a plain ASGI middleware): safe headers, the
 Content-Length and while streaming) and per-IP rate limits. Logs carry the method, a sanitised path, the status and the time taken, never a
 request body or what a visitor typed."""
 import json, logging, pathlib, time
+from html import escape
 from urllib.parse import parse_qs
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
+import product
 from api import review_pages
 from . import pages, pilot
 from .limits import Buckets, client_ip
@@ -127,15 +129,16 @@ def demo_shell(built_at: str | None) -> bytes:
     html = REVIEW_SHELL.read_text()
     as_of = (f' <span class="demo-banner-date">Fixed demo dataset, as of <time datetime="{built_at[:10]}">{pages.uk_date(built_at)}</time>.</span>'
              if built_at else "")
-    banner = (f'<p class="demo-banner" role="note"><strong>{pages.BANNER}</strong> <span>DocsDue demo: nothing is saved or sent.</span>{as_of} '
-              '<a href="/">About DocsDue</a></p>\n')
+    n = escape(product.NAME)
+    banner = (f'<p class="demo-banner" role="note"><strong>{pages.BANNER}</strong> <span>{n} demo: nothing is saved or sent.</span>{as_of} '
+              f'<a href="/">About {n}</a></p>\n')
     as_of_meta = f'\n<meta name="mda-as-of" content="{built_at[:10]}">' if built_at else ""      # deadlines count from the dataset's own date
-    out = (html.replace("<title>Missing-Docs: review</title>", '<title>DocsDue demo: review queue</title>\n<meta name="mda-demo" content="1">' + as_of_meta)
+    out = (html.replace("<title>Missing-Docs: review</title>", f'<title>{n} demo: review queue</title>\n<meta name="mda-demo" content="1">' + as_of_meta)
                .replace('<div class="shell">', banner + '<div class="shell">', 1)
-               .replace('<p class="mark" aria-label="Missing-Docs">M/D</p>', '<p class="mark" aria-label="DocsDue">DD</p>')
+               .replace('<p class="mark" aria-label="Missing-Docs">M/D</p>', f'<p class="mark" aria-label="{n}">{escape(product.mark())}</p>')
                .replace("Synthetic demo data · runs on this machine only · the system never sends email: you send an approved chase from your own mailbox",
                         "Synthetic demo data · nothing is saved or sent · the system never sends email: in the real product a person sends an approved chase from their own mailbox"))
-    for must in ('name="mda-demo"', pages.BANNER, "DocsDue demo"):
+    for must in ('name="mda-demo"', pages.BANNER, f"{n} demo"):
         if must not in out: raise RuntimeError(f"the review shell changed; the demo shell lacks {must!r}")
     return out.encode()
 
@@ -143,7 +146,7 @@ def demo_shell(built_at: str | None) -> bytes:
 def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT, store=pilot.store, clock=time.time) -> FastAPI:
     # redirect_slashes=False: Starlette's "/x/" -> "/x" redirect is absolute, built from the visitor's Host header and always http:// behind a
     # TLS proxy, so a forged Host steered it and every redirect downgraded to plain HTTP. A trailing slash is now a plain 404.
-    app = FastAPI(title="DocsDue public demo", docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
+    app = FastAPI(title=f"{product.NAME} public demo", docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
     snap = load_snapshot(snapshot_dir)
     index, files = snap["index"], snap["files"]
     built_at = index.get("built_at")

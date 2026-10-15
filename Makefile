@@ -343,7 +343,7 @@ negative-check-m9:
 verify-m9: test-review test-review-ui evidence-m9 negative-check-m9
 	$(PY) scripts/m9_audit.py verify
 
-# ------------------------------------------------------------------------------------------------ M10: the public DocsDue demo website
+# ------------------------------------------------------------------------------------------------ M10: the public demo website
 # Evidence goes to artifacts/milestones/M10/. A separate, read-only public app over a pre-computed synthetic dataset, plus a pilot request form.
 # Demo only: NOT deployed (render.yaml and docs/DEPLOY_DEMO.md are files only). The public site makes no model call and sends no email.
 M10_EVIDENCE := artifacts/milestones/M10
@@ -351,7 +351,7 @@ M10_EVIDENCE := artifacts/milestones/M10
 # The site over HTTP without a database: routes, headers, banner, honest claims, the read-only dataset, the form, limits and every abuse case.
 test-public:
 	mkdir -p $(M10_EVIDENCE)
-	$(M2_PYTEST) tests/test_public_site.py --junitxml=$(M10_EVIDENCE)/public_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public.log
+	$(M2_PYTEST) tests/test_public_site.py tests/test_product_name.py --junitxml=$(M10_EVIDENCE)/public_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public.log
 
 # The site's storage on a real PostgreSQL 16: the SQL, the least-privilege login, caps under a race, the operator's command line.
 test-public-db:

@@ -1,4 +1,4 @@
-/* DocsDue public pages (M10). Paper and ink, with one calm accent (an ink blue) for labels, links and the demo banner; amber, red and green
+/* The public demo site's pages (M10). Paper and ink, with one calm accent (an ink blue) for labels, links and the demo banner; amber, red and green
    keep their meaning from the review screens (needs a decision, blocked or an error, complete) and appear only in states. Self-hosted fonts
    (SIL OFL 1.1): Source Serif 4 for headings, IBM Plex Sans for everything else. No inline style, no script, nothing from another origin. */
 @font-face { font-family: "Plex Sans"; src: url("/review/static/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
