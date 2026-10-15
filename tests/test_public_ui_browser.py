@@ -247,6 +247,9 @@ def test_the_queue_says_when_it_is_done_and_every_row_reads_its_deadline(public,
         l2 = page.locator(f"ol#rows li[data-job='{soon['id']}'] .l2").inner_text()
         assert re.search(r"· due \d{1,2} [A-Z][a-z]{2} \d{4} \(\d+ days?\) · (new today|\d+ days? at this stage) · ", l2), l2
         assert page.locator(".donefornow").count() == 0, "jobs need a person, so the queue is not done"
+        stray = page.evaluate("() => { const w = document.createTreeWalker(document.getElementById('main'), NodeFilter.SHOW_TEXT); const out = [];"
+                              " while (w.nextNode()) if (/^(null|undefined)$/.test(w.currentNode.nodeValue.trim())) out.push(w.currentNode.parentElement.className); return out; }")
+        assert stray == [], f"a missing block printed as text: {stray}"
         page.fill("#q-search", "zzz-nothing"); page.wait_for_selector("text=No job matches these filters.")
         page.locator("ol#rows li.empty button").click(); page.wait_for_function("document.querySelectorAll('ol#rows li[data-job]').length === 20")
         page.route("**/v1/tenants/*/queue", lambda route: route.fulfill(status=200, content_type="application/json",

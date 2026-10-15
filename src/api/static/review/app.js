@@ -188,7 +188,7 @@
     const preview = h("section", { class: "preview", id: "preview", "aria-label": "Selected job" });
     m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Review queue" }), h("p", { class: "muted", text: "Every job, the one needing a person first. The selected job opens beside the list." })),
       chip(all + " jobs", "neutral")), filters,
-      doneForNow(q),
+      doneForNow(q) || "",                                                             // replaceChildren would print a null
       h("div", { class: "queue" }, lanes, h("div", { class: "list" }, listHead, ol), preview),
       keysHint());
     renderList();
