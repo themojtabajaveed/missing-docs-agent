@@ -1,5 +1,5 @@
-"""Who runs the public site, in one place: the business details in every page's footer, in the legal pages (privacy, terms, cookies and
-refunds) and behind the pilot form's gate. Every value is a fact the operator gave on 14 Oct 2026; nothing here is invented. A detail that
+"""Who runs the public site, in one place: the business details in every page's footer, in the legal pages (privacy, terms, cookies,
+refunds and accessibility) and behind the pilot form's gate. Every value is a fact the operator gave on 14 Oct 2026; nothing here is invented. A detail that
 is not known yet is None: it is never shown, and it stays a blank for the operator to fill in.
 
 To change the public contact address (for example to one at the product's own domain, once it exists), change CONTACT_EMAIL here and nowhere
@@ -25,7 +25,7 @@ COMPANY_NUMBER = None       # not applicable: not a registered company, so there
 
 LEGAL_REVIEWED = False      # True only once a solicitor has reviewed the legal pages; until then each page says it is a draft
 LEGAL_VERSION = "2026-10-14.2"   # shown on every legal page and stored with each pilot request (the notice its sender saw); at most 20 characters
-LEGAL_PAGES = (("/privacy", "Privacy"), ("/terms", "Terms"), ("/cookies", "Cookies"), ("/refunds", "Refunds"))
+LEGAL_PAGES = (("/privacy", "Privacy"), ("/terms", "Terms"), ("/cookies", "Cookies"), ("/refunds", "Refunds"), ("/accessibility", "Accessibility"))
 
 
 def operated_by() -> str:

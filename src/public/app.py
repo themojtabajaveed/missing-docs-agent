@@ -210,6 +210,9 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
     @app.get("/refunds", response_class=HTMLResponse)
     def refunds(): return legal.refunds()
 
+    @app.get("/accessibility", response_class=HTMLResponse)
+    def accessibility(): return legal.accessibility()
+
     @app.get("/pilot", response_class=HTMLResponse)
     def pilot_get(): return pages.pilot_form(pilot.make_token(settings.form_secret, clock()), closed=settings.form_closed_reason)
 
