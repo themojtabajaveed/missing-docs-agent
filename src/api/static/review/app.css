@@ -1,4 +1,4 @@
-/* Missing-Docs review screen (M9). Warm paper, ink as the one primary action, colour for status only (amber needs a decision, red blocked or
+/* The accountant review screen (M9). Warm paper, ink as the one primary action, colour for status only (amber needs a decision, red blocked or
    not delivered, green complete only, neutral grey for Not sent / Draft / Waiting). Fonts are self-hosted (SIL OFL 1.1): IBM Plex Sans for the
    interface, Source Serif 4 for client names and case headings only, IBM Plex Mono for fingerprints and versions. */
 @font-face { font-family: "Plex Sans"; src: url("/review/static/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }

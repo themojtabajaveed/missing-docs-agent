@@ -1,4 +1,4 @@
-/* Missing-Docs review screen (M9): split-triage queue, evidence review, chase draft with its proof chain. Plain script, no framework, no third
+/* The accountant review screen (M9): split-triage queue, evidence review, chase draft with its proof chain. Plain script, no framework, no third
    party. Every string from the API is inserted with textContent (document names and text are untrusted). The bearer token arrives in the URL
    fragment (#token=...), moves to sessionStorage (shared with the /staff fallback in this tab) and leaves the address bar at once.
    Nothing here sends a message: an approved chase opens pre-filled in the accountant's own Gmail or mail app, and they press Send themselves. */
