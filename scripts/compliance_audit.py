@@ -57,7 +57,7 @@ MUT = [
       "    return (f'<nav", [TL], ["names_who_runs_the_site"]),
     M("footer: the refunds page is not linked", BU, ', ("/refunds", "Refunds")', "", [TL], ["names_who_runs_the_site"]),
     M("footer: the demo screen loses the legal links", AP, "\n                        + '<span aria-hidden=\"true\"> · </span>' + business.legal_links()))", "))", [TL], ["names_who_runs_the_site"]),
-    M("contact: the address is typed into the layout as well", PG, "{business.footer_html()}</footer>", "{business.footer_html()}<p>" + business.CONTACT_EMAIL + "</p></footer>",
+    M("contact: the address is typed into the layout as well", PG, "{business.footer_html()}</div></footer>", "{business.footer_html()}<p>" + business.CONTACT_EMAIL + "</p></div></footer>",
       [TL], ["written_once"]),
     M("settings: the contact address comes from the environment again", SE, 'contact = (business.CONTACT_EMAIL or "").strip() or None',
       'contact = (env.get("DOCSDUE_CONTACT_EMAIL") or business.CONTACT_EMAIL or "").strip() or None', [TL], ["not_the_environment"]),
