@@ -12,8 +12,9 @@
 **Scope:**
 - **In depth, with a verdict:** #16, #17, #18 and #19.
 - **Placed in the merge order, with the cross-PR checks run on them but not reviewed line by line:** #20, #21, #22, #23, #24 and #26, which opened while this review ran, and Session C's own #25 and #27.
+- **Added 15 Oct (section 3, X5):** Session A's UX phase 1–2 stack, #34 to #43, and Session B's stack, #29 to #33. Placed and merge-checked; not reviewed line by line.
 
-**Review heads:** #16 `9d3ccac`, #17 `7b7ef11`, #18 `5f1163e`, #19 `b5109c8`, #20 `c2f4cfa`, #21 `864b52b`, #22 `031b235`, #23 `2ae8c75`, #24 `b6d7d6c`, #25 `b5d1d3b`, #26 `394ebf0`, #27 `a425a55`.
+**Review heads:** #16 `9d3ccac`, #17 `7b7ef11`, #18 `5f1163e`, #19 `b5109c8`, #20 `c2f4cfa`, #21 `864b52b`, #22 `031b235`, #23 `2ae8c75`, #24 `b6d7d6c`, #25 `b5d1d3b`, #26 `394ebf0`, #27 `a425a55`. Added 15 Oct: #26 `9240cad` (updated since), #29 `d424b6c`, #30 `66405d0`, #31 `9af8d00`, #32 `a37f4cd`, #33 `f14f895`, #34 `20e488f`, #35 `cd2b64f`, #36 `8d13a37`, #37 `06083d9`, #38 `085bc06`, #39 `a0a21a5`, #40 `e8c4c71`, #41 `ec36cfd`, #42 `b0f01c2`, #43 `ad40395`.
 
 ## 1. Verdicts
 
@@ -76,10 +77,50 @@ Each PR is green on its own. These appear only when PRs meet. X1 to X3 were repr
 | #23 + #17 | `src/public/pages.py` (the privacy sentence) | Session D's call |
 | #23 + #19…#24 | `Makefile`, `src/public/app.py`, `src/public/pages.py`, `tests/test_public_site.py` | Session D rebases #23 onto the folded M10 branch |
 
-**Clean with everything:** #18, #25, #26 and #27 merge cleanly with every other open PR, and with each other.
+**Clean with everything:** #18, #25 and #27 merge cleanly with every other open PR, and with each other, including A's stack head (#43). #26 was clean until A's #35 opened; see X5.
 
 ### X4. #26 (Session B) and the rename
 Clean with #25 and #27; checked here as well as in #26's own description. #26 adds two lines to `review/index.html`'s `<head>` and two entries to `review_pages.ASSETS`. Neither touches the title or mark lines that #25 changed.
+
+### X5. Two UX stacks build the same features (added 15 Oct)
+Session A and Session B each built UX phase 1–2 from the same plan (`UX_PLAN.md`), on separate stacks:
+- **A (`claude/magical-curie-j3415s-ux-*`):** #19 → #20 → #21 → #22 → #24 → **#34 → #35 → #36 → #37 → #38 → #39 → #40 → #41 → #42 → #43**, a single line on top of #24.
+- **B (`claude/docsdue-b-ux2-*`):** #26 → #29 → #30 → #31 → #32 → #33, based directly on #16, without #19 to #24.
+
+**Where they overlap:**
+
+| Feature | A | B | Measured here |
+|---|---|---|---|
+| Single-key shortcuts can be switched off (WCAG 2.1.4) | **#35**: an off switch in `review/app.js`, kept in `localStorage` key `mda.single-key-shortcuts` | **#26**: new `keys.js`, with off **and** remap to Alt, kept in `docsdue.keys` | #35 + #26: conflict in `review/app.js` |
+| Ctrl/⌘ K command palette and `?` shortcut sheet | **#35** (in `app.js`) | **#29**: new `palette.js` | #35 + #29: conflict in `review/app.js` |
+| Print: the message and proof chain on paper | **#40** (P2.2) | **#33**: new `print.css` | — |
+| Phone layout: bottom tab bar | **#41** (P2.3) | **#32**: new `phone.css` | — |
+| Undo for local actions only | **#42** (P2.4) | **#31**: new `states.js` | — |
+| Edge states: offline, did not load, sign-in ended (not in the brief, but the same kind) | **#37** (P1.6) | **#30**: new `states.js` | — |
+
+**Stack heads:** A's #43 and B's #33 conflict in one file, `review/app.js`, with **5 conflict regions**. B merges cleanly with A up to #24, so every conflict comes from the overlap above. If both were merged, the screen would have two keyboard handlers for `?` and Ctrl K, and two storage keys for one setting.
+
+**Recommendation: merge A's stack as the trunk. Do not merge B's overlapping PRs (#26, #29, #30, #31, #32, #33) as they stand.** Why:
+1. **A is the line everything else already sits on.** It runs straight from #24 (P1.1 and P1.2, #21's name constant, #20's dates) through P2.5. B is based on bare #16. Taking B would mean rebasing it onto #24 *and* cutting #35, #37, #40, #41 and #42 out of the middle of A's line. #36, #38, #39 and #43 sit on top of them, so each would need rebasing as well. Taking A means closing B's PRs and nothing in A has to move.
+2. **A merges cleanly with the rest.** A's head is clean with #18, #25 and #27. Its only other conflicts are X3 (#17) and #23, which are already in the plan.
+3. **Both meet WCAG 2.1.4.** The criterion is met by "turn off" alone, and both stacks have an off switch on every screen.
+
+**What B has that A lacks:**
+- remapping a shortcut to Alt;
+- its keyboard, phone, print, undo and states code in separate modules, each with its own browser test file.
+
+Neither is required. If the founder wants them, port them **onto A's head** as small follow-up PRs, not as merges of B's branches.
+
+**Not compared:** the two implementations were not reviewed line by line for quality. If the founder prefers B's design, the cost is the rebase work in point 1, not a defect in A.
+
+**Conflict plan:**
+1. Merge A's stack in order, as section 4 says.
+2. Session B closes #26, #29, #30, #31, #32 and #33 with a pointer to the A PR that covers each, so nothing is lost silently.
+3. Optional follow-ups by Session B, each a small PR on A's head that extends A's single key handler (never a second handler):
+   - Alt remapping;
+   - anything in #30's states that #37 lacks. #30 lists right-to-left names, reduced motion and forced colours; check them against #37 and #38 first.
+4. **One storage key for the shortcut setting.** After step 1 it is A's `mda.single-key-shortcuts`. Whichever key survives is the one the cookies and privacy wording in #23 must name. Session B noted this on #26 for `docsdue.keys`.
+5. **Still open on both stacks:** X1 (`pilot.py:15`) and F3 (`slow()` on the staff screen) are present on #43 and on #33. The integration commit in section 4 fixes them whichever stack lands.
 
 ## 4. Ordered merge list
 
@@ -91,8 +132,9 @@ Clean with #25 and #27; checked here as well as in #26's own description. #26 ad
    2. #19, resolving X3 by keeping both sides.
    3. #20, then #21. #21 needs the one-line `FastAPI(...)` resolution from X3.
    4. #22, then #24.
-   5. #26 (Session B), which is clean.
-   6. #23 (Session D), rebased onto the folded branch.
+   5. A's UX phase 1–2, in order: #34, #35, #36, #37, #38, #39, #40, #41, #42, #43. #35 already contains #34's work, and so on up the line.
+   6. **Not B's overlapping PRs** (#26, #29, #30, #31, #32, #33): see X5 for why, and for how to port what only B has.
+   7. #23 (Session D), rebased onto the folded branch.
 5. **Integration commit on #16's branch**, done by the M10 owner while syncing with `main` (which now has #18, #25 and #27), as one commit:
    - patch A (X1);
    - patch B (X2);
@@ -101,6 +143,8 @@ Clean with #25 and #27; checked here as well as in #26's own description. #26 ad
 
    Then run the full suite and `make verify-m10`.
 6. **#16 → `main`.**
+
+The rehearsal in section 5 covers the order up to #24. #34 to #43 were merge-checked (clean with #18, #25 and #27; X3 with #17 as before) but not run through the full suite here.
 
 Steps 1 to 3 are small, independent and green. Doing them first keeps every session inside its own files: the M10 owner absorbs X1 and X2 once, in a sync it has to do anyway.
 
