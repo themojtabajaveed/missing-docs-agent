@@ -191,7 +191,8 @@ def _copy_tree():
     d = pathlib.Path(tempfile.mkdtemp(prefix="m2neg-"))
     os.chmod(d, 0o755)                     # since M3a the sandboxed parser runs as 'nobody' and must be able to read the copied code (mkdtemp makes 0700)
     for p in ("src", "db", "tests", ".gitignore", "data", "evals/m1/approved_providers.json", "evals/m1/thresholds.json",     # data and evals: the M4 eval-kit tests
-              "scripts/sample_cases.py", "docs/sample_demo/docsdue-fixture-test-manifest.csv"):                             # the sample demo's case list and its manifest
+              "scripts/sample_cases.py", "docs/sample_demo/docsdue-fixture-test-manifest.csv",                              # the sample demo's case list and its manifest
+              "render.yaml"):                                                                                                 # the launch settings the public tests read
         (d / p).parent.mkdir(parents=True, exist_ok=True)
         s = ROOT / p
         (shutil.copytree(s, d / p, ignore=shutil.ignore_patterns("__pycache__")) if s.is_dir() else shutil.copy(s, d / p))

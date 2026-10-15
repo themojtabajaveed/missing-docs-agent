@@ -223,3 +223,61 @@ def test_no_deadline_is_counted_against_a_sample_case(public, browser):
         assert "Overdue" not in text and "overdue" not in text and " due " not in text and "no due date" not in text
         assert "21 sample cases of common document-checking scenarios" in text
     finally: ctx.close()
+
+
+@pytest.fixture
+def launch():
+    """The site exactly as render.yaml starts it (pilot form off, proxy trusted, no database), with the launch limits: Settings' defaults."""
+    from public.settings import from_env
+    app = P.create_public_app(from_env({"MDA_PUBLIC_DEMO": "1", "MDA_TRUST_PROXY": "1", "MDA_MAINTENANCE": "0", "DOCSDUE_PILOT_FORM": "off",
+                                        "DOCSDUE_FORM_SECRET": "l" * 40}))
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", access_log=False))
+    t = threading.Thread(target=srv.run, daemon=True); t.start()
+    for _ in range(200):
+        if srv.started: break
+        time.sleep(0.05)
+    yield f"http://127.0.0.1:{port}"
+    srv.should_exit = True; t.join(10)
+
+
+def test_a_tour_of_every_sample_case_at_the_launch_limits_meets_no_429_no_404_and_no_console_error(launch, browser):
+    """One visitor at the launch limits reads every public page, then the review and the draft of all 21 sample cases, then the queue and
+    the clients list: well over the 72 requests that used to meet 429. Not one answer is 4xx or 5xx, nothing is logged as an error in the
+    console, no preview picture is asked for (the sample's uploads have none: preview_status is not "ready"), and every case with a document
+    shows "No preview for this sample." where the picture would be."""
+    ctx, net = guarded(browser, "desktop")
+    statuses, errors, previews = [], [], []
+    ctx.on("response", lambda r: statuses.append((r.status, r.url.replace(launch, ""))))
+    ctx.on("request", lambda r: previews.append(r.url) if "/previews/" in r.url else None)
+    try:
+        page = ctx.new_page()
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        for path in ("/", "/trust", "/privacy", "/cookies", "/terms", "/refunds", "/accessibility", "/pilot"):
+            page.goto(launch + path); page.wait_for_selector("h1")
+        page.goto(launch + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        with_doc = 0
+        for c in SNAP["cases"]:
+            page.goto(launch + f"/demo#/job/{c['job_id']}/review")
+            page.wait_for_function("(n) => location.hash.endsWith('/review') && document.querySelector('main h1')?.textContent === n "
+                                   "&& document.querySelector(\"section[aria-label='Finding']\")", arg=c["client"])
+            page.wait_for_selector(".docpane .dochead")                         # the document pane is drawn (with a document, or the checklist item)
+            page.wait_for_function("() => !document.querySelector('.page-img .loading')")
+            if page.locator(".page-img").count():
+                with_doc += 1
+                note = page.locator(".page-img [data-no-preview]")
+                assert note.count() == 1 and note.is_visible() and note.inner_text() == "No preview for this sample.", c["id"]
+                assert page.locator(".page-img img").count() == 0, c["id"]
+            page.goto(launch + f"/demo#/job/{c['job_id']}/draft"); page.wait_for_selector("main h1:has-text('Chase draft')")
+        page.goto(launch + "/demo#/clients"); page.wait_for_selector("#client-rows li[data-client]")
+        page.goto(launch + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
+        page.wait_for_timeout(300)
+        bad = [s for s in statuses if s[0] >= 400]
+        assert len(statuses) > 150 and bad == [], (len(statuses), bad[:10])
+        assert errors == [] and previews == [], (errors[:5], previews[:5])
+        queue = {r["id"]: r for r in SNAP["responses"][f"/v1/tenants/{SNAP['tenant_id']}/queue"]["json"]["items"]}
+        assert with_doc == sum(1 for c in SNAP["cases"] if queue[c["job_id"]]["exception"].get("document")) > 0, \
+            f"every case whose queue row names a document was checked ({with_doc})"
+        assert net["blocked"] == []
+    finally: ctx.close()

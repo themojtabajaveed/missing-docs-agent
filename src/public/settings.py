@@ -22,8 +22,8 @@ class Settings:
     per_ip_pilot_per_hour: int = 5
     site_pilot_per_day: int = 50
     site_pilot_total: int = 2000
-    pages_per_minute: int = 120
-    pages_burst: int = 60
+    pages_per_minute: int = 600              # page and data GETs per address: a full tour of all 21 sample cases (review and draft of each) is
+    pages_burst: int = 300                   # about 160 requests in half a minute, so a visitor never meets the limit; a flood still does
     max_body: int = 16 * 1024
 
     @property

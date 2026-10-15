@@ -483,11 +483,14 @@
         h("p", { class: "small muted", text: "The document's own words. Their position on the page is not recorded." })));
       const img = h("div", { class: "page-img" }, h("p", { class: "muted small loading", text: "Loading page 1…" }));
       left.append(img, h("p", { class: "small muted", text: "Document text stays in this evidence view. It is never copied into a chase message." }));
-      try {
+      // a picture is asked for only when the upload says one was made (preview_status "ready"); otherwise there is nothing to fetch, so no request
+      const noPreview = () => h("p", { class: "muted small", "data-no-preview": "", text: SAMPLE ? "No preview for this sample." : "No picture preview for this file." });
+      if (!(up && up.preview_status === "ready")) img.replaceChildren(noPreview());
+      else try {
         const pr = await api("GET", "/uploads/" + uid + "/previews/1", null, true);
         const blob = pr.ok ? await pr.blob() : null;
-        img.replaceChildren(blob && blob.type === "image/png" ? h("img", { src: URL.createObjectURL(blob), alt: "Page 1 of " + fname }) : h("p", { class: "muted small", text: "No picture preview for this file." }));
-      } catch (_) { img.replaceChildren(h("p", { class: "muted small", text: "No picture preview for this file." })); }
+        img.replaceChildren(blob && blob.type === "image/png" ? h("img", { src: URL.createObjectURL(blob), alt: "Page 1 of " + fname }) : noPreview());
+      } catch (_) { img.replaceChildren(noPreview()); }
     } else {
       left.append(h("div", { class: "dochead" }, h("strong", { text: item ? item.label : "Checklist" })),
         h("p", { text: item && item.explanation ? item.explanation : "No document has been received for this item." }));
