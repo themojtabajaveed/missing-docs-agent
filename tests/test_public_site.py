@@ -333,6 +333,47 @@ def test_maintenance_closes_everything_but_the_health_check():
     assert c.get("/healthz").json() == {"ok": True}
 
 
+
+def test_maintenance_keeps_its_own_stylesheet_and_fonts():
+    """Integration fix (accessibility audit F2, 2.5.8): the maintenance page links /static/public.css, which names the self-hosted fonts.
+    Those, and only those, still answer during maintenance, so the page is styled and its links keep their size and spacing."""
+    c, _, app = site(maintenance=True)
+    css = c.get("/static/public.css")
+    assert css.status_code == 200 and css.headers["content-type"].startswith("text/css") and "retry-after" not in css.headers
+    fonts = re.findall(r'url\("(/review/static/fonts/[^"]+)"\)', css.text)
+    assert fonts and set(app.assets) == {"/static/public.css", *fonts}, "the allowlist is the registered stylesheet and the fonts it names"
+    for f in fonts:
+        r = c.get(f)
+        assert r.status_code == 200 and r.headers["content-type"] == "font/woff2", f
+    h = c.head("/static/public.css")
+    assert h.status_code == 200 and h.content == b""
+    for r in (css, c.get(fonts[0])):                                         # the same safe headers as every other answer
+        assert {"content-security-policy", "x-content-type-options", "x-frame-options", "referrer-policy"} <= set(r.headers)
+        assert "set-cookie" not in r.headers
+    page = c.get("/")
+    assert page.status_code == 503 and '<link rel="stylesheet" href="/static/public.css">' in page.text
+
+
+def test_maintenance_still_refuses_everything_that_is_not_the_pages_own_assets():
+    c, _, _ = site(maintenance=True)
+    for p in ("/static/shots/queue.webp", "/static/public.css/", "/review/static/app.js", "/review/static/app.css",
+              "/review/static/fonts/ibm-plex-mono-latin-400-normal.woff2", "/review/static/fonts/ibm-plex-sans.LICENSE.txt", "/favicon.svg", "/demo", "/privacy"):
+        r = c.get(p)
+        assert r.status_code == 503 and r.headers["retry-after"] == "600", p
+    for m in ("post", "put", "delete", "patch", "options"):
+        r = c.request(m.upper(), "/static/public.css", content=b"x")
+        assert r.status_code == 503, m
+
+
+def test_maintenance_assets_keep_the_rate_limit_and_the_body_cap():
+    c, _, _ = site(maintenance=True, pages_burst=3, pages_per_minute=1)
+    codes = [c.get("/static/public.css").status_code for _ in range(6)]
+    assert codes[:3] == [200, 200, 200] and 429 in codes[3:], codes
+    c, _, _ = site(maintenance=True)
+    r = c.get("/static/public.css", headers={"content-length": str(64 * 1024)})
+    assert r.status_code == 413
+
+
 def test_paths_cannot_escape_the_static_or_snapshot_files():
     c, _, _ = site()
     for p in ("/review/static/..%2f..%2fapp.py", "/review/static/../review_pages.py", "/review/static/fonts/..%2fapp.js", "/review/static/fonts/%2e%2e%2f%2e%2e%2fapp.py",

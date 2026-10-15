@@ -155,8 +155,13 @@ MUT = [
     M("guard: the Content-Length limit is 100 times too high", AP, "int(length) > self.s.max_body)", "int(length) > self.s.max_body * 100)", [TS], ["oversized_and_malformed"]),
     M("guard: a streamed body is not capped", AP, 'if seen["n"] > cap: raise BodyTooLarge()', "if False: raise BodyTooLarge()", [TS], ["oversized_and_malformed"]),
     M("guard: the form shares the page limit", AP, "(self.pilot if method == \"POST\" else self.pages).take(ip)", "self.pages.take(ip)", [TS], ["rate_limited_per_address"]),
-    M("guard: maintenance leaves the demo open", AP, 'if self.s.maintenance and path != "/healthz":', 'if self.s.maintenance and path not in ("/healthz", "/demo"):', [TS], ["maintenance_closes"]),
-    M("limits: the first (visitor-chosen) forwarded address is trusted", LI, 'last = v.decode("latin-1").split(",")[-1].strip()', 'last = v.decode("latin-1").split(",")[0].strip()', [TS], ["cannot_be_spoofed"]),
+    M("guard: maintenance leaves the demo open", AP, 'if self.s.maintenance and path != "/healthz" and not (method in ("GET", "HEAD") and path in self.assets):', 'if self.s.maintenance and path not in ("/healthz", "/demo") and not (method in ("GET", "HEAD") and path in self.assets):', [TS], ["maintenance_closes"]),
+    # ---- maintenance keeps only its own stylesheet and fonts (integration fix for the accessibility audit's F2)
+    M("maintenance: every /static path answers", AP, 'and path in self.assets):', 'and (path in self.assets or path.startswith("/static/"))):', [TS], ["maintenance_still_refuses"]),
+    M("maintenance: its assets answer to any method", AP, 'and not (method in ("GET", "HEAD") and path in self.assets):', 'and not (path in self.assets):', [TS], ["maintenance_still_refuses"]),
+    M("maintenance: the page loses its stylesheet", AP, "    return frozenset(css) | frozenset(named)", "    return frozenset(named)", [TS], ["keeps_its_own_stylesheet"]),
+    M("maintenance: its assets skip the rate limit", AP, '            if path != "/healthz":\n                ip = client_ip(scope, self.s.trust_proxy)', '            if path != "/healthz" and path not in self.assets:\n                ip = client_ip(scope, self.s.trust_proxy)', [TS], ["keep_the_rate_limit"]),
+    M("limits: the first (visitor-chosen) forwarded address is trusted", LI, 'last = lines[-1].decode("latin-1").split(",")[-1].strip()', 'last = lines[0].decode("latin-1").split(",")[0].strip()', [TS], ["cannot_be_spoofed"]),
     M("logs: request paths are logged raw", AP, '    return "".join(ch if 32 <= ord(ch) < 127 else f"\\\\x{ord(ch) & 0xff:02x}" for ch in text[:limit])', "    return text[:limit]", [TS], ["logs_carry_no"]),
     # ---- the demo dataset
     M("demo: an unknown id answers with some other record", AP, '        r = index["responses"].get(key)\n        if r is None:', '        r = index["responses"].get(key) or next(iter(index["responses"].values()))\n        if r is None:', [TS], ["cannot_be_enumerated"]),

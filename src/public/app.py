@@ -5,7 +5,7 @@ no uploads, no client links, no workers, no model provider, no outbound connecti
 Every response passes through Guard (a plain ASGI middleware): safe headers, the maintenance switch, allowed methods, a 16 KiB body limit (on
 Content-Length and while streaming) and per-IP rate limits. Logs carry the method, a sanitised path, the status and the time taken, never a
 request body or what a visitor typed."""
-import json, logging, pathlib, time
+import json, logging, pathlib, re, time
 from html import escape
 from urllib.parse import parse_qs
 from fastapi import FastAPI, Request
@@ -54,9 +54,21 @@ class BodyTooLarge(Exception):
     pass
 
 
+def maintenance_assets(static: dict) -> frozenset:
+    """What the maintenance page itself needs, taken from the registries: every stylesheet in the public static registry, and the fonts those
+    stylesheets name, each one checked against the review screen's font registry (a font that is not there stops start-up; nothing is guessed).
+    Only these answer during maintenance, and only to GET and HEAD; every other path stays 503."""
+    css = {"/static/" + name: data for name, (data, ctype) in static.items() if ctype == "text/css"}
+    fonts = {p.name for p in (review_pages.HERE / "fonts").iterdir() if p.suffix == ".woff2"}
+    named = {m.decode() for data in css.values() for m in re.findall(rb'url\("(/review/static/fonts/[^"]+)"\)', data)}
+    missing = sorted(u for u in named if u.rsplit("/", 1)[-1] not in fonts)
+    if missing: raise RuntimeError(f"a stylesheet names fonts that are not registered: {missing}")
+    return frozenset(css) | frozenset(named)
+
+
 class Guard:
-    def __init__(self, app, settings: Settings, clock=time.monotonic):
-        self.app, self.s = app, settings
+    def __init__(self, app, settings: Settings, clock=time.monotonic, assets: frozenset = frozenset()):
+        self.app, self.s, self.assets = app, settings, assets           # assets: what the maintenance page needs (maintenance_assets)
         self.pages = Buckets(settings.pages_burst, settings.pages_per_minute / 60.0, clock=clock)
         self.pilot = Buckets(settings.per_ip_pilot_per_hour, settings.per_ip_pilot_per_hour / 3600.0, clock=clock)
 
@@ -83,7 +95,7 @@ class Guard:
             await resp(scope, receive, send_safe)
 
         try:
-            if self.s.maintenance and path != "/healthz":
+            if self.s.maintenance and path != "/healthz" and not (method in ("GET", "HEAD") and path in self.assets):
                 return await reply(error_response(503, path, headers={"Retry-After": "600"}))
             if method not in ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"):
                 return await reply(error_response(405, path))
@@ -276,6 +288,6 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
         log.error("unhandled %s on %s", type(ex).__name__, safe(request.url.path))
         return error_response(500, request.url.path)
 
-    guard = Guard(app, settings)
+    guard = Guard(app, settings, assets=maintenance_assets(static))
     guard.fastapi = app                                                   # for the route inventory test
     return guard
