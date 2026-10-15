@@ -54,11 +54,9 @@ class BodyTooLarge(Exception):
     pass
 
 
-def maintenance_assets(static: dict) -> frozenset:
-    """What the maintenance page itself needs, taken from the registries: every stylesheet in the public static registry, and the fonts those
-    stylesheets name, each one checked against the review screen's font registry (a font that is not there stops start-up; nothing is guessed).
-    Only these answer during maintenance, and only to GET and HEAD; every other path stays 503."""
-    css = {"/static/" + name: data for name, (data, ctype) in static.items() if ctype == "text/css"}
+def stylesheet_assets(css: dict) -> frozenset:
+    """The given stylesheets ({path: bytes}) and the fonts they name, each font checked against the review screen's font registry (a font that
+    is not there stops start-up; nothing is guessed)."""
     fonts = {p.name for p in (review_pages.HERE / "fonts").iterdir() if p.suffix == ".woff2"}
     named = {m.decode() for data in css.values() for m in re.findall(rb'url\("(/review/static/fonts/[^"]+)"\)', data)}
     missing = sorted(u for u in named if u.rsplit("/", 1)[-1] not in fonts)
@@ -66,9 +64,29 @@ def maintenance_assets(static: dict) -> frozenset:
     return frozenset(css) | frozenset(named)
 
 
+def public_css(static: dict) -> dict:
+    return {"/static/" + name: data for name, (data, ctype) in static.items() if ctype == "text/css"}
+
+
+def maintenance_assets(static: dict) -> frozenset:
+    """What the maintenance page itself needs, taken from the registries: every stylesheet in the public static registry, and the fonts those
+    stylesheets name. Only these answer during maintenance, and only to GET and HEAD; every other path stays 503."""
+    return stylesheet_assets(public_css(static))
+
+
+def unlimited_assets(static: dict) -> frozenset:
+    """Stylesheets and fonts a visitor's browser fetches on every screen, taken from the registries: the public stylesheets, the review screen's
+    stylesheet (review_pages.ASSETS) and every font they name. GET and HEAD for exactly these skip the per-address page limit (a touring
+    visitor fetched them often enough to be refused, and the pages then rendered unstyled); every other check still applies to them, and every
+    other path, the screen's script and the recorded data included, stays limited."""
+    review_css = {"/review/static/" + name: (review_pages.HERE / name).read_bytes() for name, ctype in review_pages.ASSETS.items() if ctype == "text/css"}
+    return stylesheet_assets({**public_css(static), **review_css})
+
+
 class Guard:
-    def __init__(self, app, settings: Settings, clock=time.monotonic, assets: frozenset = frozenset()):
+    def __init__(self, app, settings: Settings, clock=time.monotonic, assets: frozenset = frozenset(), unlimited: frozenset = frozenset()):
         self.app, self.s, self.assets = app, settings, assets           # assets: what the maintenance page needs (maintenance_assets)
+        self.unlimited = unlimited                                      # stylesheets and fonts outside the page limit (unlimited_assets)
         self.pages = Buckets(settings.pages_burst, settings.pages_per_minute / 60.0, clock=clock)
         self.pilot = Buckets(settings.per_ip_pilot_per_hour, settings.per_ip_pilot_per_hour / 3600.0, clock=clock)
 
@@ -103,7 +121,7 @@ class Guard:
                 return await reply(JSONResponse(DEMO_ONLY, status_code=403))
             if method in ("PUT", "PATCH", "DELETE", "OPTIONS") or (method == "POST" and path != "/pilot"):
                 return await reply(error_response(405, path))
-            if path != "/healthz":
+            if path != "/healthz" and not (method in ("GET", "HEAD") and path in self.unlimited):
                 ip = client_ip(scope, self.s.trust_proxy)
                 ok, wait = (self.pilot if method == "POST" else self.pages).take(ip)
                 if not ok: return await reply(error_response(429, path, headers={"Retry-After": str(wait)}))
@@ -304,6 +322,6 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
         log.error("unhandled %s on %s", type(ex).__name__, safe(request.url.path))
         return error_response(500, request.url.path)
 
-    guard = Guard(app, settings, assets=maintenance_assets(static))
+    guard = Guard(app, settings, assets=maintenance_assets(static), unlimited=unlimited_assets(static))
     guard.fastapi = app                                                   # for the route inventory test
     return guard

@@ -5,7 +5,7 @@ including errors; the banner and the honest claims on every page; no inline scri
 every visitor; the pilot form's validation, honeypot, time token, closed states, success and failure states; rate limits and the proxy rule;
 body and method limits; and the abuse cases of docs/milestones/M10_PLAN.md section 10 (oversized, malformed, injection, CRLF, path traversal,
 enumeration, repeated posts, open redirect, SSRF, log injection). It also proves the app opens no outbound connection and reads no key."""
-import datetime as dt, hashlib, html, json, logging, pathlib, re, socket, subprocess, sys
+import collections, datetime as dt, hashlib, html, json, logging, pathlib, re, socket, subprocess, sys
 import pytest
 from fastapi.testclient import TestClient
 from public import app as P, business, pages, pilot
@@ -260,6 +260,32 @@ def test_closed_states_collect_nothing():
             "a closed form points to the contact address, unless the operator's details are what is missing"
 
 
+def render_env() -> dict:
+    """render.yaml's environment, read the way Render reads it: each "- key:" with its literal "value:" (a generateValue becomes a random value)."""
+    out = {}
+    for key, body in re.findall(r"^\s+- key: (\w+)[^\n]*\n((?:\s+(?!- )\w+:[^\n]*\n)*)", (ROOT / "render.yaml").read_text(), re.M):
+        value = re.search(r'^\s+value:\s*"?([^"\n#]*?)"?\s*(#.*)?$', body, re.M)
+        out[key] = value.group(1) if value else ("g" * 40 if "generateValue: true" in body else None)
+    return out
+
+
+def test_render_yaml_launches_without_a_database_and_with_the_form_off():
+    """The Render Blueprint asks for a value for every "sync: false" entry, so render.yaml has none: no DATABASE_URL, because the pilot form
+    is off and the site uses no database. Started with exactly that environment, the site is up, says there is no database, and the form is
+    closed and collects nothing."""
+    text = (ROOT / "render.yaml").read_text()
+    env = render_env()
+    assert "DATABASE_URL" not in env and not re.search(r"(?m)^\s*-?\s*key:\s*DATABASE_URL", text) and "sync: false" not in text, sorted(env)
+    assert env["DOCSDUE_PILOT_FORM"] == "off" and env["MDA_PUBLIC_DEMO"] == "1" and env["MDA_MAINTENANCE"] == "0" and None not in env.values(), env
+    s = from_env(env)
+    assert s.database_url is None and s.form_closed_reason == "switched_off" and not s.form_open
+    calls = []
+    c = TestClient(P.create_public_app(s, store=lambda *a, **k: calls.append(a)), raise_server_exceptions=False)
+    assert c.get("/healthz").status_code == 200
+    assert c.get("/readyz").json() == {"ok": True, "database": "not_configured", "pilot_form": "switched_off"}
+    assert "<form" not in c.get("/pilot").text and c.post("/pilot", data={"name": "Ada"}).status_code == 403 and calls == []
+
+
 def test_the_pilot_form_is_off_at_launch_and_the_page_shows_the_contact_address():
     assert re.search(r'key: DOCSDUE_PILOT_FORM\b[^\n]*\n\s*value: "off"', (ROOT / "render.yaml").read_text()), "render.yaml launches with the form off"
     c = TestClient(P.create_public_app(from_env({"MDA_PUBLIC_DEMO": "1"})), raise_server_exceptions=False)                # the environment render.yaml gives
@@ -318,9 +344,10 @@ def test_methods_other_than_get_and_the_form_post_are_refused():
 
 
 def test_pages_and_the_form_are_rate_limited_per_address():
+    burst = Settings().pages_burst
     c, st, _ = site()
-    codes = [c.get("/privacy").status_code for _ in range(70)]
-    assert codes[:60] == [200] * 60 and 429 in codes[60:]
+    codes = [c.get("/privacy").status_code for _ in range(burst + 10)]
+    assert codes[:burst] == [200] * burst and 429 in codes[burst:], "a flood of pages from one address is still refused"
     r = c.get("/privacy")
     assert r.status_code == 429 and int(r.headers["retry-after"]) >= 1 and pages.BANNER in r.text
     assert c.get("/healthz").status_code == 200, "the health check is never limited"
@@ -378,13 +405,31 @@ def test_maintenance_still_refuses_everything_that_is_not_the_pages_own_assets()
         assert r.status_code == 503, m
 
 
-def test_maintenance_assets_keep_the_rate_limit_and_the_body_cap():
-    c, _, _ = site(maintenance=True, pages_burst=3, pages_per_minute=1)
-    codes = [c.get("/static/public.css").status_code for _ in range(6)]
-    assert codes[:3] == [200, 200, 200] and 429 in codes[3:], codes
+def test_only_the_registered_stylesheets_and_their_fonts_skip_the_page_limit():
+    """A touring visitor fetched the stylesheets and fonts often enough to be refused, and the pages rendered unstyled. GET and HEAD for exactly
+    the registered stylesheets (the public ones and the review screen's) and the fonts they name now skip the per-address page limit; the set
+    comes from the registries, every other check still applies to them, and everything else stays limited."""
+    static = {str(f.relative_to(P.HERE / "static").as_posix()): (f.read_bytes(), P.STATIC_TYPES[f.suffix])
+              for f in (P.HERE / "static").rglob("*") if f.is_file() and f.suffix in P.STATIC_TYPES}
+    exempt = P.unlimited_assets(static)
+    sheets = {"/static/public.css", "/review/static/app.css"}
+    c = site()[0]
+    named = {m for path in sheets for m in re.findall(r'url\("(/review/static/fonts/[^"]+\.woff2)"\)', c.get(path).text)}
+    assert exempt == sheets | named and len(named) >= 5, sorted(exempt)
+    assert P.maintenance_assets(static) <= exempt and "/review/static/app.js" not in exempt
+    c, _, _ = site(pages_burst=3, pages_per_minute=1)
+    for path in sorted(exempt):
+        assert [c.get(path).status_code for _ in range(8)] == [200] * 8, path
+        assert c.head(path).status_code == 200, path
+    codes = [c.get("/review/static/app.js").status_code for _ in range(6)]
+    assert 429 in codes, "the screen's script is not a stylesheet or font: still limited"
+    assert c.get("/privacy").status_code == 429 and c.get("/static/shots/queue.webp").status_code == 429, "pages and other static files: still limited"
+    c, _, _ = site(pages_burst=3, pages_per_minute=1)
+    for path in ("/static/public.css", "/review/static/app.css"):
+        assert c.post(path).status_code == 405 and c.put(path).status_code == 405, "only GET and HEAD"
+        assert c.get(path, headers={"content-length": str(64 * 1024)}).status_code == 413, "the body cap still applies"
     c, _, _ = site(maintenance=True)
-    r = c.get("/static/public.css", headers={"content-length": str(64 * 1024)})
-    assert r.status_code == 413
+    assert c.get("/review/static/app.css").status_code == 503, "maintenance still lets through only its own page's assets"
 
 
 def test_paths_cannot_escape_the_static_or_snapshot_files():
@@ -631,3 +676,25 @@ def test_at_launch_no_route_accepts_a_file_and_the_pilot_form_is_off():
              "or m in ('api.app', 'api.client_pages', 'api.staff_pages', 'api.db', 'mdb') or 'clam' in m.lower()))") % LAUNCH_ENV           # intake.scanner is the ClamAV client
     out = subprocess.run([sys.executable, "-c", probe], cwd=ROOT / "src", capture_output=True, text=True, check=True).stdout.strip()
     assert out == "[]", f"the public app loads upload or scanning code: {out}"
+
+
+def test_a_long_visit_at_the_launch_limits_never_meets_429_but_a_flood_and_the_form_still_do():
+    """At the launch settings (render.yaml; the limits are Settings' defaults): a visitor reading every page and every sample case, with the
+    stylesheet, fonts, script and recorded data each screen asks for, well over the 72 requests that met 429 before, gets no 429. One address
+    flooding pages is still refused, and the pilot form keeps its own limit of 5 an hour."""
+    c = TestClient(P.create_public_app(from_env({**LAUNCH_ENV, "DOCSDUE_FORM_SECRET": "k" * 40})), raise_server_exceptions=False)
+    assets = ["/static/public.css", "/review/static/app.css", "/review/static/app.js"] + sorted(
+        set(re.findall(r'url\("(/review/static/fonts/[^"]+)"\)', c.get("/review/static/app.css").text)))
+    q = SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]["items"]
+    tour = []
+    for page in ("/", "/trust", "/privacy", "/cookies", "/terms", "/refunds", "/accessibility", "/pilot", "/demo"): tour += [page] + assets
+    tour += ["/demo/cases.json", "/v1/me", f"/v1/tenants/{T}/queue"]
+    for _ in range(2):                                                    # every case, then back over them all
+        for row in q: tour += [f"/v1/tenants/{T}/queue", f"/v1/tenants/{T}/jobs/{row['id']}/requirements"] + assets[:3]
+    codes = collections.Counter(c.get(p).status_code for p in tour)
+    assert len(tour) > 300 and codes[429] == 0 and codes[200] == len(tour), (len(tour), codes)
+    flood = [c.get("/privacy").status_code for _ in range(Settings().pages_burst + 50)]
+    assert 429 in flood, "a flood of pages from one address is still refused"
+    c, st, _ = site(pilot_form=True)
+    results = [post(c, good(c)).status_code for _ in range(7)]
+    assert results[:5] == [303] * 5 and results[5:] == [429, 429] and len(st.rows) == 5, "the form's own limit is unchanged"
