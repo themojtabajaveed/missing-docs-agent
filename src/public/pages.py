@@ -6,7 +6,7 @@ The product pictures on the landing page are real screenshots of the demo screen
 sizes and descriptions come from static/shots/manifest.json. The product's name comes from product.NAME, read at render time."""
 import json, pathlib
 from html import escape as e
-import product
+import brand, product
 from . import business
 
 BANNER = "Synthetic data. Not for real client documents."
@@ -29,9 +29,14 @@ MONTHS = ("January", "February", "March", "April", "May", "June", "July", "Augus
 
 
 def favicon() -> str:
-    """UX P2.2: the monogram from the product's name (product.mark()), in the house serif on ink: a typographic mark, not an illustrated logo."""
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1c1b19"/>'
-            f'<text x="32" y="43" text-anchor="middle" font-family="Source Serif 4, Georgia, serif" font-size="30" font-weight="600" fill="#f6f4ef">{e(product.mark())}</text></svg>')
+    """The symbol ("Completion D", src/brand.py) on its paper-coloured rounded tile, 64 x 64. Small sizes have their own PNGs (ICON_LINKS)."""
+    return brand.favicon_svg()
+
+
+# every page's icons: the SVG for any size, and 32 and 16 px PNGs (scripts/build_favicons.py) that keep the symbol apart at tab sizes
+ICON_LINKS = ('<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n'
+              '<link rel="icon" href="/static/brand/favicon-32.png" sizes="32x32" type="image/png">\n'
+              '<link rel="icon" href="/static/brand/favicon-16.png" sizes="16x16" type="image/png">')
 
 
 def uk_date(iso: str | None) -> str | None:
@@ -58,7 +63,7 @@ def layout(title: str, body: str, current: str | None = None) -> str:
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="{e(description())}">
 <meta name="theme-color" content="#f6f4ef">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+{ICON_LINKS}
 <meta property="og:type" content="website">
 <meta property="og:title" content="{e(title)} · {n}">
 <meta property="og:description" content="{e(description())}">
@@ -69,7 +74,7 @@ def layout(title: str, body: str, current: str | None = None) -> str:
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <p class="demo-banner" role="region" aria-label="About this demo"><strong>{BANNER}</strong> {n} is a demo on a fixed fictional dataset.</p>
-<header class="site-head"><div class="wrap head-row"><a class="brand" href="/">{n} <span class="brand-tag">Demo</span></a><nav class="site-nav" aria-label="Main">{nav}</nav></div></header>
+<header class="site-head"><div class="wrap head-row"><a class="brand" href="/">{brand.symbol_svg("brand-mark")}<span class="brand-name">{n}</span> <span class="brand-tag">Demo</span></a><nav class="site-nav" aria-label="Main">{nav}</nav></div></header>
 <main id="main" tabindex="-1">
 {body}
 </main>

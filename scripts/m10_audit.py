@@ -144,6 +144,7 @@ S1, S2 = "db/public/0001_pilot_requests.sql", "db/public/0002_app_role.sql"
 TS, TD, TU = "tests/test_public_site.py", "tests/test_public_db.py", "tests/test_public_ui_browser.py"
 TN = "tests/test_product_name.py"
 TSD, TSB = "tests/test_sample_demo.py", "tests/test_sample_demo_browser.py"
+BR, TB, TBB, RV = "src/brand.py", "tests/test_brand.py", "tests/test_brand_browser.py", "src/api/static/review/index.html"
 MUT = [
     # ---- start-up, surface, headers
     M("settings: the site starts without MDA_PUBLIC_DEMO=1", SE, '    if (env.get("MDA_PUBLIC_DEMO") or "").strip() != "1":\n', "    if False:\n", [TS], ["starts_only_in_public_demo"]),
@@ -169,6 +170,14 @@ MUT = [
       '(self.pilot.take(ip) if method == "POST" else (True, 0))', [TS], ["rate_limited_per_address", "long_visit"]),
     M("review: a preview is asked for whatever the upload says", JS, '      if (!(up && up.preview_status === "ready")) img.replaceChildren(noPreview());\n      else try {',
       "      try {", [TSB], ["at_the_launch_limits"]),
+    M("logo: the completing square drifts", BR, "SQUARE = (618, 256, 128, 128)", "SQUARE = (610, 256, 128, 128)", [TB], ["exactly_the_measured_numbers"]),
+    M("logo: the D's curve is redrawn", BR, "C580 661 639 606 639 536", "C600 661 639 600 639 536", [TB], ["exactly_the_measured_numbers"]),
+    M("logo: the favicon is the DD letters again", PG, "    return brand.favicon_svg()\n",
+      "    return '<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><text x=\"32\" y=\"43\">DD</text></svg>'\n", [TB], ["favicon", "no_dd"]),
+    M("logo: the header symbol is announced to screen readers", BR, ' aria-hidden="true" focusable="false">', ">", [TB], ["decorative"]),
+    M("logo: the rail shows DD text again", RV, '<p class="mark">{{symbol}}<span class="visually-hidden">{{product}}</span></p>',
+      '<p class="mark" aria-label="{{product}}">DD</p>', [TB], ["no_dd", "rail", "symbol_then_the_name"]),
+    M("logo: the header symbol takes the page's text colour", BR, 'f\'<path fill="{COLOUR}" d="{D_BODY}"/>', 'f\'<path fill="currentColor" d="{D_BODY}"/>', [TB], ["one_colour"]),
     M("launch: render.yaml asks for a DATABASE_URL again", "render.yaml", "        generateValue: true\n",
       "        generateValue: true\n      - key: DATABASE_URL\n        sync: false\n", [TS], ["render_yaml_launches"]),
     M("launch: an upload route appears", AP, "    # ---- the demo dataset: exactly the recorded GET answers, nothing else\n",

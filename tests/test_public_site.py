@@ -631,11 +631,11 @@ def test_the_trust_page_says_exactly_what_the_site_does_stores_and_logs():
 
 
 # ============================================================================================ identity (UX P2.2)
-def test_the_favicon_is_the_monogram_of_the_product_name_and_pages_describe_themselves():
-    import product
+def test_the_favicon_is_the_symbol_and_pages_describe_themselves():
+    import brand, product
     c, _, _ = site()
     r = c.get("/favicon.svg")
-    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and f">{product.mark()}</text>" in r.text
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and r.text == brand.favicon_svg() and "<text" not in r.text
     assert "<script" not in r.text and "href" not in r.text, "a plain drawing: no script, no link"
     for page in ("/", "/trust", "/demo"):
         assert '<link rel="icon" href="/favicon.svg" type="image/svg+xml">' in c.get(page).text, page

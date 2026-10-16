@@ -1,8 +1,8 @@
 """The product's name is one constant, src/product.py (confirmed by the founder on 14 Oct 2026). Part of: make test-public.
 
 Proves: no page, template, title, page metadata, script, test, config or SQL file types the display name itself, so a rename is one line;
-and a rename reaches every page the public site serves, its titles and metadata, and the demo's review shell, with the monogram derived
-from the new name. Docs keep the name in prose (docs/milestones/UX_PLAN.md, call C-15) and artifacts/ records past runs, so neither is
+and a rename reaches every page the public site serves, its titles and metadata, and the demo's review shell, whose rail shows the symbol
+with the new name as its hidden text. Docs keep the name in prose (docs/milestones/UX_PLAN.md, call C-15) and artifacts/ records past runs, so neither is
 scanned. Lower- and upper-case technical identifiers (the docsdue schema, the docsdue_app role, DOCSDUE_* settings) are not the display
 name and stay put through a rename."""
 import pathlib, re, subprocess
@@ -37,14 +37,13 @@ def test_a_rename_is_one_line_and_reaches_every_page_title_and_the_demo_shell(mo
         assert "Ledgerline" in page and not re.search(r"Docs[ \-]?Due", page), path
     home = c.get("/").text
     assert "<title>A review queue for missing client documents · Ledgerline</title>" in home
-    assert '<meta name="description" content="Ledgerline is a demo of a review queue' in home and '<a class="brand" href="/">Ledgerline <span' in home
+    assert '<meta name="description" content="Ledgerline is a demo of a review queue' in home and '<span class="brand-name">Ledgerline</span> <span' in home
     demo = c.get("/demo").text
-    assert "<title>Ledgerline demo: review queue</title>" in demo and '<p class="mark" aria-label="Ledgerline">L</p>' in demo
+    assert "<title>Ledgerline demo: review queue</title>" in demo and '<span class="visually-hidden">Ledgerline</span></p>' in demo
     assert '<a href="/">About Ledgerline</a>' in demo
     closed = TestClient(P.create_public_app(Settings()), raise_server_exceptions=False).get("/pilot").text
     assert '<a class="btn" href="/">About Ledgerline</a>' in closed
 
 
-def test_the_monogram_is_derived_from_the_name():
-    assert product.mark() == "".join(ch for ch in product.NAME if ch.isupper())[:2], "the rail shows the name's capitals"
-    assert product.mark("Ledgerline") == "L" and product.mark("AbcDef Ghi") == "AD" and product.mark("ledger") == "le"
+def test_no_mark_is_derived_from_the_name_any_more():
+    assert not hasattr(product, "mark"), "the rail and the favicon show the symbol (src/brand.py), not letters taken from the name"

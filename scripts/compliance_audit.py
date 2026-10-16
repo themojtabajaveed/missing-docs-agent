@@ -101,8 +101,8 @@ MUT = [
     M("accessibility: claims full conformance", LE, "The site does not meet all of it yet: the known problems are listed below.",
       "The site fully meets it.", [TL], ["what_still_fails"]),
     M("accessibility: a known problem is dropped", LE,
-      '    ("The demo", "The two-letter mark at the top of the menu may be read out as its letters rather than as the product\'s name (not yet checked with a "\n'
-      '     "screen reader).", "4.1.2 Name, Role, Value (A)"),\n', "",
+      '    ("The demo\'s lists", "Long client names are cut short with “…”, more so with larger letter and word spacing. The full name shows when you select the row.",\n'
+      '     "1.4.12 Text Spacing (AA)"),\n', "",
       [TL], ["what_still_fails"]),
     M("terms: the product name is typed", LE, "def terms() -> str:\n    n = e(product.NAME)", 'def terms() -> str:\n    n = "' + NAME_LITERAL + '"', [TL],
       ["never_type_the_product_name", "rename"]),

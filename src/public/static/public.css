@@ -68,6 +68,7 @@ h3 { font-family: var(--sans); font-weight: 600; font-size: var(--t-h3); line-he
 .head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s6); min-height: 4.25rem; padding-top: var(--s3); padding-bottom: var(--s3); }
 .brand { font-family: var(--serif); font-size: 1.5rem; line-height: 1; text-decoration: none; color: var(--ink); display: inline-flex; align-items: center; gap: var(--s3); }
 .brand:hover { color: var(--ink); }
+.brand-mark { display: block; flex: none; height: 1.75rem; width: auto; }       /* the symbol (src/brand.py), decorative: the name beside it is the link text */
 .brand-tag { font-family: var(--sans); font-size: .6875rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent);
              border: 1px solid var(--accent-rule); background: var(--accent-soft); border-radius: 999px; padding: .15rem .5rem; }
 .site-nav { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); }
