@@ -169,7 +169,7 @@ def demo_shell(built_at: str | None, sample: bool = False) -> bytes:
               f'<p id="demo-upload-msg" class="demo-upload-msg" role="status"></p></div>\n')
     as_of_meta = f'\n<meta name="mda-as-of" content="{built_at[:10]}">' if built_at else ""      # deadlines count from the dataset's own date
     if sample: as_of_meta += '\n<meta name="mda-sample-cases" content="1">'                         # the hands-on sample cases (see /demo/cases.json)
-    out = (html.replace(f"<title>{n}: review</title>", f'<title>{n} demo: review queue</title>\n<meta name="mda-demo" content="1">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">' + as_of_meta)
+    out = (html.replace(f"<title>{n}: review</title>", f'<title>{n} demo: review queue</title>\n<meta name="mda-demo" content="1">\n' + pages.ICON_LINKS + as_of_meta)
                .replace('<div class="shell">', banner + '<div class="shell">', 1)
                .replace("Synthetic demo data · runs on this machine only · the system never sends email: you send an approved chase from your own mailbox",
                         "Sample data only · changes stay in this tab and reset · the system never sends email: in the real product a person sends an approved chase from their own mailbox"

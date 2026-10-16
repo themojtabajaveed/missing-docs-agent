@@ -8,7 +8,7 @@ import ast, pathlib, re, shutil
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-import product
+import brand, product
 from api import review_pages, shells, staff_pages
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -108,10 +108,10 @@ def test_the_shells_on_disk_carry_slots_not_the_name():
 
 
 def test_the_served_shells_show_the_name_and_never_the_old_one():
-    mark = product.mark()
     staff, review, *assets = render("/staff", "/review", "/staff/static/app.js", "/staff/static/app.css", "/review/static/app.js", "/review/static/app.css")
     assert f"<title>{NAME}: staff</title>" in staff and f'<p class="brand">{NAME} <span class="tag">SYNTHETIC DATA</span></p>' in staff
-    assert f"<title>{NAME}: review</title>" in review and f'<p class="mark" aria-label="{NAME}">{mark}</p>' in review
+    assert f"<title>{NAME}: review</title>" in review and f'<p class="mark">{brand.symbol_svg("mark-symbol")}<span class="visually-hidden">{NAME}</span></p>' in review
+    assert not re.search(r">\s*DD\s*<", review) and "aria-label" not in review.split('<p class="mark">')[1].split("</p>")[0], "the symbol, not a DD text mark"
     for page in (staff, review, *assets):
         assert "{{" not in page and not OLD.search(page) and not OLD_MARK.search(page)
 
@@ -121,7 +121,8 @@ def test_a_rename_is_one_line_and_reaches_both_staff_shells(monkeypatch):
     staff, review = render("/staff", "/review")
     for page in (staff, review):
         assert "Ink &amp; &quot;Quill&quot; &lt;b&gt;" in page and "<b>" not in page and not SPELLED.search(page)
-    assert '<title>Ink &amp; &quot;Quill&quot; &lt;b&gt;: review</title>' in review and ">IQ</p>" in review, "the monogram follows the name"
+    assert '<title>Ink &amp; &quot;Quill&quot; &lt;b&gt;: review</title>' in review and \
+        '<span class="visually-hidden">Ink &amp; &quot;Quill&quot; &lt;b&gt;</span></p>' in review, "the rail's hidden name follows the name"
 
 
 @pytest.mark.parametrize("page", [b"<title>{{prodcut}}</title>", b"<title>{{product}</title>", b"<p>{{ }}</p>", b"<p>}}</p>"])
@@ -132,7 +133,7 @@ def test_a_broken_slot_fails_when_the_router_starts(page):
 # ---- planted defects: each one must be caught by the guard named beside it, and each harmless look-alike must pass all three
 PLANTED = [  # (what, file under src/, old, new, guard that must catch it, or None for a look-alike that must pass)
     ("the old title back on /staff", "api/static/staff/index.html", "<title>{{product}}: staff</title>", "<title>Missing-Docs: staff</title>", old_name_hits),
-    ("the old M/D mark back on /review", "api/static/review/index.html", "{{monogram}}</p>", "M/D</p>", old_name_hits),
+    ("the old M/D mark back on /review", "api/static/review/index.html", '{{symbol}}<span class="visually-hidden">', 'M/D<span class="visually-hidden">', old_name_hits),
     ("the old API title", "api/app.py", 'title=product.NAME + " API"', 'title="Missing-Docs API"', old_name_hits),
     ("the old title in a staff script string", "api/static/staff/app.js", '"use strict";', '"use strict"; const X = "Missing Docs";', old_name_hits),
     ("the old title in a served comment", "api/static/review/app.css", "/* The accountant review screen", "/* Missing-Docs review screen", old_name_hits),
@@ -142,7 +143,7 @@ PLANTED = [  # (what, file under src/, old, new, guard that must catch it, or No
     ("the name typed in a staff script string", "api/static/staff/app.js", '"use strict";', f'"use strict"; const Y = "{NAME}";', spelled_out_hits),
     ("the name typed with a hyphen in an API string", "api/app.py", 'title=product.NAME + " API"', 'title="' + "-".join(re.findall(r"[A-Z][a-z0-9]*", NAME)) + ' API"', spelled_out_hits),
     ("the name typed in a shell", "api/static/staff/index.html", "<title>{{product}}: staff</title>", f"<title>{NAME}: staff</title>", slot_errors),
-    ("an unknown slot in a shell", "api/static/review/index.html", "{{monogram}}</p>", "{{monogramm}}</p>", slot_errors),
+    ("an unknown slot in a shell", "api/static/review/index.html", "{{symbol}}<span", "{{symbl}}<span", slot_errors),
     ("harmless: 'missing documents' in prose", "api/static/staff/app.js", '"use strict";', '"use strict"; const Z = "Chase the missing documents";', None),
     ("harmless: the name in a script comment", "api/static/review/app.js", '"use strict";', f'"use strict";\n  // the public {NAME} demo serves this screen', None),
     ("harmless: the name in a docstring", "api/staff_pages.py", '"""The staff screen (M6)', f'"""The {NAME} staff screen (M6)', None),

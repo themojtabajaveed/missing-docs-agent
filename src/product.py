@@ -6,10 +6,3 @@ find-and-replace there. tests/test_product_name.py fails if the name is typed an
 Technical identifiers in lower or upper case (the docsdue schema, the docsdue_app role, DOCSDUE_* settings) are not the display name and
 stay put through a rename: renaming a database schema is a migration, not a copy change."""
 NAME = "DocsDue"
-
-
-def mark(name: str | None = None) -> str:
-    """The two-letter monogram shown in the review screen's rail, derived from the name so it renames with it: its capitals ("DD")."""
-    n = NAME if name is None else name
-    caps = "".join(ch for ch in n if ch.isupper())
-    return (caps or n)[:2]

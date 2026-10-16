@@ -351,7 +351,7 @@ M10_EVIDENCE := artifacts/milestones/M10
 # The site over HTTP without a database: routes, headers, banner, honest claims, the read-only dataset, the form, limits and every abuse case.
 test-public:
 	mkdir -p $(M10_EVIDENCE)
-	$(M2_PYTEST) tests/test_public_site.py tests/test_product_name.py tests/test_public_legal.py tests/test_sample_demo.py --junitxml=$(M10_EVIDENCE)/public_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public.log
+	$(M2_PYTEST) tests/test_public_site.py tests/test_product_name.py tests/test_public_legal.py tests/test_sample_demo.py tests/test_brand.py --junitxml=$(M10_EVIDENCE)/public_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public.log
 
 # The site's storage on a real PostgreSQL 16: the SQL, the least-privilege login, caps under a race, the operator's command line.
 test-public-db:
@@ -361,7 +361,7 @@ test-public-db:
 # The site in Chromium at 390 px and 1280 px: axe, keyboard, the demo with every action off, the form's states, waking up, no cookie.
 test-public-ui:
 	rm -rf $(M10_EVIDENCE)/browser; mkdir -p $(M10_EVIDENCE)/browser
-	MDA_BROWSER_OUT=$(M10_EVIDENCE)/browser $(M2_PYTEST) tests/test_public_ui_browser.py tests/test_sample_demo_browser.py --junitxml=$(M10_EVIDENCE)/public_ui_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public_ui.log
+	MDA_BROWSER_OUT=$(M10_EVIDENCE)/browser $(M2_PYTEST) tests/test_public_ui_browser.py tests/test_sample_demo_browser.py tests/test_brand_browser.py --junitxml=$(M10_EVIDENCE)/public_ui_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public_ui.log
 
 # Rebuild the public demo's fixed dataset from the dense demo (synthetic; the real pipeline). Review the diff before committing it.
 demo-snapshot:

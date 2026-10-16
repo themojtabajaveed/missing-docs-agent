@@ -39,6 +39,7 @@ p { margin: .35rem 0; }
 .shell { display: grid; grid-template-columns: 76px minmax(0, 1fr); min-height: 100vh; }
 .rail { background: var(--soft); border-right: 1px solid var(--rule); display: flex; flex-direction: column; align-items: stretch; padding: 1rem .35rem; gap: .25rem; }
 .rail .mark { font-weight: 600; text-align: center; margin: 0 0 1rem; font-size: 1.05rem; }
+.rail .mark .mark-symbol { display: block; height: 1.75rem; width: auto; margin: 0 auto; }   /* the symbol (src/brand.py); the name is visually hidden text */
 .rail a { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .55rem .2rem; border-radius: 8px; text-decoration: none; font-size: .74rem; color: var(--muted); }
 .rail a .ico { font-size: 1.25rem; line-height: 1; color: var(--ink); }
 .rail a[aria-current="page"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--rule); }
