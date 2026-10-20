@@ -23,6 +23,7 @@ Everything is built from `src/brand.py`, which holds these numbers once:
 | Demo / review screen rail | the symbol (`aria-hidden`), then the name as visually hidden text. This replaces the "DD" text mark (and fixes accessibility finding F4). |
 | `/favicon.svg` | 64 × 64, a `#F6F4EF` rounded tile (rx 12), the symbol centred at 62% of the tile's height, placed with one uniform-scale transform |
 | `/static/brand/favicon-32.png`, `-16.png` | the same shapes at 75% of the tile, edges on whole pixels, so the D, its counter and the square stay apart in a browser tab. Built by `scripts/build_favicons.py` (Pillow, no browser) and linked with `sizes`. |
+| Landing page's product pictures | real screenshots of the demo (`src/public/static/shots/`, from `make product-shots`), so the hero picture shows the rail's symbol only once recaptured after a change here. `tests/test_brand.py` checks the hero picture's rail for the symbol by its pixels. |
 
 There is no `currentColor`: the symbol is always `#24466B`. The shapes are never redrawn; scaling is uniform.
 

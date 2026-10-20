@@ -3,8 +3,8 @@
 Proves: src/brand.py holds exactly the founder's measured numbers, and docs/brand/LOGO.md still records them as given; the header on every
 public page, the demo screen's rail and the favicon all draw those exact shapes in #24466B (the favicon on a #F6F4EF tile, rx 12, the symbol
 centred at 62% of the tile's height under one uniform scale); the symbol is decorative (aria-hidden, never focusable) and the product's name
-stays the text; no "DD" text mark remains anywhere the site serves; and the 16 and 32 px PNG favicons are the same shapes, redrawn here and
-compared. The display name is product.NAME and is never typed here."""
+stays the text; no "DD" text mark remains anywhere the site serves, nor in the landing page's hero picture of the demo (a screenshot, so it is
+checked by its pixels); and the 16 and 32 px PNG favicons are the same shapes, redrawn here and compared. The display name is product.NAME and is never typed here."""
 import html, pathlib, re
 from fastapi.testclient import TestClient
 import brand, product
@@ -106,3 +106,24 @@ def test_the_small_favicons_are_the_same_shapes_redrawn_and_served_as_png():
         assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.content == path.read_bytes()
         ink = [px for px in got.getdata() if px[3] == 255 and sum(abs(px[i] - int(COLOUR[1 + 2 * i:3 + 2 * i], 16)) for i in range(3)) < 6]
         assert len(ink) >= size * size // 8, "the symbol is drawn in #24466B"
+
+
+def rail_symbol(path: pathlib.Path) -> tuple[int, tuple[int, int, int, int] | None]:
+    """The #24466B pixels in the top of the rail of a 2x queue screenshot (scripts/capture_product_shots.py): how many, and their bounds."""
+    from PIL import Image
+    im = Image.open(path).convert("RGB").crop((0, 0, 300, 140))                 # the rail's top, where its mark sits (CSS px x 0..150, y 0..70)
+    ink = [(i % im.width, i // im.width) for i, px in enumerate(im.get_flattened_data())
+           if sum(abs(a - b) for a, b in zip(px, (0x24, 0x46, 0x6B))) < 24]   # WebP is lossy: near the colour, not exactly it
+    if not ink: return 0, None
+    xs, ys = [x for x, _ in ink], [y for _, y in ink]
+    return len(ink), (min(xs), min(ys), max(xs) + 1, max(ys) + 1)
+
+
+def test_the_landing_pages_hero_picture_shows_the_symbol_in_the_rail_not_dd():
+    """The pictures predate the symbol unless recaptured (make product-shots): the old "DD" was ink, with no #24466B pixel at all."""
+    count, box = rail_symbol(ROOT / "src/public/static/shots/queue.webp")
+    assert count >= 600 and box, (count, box)
+    w, h = box[2] - box[0], box[3] - box[1]
+    assert 44 <= h <= 54 and abs(w / h - 469 / 512) < 0.05, f"the symbol at the rail's size (1.75rem, at 2x) and proportions: {box}"
+    home = site().get("/").text
+    assert home.count('<img src="/static/shots/queue.webp"') == 1 and 'fetchpriority="high"' in home, "and it is the landing page's hero picture"
