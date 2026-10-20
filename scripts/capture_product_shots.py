@@ -5,7 +5,7 @@
 Runs the public app in-process on loopback over the committed sample cases, drives Chromium at twice the pixel density (sharp text on
 high-density screens) and writes src/public/static/shots/: the review queue at 1280 px and at 390 px, and three slices of the demo
 (evidence review, a chase draft's checklist source, its proof chain) as WebP, plus manifest.json with each picture's size and description,
-which src/public/pages.py reads. Re-run it after a change to the review screens or the demo dataset, and review the pictures before
+which src/public/pages.py reads. Re-run it after a change to the review screens, the demo dataset or the symbol (src/brand.py), and review the pictures before
 committing them. Nothing leaves the machine; every request to another host is refused."""
 import io, json, pathlib, socket, sys, threading, time
 
