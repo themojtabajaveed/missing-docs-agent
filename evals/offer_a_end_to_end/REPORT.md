@@ -149,6 +149,56 @@ The queue's selected-job card shows the exception document's date next to the wr
 - Time per document: min 0.32 s, median 0.43 s, max 63.8 s (n = 17).
 - Silent errors: **0/17**.
 
+## Part 2: real public Companies House filed accounts
+
+**Filed statutory accounts are not the same as a client's bank statements or invoices.** They are a different document type. The VAT pilot template has no item that accepts them, so this part tests reading and routing, not the VAT workflow.
+
+**How the documents were fetched** (`fetch_companies_house.py`, 22 Oct 2026, after the network was opened):
+- Public website only: `find-and-update.company-information.service.gov.uk` and the S3 host its own "View PDF" link redirects to.
+- No API key, no account, no secret.
+- One request at a time, at least 2 s apart, every redirect hop counted. **38 of the 40 allowed requests** were used.
+- A plain identifying user agent.
+- No block or challenge page was seen.
+- `robots.txt` answered 404, so nothing is disallowed.
+- Search: "bookkeeping". It returned 20 results; the active companies were taken in order.
+- No company or person was contacted.
+- PDFs stay in the sandbox. The only committed record is `results/companies_house_results.csv` (company number, accounts date, results).
+
+**Why 12 companies, not about 25:** each company costs 3 requests (filing history, the 302, the PDF), plus 2 requests to start. That allows at most 12 companies within 40.
+
+**A mistake on my side, stated plainly:**
+- The site ignored `?category=accounts`, and the first version of the parser took the first filing with a PDF link. So **9 of the 12 downloads were not accounts**: incorporation documents, confirmation statements and a strike-off notice.
+- They were **deleted unprocessed**.
+- The parser now requires "accounts made up to". I re-parsed the saved filing-history pages offline, making no new requests.
+- 3 of those 9 companies have accounts on file, but the request budget was spent, so they were not fetched.
+
+| Measure | Result |
+|---|---|
+| Companies tried | **12** |
+| PDFs fetched | 12 |
+| … accounts PDFs kept | **3** |
+| … non-accounts, discarded | 9 |
+| Companies whose first filing-history page shows accounts | 6/12. The other 6 were incorporated in 2025–26 or have filed none yet. |
+| Readable | **0/3 with a text layer**; **3/3 image-only** (`no_text_layer`) |
+| Processed by the real intake path | **3/3** released (PDF, 3–8 pages) |
+| Unsupported or rejected | **0/3** |
+| Classified as | `prior_accounts` **3/3** |
+| Flagged for review | **3/3** `needs_review`: image-only PDFs have no text to check against. All 3 were also flagged `currency_unknown` and `ambiguous_amount` on "total". |
+| Used as evidence without a person | **0/3** |
+| Wrong period: period end read vs the "made up to" date asked for | **3/3 match**, 0 mismatches. The product's own check flags nothing, by design: the `prior_year_accounts` item is `dated: not_checked`. The match was checked by `score_companies_house.py`, not by the engine. |
+| Silent errors I can verify by reading the PDF myself | **0**. I read **3 of 3** PDFs page by page. Of 16 reported values, **16 correct**, 0 wrong, 1 missed: company name not reported on 07454404. Nothing was accepted without a person, so a silent error was not possible here. |
+| Chase draft | 3/3 drafted, nothing sent. Each asks for bank statements, sales invoices and purchase documents for the year after the accounts. |
+| Time per document | min **25.8 s**, median **25.9 s**, max **27.5 s** (n = 3, measured wall clock) |
+
+Setup and other observations:
+- **Job setup.** One fictional-address client and one `ltd_year_end` job per company.
+  - `ltd_year_end` is a regression fixture, not supported for the pilot.
+  - The job's period is the year *after* the filed accounts, so those accounts are exactly what its "prior year accounts" item asks for.
+  - Only one fact was answered: "not the first period", which follows from the filing history. Loans, stock, employees and the rest were left unanswered, because nothing about these companies is invented.
+- **Run-to-run variation.** The same 3 PDFs went through the path 3 times today. The first two runs were stopped by setup issues: no answered fact, then no contact email, which the API correctly refused. Every value reported was correct in every run. But *which* fields were reported changed between runs: a total was absent in runs 1–2 and present in run 3.
+- **What "total" means here.** For accounts, "total" was read as net assets. That is correct against the page, but the field has no single meaning for this document type, which is why the product flagged it.
+- **Too small to generalise.** Three PDFs, from one search term. **UNVERIFIED:** how the path behaves on text-layer accounts, paper-filed scans or larger companies.
+
 ## Screenshots (`shots/`)
 
 1. `01_queue_flagged.png`: the review queue with the default policy. The Jul-Sep job is selected and flagged **Wrong period**, with each candidate document's problem listed.
@@ -172,4 +222,10 @@ GEMINI_API_KEY=... python evals/offer_a_end_to_end/run_pipeline.py --govuk-dir /
 GEMINI_API_KEY=... PYTHONPATH=src python -m evalkit run --dataset data/eval/manifests/dev_v1.json --provider gemini:gemini-3.5-flash-lite --confirm-synthetic --schema v3
 python evals/offer_a_end_to_end/score.py
 python evals/offer_a_end_to_end/shots.py --accepted dev-042      # while run_pipeline.py --hold is serving
+# part 2 (records outside the repo; only the CSV is committed)
+python evals/offer_a_end_to_end/fetch_companies_house.py --out /tmp/ch --record /tmp/ch_records/companies_house_fetch.json
+GEMINI_API_KEY=... python evals/offer_a_end_to_end/run_companies_house.py --pdf-dir /tmp/ch --fetch-record /tmp/ch_records/companies_house_fetch.json --out /tmp/ch_records/companies_house_pipeline.json
+python evals/offer_a_end_to_end/score_companies_house.py --work /tmp/ch_records --pdf-dir /tmp/ch   # needs a hand-check file in --work
 ```
+
+Note on location: you asked for the update in `docs/eval/`. That folder does not exist, and the PR's scope is `evals/offer_a_end_to_end/` only, so both parts are in this one report.

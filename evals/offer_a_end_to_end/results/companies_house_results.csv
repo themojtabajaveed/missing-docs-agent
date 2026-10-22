@@ -1,0 +1,13 @@
+company_number,latest_accounts_made_up_to,fetched_filing,fetched_is_accounts,kept_pdf,pages,readable,intake,intake_reason,extraction_state,doc_type,flags,period_end_read,period_matches_asked,checklist_item_state,checklist_item_reasons,used_as_evidence_without_person,chase_draft_status,hand_checked,hand_values_correct,hand_values_wrong,hand_values_missed,seconds_total
+16847183,,11 Nov 2025 NEWINC Incorporation MODEL ARTICLES ‐ Model arti,False,False,,,not run,,,,,,,,,False,,False,,,,
+16551757,,03 Jul 2026 CS01 Confirmation statement made on 29 June 2026,False,False,,,not run,,,,,,,,,False,,False,,,,
+08747243,2026-03-31,11 Aug 2026 AA Micro company accounts made up to 31 March 20,True,True,3,scanned image (no text layer),clean,,needs_review,prior_accounts,no_text_layer currency_unknown ambiguous_amount,2026-03-31,True,unclear,documents_awaiting_review,False,201,True,5,0,0,25.836
+17532679,,21 Oct 2026 NEWINC Incorporation Statement of capital on 202,False,False,,,not run,,,,,,,,,False,,False,,,,
+16757128,,01 Oct 2025 NEWINC Incorporation MODEL ARTICLES ‐ Model arti,False,False,,,not run,,,,,,,,,False,,False,,,,
+16441588,,31 May 2026 CS01 Confirmation statement made on 8 May 2026 w,False,False,,,not run,,,,,,,,,False,,False,,,,
+11917902,2025-04-30,02 Apr 2026 CS01 Confirmation statement made on 31 March 202,False,False,,,not run,,,,,,,,,False,,False,,,,
+SC400251,2025-11-30,26 May 2026 CS01 Confirmation statement made on 24 May 2026 ,False,False,,,not run,,,,,,,,,False,,False,,,,
+07454404,2025-12-31,05 Mar 2026 AA Micro company accounts made up to 31 December,True,True,8,scanned image (no text layer),clean,,needs_review,prior_accounts,no_text_layer currency_unknown ambiguous_amount,2025-12-31,True,unclear,documents_awaiting_review,False,201,True,5,0,1,25.938
+14619304,2026-01-31,22 Sep 2026 AA Total exemption full accounts made up to 31 J,True,True,8,scanned image (no text layer),clean,,needs_review,prior_accounts,no_text_layer currency_unknown ambiguous_amount,2026-01-31,True,unclear,documents_awaiting_review,False,201,True,6,0,0,27.45
+16376066,,06 Oct 2026 GAZ1(A) First Gazette notice for voluntary strik,False,False,,,not run,,,,,,,,,False,,False,,,,
+14360186,2025-03-31,18 Sep 2026 CS01 Confirmation statement made on 14 September,False,False,,,not run,,,,,,,,,False,,False,,,,
