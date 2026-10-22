@@ -155,14 +155,14 @@ def landing(built_at: str | None, cases: int = 0) -> str:
 
 def pilot_how() -> str:
     """How the pilot works, in plain steps, and a three-step walkthrough of the demo. The wording is deliberately narrow: the tool supports a
-    person's AML and document-chasing workflow; it never decides and never sends. The pilot's only price is PILOT_PRICE."""
+    person's document-checking workflow; it never decides and never sends. The pilot's only price is PILOT_PRICE."""
     n, price = e(product.NAME), PILOT_PRICE.replace(" ", "\u00a0")      # the price never breaks across two lines
     def walk(i, title, text):
         return f'<li class="walk-step"><h3><span class="walk-num">Step {i}</span> {title}</h3><p>{text}</p></li>'
     return layout(f"How the {PILOT_PRICE} pilot works", f"""<div class="wrap page-pad pilot-how">
 <p class="eyebrow">The pilot</p>
 <h1>How the {price} pilot works</h1>
-<p class="lede">A short trial of {n} on one workflow at your firm. It supports your AML and document-chasing workflow: it points out what looks missing or out of period, and a person at your firm makes every decision.</p>
+<p class="lede">A short trial of {n} on one workflow at your firm. It supports your document-checking workflow: it points out what looks missing or out of period, and a person at your firm makes every decision.</p>
 <p class="sample-label" data-sample-label><strong>{SAMPLE_LABEL}</strong> The demo on this site uses made-up documents and made-up clients. None of it is a real client record.</p>
 <section class="pilot-plan" aria-labelledby="plan">
 <h2 id="plan">The pilot, step by step</h2>

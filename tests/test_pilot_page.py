@@ -2,7 +2,7 @@
 
 Over HTTP: the page is linked from the main navigation on every page; it says the plain pilot steps (made-up or anonymised examples only, the
 tool flags missing or wrong-period documents and drafts a chase for a person to review, a person decides, nothing is sent automatically);
-it names one price, 99 GBP, and no other; it never claims compliance, accuracy, readiness for production, or that anything is live or launched;
+it names one price, 99 GBP, and no other; it makes no AML claim and never claims compliance, accuracy, readiness for production, or that anything is live or launched;
 and it shows the three-step walkthrough in order. In Chromium at 390 px and 1280 px: the page has no serious or critical axe-core violation and
 does not scroll sideways, and every demo screen (queue, clients, drafts, history, evidence review, chase draft and its checklist source) shows
 the "Sample data" label while the proof chain keeps its "(SYNTHETIC)" names."""
@@ -38,7 +38,7 @@ def test_the_page_is_served_and_linked_from_the_navigation_on_every_page():
 def test_the_page_says_the_plain_steps_and_the_one_price():
     c, _ = site()
     t = text(c.get(PATH).text)
-    for must in ("How the 99 GBP pilot works", "supports your AML and document-chasing workflow", "send fictional or anonymised examples",
+    for must in ("How the 99 GBP pilot works", "It supports your document-checking workflow: it points out what looks missing or out of period, and a person at your firm makes every decision.", "send fictional or anonymised examples",
                  "Never send real client records", "flags documents that are missing or cover the wrong period",
                  "drafts a chase email, built from the checklist, for someone at your firm to review", "A person decides",
                  "Nothing is sent automatically", "introductory price of just 99 GBP", "Sample data",
@@ -52,7 +52,7 @@ def test_the_page_never_overclaims_and_uses_no_em_dash():
     c, _ = site()
     raw = c.get(PATH).text
     t = text(raw)
-    for never in (r"guarantee", r"\bcomplian(t|ce)\b", r"accura(te|cy)", r"production-ready", r"\blive\b", r"\blaunch(ed)?\b", r"(?<!never )\bsends? (an )?emails?\b"):
+    for never in (r"\bAML\b", r"money laundering", r"guarantee", r"\bcomplian(t|ce)\b", r"accura(te|cy)", r"production-ready", r"\blive\b", r"\blaunch(ed)?\b", r"(?<!never )\bsends? (an )?emails?\b"):
         assert not re.search(never, t, re.I), never
     assert "\u2014" not in raw and "&mdash;" not in raw
 
