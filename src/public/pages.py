@@ -14,6 +14,8 @@ NOTICE_VERSION = business.LEGAL_VERSION                    # the privacy notice'
 # the hands-on sample demo (/demo): these two sentences are shown exactly as written, and tests compare them character for character
 DEMO_BANNER = "Interactive demo using sample data. Changes reset. No real documents or emails."
 UPLOAD_REFUSAL = "To try it with your own files, contact us."
+PILOT_PRICE = "99 GBP"                                      # the pilot's introductory price, the only price this site names
+SAMPLE_LABEL = "Sample data"                               # the label on every demo screen (the review screen's app.js says the same)
 CLOSED = {"switched_off": "Pilot requests are closed at the moment.",
           "operator_not_set": "Pilot requests open once the operator's name and contact address are published in the privacy notice.",
           "no_database": "Pilot requests are closed at the moment: there is nowhere safe to store them yet."}
@@ -23,7 +25,8 @@ def description() -> str:
 
 
 FONTS = ("/review/static/fonts/ibm-plex-sans-latin-400-normal.woff2", "/review/static/fonts/source-serif-4-latin-400-normal.woff2")
-NAV = (("home", "/", "About"), ("demo", "/demo", "Try the demo"), ("pilot", "/pilot", "Request a pilot"), ("privacy", "/privacy", "Privacy"))
+NAV = (("home", "/", "About"), ("demo", "/demo", "Try the demo"), ("how", "/how-the-pilot-works", "How the pilot works"), ("pilot", "/pilot", "Request a pilot"),
+       ("privacy", "/privacy", "Privacy"))
 SHOTS_DIR = pathlib.Path(__file__).resolve().parent / "static" / "shots"
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
@@ -149,6 +152,42 @@ def landing(built_at: str | None, cases: int = 0) -> str:
 </section>
 """, "home")
 
+
+def pilot_how() -> str:
+    """How the pilot works, in plain steps, and a three-step walkthrough of the demo. The wording is deliberately narrow: the tool supports a
+    person's document-checking workflow; it never decides and never sends. The pilot's only price is PILOT_PRICE."""
+    n, price = e(product.NAME), PILOT_PRICE.replace(" ", "\u00a0")      # the price never breaks across two lines
+    def walk(i, title, text):
+        return f'<li class="walk-step"><h3><span class="walk-num">Step {i}</span> {title}</h3><p>{text}</p></li>'
+    return layout(f"How the {PILOT_PRICE} pilot works", f"""<div class="wrap page-pad pilot-how">
+<p class="eyebrow">The pilot</p>
+<h1>How the {price} pilot works</h1>
+<p class="lede">A short trial of {n} on one workflow at your firm. It supports your document-checking workflow: it points out what looks missing or out of period, and a person at your firm makes every decision.</p>
+<p class="sample-label" data-sample-label><strong>{SAMPLE_LABEL}</strong> The demo on this site uses made-up documents and made-up clients. None of it is a real client record.</p>
+<section class="pilot-plan" aria-labelledby="plan">
+<h2 id="plan">The pilot, step by step</h2>
+<ol class="plan" role="list">
+<li><h3>You send one workflow's worth of examples</h3><p>Choose one workflow, such as the documents for a VAT quarter, and send fictional or anonymised examples of it. Never send real client records.</p></li>
+<li><h3>The tool flags what needs a look</h3><p>It checks each example against what the period needs and flags documents that are missing or cover the wrong period, with the reason for each flag.</p></li>
+<li><h3>It drafts a chase email for review</h3><p>For anything still outstanding it drafts a chase email, built from the checklist, for someone at your firm to review.</p></li>
+<li><h3>A person decides</h3><p>Someone at your firm reads each flag and each draft and decides what happens. Nothing is sent automatically.</p></li>
+</ol>
+</section>
+<section class="notice pilot-price" aria-labelledby="price">
+<h2 id="price" class="notice-title">Price</h2>
+<p>The pilot has an introductory price of just <strong>{price}</strong>.</p>
+<p>Nothing is paid on this site. To start, <a href="/pilot">request a pilot</a> and we reply by email.</p>
+</section>
+<section class="walk" aria-labelledby="walk">
+<h2 id="walk">Try it first: three steps in the demo</h2>
+<ol class="walk-steps" role="list">
+{walk(1, "Check the checklist", "Open the demo and pick a sample case in the review queue. Its Chase readiness section shows what the checklist for that VAT quarter still needs.")}
+{walk(2, "Review what was flagged", "Press Review evidence. You see the flagged document, the reason it was flagged, such as a statement from the wrong period, and the choices a person can make.")}
+{walk(3, "Approve a chase email draft, nothing is sent", "Open the chase draft, read the email built from the checklist and approve the exact message. Nothing is sent: in the demo nothing can be sent at all.")}
+</ol>
+<p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/pilot">Request a pilot</a></p>
+</section>
+</div>""", "how")
 
 def pilot_form(token: str, closed: str | None = None, errors: dict | None = None, values: dict | None = None, failure: str | None = None) -> str:
     v, errs = values or {}, errors or {}

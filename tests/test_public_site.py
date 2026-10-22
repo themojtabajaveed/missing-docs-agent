@@ -81,7 +81,7 @@ def test_the_site_has_exactly_its_listed_routes_and_no_staff_api():
             if hasattr(r, "original_router"): yield from flat(r.original_router.routes)
             else: yield r
     paths = sorted({r.path for r in flat(app.fastapi.routes)})
-    assert paths == ["/", "/accessibility", "/cookies", "/demo", "/demo/cases.json", "/favicon.svg", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz",
+    assert paths == ["/", "/accessibility", "/cookies", "/demo", "/demo/cases.json", "/favicon.svg", "/healthz", "/how-the-pilot-works", "/pilot", "/pilot/thanks", "/privacy", "/readyz",
                      "/refunds", "/review/static/fonts/{name}", "/review/static/{name}", "/static/{name:path}", "/terms", "/trust", "/v1/me", "/v1/tenants/{rest:path}"], paths
     c, _, _ = site()
     for p in ("/review", "/staff", "/u/abc", "/docs", "/openapi.json", "/redoc", "/v1/tenants/" + T + "/jobs/x/uploads"):
