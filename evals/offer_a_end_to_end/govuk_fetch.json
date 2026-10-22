@@ -1,0 +1,227 @@
+{
+ "fetched_at_utc": "2026-10-22T15:52:32+00:00",
+ "tried": 15,
+ "fetched": 9,
+ "note": "Public HMRC/GOV.UK guidance and blank forms. Not client documents. Bytes are not committed; hashes are.",
+ "results": [
+  {
+   "url": "https://www.gov.uk/charge-reclaim-record-vat/keeping-vat-records",
+   "status": 200,
+   "final_url": "https://www.gov.uk/charge-reclaim-record-vat/keeping-vat-records",
+   "content_type": "text/html; charset=utf-8",
+   "bytes": 122388,
+   "sha256": "2bb516c684fa5b97ae13f340ac50503b72f13cbe7e961f6032733c7b433591c6",
+   "redirects": [],
+   "id": "keeping-vat-records",
+   "what": "guidance page (the source the VAT template cites)",
+   "fetched": true,
+   "file": "keeping-vat-records.html"
+  },
+  {
+   "url": "https://www.gov.uk/paye-forms-p45-p60-p11d",
+   "status": 200,
+   "final_url": "https://www.gov.uk/paye-forms-p45-p60-p11d",
+   "content_type": "text/html; charset=utf-8",
+   "bytes": 92465,
+   "sha256": "5cbbc1b9864bfd3efcc083ed60e9d3b2793349cdbab3dd091c88192d4b4e8a1d",
+   "redirects": [],
+   "id": "p45-p60-p11d",
+   "what": "guidance page on P45, P60, P11D",
+   "fetched": true,
+   "file": "p45-p60-p11d.html"
+  },
+  {
+   "url": "https://www.gov.uk/sa302-tax-calculation",
+   "status": 200,
+   "final_url": "https://www.gov.uk/sa302-tax-calculation",
+   "content_type": "text/html; charset=utf-8",
+   "bytes": 68560,
+   "sha256": "efa2583d664f90a226d8ac1b2da19ea294867c5f1e3242fd5908a9eb9998a949",
+   "redirects": [],
+   "id": "sa302",
+   "what": "guidance page on the SA302 tax calculation",
+   "fetched": true,
+   "file": "sa302.html"
+  },
+  {
+   "url": "https://www.gov.uk/guidance/vat-guide-notice-700",
+   "status": 200,
+   "final_url": "https://www.gov.uk/guidance/vat-guide-notice-700",
+   "content_type": "text/html; charset=utf-8",
+   "bytes": 884377,
+   "sha256": "8166eb17d80a46223115e261580f2fcb0ed3e8cee8a7906f87da6ad7ca3cddb4",
+   "redirects": [],
+   "id": "vat-notice-700",
+   "what": "VAT Notice 700 (guidance)",
+   "fetched": true,
+   "file": "vat-notice-700.html"
+  },
+  {
+   "url": "https://www.gov.uk/self-assessment-tax-returns",
+   "status": 200,
+   "final_url": "https://www.gov.uk/self-assessment-tax-returns",
+   "content_type": "text/html; charset=utf-8",
+   "bytes": 126266,
+   "sha256": "547f8a16107b6c21e4966e862127efa78675247f95b8a47c64ad49889ec56eac",
+   "redirects": [],
+   "id": "self-assessment-tax-returns",
+   "what": "guidance page",
+   "fetched": true,
+   "file": "self-assessment-tax-returns.html"
+  },
+  {
+   "url": "https://www.gov.uk/government/publications/self-assessment-employment-sa102",
+   "status": 200,
+   "final_url": "https://www.gov.uk/government/publications/self-assessment-employment-sa102",
+   "content_type": "text/html; charset=utf-8",
+   "bytes": 97102,
+   "sha256": "aae0c4bd1ac82a2289ca9eb7095f99a1857cd733f967aa0953e909d9da1e8e14",
+   "redirects": [],
+   "id": "sa102-page",
+   "what": "form publication page (SA102)",
+   "fetched": true,
+   "file": "sa102-page.html"
+  },
+  {
+   "url": "https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s",
+   "status": 200,
+   "final_url": "https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s",
+   "content_type": "text/html; charset=utf-8",
+   "bytes": 102805,
+   "sha256": "07a877d1fab0920276be962e6087fabdcdcf2b052f6110ba87ace978c9c7162a",
+   "redirects": [],
+   "id": "sa103s-page",
+   "what": "form publication page (SA103S)",
+   "fetched": true,
+   "file": "sa103s-page.html"
+  },
+  {
+   "url": "https://www.gov.uk/government/publications/vat-request-for-transfer-of-a-registration-number-vat68",
+   "status": 200,
+   "final_url": "https://www.gov.uk/government/publications/vat-request-for-transfer-of-a-registration-number-vat68",
+   "content_type": "text/html; charset=utf-8",
+   "bytes": 73328,
+   "sha256": "f31b508a490b659e6b94e597d0a68d4b2fab148dc046e315ebe457d4a943c3d4",
+   "redirects": [],
+   "id": "vat68-page",
+   "what": "form publication page (VAT68)",
+   "fetched": true,
+   "file": "vat68-page.html"
+  },
+  {
+   "url": "https://www.gov.uk/api/content/government/publications/self-assessment-employment-sa102",
+   "status": 200,
+   "final_url": "https://www.gov.uk/api/content/government/publications/self-assessment-employment-sa102",
+   "content_type": "application/json; charset=utf-8",
+   "bytes": 16508,
+   "sha256": "e3a6e3746918151d2526ec05f0fb32393db8c03bdee9518623dbdf959b54571c",
+   "redirects": [],
+   "id": "sa102-api",
+   "what": "content API JSON for SA102",
+   "fetched": true,
+   "file": "sa102-api.json"
+  },
+  {
+   "url": "https://assets.publishing.service.gov.uk/media/69bd6a7a7e02b81c0d1c75ae/SA102-2026.pdf",
+   "status": null,
+   "error": "ProxyError: 403 Forbidden",
+   "id": "sa102-pdf",
+   "what": "SA102 blank form PDF",
+   "fetched": false
+  },
+  {
+   "url": "https://assets.publishing.service.gov.uk/media/69c12ae013101e9908704a53/SA103S-2026.pdf",
+   "status": null,
+   "error": "ProxyError: 403 Forbidden",
+   "id": "sa103s-pdf",
+   "what": "SA103S blank form PDF",
+   "fetched": false
+  },
+  {
+   "url": "https://assets.publishing.service.gov.uk/media/69cd19d6eafd66b876458ba9/SA105_2026_v0.1.pdf",
+   "status": null,
+   "error": "ProxyError: 403 Forbidden",
+   "id": "sa105-pdf",
+   "what": "SA105 blank form PDF",
+   "fetched": false
+  },
+  {
+   "url": "https://assets.publishing.service.gov.uk/media/69afd36fd620c14fa183ef25/P11D_WS2_25_26.pdf",
+   "status": null,
+   "error": "ProxyError: 403 Forbidden",
+   "id": "p11d-ws2-pdf",
+   "what": "P11D WS2 worksheet PDF",
+   "fetched": false
+  },
+  {
+   "url": "https://assets.publishing.service.gov.uk/media/6a55f456c3d64d94cacab91b/VAT68.pdf",
+   "status": null,
+   "error": "ProxyError: 403 Forbidden",
+   "id": "vat68-pdf",
+   "what": "VAT68 blank form PDF",
+   "fetched": false
+  },
+  {
+   "url": "https://www.gov.uk/media/69bd6a7a7e02b81c0d1c75ae/SA102-2026.pdf",
+   "status": 410,
+   "final_url": "https://www.gov.uk/media/69bd6a7a7e02b81c0d1c75ae/SA102-2026.pdf",
+   "content_type": "text/html; charset=utf-8",
+   "bytes": 52625,
+   "sha256": "8f8ba622d3d87ff6522597e19dd1e7be75de9a8bd763a5b1e46c9d5811329bb3",
+   "redirects": [],
+   "id": "sa102-pdf-via-www",
+   "what": "the SA102 PDF path tried on www.gov.uk instead",
+   "fetched": false
+  }
+ ],
+ "derived_renderings": [
+  {
+   "from": "keeping-vat-records.html",
+   "file": "keeping-vat-records.rendered.pdf",
+   "bytes": 121461,
+   "sha256": "ed78627536536bb09923a165536e99e887c66f1b5834c5cb18b396d53ebfb142"
+  },
+  {
+   "from": "p45-p60-p11d.html",
+   "file": "p45-p60-p11d.rendered.pdf",
+   "bytes": 86753,
+   "sha256": "3a3630c8cc1dba0dbf08fbd93584df27d31e62b3f581f612cc328731d75ea689"
+  },
+  {
+   "from": "sa102-page.html",
+   "file": "sa102-page.rendered.pdf",
+   "bytes": 94153,
+   "sha256": "556db4ae8347cd37992ab42786abca3f3418769bd04072b813cd5efe9ff17eef"
+  },
+  {
+   "from": "sa103s-page.html",
+   "file": "sa103s-page.rendered.pdf",
+   "bytes": 102195,
+   "sha256": "17684a3e220228e3259d373fd54bcb005a1d8cb0d3bad173fbc3077082055764"
+  },
+  {
+   "from": "sa302.html",
+   "file": "sa302.rendered.pdf",
+   "bytes": 74170,
+   "sha256": "c31e24fb3a2e1db3e5e4aa2e547881954b3ff7afb310f7abc544a929c1fe9d56"
+  },
+  {
+   "from": "self-assessment-tax-returns.html",
+   "file": "self-assessment-tax-returns.rendered.pdf",
+   "bytes": 78160,
+   "sha256": "8a8d90924c712a031ff4cf601a6cc97bf577f225baf67be80f6b5ebe7eb5e681"
+  },
+  {
+   "from": "vat-notice-700.html",
+   "file": "vat-notice-700.rendered.pdf",
+   "bytes": 675657,
+   "sha256": "4c2e11ff538d727c57cdafde2e08923c26fb0d1d35d26507a15bdf6a543281c8"
+  },
+  {
+   "from": "vat68-page.html",
+   "file": "vat68-page.rendered.pdf",
+   "bytes": 88365,
+   "sha256": "eaeb699921bc9a9c56aeb14e43e3a212205f37271e9dcd299834f86d1d9d2b69"
+  }
+ ]
+}
