@@ -43,7 +43,7 @@ NOT_BUILT = {
 }
 
 # row -> the fixture it is built from: ("safety", scenario name) or ("unit", builder)
-def _dd21():   # tests/test_checklist_units.py::test_documents_still_being_read_or_unreadable_stop_a_missing_item_being_chased
+def _dd21():   # tests/test_checklist_units.py::test_an_unreadable_file_is_noted_but_does_not_stop_the_chase_for_what_is_still_outstanding
     return dict(docs=(CS.pending("u3", state="failed_recoverable"),), reason="all_providers_failed:malformed_json")
 
 

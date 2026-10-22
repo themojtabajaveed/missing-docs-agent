@@ -280,12 +280,28 @@ def test_two_accounts_need_a_person_to_say_which_statement_is_which():
     assert states(r2)["bank_statements@current"] == "complete" and states(r2)["bank_statements@savings"] == "missing", "assigned to current, so not savings'"
 
 
-def test_documents_still_being_read_or_unreadable_stop_a_missing_item_being_chased():
-    for d in (pending("u1"), pending("u2", upload="quarantined", state=None), pending("u3", state="failed_recoverable"), pending("u4", upload="needs_attention", state=None)):
+def test_documents_still_being_read_stop_a_missing_item_being_chased():
+    for d in (pending("u1"), pending("u2", upload="quarantined", state=None)):
         r = run([d])
         assert states(r)["sales_invoices"] == "unclear", d
-    assert "documents_could_not_be_read" in item(run([pending("u3", state="failed_recoverable")]), "sales_invoices")["reasons"]
     assert states(run([pending("u5", upload="rejected", state=None)]))["sales_invoices"] == "missing", "a refused file is not a pending document"
+
+
+def test_an_unreadable_file_is_noted_but_does_not_stop_the_chase_for_what_is_still_outstanding():
+    """A mixed set: one file that could not be read, one invoice waiting for a person, and nothing at all for sales or the bank. The unreadable
+    file is a person's job (listed under could_not_be_read and noted on each outstanding item), but sales invoices and bank statements are still
+    missing and are chased; the purchase invoice waiting for a person is not."""
+    for bad in (pending("u3", state="failed_recoverable"), pending("u4", upload="needs_attention", state=None)):
+        r = run([bad, inv("p1", D(2026, 2, 3))])
+        assert r["documents"]["could_not_be_read"] == [bad.id]
+        s = states(r)
+        assert s["sales_invoices"] == "missing" and s["bank_statements@main_current_account"] == "missing", (bad, s)
+        assert s["purchase_invoices"] == "unclear", "the invoice waiting for a person is a person's job, not a chase"
+        for k in ("sales_invoices", "bank_statements@main_current_account"):
+            assert "documents_could_not_be_read" in item(r, k)["reasons"], k
+        assert item(r, "bank_statements@main_current_account")["nothing_received_for"] == [{"start": "2026-01-01", "end": "2026-03-31"}]
+    still = run([pending("u1"), pending("u3", state="failed_recoverable")])
+    assert states(still)["sales_invoices"] == "unclear", "a document still being read holds the item back, as before"
 
 
 def test_a_missing_vat_number_is_information_and_never_changes_the_state_r10():
@@ -355,9 +371,10 @@ def test_a_statement_assigned_to_one_account_is_not_a_candidate_for_the_other():
 
 def test_a_document_a_person_has_decided_about_no_longer_holds_items_back():
     failed = pending("u3", state="failed_recoverable")
-    assert states(run([failed]))["sales_invoices"] == "unclear"
+    assert "documents_could_not_be_read" in item(run([failed]), "sales_invoices")["reasons"]
     r = run([failed], links=[reject(VAT, "purchase_invoices", "u3")])
     assert states(r)["sales_invoices"] == "missing" and r["documents"]["could_not_be_read"] == ["u3"]
+    assert "documents_could_not_be_read" not in item(r, "sales_invoices")["reasons"], "once a person has decided, the file is no longer noted"
 
 
 def test_a_month_nothing_covers_is_missing_even_before_review():

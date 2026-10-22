@@ -287,6 +287,10 @@ def item_result(t, it, sha, key, account, accounts, job, facts, read, unread, un
     waiting = []
     if unread: waiting.append("documents_still_being_read")
     if unreadable: waiting.append("documents_could_not_be_read")
+    # only a document still being read holds a missing item back (it resolves by itself). A file that could not be read is a person's job (the
+    # queue flags it) and is noted on the item, but it does not stop the chase for what is still outstanding
+    holding = [w for w in waiting if w != "documents_could_not_be_read"]
+    noted = [w for w in waiting if w not in holding]
     state, reasons, gaps, unfilled = "missing", [], [], []
     if kind == "coverage":
         covered = [a["_range"] for a in accepted if a["_range"]]
@@ -302,7 +306,7 @@ def item_result(t, it, sha, key, account, accounts, job, facts, read, unread, un
             maybe = [Range(dt.date.fromisoformat(c["coverage"]["start"]), dt.date.fromisoformat(c["coverage"]["end"])) for c in in_play if c["coverage"]]
             unknown_reach = any(not c["coverage"] for c in in_play)
             unfilled = [] if unknown_reach else periods.gaps(job.period, covered + maybe)
-            state = "missing" if unfilled and not waiting else "unclear"
+            state = "missing" if unfilled and not holding else "unclear"
             if in_play: reasons.append("statements_awaiting_review")
             reasons += waiting
             if not accepted and not in_play: reasons.append("only_outside_period" if out_period else "none_received")
@@ -310,23 +314,25 @@ def item_result(t, it, sha, key, account, accounts, job, facts, read, unread, un
     elif kind == "collection":
         if accepted and d and d.action == "confirm_set_complete":
             state = "complete"
-        elif accepted or in_play or waiting:
+        elif accepted or in_play or holding:
             state = "unclear"
             if accepted: reasons.append("awaiting_set_confirmation")
             if in_play: reasons.append("documents_awaiting_review")
             reasons += waiting
         else:
             reasons.append("only_outside_period" if out_period else "none_received")
+            reasons += noted
         if d and d.action == "confirm_set_complete" and not accepted:
             notices.append({"code": "set_confirmed_with_no_accepted_document", "item": key})
     else:   # single, reviewer_assigned
         if accepted: state = "complete"
-        elif in_play or waiting:
+        elif in_play or holding:
             state = "unclear"
             if in_play: reasons.append("documents_awaiting_review")
             reasons += waiting
         else:
             reasons.append("only_outside_period" if out_period else "none_received")
+            reasons += noted
     flags = list(flags_despite)
     if "vat_number_visible" in it.get("flags", []):
         for a in accepted:
