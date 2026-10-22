@@ -206,3 +206,27 @@ h3 { font-family: var(--sans); font-weight: 600; font-size: var(--t-h3); line-he
 .cases { margin: 2rem 0 1rem; }
 .caselist { columns: 2 22rem; column-gap: 2.5rem; padding-left: 0; list-style: none; margin: .8rem 0 0; }
 .caselist li { break-inside: avoid; padding: .35rem 0; border-top: 1px solid var(--rule, #e2ddd3); }
+
+/* How the pilot works (/how-the-pilot-works): the pilot's plain steps, its price, and a three-step walkthrough of the demo. The sample-data label
+   is the review screen's small blue sample note (.casenote in review/app.css), drawn with this site's tokens. */
+.sample-label { max-width: var(--measure); margin: var(--s4) 0 var(--s5); padding: var(--s2) var(--s3); background: var(--card); border: 1px solid var(--rule);
+                border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--t-small); color: var(--ink-2); }
+.sample-label strong { color: var(--accent); margin-right: var(--s1); }
+.pilot-how > h1 { max-width: 22em; }
+.pilot-plan, .walk { margin-top: var(--s7); }
+.plan { max-width: 46rem; padding-left: 1.6rem; }
+.plan li { padding-left: var(--s2); }
+.plan li + li { margin-top: var(--s4); }
+.plan li::marker { color: var(--accent); font-family: var(--serif); font-size: 1.25rem; }
+.plan h3 { margin-bottom: var(--s1); }
+.plan p { color: var(--ink-2); margin: 0; }
+.pilot-price { max-width: 46rem; }
+.walk-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+.walk-steps li + li { margin-top: 0; }
+.walk-step { background: var(--card); border: 1px solid var(--rule-strong); border-top: 3px solid var(--accent); border-radius: var(--radius); padding: var(--s4) var(--s5); }
+.walk-step h3 { margin: 0 0 var(--s2); }
+.walk-num { display: block; width: fit-content; margin-bottom: var(--s2); padding: .1rem .55rem; border-radius: 999px; background: var(--accent-soft);
+            border: 1px solid var(--accent-rule); color: var(--accent); font-size: .8125rem; font-weight: 600; letter-spacing: .04em; }
+.walk-step p { color: var(--ink-2); margin: 0; }
+@media (min-width: 56rem) { .walk-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 40rem) { .walk-step { padding: var(--s4); } }

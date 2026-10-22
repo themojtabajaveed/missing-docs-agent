@@ -32,7 +32,7 @@ OWNED = {k for k, _ in HEADERS} | {b"set-cookie"}
 DEMO_ONLY = {"error": "demo_read_only", "message": "Demo only: nothing is saved or sent."}
 READY_TTL = 15.0
 STATIC_TYPES = {".css": "text/css", ".webp": "image/webp", ".png": "image/png"}
-PUBLIC_GET = ("/", "/demo", "/pilot", "/pilot/thanks", "/privacy", "/healthz", "/readyz", "/static/public.css", "/v1/me")
+PUBLIC_GET = ("/", "/demo", "/how-the-pilot-works", "/pilot", "/pilot/thanks", "/privacy", "/healthz", "/readyz", "/static/public.css", "/v1/me")
 
 
 def safe(text: str, limit: int = 200) -> str:
@@ -228,6 +228,9 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
 
     @app.get("/", response_class=HTMLResponse)
     def landing(): return pages.landing(built_day, len(index.get("cases", [])) or index.get("jobs", 0))
+
+    @app.get("/how-the-pilot-works", response_class=HTMLResponse)
+    def pilot_how(): return pages.pilot_how()
 
     @app.get("/demo", response_class=HTMLResponse)
     def demo(): return HTMLResponse(shell)
