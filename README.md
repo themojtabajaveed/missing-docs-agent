@@ -212,6 +212,25 @@ Sources used for the rules:
 - **Deploying** is the founder's manual step, after approval: `docs/DEPLOY_DEMO.md` (`render.yaml` and `requirements-public.txt` are ready; nothing has been deployed). Before recording, wake it with `python scripts/warmup.py <url>`.
 - More: ADR-016 and `docs/milestones/M10.md`.
 
+## Running a sample for a firm
+
+A private sample run for one firm that has agreed to a pilot: a few example documents in, one HTML report out, opened on your own computer. It is not part of the public site, nothing is hosted, and nothing is sent. The report shows the checklist for the period, which documents match an item, which are missing, from the wrong period or unsupported (with the reason for each), a chase email DRAFT for a person to review, and what a person must check. Every page carries the banner "Sample run on fictional or anonymised examples. Not a client record. Nothing is sent."
+
+**The rule: real client records never go in the folder.** Only fictional examples, or examples anonymised before they reach us: no real names you would not publish, no real bank details, no real addresses. The tool refuses the whole run, writes no report and says which file and which line, if a file's name or text looks like a sort code (12-34-56, or six digits after "sort code"), an eight-digit account number or a UK IBAN. It never prints the number. It cannot prove a file is fictional, so a person checks every file before running it. A date written 01-04-26 looks like a sort code, and an eight-digit reference looks like an account number: write dates in full (1 April 2026) and shorten references.
+
+Steps (from the repository root, with the virtualenv from `make setup`):
+
+1. **Make a folder for the run outside the repository**, for example `~/sample-runs/firm-a/`, with an `input/` folder inside. Put at most 20 example documents in `input/`: PDF with a text layer, or CSV. A Word or Excel file, an archive or a password-protected PDF is refused by the same intake checks as the product. A photo or a scan is listed for a person to read: the sample run has no image reader.
+2. **Check every file by eye** before going further: fictional or anonymised, nothing real.
+3. **Write `checklist.yaml`** beside `input/`. Copy `artifacts/firm_sample_run/checklist.yaml` and change it: `template` (a built-in template, `vat_quarterly`, `ltd_year_end` or `sole_trader_sa`, or a path to a template YAML), `client` (the made-up name on the examples), `period` (`start` and `end` as YYYY-MM-DD), `facts` (answers to the template's questions; any left out become questions in the report), `practice`, and `recipient`, which must be a made-up address on a reserved domain such as `name@client.example.test`.
+4. **Run it:**
+   `PYTHONPATH=src .venv/bin/python -m sample_run --checklist ~/sample-runs/firm-a/checklist.yaml --documents ~/sample-runs/firm-a/input --out ~/sample-runs/firm-a/report.html`
+   Exit code 0 means the report was written; 2 means the run was refused, with each reason printed; 1 means something else failed.
+5. **Open `report.html`** in a browser and read "What a person must check" first. It loads nothing from the internet and runs no script.
+6. **Send the firm only the report**, after a person at our end has read it. The chase email in it is a DRAFT: this kit cannot send email, and the firm decides whether to use it.
+
+How it decides: each file goes through the product's own intake checks and sandboxed text reading. A simple label reader (not a model) finds labelled values such as "Invoice date:" or "Statement period:", and the product's verifier keeps only values confirmed against the document's own words. The product's checklist engine and chase composer, unchanged, do the rest. Under the product's default policy a person accepts every document, so a document that passes every check is shown as matching an item, waiting for a person. The example in `artifacts/firm_sample_run/` (six made-up documents for a made-up bakery, with its report and screenshots) is rebuilt by `make firm-sample-demo`. Tests: `tests/test_sample_run.py`.
+
 ## Companies House and Supabase (built, not yet run live)
 Both need keys you create yourself. Keys live only in environment variables; never commit them.
 - **Companies House** (`src/companies_house/ch.py`): looks up a company number and returns the real accounting period, accounts due date and confirmation-statement date. If a client profile has `company_number` and `CH_API_KEY` is set, the pipeline uses the real period for the monthly bank-statement check, so a company with a 30 June year end is checked for Jul-Jun, not Apr-Mar. Try: `CH_API_KEY=... python src/companies_house/ch.py <company number>`. Tested against a fixture shaped like the official API response (fictional company); no live call has been made yet.
