@@ -43,7 +43,7 @@ def test_each_document_lands_in_the_outcome_it_was_made_for():
     r = run.run(DEMO / "checklist.yaml", DEMO / "input", AS_OF)
     groups = {row["file"].filename: row["group"] for row in report.classify(r["files"], r["checklist"])}
     assert groups == {"invoice-flour-feb-2026.pdf": "matched", "statement-jan-feb-2026.pdf": "matched", "invoice-oven-service-nov-2025.pdf": "wrong_period",
-                      "statement-jan-mar-2025.pdf": "wrong_period", "invoice-van-hire-mar-2026.pdf": "person", "supplier-price-list.docx": "unsupported"}
+                      "statement-jan-mar-2025.pdf": "wrong_period", "invoice-van-hire-mar-2026.pdf": "person", "supplier-order-form.docx": "unsupported"}
     states = {i["key"]: i["state"] for i in r["checklist"]["items"]}
     assert states == {"sales_invoices": "missing", "purchase_invoices": "unclear", "bank_statements@main_current_account": "missing",
                       "credit_notes": "not_applicable", "flat_rate_turnover": "not_applicable", "retail_takings": "not_applicable"}

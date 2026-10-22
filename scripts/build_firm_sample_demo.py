@@ -54,7 +54,7 @@ def docx() -> bytes:
     parts = {"[Content_Types].xml": '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
                                      '<Default Extension="xml" ContentType="application/xml"/></Types>',
              "word/document.xml": '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-                                  '<w:body><w:p><w:r><w:t>Supplier price list (made up)</w:t></w:r></w:p></w:body></w:document>'}
+                                  '<w:body><w:p><w:r><w:t>Supplier order form (made up)</w:t></w:r></w:p></w:body></w:document>'}
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for name, text in parts.items(): z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), text)
@@ -75,7 +75,7 @@ def build(out: pathlib.Path) -> list[pathlib.Path]:
             [("Annual oven service", "£180.00"), ("VAT at 20%", "£36.00")], "£216.00"),
         "invoice-van-hire-mar-2026.pdf": invoice("Roadline Vans (sample)", "Harbour Lane Bistro Ltd", "9 March 2026", "RV-0412",
             [("Van hire, 2 days", "£120.00"), ("VAT at 20%", "£24.00")], "£144.00"),
-        "supplier-price-list.docx": docx(),
+        "supplier-order-form.docx": docx(),
     }
     written = []
     for name, data in files.items():

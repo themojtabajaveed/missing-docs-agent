@@ -18,7 +18,7 @@ What the six documents show:
 | `invoice-flour-feb-2026.pdf` | Matches the purchase invoices item, waiting for a person |
 | `invoice-oven-service-nov-2025.pdf` | Wrong period: dated before the quarter |
 | `invoice-van-hire-mar-2026.pdf` | Needs a person: billed to a different business |
-| `supplier-price-list.docx` | Unsupported, not read: the intake checks refuse Word files |
+| `supplier-order-form.docx` | Unsupported, not read: the intake checks refuse Word files |
 
 The chase DRAFT asks for the sales invoices and the March bank statement. It was never sent; the kit has no way to send it.
 
