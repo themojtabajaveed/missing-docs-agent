@@ -317,7 +317,7 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
   .rail a { flex: 1 1 0; justify-content: center; min-height: var(--tabbar); padding: .3rem .2rem; border-radius: 0; }
   .rail a[aria-current="page"] { box-shadow: inset 0 3px 0 var(--ink); }
   .rail a:focus-visible { outline-offset: -4px; }
-  .page { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0)); }
+  .page { padding-bottom: calc(var(--tabbar) + 1px + env(safe-area-inset-bottom, 0)); }            /* + the bar's 1 px top border */
   html { scroll-padding-top: 0; scroll-padding-bottom: calc(var(--tabbar) + 190px); }    /* 2.4.11: focus is scrolled clear of both bars */
   .actionbar { display: contents; }                                                     /* its two groups become the card's own: only the main one sticks */
   .actionbar .quiet { margin: 1rem 0 0; padding-top: .7rem; border-top: 1px solid var(--rule); }
