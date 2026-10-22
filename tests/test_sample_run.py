@@ -163,3 +163,11 @@ def test_a_photo_goes_to_a_person_and_a_locked_pdf_is_refused(tmp_path):
     groups = {row["file"].filename: row["group"] for row in report.classify(r["files"], r["checklist"])}
     assert groups == {"invoice-flour-feb-2026.pdf": "matched", "receipt-photo.png": "unread", "locked.pdf": "unsupported"}
     assert "password-protected" in report.build(r)
+
+
+def test_files_the_guard_could_not_read_are_named_in_a_warning(tmp_path, capsys):
+    docs = demo_copy(tmp_path)
+    code, _ = build(tmp_path, documents=docs)
+    out = capsys.readouterr().out
+    assert code == 0 and "WARNING: the guard could not check these files for bank details" in out
+    assert out.strip().endswith("supplier-order-form.docx"), "only the file without a readable text layer is named"

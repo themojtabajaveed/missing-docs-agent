@@ -226,6 +226,7 @@ Steps (from the repository root, with the virtualenv from `make setup`):
 4. **Run it:**
    `PYTHONPATH=src .venv/bin/python -m sample_run --checklist ~/sample-runs/firm-a/checklist.yaml --documents ~/sample-runs/firm-a/input --out ~/sample-runs/firm-a/report.html`
    Exit code 0 means the report was written; 2 means the run was refused, with each reason printed; 1 means something else failed.
+   If it prints a WARNING naming files the guard could not read (a photo, a scan or a refused file), a person checks those files by eye: the guard only screens text it can read.
 5. **Open `report.html`** in a browser and read "What a person must check" first. It loads nothing from the internet and runs no script.
 6. **Send the firm only the report**, after a person at our end has read it. The chase email in it is a DRAFT: this kit cannot send email, and the firm decides whether to use it.
 

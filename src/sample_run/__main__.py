@@ -29,6 +29,10 @@ def main(argv=None) -> int:
     print(f"Report written: {a.out}")
     print(f"{len(result['files'])} documents · " + ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in cl["summary"].items() if v)
           + (" · chase DRAFT made (not sent)" if result["draft"] else " · no DRAFT: nothing missing outright"))
+    unscreened = [f.filename for f in result["files"] if f.pages is None]
+    if unscreened:                                        # a picture, a scan or a refused file has no text the guard could check
+        print("WARNING: the guard could not check these files for bank details, because it could not read their text. A person checks them "
+              "by eye before the report is shared: " + ", ".join(unscreened))
     return 0
 
 
