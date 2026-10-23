@@ -1,0 +1,16 @@
+Sample data: made-up documents for a made-up business, read by a fake provider (not a model). Not a client record. Nothing is sent.
+
+REVIEW QUEUE (one job)
+
+Client:   Harbour Lane Bakery Ltd
+Job:      VAT return pack (quarterly), 1 January 2026 to 31 March 2026
+Lane:     needs decision
+Shown as: Wrong period (statement-jan-mar-2025.pdf)
+
+Missing:
+  - Sales invoices issued in the quarter
+  - Bank statements covering every day of the quarter (Main current account)
+Needs a person:
+  - Purchase invoices received in the quarter
+
+Chase draft: made, awaiting approval, not sent

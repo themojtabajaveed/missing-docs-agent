@@ -103,7 +103,10 @@ def field(c: verify.Candidate) -> E.Field:
     return E.Field(c.status, c.value_date, alts, c.value_amount if isinstance(c.value_amount, Decimal) else None, c.currency, c.value_text)
 
 
-def read_folder(defn: Definition, folder: pathlib.Path, today: dt.date) -> list[FileResult]:
+def read_folder(defn: Definition, folder: pathlib.Path, today: dt.date, read=None) -> list[FileResult]:
+    """read(pages, client_names) -> a v3 reply as JSON text, or None if no valid reply came back. The default is the label reader; the
+    repeatable sample demonstration (scripts/run_sample_demonstration.py) passes the product's extraction chain against the fake provider."""
+    read = read or reader.read
     out, hits, seen = [], [], {}
     names = (defn.client, *defn.aliases)
     for i, p in enumerate(documents(folder), start=1):
@@ -124,8 +127,10 @@ def read_folder(defn: Definition, folder: pathlib.Path, today: dt.date) -> list[
         if r.duplicate_of: r.document = E.Document(r.id, r.filename, "duplicate", duplicate_of=r.duplicate_of); continue
         if r.pages is None:                               # a picture or a scan: a sample run has no image reader, so a person reads it
             r.document = E.Document(r.id, r.filename, "clean", "failed_recoverable"); continue
-        raw = reader.read(r.pages, names)
-        r.reply = json.loads(raw)
+        raw = read(r.pages, names)
+        if raw is None: r.document = E.Document(r.id, r.filename, "clean", "failed_recoverable"); continue
+        try: r.reply = json.loads(raw)
+        except ValueError: r.reply = None
         parsed = schema.parse(raw, len(r.pages))
         if parsed.reply is None: r.document = E.Document(r.id, r.filename, "clean", "failed_recoverable"); continue
         r.verified = verify.check(parsed.reply, r.pages, today)
@@ -134,9 +139,9 @@ def read_folder(defn: Definition, folder: pathlib.Path, today: dt.date) -> list[
     return out
 
 
-def run(definition: pathlib.Path, folder: pathlib.Path, today: dt.date) -> dict:
+def run(definition: pathlib.Path, folder: pathlib.Path, today: dt.date, read=None) -> dict:
     defn = load_definition(definition)
-    files = read_folder(defn, folder, today)
+    files = read_folder(defn, folder, today, read)
     job = E.Job(defn.period, (defn.client, *defn.aliases), dict(defn.facts), tuple(f.document for f in files))
     checklist = E.evaluate(defn.template, job)
     draft = C.compose(checklist, defn.client, defn.practice, defn.recipient) if C.requested(checklist) else None
