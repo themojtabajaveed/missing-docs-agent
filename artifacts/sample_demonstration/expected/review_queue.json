@@ -1,0 +1,23 @@
+{
+ "label": "Sample data: made-up documents for a made-up business, read by a fake provider (not a model). Not a client record. Nothing is sent.",
+ "queue": [
+  {
+   "chip": "Wrong period",
+   "client": "Harbour Lane Bakery Ltd",
+   "document": "statement-jan-mar-2025.pdf",
+   "draft": "made, awaiting approval, not sent",
+   "group": "needs_decision",
+   "item": "bank_statements@main_current_account",
+   "job": "VAT return pack (quarterly), 1 January 2026 to 31 March 2026",
+   "lane": "needs_decision",
+   "missing": [
+    "Sales invoices issued in the quarter",
+    "Bank statements covering every day of the quarter (Main current account)"
+   ],
+   "needs_a_person": [
+    "Purchase invoices received in the quarter"
+   ],
+   "severity": 2
+  }
+ ]
+}
