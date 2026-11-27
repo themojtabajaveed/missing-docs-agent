@@ -36,7 +36,7 @@ Chasing clients for bank statements, receipts and P60s is a recurring time sink 
     src/pipeline.py, approve.py, validate.py, db_sync.py   pipeline, human approval step, rule-based issue checks, Supabase sync
     src/chase|reconcile|dashboard|companies_house/          chase drafting + approval, invoice-to-bank matching, Streamlit board, Companies House lookup
     src/intake/                  empty placeholder (no upload handling yet)
-    tests/                       35 original offline tests, tests/test_known_gaps.py (7 strict expected failures for confirmed defects), tests/test_m0_audit.py (failure paths of the baseline runner)
+    tests/                       35 original offline tests, tests/test_known_gaps.py (6 strict expected failures for confirmed defects), tests/test_m0_audit.py (failure paths of the baseline runner)
     n8n/                         intake workflow draft (never run in n8n; do not import: see docs/RISK_REGISTER.md R6)
     evals/                       committed eval reports (raw JSON + REPORT.md)
     docs/                        STATUS, ARCHITECTURE, DECISIONS, RISK_REGISTER, PILOT_DISCOVERY
