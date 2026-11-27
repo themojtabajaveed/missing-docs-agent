@@ -82,7 +82,7 @@ def test_the_site_has_exactly_its_listed_routes_and_no_staff_api():
             else: yield r
     paths = sorted({r.path for r in flat(app.fastapi.routes)})
     assert paths == ["/", "/accessibility", "/cookies", "/demo", "/demo/cases.json", "/favicon.svg", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz",
-                     "/refunds", "/review/static/fonts/{name}", "/review/static/{name}", "/static/{name:path}", "/terms", "/trust", "/v1/me", "/v1/tenants/{rest:path}"], paths
+                     "/refunds", "/review/static/fonts/{name}", "/review/static/{name}", "/robots.txt", "/sitemap.xml", "/static/{name:path}", "/terms", "/trust", "/v1/me", "/v1/tenants/{rest:path}"], paths
     c, _, _ = site()
     for p in ("/review", "/staff", "/u/abc", "/docs", "/openapi.json", "/redoc", "/v1/tenants/" + T + "/jobs/x/uploads"):
         assert c.get(p).status_code == 404, p
@@ -642,6 +642,22 @@ def test_the_favicon_is_the_symbol_and_pages_describe_themselves():
     home = c.get("/").text
     assert f'<meta property="og:title" content="A review queue for missing client documents · {product.NAME}">' in home
     assert "og:image" not in home, "no picture card: nothing that could pass for a logo or a badge"
+
+
+def test_robots_and_sitemap_point_crawlers_at_the_public_pages_only():
+    c, _, _ = site()
+    r = c.get("/robots.txt")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/plain") and r.headers["cache-control"] == "public, max-age=3600"
+    for line in ("User-agent: *", "Disallow: /v1/", "Disallow: /healthz", "Disallow: /readyz", "Sitemap: https://docsdue.uk/sitemap.xml"):
+        assert line in r.text.splitlines(), line
+    assert "Disallow: /demo" not in r.text, "the demo stays out of search through its noindex header, which a Disallow would hide"
+    r = c.get("/sitemap.xml")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/xml") and r.headers["cache-control"] == "public, max-age=3600"
+    import xml.etree.ElementTree as ET
+    urls = [e.text for e in ET.fromstring(r.text).iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+    assert urls == ["https://docsdue.uk" + p for p in ("/", "/trust", "/privacy", "/terms", "/cookies", "/refunds", "/accessibility")], urls
+    for absent in ("/demo", "/pilot", "/v1/", "/healthz", "/static"):
+        assert absent not in r.text, absent
 
 
 # ============================================================================================ launch: no upload anywhere, the form off
