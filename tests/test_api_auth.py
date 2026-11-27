@@ -166,7 +166,7 @@ def test_jwks_refuses_weak_rsa_and_non_p256_keys():
         StaticJwks({"keys": [{"kty": "RSA", "kid": "weak", "n": M._b64(weak.n), "e": M._b64(weak.e)}]})
     p384 = ec.generate_private_key(ec.SECP384R1()).public_key().public_numbers()
     with pytest.raises(AuthError, match="ec_curve_not_p256"):
-        StaticJwks({"keys": [{"kty": "EC", "kid": "p384", "crv": "P-384", "x": M._b64(p384.x), "y": M._b64(p384.y)}]})
+        StaticJwks({"keys": [{"kty": "EC", "kid": "p384", "crv": "P-384", "x": M._b64(p384.x, 48), "y": M._b64(p384.y, 48)}]})
     with pytest.raises(AuthError, match="unparseable"): StaticJwks({"keys": [{"kty": "RSA", "kid": "junk", "n": "!!", "e": "AQAB"}]})
     StaticJwks(M.KEYS.jwks())                                                # the 2048-bit RSA + P-256 test keys still load
 
