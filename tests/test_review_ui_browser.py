@@ -175,6 +175,32 @@ def test_age_is_shown_as_days_in_the_current_state(env, rich, browser):
     finally: ctx.close()
 
 
+def test_the_queue_card_names_the_file_whose_date_it_shows(env, rich, browser):
+    """The card beside the queue shows the exception document's date; its "Source" must be that document, not the first file the item's
+    explanation happens to mention (here the accepted invoice, which the explanation lists first)."""
+    base, jid, j2, api = rich
+    lines = ["ACME SUPPLIES LTD", "Invoice date: 14 February 2026", "Billed to: Marlow Plumbing Services", "Total due: £40.00"]
+    assert api.post(f"/v1/tenants/{TA}/jobs/{j2}/uploads", params={"filename": "invoice-feb-2026.pdf"}, headers=H(), content=X.text_pdf([lines])).status_code == 202
+    with FakeProvider() as fake:
+        env.drain(); env.drain_extraction(fake.url)
+    c = api.get(f"/v1/tenants/{TA}/jobs/{j2}/requirements", headers=H()).json()
+    feb = next(u["id"] for u in api.get(f"/v1/tenants/{TA}/jobs/{j2}/uploads", headers=H()).json()["items"] if u["filename"] == "invoice-feb-2026.pdf")
+    r = api.post(f"/v1/tenants/{TA}/jobs/{j2}/requirements/links", headers=H(),
+                 json={"item_key": "purchase_invoices", "upload_id": feb, "action": "accept", "reason": "checked the invoice", "checklist_version": c["checklist_version"]})
+    assert r.status_code == 200, r.text
+    row = next(x for x in queue_rows(api) if x["id"] == j2)
+    assert row["exception"]["code"] == "wrong_period" and row["exception"]["explanation"].startswith("Accepted so far: invoice-feb-2026.pdf."), row["exception"]
+    assert row["exception"]["filename"] == "invoice-dec-2025.pdf", "the queue names the exception document's own file"
+    ctx, _ = guarded(browser, "desktop")
+    try:
+        page = ctx.new_page(); open_queue(page, base)
+        page.locator(f"ol#rows li[data-job='{j2}'] .rowbtn").click()
+        page.wait_for_selector("#pv-box .compare")
+        assert page.locator("#pv-box .compare .v.r").nth(1).inner_text() == "14 December 2025", "the date shown is the December invoice's"
+        assert page.locator("#pv-box p.small.muted").inner_text().startswith("Source: invoice-dec-2025.pdf"), page.locator("#pv-box").inner_text()
+    finally: ctx.close()
+
+
 # ============================================================================================ evidence review
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_a_wrong_period_finding_is_confirmed_with_a_required_reason(rich, browser, width):
