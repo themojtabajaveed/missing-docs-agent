@@ -42,7 +42,7 @@ def test_a_result_shows_each_value_with_its_evidence_and_what_it_means(env, api,
     assert r.status_code == 200
     b = r.json()
     assert b["state"] == "extracted" and b["version"] == 2 and b["doc_type"] == "purchase_invoice" and b["model"] == {"provider": "gemini", "model_id": "gemini-3.5-flash-lite",
-                                                                                                                     "prompt_version": "v3", "schema_version": 3}
+                                                                                                                     "prompt_version": "v4", "schema_version": 3}
     f = {x["name"]: x for x in b["fields"]}
     assert f["total"]["value_amount"] == "1234.50" and f["total"]["currency"] == "GBP" and f["total"]["original_text"] == "£1,234.50" and f["total"]["evidence_verified"]
     assert f["document_date"]["value_date"] == "2026-02-13" and f["document_date"]["quote"] == "Invoice date: 13/02/2026"
