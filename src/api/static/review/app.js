@@ -365,7 +365,8 @@
     if (r.exception.explanation) parts.push(h("p", { class: "muted", text: r.exception.explanation }));
     if (r.delivery && r.delivery.not_delivered) parts.push(h("p", { class: "flag", text: "⚠ " + r.delivery.text }));
     const box = h("div", { class: "box", id: "pv-box" });
-    if (r.exception.document) { parts.push(box); if (!(r.exception.document in S.docs)) later(box, () => h("p", { class: "muted small loading", text: "Reading the document's extracted values…" })); }
+    let stopLoading = () => {};
+    if (r.exception.document) { parts.push(box); if (!(r.exception.document in S.docs)) stopLoading = later(box, () => h("p", { class: "muted small loading", text: "Reading the document's extracted values…" })); }
     parts.push(h("div", { class: "buttons" },
       h("button", { type: "button", class: "primary", onclick: () => go("#/job/" + r.id + "/review") }, "Review evidence"),
       h("a", { class: "btn", href: "#/clients/" + r.client_id }, "Open client file")));
@@ -382,7 +383,7 @@
     p.replaceChildren(...parts.filter(Boolean));
     if (d && !(d.id in S.chains)) chainFor(d.id).then(ch => { if (ch && line.isConnected) line.replaceWith(chainLine(d, ch)); });
     if (r.exception.document) {
-      const x = await extraction(r.exception.document); const o = observed(r, x);
+      const x = await extraction(r.exception.document); stopLoading(); const o = observed(r, x);
       if (document.getElementById("pv-box") !== box) return;
       box.replaceChildren(h("div", { class: "compare" },
         h("span", { class: "label", text: r.exception.code === "wrong_client" ? "Requested client" : "Requested" }), h("span", { class: "v r", text: r.exception.code === "wrong_client" ? r.client : (r.period_text || "") }),
