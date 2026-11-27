@@ -240,6 +240,25 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
     @app.get("/favicon.svg")
     def favicon(): return Response(pages.favicon(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
 
+    # Crawl hygiene: the API and the ops probes are not crawlable; /demo stays out of search through its noindex header, not a
+    # Disallow, so crawlers can still see that header. The sitemap lists only the public content pages.
+    ROBOTS_TXT = ("User-agent: *\n"
+                  "Disallow: /v1/\n"
+                  "Disallow: /healthz\n"
+                  "Disallow: /readyz\n"
+                  "\nSitemap: https://docsdue.uk/sitemap.xml\n")
+    SITEMAP_XML = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+                   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                   + "".join(f"  <url><loc>https://docsdue.uk{p}</loc></url>\n" for p in
+                             ("/", "/trust", "/privacy", "/terms", "/cookies", "/refunds", "/accessibility"))
+                   + "</urlset>\n")
+
+    @app.get("/robots.txt")
+    def robots_txt(): return Response(ROBOTS_TXT, media_type="text/plain", headers={"Cache-Control": "public, max-age=3600"})
+
+    @app.get("/sitemap.xml")
+    def sitemap_xml(): return Response(SITEMAP_XML, media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
+
     @app.get("/trust", response_class=HTMLResponse)
     def trust(): return pages.trust(built_at, index.get("cases"), index.get("not_built"))
 
