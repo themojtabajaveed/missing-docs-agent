@@ -1117,6 +1117,10 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                 oname = cur.fetchone()[0]
                 tkey = r["template"]["key"] if r else None
                 exc = c["exception"]
+                fname = None                                                 # the exception document's own file: the card shows its values
+                if exc["document"]:
+                    cur.execute("SELECT filename FROM mda.uploads WHERE tenant_id = %s AND id = %s", (str(tid), str(exc["document"])))
+                    f = cur.fetchone(); fname = f[0] if f else None
                 item = next((i for i in r["items"] if i["key"] == exc["item"]), None) if r and exc["item"] else None
                 out.append({"id": str(jid), "title": title, "client_id": str(cid), "client": cname, "status": status,
                             "period_start": ps.isoformat(), "period_end": pe.isoformat(), "period_text": r["period"]["text"] if r else None,
@@ -1127,7 +1131,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                             "owner": {"id": str(owner), "name": oname, "initials": queue_rules.initials(oname)},
                             "summary": r["summary"] if r else None, "checklist_version": req_store.inputs_sha256(inp) if r else None,
                             "lane": c["lane"], "group": c["group"], "tone": c["tone"],
-                            "exception": {**exc, "item_label": item["label"] if item else None, "explanation": item["explanation"] if item else None},
+                            "exception": {**exc, "filename": fname, "item_label": item["label"] if item else None, "explanation": item["explanation"] if item else None},
                             "missing": [{"key": i["key"], "label": i["label"]} for i in r["items"] if i["state"] == "missing"] if r else [],
                             "latest_draft": latest, "delivery": delivery})
         out.sort(key=queue_rules.sort_key)

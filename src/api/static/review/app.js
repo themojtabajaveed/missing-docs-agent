@@ -390,7 +390,7 @@
         h("p", { class: "small muted", text: "Source: " + docName(r) + (o && o.f && o.f.page ? " · page " + o.f.page : "") }));
     }
   }
-  const docName = (r) => { const it = r.exception.explanation || ""; const m = it.match(/([^\s:]+\.(?:pdf|png|jpe?g|csv))/i); return m ? m[1] : "the uploaded document"; };
+  const docName = (r) => r.exception.filename || "the uploaded document";     // the file whose values the card shows, never a guess from the text
 
   // ---------------------------------------------------------------- the proof chain, in one line, on every job (UX P1.2)
   const REPORTED = { sent_unchanged: "Reported sent", sent_changed: "Reported sent with changes", not_sent: "Reported not sent", not_delivered: "Reported not delivered" };
