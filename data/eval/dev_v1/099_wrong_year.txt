@@ -2,6 +2,7 @@
 SALES INVOICE
 Date: 2024-09-11
 Customer: Elmstead Care (SYN)
+Supplier: Marlowe Dev Trading (SYNTHETIC)
 Billed to: Marlowe Dev Trading (SYNTHETIC)
 Line 1 ........ 1013.54
 Line 2 ........ 149.82

@@ -2,5 +2,6 @@
 SALES INV0ICE
 Date: 2025-10-11
 Customer: Northgate Denta1 (SYN)
+Supplier: Evalset Client (SYNTHETIC)
 Billed to: Evalset Client (SYNTHETIC)
 Tota1 GBP: 2951.97

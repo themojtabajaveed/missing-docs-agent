@@ -2,5 +2,6 @@
 SALES INVOICE
 Date: 26/05/25
 Customer: Foxley Homes (SYN)
+Supplier: Evalset Client (SYNTHETIC)
 Billed to: Evalset Client (SYNTHETIC)
 Total GBP: 1300.12 GBP

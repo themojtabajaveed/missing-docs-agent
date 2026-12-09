@@ -2,6 +2,7 @@
 SALES INVOICE
 Invoice date: 2026-01-07
 Customer: Dunmore Lettings (SYN)
+Supplier: Ridgeway Plumbing Ltd (SYNTHETIC)
 Billed to: Ridgeway Plumbing Ltd (SYNTHETIC)
 Line 1 ........ 2507.04
 Line 2 ........ 585.91

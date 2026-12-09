@@ -2,5 +2,6 @@
 SALES INVOICE
 Date: 5th October 2025
 Customer: Northgate Dental (SYN)
+Supplier: Evalset Client (SYNTHETIC)
 Billed to: Evalset Client (SYNTHETIC)
 Amount due: £3,136.52

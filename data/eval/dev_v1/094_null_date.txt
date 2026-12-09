@@ -2,6 +2,7 @@
 SALES INVOICE
 Invoice date: ________
 Customer: Brook & Hale (SYN)
+Supplier: Marlowe Dev Trading (SYNTHETIC)
 Billed to: Marlowe Dev Trading (SYNTHETIC)
 Line 1 ........ 1411.43
 Line 2 ........ 1115.20
