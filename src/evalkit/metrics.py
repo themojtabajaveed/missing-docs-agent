@@ -88,6 +88,7 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
         else: by_id[i] = r
     per, field_counts = [], {f: dict.fromkeys(OUTCOMES, 0) for f in FIELDS}
     printed_counts = dict.fromkeys(OUTCOMES, 0); vat = dict(correct=0, wrong=0)
+    issuer_counts, issuer_errors = dict.fromkeys(OUTCOMES, 0), []   # v4.1: an EXTRA field, reported on its own; never part of "all four fields"
     confusion = {t: dict.fromkeys(ISSUE_CLASSES + ("no_prediction",), 0) for t in ISSUE_CLASSES}
     for d in docs:
         row = by_id.get(d["id"])
@@ -101,6 +102,9 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
             lab, answered = d["labels"], status == "processed"
             rec["outcomes"] = {f: field_outcome(f, lab[f], (pred or {}).get(f), answered) for f in FIELDS}
             for f in FIELDS: field_counts[f][rec["outcomes"][f]] += 1
+            if "issuer" in lab:
+                o = field_outcome("counterparty", lab["issuer"], (pred or {}).get("issuer"), answered); issuer_counts[o] += 1
+                if o in ("wrong_value", "hallucinated", "missed"): issuer_errors.append(dict(id=d["id"], outcome=o, truth=lab["issuer"], predicted=(pred or {}).get("issuer")))
             printed = d.get("counterparty_printed", lab["counterparty"])
             printed_counts[field_outcome("counterparty", printed, (pred or {}).get("counterparty"), answered)] += 1
             if answered and "vat_number_present" in lab and "vat_number_present" in pred: vat["correct" if pred["vat_number_present"] == lab["vat_number_present"] else "wrong"] += 1
@@ -202,7 +206,11 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
     return dict(schema_version=SCHEMA_VERSION, counts=counts,
                 reconciliation=dict(ok=not problems, problems=problems, identity=f"processed {statuses['processed']} + failed {statuses['failed']} + unsupported {statuses['unsupported']} = {sum(statuses.values())} vs manifest total {n_total}"),
                 processing_coverage=dict(processed=n_proc, of=n_ext, rate=rate(n_proc, n_ext), ci95=wilson(n_proc, n_ext)),
-                fields=fields, all_fields=all_fields, issues=issue_summary, review=review, **({"evidence": evidence} if evidence else {}), latency=latency, tokens_and_cost=cost, by_category=cats,
+                fields=fields, all_fields=all_fields,
+                **({"issuer_extra": dict(labelled=sum(issuer_counts.values()), outcomes=issuer_counts, correct=issuer_counts["correct_value"] + issuer_counts["correct_null"],
+                                         end_to_end=rate(issuer_counts["correct_value"] + issuer_counts["correct_null"], sum(issuer_counts.values())), errors=issuer_errors,
+                                         note="issuer is scored only where the manifest labels it, and is not one of the four fields")} if sum(issuer_counts.values()) else {}),
+                issues=issue_summary, review=review, **({"evidence": evidence} if evidence else {}), latency=latency, tokens_and_cost=cost, by_category=cats,
                 failures=[dict(id=r["id"], category=r["category"], status=r["status"], reason=r["reason"], expected=r["expected"], detail=r["detail"]) for r in per if r["status"] != "processed"],
                 field_errors=[dict(id=r["id"], category=r["category"], **e) for r in ext for e in r.get("field_errors", [])],
                 issue_errors=[dict(id=r["id"], category=r["category"], truth=r["issue_truth"], predicted=r["issue_pred"]) for r in ext if r["status"] == "processed" and r["issue_truth"] != r["issue_pred"]],

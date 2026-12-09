@@ -9,7 +9,7 @@ from mdb.migrate import MigrationError, Migrator, load_migrations
 from mdb.store import LocalObjectStore
 
 _n = itertools.count(1)
-ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] # every committed migration, in order (0005 intake in M3a, 0006 links and previews in M3b, 0007 extraction in M4, 0008 checklist in M5, 0009 drafts in M6, 0010 dispatch in M7, 0011 hand-offs in M8)
+ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] # every committed migration, in order (0005 intake in M3a, 0006 links and previews in M3b, 0007 extraction in M4, 0008 checklist in M5, 0009 drafts in M6, 0010 dispatch in M7, 0011 hand-offs in M8, 0012 the issuer field in v4.1)
 
 
 @pytest.fixture
@@ -155,11 +155,11 @@ def test_rollback_and_forward_recovery_on_disposable_data(cluster, bare, tmp_pat
     n_users = scalar(c, "SELECT count(*) FROM mda.users"); n_tenants = scalar(c, "SELECT count(*) FROM mda.tenants")
     assert n_tenants == 2 and scalar(c, "SELECT count(*) FROM mda.clients") == 6 and scalar(c, "SELECT count(*) FROM mda.storage_objects") == 2
     with pytest.raises(MigrationError, match="confirm"): m.down(2)                       # destructive: needs explicit confirmation
-    assert m.down(2, confirm=True) == [11, 10, 9, 8, 7, 6, 5, 4, 3]                       # drop hand-offs, dispatch, drafts, checklist, extraction, links/previews, intake, storage, clients/jobs
+    assert m.down(2, confirm=True) == [12, 11, 10, 9, 8, 7, 6, 5, 4, 3]                   # drop the issuer field, hand-offs, dispatch, drafts, checklist, extraction, links/previews, intake, storage, clients/jobs
     assert scalar(c, "SELECT to_regclass('mda.clients')") is None and scalar(c, "SELECT to_regclass('mda.storage_objects')") is None
     assert scalar(c, "SELECT count(*) FROM mda.users") == n_users, "identity data must survive a partial rollback"
     assert scalar(c, "SELECT count(*) FROM mda.audit_events") > 0, "audit history must survive a partial rollback"
-    assert m.up() == [3, 4, 5, 6, 7, 8, 9, 10, 11], "forward recovery re-applies what was rolled back"
+    assert m.up() == [3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "forward recovery re-applies what was rolled back"
     assert scalar(c, "SELECT count(*) FROM mda.clients") == 0, "rolled-back tables come back empty (the data of dropped tables is gone: documented)"
     seed.seed(svc, LocalObjectStore(tmp_path / "s2"), "demo")                             # idempotent seed repopulates what is missing
     assert scalar(c, "SELECT count(*) FROM mda.clients") == 6

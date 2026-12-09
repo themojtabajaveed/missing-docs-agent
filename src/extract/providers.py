@@ -131,8 +131,11 @@ class RegexBaseline(Provider):
         out["doc_type"] = first or None
         m = re.search(r"Date: (\d{4}-\d{2}-\d{2})", t); out["date"] = m.group(1) if m else None
         m = re.search(r"Total GBP: ([\d.]+)", t); out["total"] = float(m.group(1)) if m else None
-        m = re.search(r"(?:Customer|Supplier): (.+)", t); out["counterparty"] = m.group(1).strip() if m else None
+        m = re.search(r"Supplier: (.+)", t); out["issuer"] = m.group(1).strip() if m else None
         m = re.search(r"Billed to: (.+)", t); out["addressed_to"] = m.group(1).strip() if m else None
+        m = re.search(r"Customer: (.+)", t)              # the M0 layout of a sales invoice (no issuer line)
+        # the other business: the customer billed on a sales invoice (v4.1 layout: issuer on the Supplier line), else the supplier
+        out["counterparty"] = m.group(1).strip() if m else out["addressed_to"] if first == "sales_invoice" and out["issuer"] else out["issuer"]
         out["vat_number_present"] = "VAT number:" in t
         out["confidence"] = {k: (0.99 if out.get(k) is not None else 0.0) for k in ("doc_type", "date", "total", "counterparty")}
         return json.dumps(out)

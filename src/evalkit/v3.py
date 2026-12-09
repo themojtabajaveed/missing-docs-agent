@@ -4,11 +4,12 @@ three differences that are the point of M4:
     untrusted-document markers, or, for a picture or a scan, the file itself;
   * the reply is parsed strictly (extraction.schema) and every value is checked against the document's own text (extraction.verify);
   * a document counts as AUTO-ACCEPTED only when that deterministic verification passed (state 'extracted'), never on the model's confidence.
-Runs go to evals/m4/runs. The report records schema_version 3, the v3 prompt hash and whether the endpoint was the provider's own or a loopback
+Runs go to evals/m4/runs. The report records the schema version and prompt hash in use (v4.1: schema 4; see extraction.prompt) and whether the endpoint was the provider's own or a loopback
 test server: python -m extraction.ops approve-config checks all of that before a config can be approved on a run."""
 import json, os, time
 from extraction import prompt as p3, providers as xp, schema as xs, verify as xv
 from extraction.normalise import parse_date
+from requirements import direction
 from . import ROOT, inputs, manifest
 
 RUNS = ROOT / "evals" / "m4" / "runs"
@@ -42,11 +43,19 @@ def text_layer(data, pf):
     return None
 
 
-def to_v2(reply, v) -> dict:
-    """The scoring view of a v3 result (the M1 metrics compare these keys with the labels). Values come from OUR readings, not the model's."""
+def checked(c):
+    """A reading the deterministic evidence check passed: what the product has before anyone reviews the document."""
+    return c.value_text if c.status == "verified" else None
+
+
+def to_v2(reply, v, client=None) -> dict:
+    """The scoring view of a v3 result (the M1 metrics compare these keys with the labels). Values come from OUR readings, not the model's.
+    doc_type is the model's type re-pointed by requirements.direction.derive (v4.1): the CHECKED issuer and addressee against the manifest's client,
+    exactly as the product's checklist engine does with the job's client names. An unchecked reading never changes the type."""
     by = {c.name: c for c in v.candidates}
     t = by["total"].value_amount
-    out = dict(doc_type=reply.doc_type, date=by["document_date"].value_date.isoformat() if by["document_date"].value_date else None,
+    typ, _ = direction.derive(reply.doc_type, checked(by["issuer"]), checked(by["addressed_to"]), [client] if client else [])
+    out = dict(doc_type=typ, issuer=by["issuer"].value_text, date=by["document_date"].value_date.isoformat() if by["document_date"].value_date else None,
                total=float(t) if t is not None else None, counterparty=by["counterparty"].value_text, addressed_to=by["addressed_to"].value_text,
                confidence={"doc_type": reply.confidence.get("doc_type", 0) or 0, "date": reply.confidence.get("document_date", 0) or 0,
                            "total": reply.confidence.get("total", 0) or 0, "counterparty": reply.confidence.get("counterparty", 0) or 0})
@@ -54,7 +63,7 @@ def to_v2(reply, v) -> dict:
     return out
 
 
-def run_one(d, provider: V3Provider, root, live_sleep=0.0, today=None):
+def run_one(d, provider: V3Provider, root, live_sleep=0.0, today=None, client=None):
     import datetime as dt
     today = today or dt.datetime.now(dt.timezone.utc).date()
     data = (root / d["path"]).read_bytes()
@@ -91,8 +100,11 @@ def run_one(d, provider: V3Provider, root, live_sleep=0.0, today=None):
         row.update(call="ok", raw_reply=json.dumps({"_invalid_v3_reply": parsed.error}), v3=dict(state="invalid", error=parsed.error, detail=parsed.detail[:200]))
     else:
         v = xv.check(parsed.reply, pages, today)
-        row.update(call="ok", raw_reply=json.dumps(to_v2(parsed.reply, v)),
-                   v3=dict(state=v.state, flags=list(v.flags), fields={c.name: dict(status=c.status, flags=list(c.flags), verified=c.evidence_verified) for c in v.candidates}))
+        by = {c.name: c for c in v.candidates}
+        _, way = direction.derive(parsed.reply.doc_type, checked(by["issuer"]), checked(by["addressed_to"]), [client] if client else [])
+        row.update(call="ok", raw_reply=json.dumps(to_v2(parsed.reply, v, client)),
+                   v3=dict(state=v.state, flags=list(v.flags), fields={c.name: dict(status=c.status, flags=list(c.flags), verified=c.evidence_verified) for c in v.candidates},
+                           model_doc_type=parsed.reply.doc_type, direction=way))
     if live_sleep: time.sleep(live_sleep)
     return row
 

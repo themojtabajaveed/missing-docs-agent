@@ -63,7 +63,7 @@ def test_running_migrations_again_after_restart_changes_nothing(own):
     try:
         before = migrate.Migrator(c).status()
         assert migrate.Migrator(c).up() == []
-        assert migrate.Migrator(c).status() == before == {"applied": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "pending": [], "latest": 11}
+        assert migrate.Migrator(c).status() == before == {"applied": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "pending": [], "latest": 12}
     finally: c.close()
 
 

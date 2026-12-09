@@ -221,7 +221,7 @@ def test_a_document_cannot_close_its_own_frame():
 
 
 def test_the_prompt_is_versioned_and_hashed():
-    assert prompt.PROMPT_VERSION == "v3" and prompt.SCHEMA_VERSION == 3 and len(prompt.PROMPT_SHA256) == 64
+    assert prompt.PROMPT_VERSION == "v4.1" and prompt.SCHEMA_VERSION == 4 and len(prompt.PROMPT_SHA256) == 64
 
 
 # ============================================================================================ adapters (in-process HTTP)

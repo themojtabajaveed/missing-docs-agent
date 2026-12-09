@@ -1,5 +1,5 @@
 *** SYNTHETIC DOCUMENT - FICTIONAL ***
 SALES INVOICE
 Issued: 2025-10-05
-Customer: Brook & Hale (SYN)
-Billed to: Marlowe Dev Trading (SYNTHETIC)
+Supplier: Marlowe Dev Trading (SYNTHETIC)
+Billed to: Brook & Hale (SYN)

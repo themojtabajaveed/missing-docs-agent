@@ -4,8 +4,10 @@ def norm(s): return re.sub(r"[^a-z0-9]", "", (s or "").lower().replace("(synthet
 def issues(ext, client_name, period):
     """ext: extraction dict. period: (start_iso, end_iso). Returns one of none|wrong_year|wrong_client|not_a_business_doc (first match wins)."""
     if ext.get("doc_type") in (None, "other"): return "not_a_business_doc"
-    to = ext.get("addressed_to")
-    if to and norm(to) != norm(client_name): return "wrong_client"
+    to, by = ext.get("addressed_to"), ext.get("issuer")
+    # v4.1: a document the client ISSUED (a sales invoice) is addressed to its customer, not to the client; it is the client's by its issuer.
+    # Anything not issued by the client keeps the M0 rule unchanged: addressed to another name -> wrong_client.
+    if to and norm(to) != norm(client_name) and not (by and norm(by) == norm(client_name)): return "wrong_client"
     d = ext.get("date")
     if d and not (period[0] <= d <= period[1]): return "wrong_year"
     return "none"

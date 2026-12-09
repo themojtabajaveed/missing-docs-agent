@@ -19,7 +19,7 @@ MODEL_IN_PATH = re.compile(r"/models/([^:/]+):generateContent$")
 
 
 def reader_reply(user_text: str, has_file: bool) -> dict:
-    fields = {k: None for k in ("document_date", "total", "counterparty", "addressed_to", "period_start", "period_end")}
+    fields = {k: None for k in ("document_date", "total", "counterparty", "issuer", "addressed_to", "period_start", "period_end")}
     pages = re.split(r"^=== Page (\d+) ===$", user_text, flags=re.M)
     by_page = [(int(pages[i]), pages[i + 1]) for i in range(1, len(pages) - 1, 2)] if len(pages) > 1 else []
     doc_type = "other"
@@ -33,6 +33,8 @@ def reader_reply(user_text: str, has_file: bool) -> dict:
             if m and fields["document_date"] is None: fields["document_date"] = {"text": m[1].strip(), "page": no, "quote": l}
             m = re.match(r"(?:total due|total|amount due|balance)\s*[:,]\s*(.+)$", l, re.I)
             if m and fields["total"] is None: fields["total"] = {"text": m[1].strip(), "page": no, "quote": l}
+            m = re.match(r"(?:supplier|from)\s*:\s*(.+)$", l, re.I)
+            if m and fields["issuer"] is None: fields["issuer"] = {"text": m[1].strip(), "page": no, "quote": l}
             m = re.match(r"billed to\s*:\s*(.+)$", l, re.I)
             if m and fields["addressed_to"] is None: fields["addressed_to"] = {"text": m[1].strip(), "page": no, "quote": l}
             m = re.match(r"statement period\s*[:,]?\s*(.+?) to (.+)$", l, re.I)

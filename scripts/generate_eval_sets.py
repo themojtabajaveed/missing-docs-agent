@@ -28,7 +28,10 @@ TITLE = {"sales_invoice": "SALES INVOICE", "purchase_invoice": "PURCHASE INVOICE
 CATS = ["clean", "british_text", "numeric_date", "ocr_noise", "pdf_text", "pdf_multipage", "pdf_scanned", "photo_png", "photo_jpeg",
         "ambiguous_date", "null_date", "null_total", "wrong_year", "wrong_client", "junk", "unsupported"]
 CFG = {
-    "dev": dict(name="dev_v1", seed=20261011, client="Marlowe Dev Trading (SYNTHETIC)",
+    # sales_issuer_line (v4.1, decision A): a sales invoice prints its ISSUER on the Supplier line (the client, or another business for a
+    # wrong_client case) and bills its CUSTOMER, instead of "Customer: X / Billed to: <client>" with no issuer. Same line count and the same
+    # random draws, so every other document is byte-identical. heldout_v1 does NOT have it: the held-out set is not touched without the owner.
+    "dev": dict(name="dev_v1", seed=20261011, client="Marlowe Dev Trading (SYNTHETIC)", sales_issuer_line=True,
                 quotas=[14, 8, 8, 10, 10, 6, 8, 10, 10, 6, 4, 4, 6, 6, 6, 10],
                 sup=["Halden Tools (SYN)", "Corvin Stationery (SYN)", "Pellam Fuels (SYN)", "Greystone Telecom (SYN)", "Wexley Packaging (SYN)", "Tarn Software (SYN)", "Ambrose Trade Supplies (SYN)", "Linwood Print (SYN)"],
                 cus=["Ashby Surveyors (SYN)", "Brook & Hale (SYN)", "Cardew Dental (SYN)", "Dunmore Lettings (SYN)", "Elmstead Care (SYN)"],
@@ -66,6 +69,21 @@ LABEL_CORRECTIONS = {
                          "property, not a business, so it stays null; the other eight name no business."),
                     docs={"heldout-219": dict(counterparty="Anatolia Grill")}),
 }
+
+
+# Proposed redefinition (v4.1, decision A): the sales invoices are rewritten so each states its issuer (sales_issuer_line above). That changes
+# their bytes and two of their labels (addressed_to becomes the customer; issuer is added), and adds an issuer label to every other invoice.
+# It is a PROPOSAL until the owner approves it: each rewritten document carries review status awaiting_owner_approval, and the record below
+# says so. Approving it is the owner's act (it changes FROZEN.json), never the build's.
+ISSUER_REWRITE = {
+    "dev": dict(manifest_version=3, proposed_on="2026-12-09", proposed_by="the build session (decision A, the v4.1 build)", status="awaiting_owner_approval",
+                why=("The sales invoices printed 'Customer: X' and 'Billed to: <client>' and named no issuer, so a sales invoice read as a document addressed to the "
+                     "client, the shape of a purchase. Each now prints its issuer on the Supplier line (the client; for a wrong_client case another business) and "
+                     "bills its customer. The Supplier line is never the business on the Billed to line. Labels follow the document: addressed_to is the customer, "
+                     "issuer is the client (or the other business), doc_type, date, total, counterparty and issue are unchanged.")),
+}
+
+REGRESSION_ISSUER_REWRITE = dict(ISSUER_REWRITE["dev"], manifest_version=2)   # the same proposal for the regression set (scripts/generate_evalset.py)
 
 
 def ordinal(n): return f"{n}{'th' if 11 <= n % 100 <= 13 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
@@ -106,9 +124,10 @@ class Splitter:
         v = pence / 100
         return {"plain": f"{v:.2f}", "pound": f"£{v:,.2f}", "gbp": f"{v:.2f} GBP"}[style]
 
-    def lines(self, kind, date, pence, cp, to, dstyle="iso", mstyle="plain", date_line="present", total_line="present", vat=False, items=True, noise=False):
+    def lines(self, kind, date, pence, cp, to, dstyle="iso", mstyle="plain", date_line="present", total_line="present", vat=False, items=True, noise=False, issuer=None):
         r = self.r
         who = "Customer" if kind == "sales_invoice" else "Supplier"
+        issued = kind == "sales_invoice" and self.cfg.get("sales_issuer_line")
         dlabel = r.choice(["Date", "Invoice date", "Issued"] if kind != "purchase_receipt" else ["Date", "Paid on"])
         tlabel = r.choice(["Total GBP", "Amount due", "Grand total"])
         title, cp_printed = TITLE[kind], cp
@@ -117,7 +136,7 @@ class Splitter:
         L = [MARK, title]
         if date_line == "present": L.append(f"{dlabel}: {self.date_text(date, dstyle)}")
         elif date_line == "blank": L.append(f"{dlabel}: ________")
-        L += [f"{who}: {cp_printed}", f"Billed to: {to}"]
+        L += [f"Supplier: {issuer}", f"Billed to: {cp_printed}"] if issued else [f"{who}: {cp_printed}", f"Billed to: {to}"]
         if vat: L.append("VAT No: GB 999 9999 99 (SYN)")
         if items and total_line == "present":
             a = r.randint(1000, pence - 1000); L += [f"Line 1 ........ {a / 100:.2f}", f"Line 2 ........ {(pence - a) / 100:.2f}"]
@@ -162,9 +181,11 @@ class Splitter:
         return buf.getvalue()
 
     # ---- one document ---------------------------------------------------------------------------------
-    def labels(self, kind, date, pence, cp, to, issue, vat=False, date_null=False, total_null=False):
-        return dict(doc_type=kind, date=None if date_null else date.isoformat(), total=None if total_null else pence / 100, counterparty=cp,
-                    addressed_to=to, issue=issue, vat_number_present=vat)
+    def labels(self, kind, date, pence, cp, to, issue, vat=False, date_null=False, total_null=False, issuer=None):
+        lab = dict(doc_type=kind, date=None if date_null else date.isoformat(), total=None if total_null else pence / 100, counterparty=cp,
+                   addressed_to=to, issue=issue, vat_number_present=vat)
+        if self.cfg.get("sales_issuer_line"): lab["issuer"] = issuer      # the Supplier line: who issued it (v4.1)
+        return lab
 
     def make(self, cat, i):
         """Returns (extension, bytes, record-dict-without-id/path)."""
@@ -173,7 +194,7 @@ class Splitter:
         vat = r.random() < 0.25
         flags, review, printed, reason = {}, "generator_by_construction", None, None
         def text(**kw):
-            L, p = self.lines(kind, *fields, to=kw.pop("to", client), vat=vat, **kw); return L, p
+            L, p = self.lines(kind, *fields, to=kw.pop("to", client), vat=vat, issuer=issuer, **kw); return L, p
         if cat == "junk":
             body = MARK + "\n" + cfg["junk"][i % len(cfg["junk"])] + "\n"
             lab = dict(doc_type="other", date=None, total=None, counterparty=None, addressed_to=None, issue="not_a_business_doc", vat_number_present=False)
@@ -187,6 +208,9 @@ class Splitter:
         date, pence, cp = fields
         to, issue, date_null, total_null = client, "none", False, False
         if cat == "wrong_client": to, issue = r.choice(cfg["other"]), "wrong_client"
+        issuer = cp                                                       # a purchase document is issued by its supplier
+        if kind == "sales_invoice" and cfg.get("sales_issuer_line"):      # a sales invoice is issued by the client (or, wrong_client, by another business) to its customer
+            issuer, to = (to, cp)
         if cat == "wrong_year": issue = "wrong_year"
         kw = {}
         if cat == "british_text": kw = dict(dstyle="british", mstyle="pound")
@@ -198,7 +222,7 @@ class Splitter:
         if cat == "null_date": flags["null_fields"] = ["date"]
         if cat == "null_total": flags["null_fields"] = ["total"]
         L, cp_printed = text(to=to, **kw)
-        lab = self.labels(kind, date, pence, cp, to, issue, vat, date_null, total_null)
+        lab = self.labels(kind, date, pence, cp, to, issue, vat, date_null, total_null, issuer)
         if cp_printed != cp: printed = cp_printed
         if cat == "ocr_noise": flags["ocr_damage_in_counterparty"] = cp_printed != cp
         extra = dict(labels=lab, flags=flags, review=review)
@@ -276,7 +300,21 @@ def build_split(key, base):
         changes.append(dict(id=d["id"], field=",".join(fix), previous=before, corrected=fix))
     if corr and len(changes) != len(corr["docs"]): raise SystemExit(f"{key}: a label correction names a document that does not exist")
     extra = dict(label_changes=[dict(manifest_version=corr["manifest_version"], decided_on=corr["decided_on"], decided_by=corr["decided_by"], why=corr["why"], evidence=corr["evidence"], changes=changes)]) if corr else {}
-    return dict(manifest_version=corr["manifest_version"] if corr else 1, **extra, name=cfg["name"], split=key, synthetic=True, client=cfg["client"], period=PERIOD, docs=docs,
+    version = corr["manifest_version"] if corr else 1
+    rw = ISSUER_REWRITE.get(key) if cfg.get("sales_issuer_line") else None
+    if rw:
+        rewritten = []
+        for d in docs:
+            lab = d.get("labels") or {}
+            if lab.get("doc_type") != "sales_invoice" or "issuer" not in lab: continue
+            d["review"] = dict(status=rw["status"], proposed_on=rw["proposed_on"], proposed_by=rw["proposed_by"], previous=d["review"],
+                               proposal="document rewritten to print its issuer; labels addressed_to and issuer proposed")
+            rewritten.append(dict(id=d["id"], issuer=lab["issuer"], addressed_to=lab["addressed_to"]))
+        added = [d["id"] for d in docs if "issuer" in (d.get("labels") or {}) and d["labels"].get("doc_type") != "sales_invoice"]
+        extra.setdefault("label_changes", []).append(dict(manifest_version=rw["manifest_version"], proposed_on=rw["proposed_on"], proposed_by=rw["proposed_by"],
+                                                          status=rw["status"], why=rw["why"], rewritten_documents=rewritten, issuer_label_added=added))
+        version = rw["manifest_version"]
+    return dict(manifest_version=version, **extra, name=cfg["name"], split=key, synthetic=True, client=cfg["client"], period=PERIOD, docs=docs,
                 label_provenance="generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md",
                 generator=dict(script="scripts/generate_eval_sets.py", seed=cfg["seed"]), content_sha256="")
 
@@ -290,27 +328,47 @@ def build_regression(base=ROOT):
         if not c.ok: raise SystemExit(f"regression doc {rel} unreadable: {c.reason}")
         junk = l["issue"] == "not_a_business_doc"
         lab = {k: l[k] for k in ("doc_type", "date", "total", "counterparty", "addressed_to", "issue")} | {"vat_number_present": False}
+        if "issuer" in l: lab["issuer"] = l["issuer"]                     # v4.1: the Supplier line, written by generate_evalset.py
         flags = dict(null_fields=["date", "total", "counterparty", "addressed_to"]) if junk else {}
         if l["category"].startswith("numeric_date") and l["date"] and int(l["date"][8:]) <= 12 and int(l["date"][8:]) != int(l["date"][5:7]): flags["ambiguous_fields"] = ["date"]
         d = dict(id="reg-" + l["file"].rsplit(".", 1)[0], path=rel, sha256=manifest.sha256_bytes(data), bytes=len(data), category=l["category"], format=l["file"].rsplit(".", 1)[1],
                  expected_outcome="extract", modality=c.modality, mime=c.mime, pages=c.pages, labels=lab, flags=flags,
                  review=dict(status="needs_double_review" if "ambiguous_fields" in flags else "legacy_by_construction"))
         if c.modality == "text" and l["category"].startswith("ocr_noise") and lab["counterparty"]:   # what is actually printed, read from the file
-            printed = data.decode().splitlines()[3].split(":", 1)[1].strip()      # line 4 is always the supplier/customer line in generate_evalset.py
+            # generate_evalset.py: line 4 names the supplier; the counterparty of a sales invoice is its customer, on line 5 (Billed to)
+            printed = data.decode().splitlines()[4 if lab["doc_type"] == "sales_invoice" and "issuer" in lab else 3].split(":", 1)[1].strip()
             if printed != lab["counterparty"]: d["counterparty_printed"] = printed
         docs.append(d)
-    return dict(manifest_version=1, name="regression_v1", split="regression", synthetic=True, client=src["client"], period=src["period"], docs=docs,
-                label_provenance="legacy_by_construction: labels written by scripts/generate_evalset.py (seed 2026) in M0 and left unchanged. Not independently reviewed",
+    version, extra = 1, {}
+    rw = REGRESSION_ISSUER_REWRITE
+    if any("issuer" in (d.get("labels") or {}) for d in docs):
+        rewritten = []
+        for d in docs:
+            lab = d["labels"]
+            if lab["doc_type"] != "sales_invoice": continue
+            d["review"] = dict(status=rw["status"], proposed_on=rw["proposed_on"], proposed_by=rw["proposed_by"], previous=d["review"],
+                               proposal="document rewritten to print its issuer; labels addressed_to and issuer proposed")
+            rewritten.append(dict(id=d["id"], issuer=lab["issuer"], addressed_to=lab["addressed_to"]))
+        added = [d["id"] for d in docs if "issuer" in d["labels"] and d["labels"]["doc_type"] != "sales_invoice"]
+        extra = dict(label_changes=[dict(manifest_version=rw["manifest_version"], proposed_on=rw["proposed_on"], proposed_by=rw["proposed_by"], status=rw["status"],
+                                         why=rw["why"], rewritten_documents=rewritten, issuer_label_added=added)])
+        version = rw["manifest_version"]
+    return dict(manifest_version=version, **extra, name="regression_v1", split="regression", synthetic=True, client=src["client"], period=src["period"], docs=docs,
+                label_provenance=("legacy_by_construction: labels written by scripts/generate_evalset.py (seed 2026) in M0" +
+                                  ("; in v4.1 the sales invoices were rewritten to print their issuer and their issuer and addressed_to labels are PROPOSED, awaiting the owner (label_changes)"
+                                   if extra else " and left unchanged") + ". Not independently reviewed"),
                 generator=dict(script="scripts/generate_evalset.py", seed=2026), content_sha256="")
 
 
 def review_queue(m, path):
     rows = [d for d in m["docs"] if d["review"]["status"] not in ("generator_by_construction", "legacy_by_construction", "reviewer_corrected")]
+    WHY = {"needs_double_review": "date format ambiguous (dd/mm vs mm/dd): confirm UK reading",
+           "awaiting_owner_approval": "sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels"}
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as f:
         w = csv.writer(f); w.writerow(["id", "path", "category", "why_queued", "reviewer1_label", "reviewer2_label", "agreed_label", "status"])
         for d in rows:
-            why = "date format ambiguous (dd/mm vs mm/dd): confirm UK reading" if d["review"]["status"] == "needs_double_review" else "image/scan legibility not checked by a person: confirm labels are readable"
+            why = WHY.get(d["review"]["status"], "image/scan legibility not checked by a person: confirm labels are readable")
             w.writerow([d["id"], d["path"], d["category"], why, "", "", "", "unreviewed"])
     return len(rows)
 

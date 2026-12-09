@@ -4,6 +4,7 @@ provider that cannot help leaves a recoverable, visible state, never a lost uplo
 import json, os, subprocess, sys, threading, time
 import pytest
 import intake_fixtures as X
+from extraction import prompt
 from fake_provider import FakeProvider
 from mdb import session as S
 from test_extraction_worker import INVOICE, OP, REV, approve, attempts, fields, policy, res, send
@@ -209,7 +210,7 @@ def test_a_worker_killed_after_the_provider_call_converges_to_one_decision(env, 
     assert q(env, "SELECT calls FROM mda.extraction_usage WHERE scope = 'tenant'") == [(1,)], "the spent call is counted"
     wait_for_lease_expiry()
     assert drain(env, fake)[0] == ["extracted"]
-    assert attempts(env, uid) == ["ok", "ok"] and res(env, uid)[3] == 2 and len(fields(env, uid)) == 6
+    assert attempts(env, uid) == ["ok", "ok"] and res(env, uid)[3] == 2 and len(fields(env, uid)) == len(prompt.FIELDS)
     assert q(env, "SELECT calls FROM mda.extraction_usage WHERE scope = 'tenant'") == [(2,)]
     assert q(env, "SELECT count(DISTINCT seq) FROM mda.extraction_attempts WHERE upload_id = %s", uid) == [(2,)]
 

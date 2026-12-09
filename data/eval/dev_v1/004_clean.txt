@@ -1,8 +1,8 @@
 *** SYNTHETIC DOCUMENT - FICTIONAL ***
 SALES INVOICE
 Date: 2025-11-28
-Customer: Ashby Surveyors (SYN)
-Billed to: Marlowe Dev Trading (SYNTHETIC)
+Supplier: Marlowe Dev Trading (SYNTHETIC)
+Billed to: Ashby Surveyors (SYN)
 VAT No: GB 999 9999 99 (SYN)
 Line 1 ........ 1105.44
 Line 2 ........ 468.88

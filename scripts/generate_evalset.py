@@ -17,12 +17,20 @@ def noise(t):
         if random.random() < 0.5: t = t.replace(a, b, 1)
     return t
 def fmt_doc(kind, fmt, date, total, cp, to):
+    """v4.1 (decision A): every invoice prints its ISSUER on the Supplier line and who it is billed to on the next. A sales invoice is issued by
+    the client (or, for a wrong_client case, by another business) to its customer, so for a sales invoice `to` is the issuer and `cp` the customer.
+    The Supplier line is never the business on the Billed to line. Same lines and the same random draws as before, so purchase documents are unchanged."""
     tl = {"sales_invoice": "SALES INVOICE", "purchase_invoice": "PURCHASE INVOICE", "purchase_receipt": "PURCHASE RECEIPT"}[kind]
-    who = "Customer" if kind == "sales_invoice" else "Supplier"
+    sale = kind == "sales_invoice"
+    issuer, billed = (to, cp) if sale else (cp, to)
     d = {"clean": date.isoformat(), "british_text_date": f"{ordinal(date.day)} {date.strftime('%B %Y')}", "numeric_date": date.strftime("%d/%m/%y"), "ocr_noise": date.isoformat()}[fmt]
     amt = {"clean": f"{total}", "british_text_date": f"£{total:,.2f}", "numeric_date": f"{total} GBP", "ocr_noise": f"{total}"}[fmt]
-    lines = [MARK, tl, f"Date: {d}", f"{who}: {cp}", f"Billed to: {to}", f"Total GBP: {amt}"] if fmt != "british_text_date" else [MARK, tl, f"Date: {d}", f"{who}: {cp}", f"Billed to: {to}", f"Amount due: {amt}"]
-    if fmt == "ocr_noise": lines = [noise(l) if i in (1, 3) else l for i, l in enumerate(lines)] ; lines[5] = "Tota1 GBP: " + amt   # label damaged, value intact
+    lines = [MARK, tl, f"Date: {d}", f"Supplier: {issuer}", f"Billed to: {billed}", f"Total GBP: {amt}" if fmt != "british_text_date" else f"Amount due: {amt}"]
+    if fmt == "ocr_noise":      # the title and the counterparty's name are damaged, the value intact; the same three draws per line as before
+        lines[1] = noise(lines[1])
+        if sale: lines[4] = "Billed to: " + noise(cp)
+        else: lines[3] = noise(lines[3])
+        lines[5] = "Tota1 GBP: " + amt
     return "\n".join(lines) + "\n"
 def render(text, path):
     f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 22); lines = text.splitlines()
@@ -37,7 +45,9 @@ def add(kind, fmt, year_shift=0, to=CLIENT, issue="none", png=False):
     name = f"doc{n:02d}_{kind}_{fmt}" + ("_img" if png else ""); text = fmt_doc(kind, fmt, date, total, cp, to)
     if png: render(text, OUT / f"{name}.png")
     else: (OUT / f"{name}.txt").write_text(text)
-    labels.append(dict(file=name + (".png" if png else ".txt"), doc_type=kind, date=date.isoformat(), total=total, counterparty=cp, addressed_to=to, issue=issue, category=fmt + ("_img" if png else "")))
+    sale = kind == "sales_invoice"
+    labels.append(dict(file=name + (".png" if png else ".txt"), doc_type=kind, date=date.isoformat(), total=total, counterparty=cp, issuer=to if sale else cp,
+                       addressed_to=cp if sale else to, issue=issue, category=fmt + ("_img" if png else "")))
 kinds = ["sales_invoice", "purchase_invoice", "purchase_receipt"]
 for i in range(8): add(kinds[i % 3], "clean")
 for i in range(7): add(kinds[i % 3], "british_text_date")

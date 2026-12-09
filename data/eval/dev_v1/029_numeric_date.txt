@@ -1,8 +1,8 @@
 *** SYNTHETIC DOCUMENT - FICTIONAL ***
 SALES INVOICE
 Date: 25/09/25
-Customer: Brook & Hale (SYN)
-Billed to: Marlowe Dev Trading (SYNTHETIC)
+Supplier: Marlowe Dev Trading (SYNTHETIC)
+Billed to: Brook & Hale (SYN)
 VAT No: GB 999 9999 99 (SYN)
 Line 1 ........ 782.11
 Line 2 ........ 1793.51
