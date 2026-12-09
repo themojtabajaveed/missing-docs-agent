@@ -48,7 +48,7 @@ eval-regression-offline:
 # Hand-calculated confusion matrices, injected faults (timeout, malformed JSON, unsupported formats), reconciliation, bytes-to-adapter, guards.
 eval-metrics-test:
 	mkdir -p $(M1_EVIDENCE)
-	$(PY) -m pytest tests/test_evalkit_metrics.py tests/test_evalkit_manifest.py tests/test_provider_capabilities.py -q -p no:cacheprovider --junitxml=$(M1_EVIDENCE)/eval_metrics_junit.xml 2>&1 | tee $(M1_EVIDENCE)/eval_metrics_test.log
+	$(PY) -m pytest tests/test_evalkit_metrics.py tests/test_evalkit_manifest.py tests/test_evalkit_exclusions.py tests/test_provider_capabilities.py -q -p no:cacheprovider --junitxml=$(M1_EVIDENCE)/eval_metrics_junit.xml 2>&1 | tee $(M1_EVIDENCE)/eval_metrics_test.log
 
 # LIVE provider run. Refuses unless: PROVIDER is name:model with a pinned model from evals/m1/approved_providers.json, DATASET is a manifest,
 # and CONFIRM_SYNTHETIC=1 states that every document is synthetic. Held-out manifests also need FINAL=1 (scored once; recorded in the ledger).

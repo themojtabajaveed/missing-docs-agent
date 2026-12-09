@@ -54,6 +54,17 @@ four times over:
 | 12 Oct 2026 | dev_v1 (v1 to v2) | `dev-111` (pizza menu), `dev-113` (cinema tickets) | `counterparty` null to `Luigi's Corner`, `Odeon Riverside`. Counterparty is the other business named; these documents name one. They stay `other` / `not_a_business_doc`. The trailing "(SYN)" on junk lines tags the document, not the business, so it is not part of the name. | The reviewer, relayed by the founder, after run `dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z` (addendum `evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z/LABEL_CORRECTION.md`) |
 | 12 Oct 2026 | heldout_v1 (v1 to v2) | `heldout-219` (kebab shop flyer) | `counterparty` null to `Anatolia Grill`, the same rule as dev_v1. Of the ten held-out junk documents it is the only one that names a business: `heldout-221` ("Holiday rental confirmation - Cornwall cottage") names a property, so it stays null. Made before any model has seen the held-out set. | The reviewer, relayed by the founder |
 
+## Scoring exclusions (not a relabel)
+
+An exclusion is for documents whose labels cannot all be true of what the file says, when the owner decides not to relabel or edit them yet. It lives in `data/eval/exclusions/<name>.json`: who decided, when, why, the evidence, when it is retired, and one entry per document (split, id, sha256, a one-line reason).
+
+- It changes **nothing** in the set: no file, no label, no manifest entry, no `FROZEN.json` hash. The documents are still sent in every run and still count in the raw score.
+- It acts only at scoring and reporting time, and **every score is then printed twice**: raw on all documents, and with the list removed (`evalkit.metrics.score_views`, the same scorer on the rest). Reports name the list, its date and every excluded id, and repeat it under Limits. A report for a set no list covers says so.
+- An entry binds to the document's sha256. If a listed document changes (for example when its fixture is rewritten), scoring refuses until the list is retired in the same reviewed change: a stale list can never be half-applied.
+- Runs made before a list existed keep their own `report.json`/`report.md`; `python -m evalkit exclusion-view <run dir>` writes both views beside them.
+
+Current list: `sales_invoice_issuer_v1` (9 Dec 2026, owner decision C). It covers the 61 sales invoices of dev_v1 (42) and regression_v1 (19), which print a Customer and a different Billed-to business and no issuer. Evidence: `data/eval/exclusions/sales_invoice_issuer_v1_evidence.md`. heldout_v1 was not examined and is not covered.
+
 ## Known limits of the sets
 
 - One generator per split, shared templates across splits: a model that memorises the template looks better here than on real documents.

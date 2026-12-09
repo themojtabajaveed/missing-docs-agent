@@ -38,10 +38,15 @@ def cmd_run(a):
     mt = rep["metrics"]; c = mt["counts"]
     print(f"run {rid} [{kind}] on {m['name']} ({len(m['docs'])} docs)")
     print(f"  processed {c['processed']} + failed {c['failed']} + unsupported {c['unsupported']} = {c['manifest_total']}; reconciled={mt['reconciliation']['ok']}")
-    print(f"  coverage {mt['processing_coverage']['rate']}  all-fields end-to-end {mt['all_fields']['end_to_end']}  review rate {mt['review']['review_rate']}  silent errors {mt['review']['silent_errors']}")
+    for name, v in (("all documents (raw)", mt), (f"excluding {rep['exclusion']['n']} (data/eval/exclusions)", rep["metrics_excluded"])):
+        print(f"  [{name}] coverage {v['processing_coverage']['rate']}  all-fields end-to-end {v['all_fields']['end_to_end']}  review rate {v['review']['review_rate']}  silent errors {v['review']['silent_errors']}")
     if "evidence" in mt: print(f"  v3 states {mt['evidence']['states']}  (auto-accepted only when every value was verified against the document's own text)")
     print(f"  report: {(a.out if a.out and kind != 'live' else 'evals/m4/runs' if a.schema == 'v3' else 'evals/m1/runs')}/{rid}/report.md")
     return 0 if mt["reconciliation"]["ok"] else 2
+
+
+def cmd_exclusion_view(a):
+    out = runner.exclusion_view(ROOT / a.run_dir); print(f"wrote {out.relative_to(ROOT)} (and .json); report.json/report.md unchanged"); return 0
 
 
 def cmd_rescore(a):
@@ -60,6 +65,8 @@ def main(argv=None):
     r.add_argument("--prices", help="json {input_per_mtok_usd, output_per_mtok_usd}; omit and no cost is computed")
     r.add_argument("--schema", choices=["v2", "v3"], default="v2", help="v3: the M4 extraction path (text layer, strict schema, evidence checks); live pinned models only")
     s = sub.add_parser("rescore", help="recompute metrics from raw.jsonl + manifest and compare with the stored report"); s.add_argument("run_dir"); s.set_defaults(fn=cmd_rescore)
+    e = sub.add_parser("exclusion-view", help="score an existing run both ways (raw, and with data/eval/exclusions removed) and write the view beside it")
+    e.add_argument("run_dir"); e.set_defaults(fn=cmd_exclusion_view)
     a = ap.parse_args(argv)
     try: return a.fn(a)
     except SystemExit as e:

@@ -2,7 +2,7 @@
 Nothing is skipped silently: unsupported inputs, provider limits, timeouts, HTTP errors, malformed JSON and schema violations each become a row with a reason.
 A run directory is written once and never overwritten: raw.jsonl (per-document record), run.json (what was run), report.json / report.md (scores)."""
 import datetime as dt, hashlib, json, os, pathlib, platform, re, subprocess, sys, time
-from . import ROOT, inputs, ledger, manifest, metrics
+from . import ROOT, exclusions, inputs, ledger, manifest, metrics
 import prompt, providers
 
 RUNS = ROOT / "evals" / "m1" / "runs"
@@ -158,6 +158,7 @@ def run(m, dataset_path, provider, spec, kind, run_id, out_dir=None, root=ROOT, 
         out_dir = RUNS if out_dir is None else out_dir; ledger_path = ledger.LEDGER if ledger_path is None else ledger_path
     probs = manifest.validate(m, root=root)
     if probs: raise SystemExit("manifest invalid, nothing was run:\n  " + "\n  ".join(probs[:15]))
+    excl = exclusions.applicable(m)                                        # before any call: a stale exclusion list refuses the run, it is never half-applied
     if (m["split"] == "heldout") != final: raise SystemExit(f"split '{m['split']}': held-out sets run only with --final, and --final is only for the held-out set")
     if tau is None: tau, tau_source = load_thresholds()
     elif final: raise SystemExit("--tau cannot be set on a held-out run: thresholds are chosen on the development set only")
@@ -175,7 +176,8 @@ def run(m, dataset_path, provider, spec, kind, run_id, out_dir=None, root=ROOT, 
             if kind == "live" and i % 10 == 0: log(f"  {i}/{len(m['docs'])} documents")
     if v3: meta.update(v3mod().meta_extra(provider))
     (run_dir / "run.json").write_text(json.dumps(meta, indent=1, sort_keys=True) + "\n")
-    rep = dict(meta=meta, metrics=metrics.score(m, rows, tau, prices))
+    raw, kept = metrics.score_views(m, rows, excl, tau, prices)
+    rep = dict(meta=meta, metrics=raw, exclusion=excl, metrics_excluded=kept)   # metrics = raw on ALL documents; metrics_excluded = the documented exclusion removed
     (run_dir / "report.json").write_text(json.dumps(rep, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
     (run_dir / "report.md").write_text(report_mod.to_markdown(rep))
     if final:
@@ -202,7 +204,38 @@ def rescore(run_dir, root=ROOT):
         if m is None or manifest.content_sha256(m["docs"]) != meta["dataset"]["content_sha256"]:
             return False, "the manifest changed since this run was made (content_sha256 differs, and no archived manifest has the run's hash)"
     rows = [json.loads(l) for l in (run_dir / "raw.jsonl").read_text().splitlines() if l.strip()]
-    fresh = metrics.score(m, rows, meta["threshold"]["auto_accept_min_confidence"], meta.get("prices"))
-    if json.loads(json.dumps(fresh, sort_keys=True)) == json.loads(json.dumps(stored["metrics"], sort_keys=True)): return True, f"IDENTICAL: metrics recomputed from {len(rows)} raw rows equal the stored report"
-    diff = [k for k in fresh if json.loads(json.dumps(fresh[k], sort_keys=True)) != json.loads(json.dumps(stored["metrics"].get(k), sort_keys=True))]
-    return False, "DIFFERENT in: " + ", ".join(diff)
+    tau, prices = meta["threshold"]["auto_accept_min_confidence"], meta.get("prices")
+    fresh = metrics.score(m, rows, tau, prices)
+    same = lambda a, b: json.loads(json.dumps(a, sort_keys=True)) == json.loads(json.dumps(b, sort_keys=True))
+    if not same(fresh, stored["metrics"]):
+        return False, "DIFFERENT in: " + ", ".join(k for k in fresh if not same(fresh[k], stored["metrics"].get(k)))
+    if "metrics_excluded" not in stored: return True, f"IDENTICAL: metrics recomputed from {len(rows)} raw rows equal the stored report (this report predates exclusions; see `evalkit exclusion-view`)"
+    # the excluded view is recomputed with the ids the report itself recorded, so a later change to the lists cannot rewrite an old report
+    _, kept = metrics.score_views(m, rows, stored["exclusion"], tau, prices)
+    if not same(kept, stored["metrics_excluded"]): return False, "DIFFERENT in: metrics_excluded"
+    return True, f"IDENTICAL: both views recomputed from {len(rows)} raw rows equal the stored report (raw on all {len(m['docs'])}; excluding {stored['exclusion']['n']})"
+
+
+def exclusion_view(run_dir, root=ROOT, today=None):
+    """For a run made before exclusions existed: score its raw replies both ways against the manifest it was made on, using the current lists, and
+    write exclusion_view_<lists>.json/.md BESIDE the run. report.json/report.md are never touched (an approval may name them by sha256)."""
+    from . import report as report_mod
+    run_dir = pathlib.Path(run_dir)
+    ok, msg = rescore(run_dir, root)
+    if not ok: raise SystemExit(f"{run_dir.name}: does not rescore identically ({msg}); no view written")
+    meta = json.loads((run_dir / "run.json").read_text())
+    m = manifest.load(pathlib.Path(root) / meta["dataset"]["manifest_path"])
+    if m["content_sha256"] != meta["dataset"]["content_sha256"]:
+        m = manifest.load(pathlib.Path(root) / "data" / "eval" / "manifests" / "history" / f"{m['name']}@{meta['dataset']['content_sha256'][:16]}.json")
+    excl = exclusions.applicable(m)
+    if not excl["n"]: raise SystemExit(f"{run_dir.name}: no exclusion list covers {m['name']}; nothing to write")
+    rows = [json.loads(l) for l in (run_dir / "raw.jsonl").read_text().splitlines() if l.strip()]
+    raw, kept = metrics.score_views(m, rows, excl, meta["threshold"]["auto_accept_min_confidence"], meta.get("prices"))
+    made = (today or dt.date.today()).isoformat()
+    rep = dict(meta=meta, metrics=raw, exclusion=excl, metrics_excluded=kept,
+               addendum=dict(made_on=made, note=f"Written {made} from this run's raw.jsonl and the manifest it was made on (content sha256 {m['content_sha256'][:16]}). "
+                                                 "The run's own report.json and report.md are unchanged; this file only adds the view with the documented exclusion removed."))
+    stem = "exclusion_view_" + "+".join(x["name"] for x in excl["lists"])
+    (run_dir / f"{stem}.json").write_text(json.dumps(rep, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+    (run_dir / f"{stem}.md").write_text(report_mod.to_markdown(rep))
+    return run_dir / f"{stem}.md"

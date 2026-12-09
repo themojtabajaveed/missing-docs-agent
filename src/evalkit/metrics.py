@@ -207,3 +207,11 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
                 field_errors=[dict(id=r["id"], category=r["category"], **e) for r in ext for e in r.get("field_errors", [])],
                 issue_errors=[dict(id=r["id"], category=r["category"], truth=r["issue_truth"], predicted=r["issue_pred"]) for r in ext if r["status"] == "processed" and r["issue_truth"] != r["issue_pred"]],
                 silent_error_ids=[r["id"] for r in per if r["silent_error"]])
+
+
+def score_views(m, rows, exclusion, tau=DEFAULT_TAU, prices=None):
+    """Every score twice. raw = score() on all documents (unchanged; it is what earlier reports stored and what rescoring compares);
+    excluded = the SAME score() on the manifest and rows with the documented exclusion removed (evalkit/exclusions.py). Nothing else differs."""
+    from . import exclusions
+    m_kept, rows_kept = exclusions.without(m, rows, exclusion["ids"])
+    return score(m, rows, tau, prices), score(m_kept, rows_kept, tau, prices)

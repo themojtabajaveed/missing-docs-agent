@@ -1,0 +1,503 @@
+{
+ "name": "sales_invoice_issuer_v1",
+ "format": 1,
+ "decided_on": "2026-12-09",
+ "decided_by": "the owner (decision C), relayed to the build session",
+ "scope": "scoring and reporting only. No document, label or manifest entry is changed; the documents stay in every manifest and are still sent in every run.",
+ "rule": "Every score is printed twice: the raw score on all documents, and the score with these documents removed. A document is excluded only when split, id and sha256 all match; a listed id whose bytes have changed makes scoring refuse, so a stale list cannot be half-applied.",
+ "why": "All 61 documents labelled sales_invoice in dev_v1 (42) and regression_v1 (19) print a Customer and a different Billed-to business and name no issuer. The doc_type label (the client's own sale) follows the Customer line and the addressed_to label (the client) follows the Billed-to line; the two lines contradict, so the labels cannot both be what the document says. Their doc_type, counterparty and issue scores measure the fixture defect, not the model.",
+ "evidence": "data/eval/exclusions/sales_invoice_issuer_v1_evidence.md",
+ "product_finding": "The product has no issuer field, so it cannot distinguish a document the client issued from one addressed to the client. This holds whatever happens to the fixtures, and is the finding carried into v4.1.",
+ "retire_when": "Decision A (v4.1) rewrites the sales-invoice fixtures so the client issues and the customer is billed. The rewritten files have new sha256, so this list stops matching and scoring refuses until it is retired in the same reviewed change.",
+ "not_covered": "heldout_v1 was not examined (it is never opened outside a --final run); this list does not cover it.",
+ "entries": [
+  {
+   "split": "dev_v1",
+   "id": "dev-001",
+   "path": "data/eval/dev_v1/001_clean.txt",
+   "sha256": "519234f2a5058b0db64dfc079b7d6025ee135300fa48824ae3faf0791c4facb5",
+   "category": "clean",
+   "reason": "Prints 'Customer: Cardew Dental (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-004",
+   "path": "data/eval/dev_v1/004_clean.txt",
+   "sha256": "0e871f1d49d8dcead8ea40c67faddcd12a09efa3dc7a032a640ab1e6127ea575",
+   "category": "clean",
+   "reason": "Prints 'Customer: Ashby Surveyors (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-007",
+   "path": "data/eval/dev_v1/007_clean.txt",
+   "sha256": "d348dc929488d961fe853f4f7dbb6f45a16acbf66b14b4ded249b74ae92b4d6c",
+   "category": "clean",
+   "reason": "Prints 'Customer: Brook & Hale (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-010",
+   "path": "data/eval/dev_v1/010_clean.txt",
+   "sha256": "82ccf6b69f9e967715b9b36ecba72d22a5999a39187d471f67c1af241da55a65",
+   "category": "clean",
+   "reason": "Prints 'Customer: Cardew Dental (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-013",
+   "path": "data/eval/dev_v1/013_clean.txt",
+   "sha256": "7cd2c254237bd371e60e01be28d265245a2baa4a3008f7f5c59b509667a06642",
+   "category": "clean",
+   "reason": "Prints 'Customer: Ashby Surveyors (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-015",
+   "path": "data/eval/dev_v1/015_british_text.txt",
+   "sha256": "986c05d80c5c4ce5028dfe318e512f150574967ae5570354b3177a0aa1c8b21a",
+   "category": "british_text",
+   "reason": "Prints 'Customer: Elmstead Care (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-018",
+   "path": "data/eval/dev_v1/018_british_text.txt",
+   "sha256": "a3d00d3eb3c6765538d1d4027634fbb8587413431061237e74d1ed57363f7d2d",
+   "category": "british_text",
+   "reason": "Prints 'Customer: Cardew Dental (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-021",
+   "path": "data/eval/dev_v1/021_british_text.txt",
+   "sha256": "27b0f4460cd19c1b889d6cc7f168d505e828b6ec94876a20d438401a43bfc4d6",
+   "category": "british_text",
+   "reason": "Prints 'Customer: Elmstead Care (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-023",
+   "path": "data/eval/dev_v1/023_numeric_date.txt",
+   "sha256": "9ba8412c342092d7cda9d136334143dabbfe761da8bf74d10bad2c32ef1906df",
+   "category": "numeric_date",
+   "reason": "Prints 'Customer: Dunmore Lettings (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-026",
+   "path": "data/eval/dev_v1/026_numeric_date.txt",
+   "sha256": "cb1142a1ee4d8e414c548a0b417e0e42d964649ade65bc4feca4a22c30fd7dbc",
+   "category": "numeric_date",
+   "reason": "Prints 'Customer: Elmstead Care (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-029",
+   "path": "data/eval/dev_v1/029_numeric_date.txt",
+   "sha256": "482c342a30dac81321f22a94caecc0ffa9a16410d313a5d712cd8a13ac113816",
+   "category": "numeric_date",
+   "reason": "Prints 'Customer: Brook & Hale (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-031",
+   "path": "data/eval/dev_v1/031_ocr_noise.txt",
+   "sha256": "166c977bf2c9ed552d0ef0e6f282c24d3a7c529e6375f8c2b75cafee5fdad9a9",
+   "category": "ocr_noise",
+   "reason": "Prints 'Customer: Elmstead Care (5YN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-034",
+   "path": "data/eval/dev_v1/034_ocr_noise.txt",
+   "sha256": "2032a4cbdcb0756ae9ad7c5bb654803e67dbbd4d79fff33ce4a52090f5bb429c",
+   "category": "ocr_noise",
+   "reason": "Prints 'Customer: Brook & Ha1e (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-037",
+   "path": "data/eval/dev_v1/037_ocr_noise.txt",
+   "sha256": "8826548da2278d2a2a29e2fcb685c35fec82146a111e9bec4f929c7ca6640b6d",
+   "category": "ocr_noise",
+   "reason": "Prints 'Customer: Elmstead Care (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-040",
+   "path": "data/eval/dev_v1/040_ocr_noise.txt",
+   "sha256": "d0d7fd90f595cfbb1f75e698d0574939f39cfad1d3b3c2f91f339a635e44a267",
+   "category": "ocr_noise",
+   "reason": "Prints 'Customer: Dunmore Lettings (5YN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-041",
+   "path": "data/eval/dev_v1/041_pdf_text.pdf",
+   "sha256": "5933089ac2704bafe46d692ca68379a85d214cb4ba2058a985187bc58167259b",
+   "category": "pdf_text",
+   "reason": "Prints 'Customer: Ashby Surveyors (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-044",
+   "path": "data/eval/dev_v1/044_pdf_text.pdf",
+   "sha256": "c52520c2d121a1c2283f33c145bf7c2a22981faebb29dda70fd607ac0b542f95",
+   "category": "pdf_text",
+   "reason": "Prints 'Customer: Cardew Dental (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-047",
+   "path": "data/eval/dev_v1/047_pdf_text.pdf",
+   "sha256": "793926efe689c27c9996bb06ad07194ac698b7d6a97b0431213917a0b7b129c2",
+   "category": "pdf_text",
+   "reason": "Prints 'Customer: Brook & Hale (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-050",
+   "path": "data/eval/dev_v1/050_pdf_text.pdf",
+   "sha256": "ccc608bfb71478856bc44c2ee8af7217a1cc3dc1a7a703ab38dd2b00945c1667",
+   "category": "pdf_text",
+   "reason": "Prints 'Customer: Dunmore Lettings (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-051",
+   "path": "data/eval/dev_v1/051_pdf_multipage.pdf",
+   "sha256": "83f7fcabf1b5aabc33fbd9406daa933935cb5e8a6612f06b7ab6a953dbd3973c",
+   "category": "pdf_multipage",
+   "reason": "Prints 'Customer: Ashby Surveyors (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-054",
+   "path": "data/eval/dev_v1/054_pdf_multipage.pdf",
+   "sha256": "a5ede59e0ef14806b9c12cc8d826568ac0058b4cc0a3efcfd3fbba21aca71dcc",
+   "category": "pdf_multipage",
+   "reason": "Prints 'Customer: Brook & Hale (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-057",
+   "path": "data/eval/dev_v1/057_pdf_scanned.pdf",
+   "sha256": "08635ed993d5cac64bb8bbb6ab6f1ec47e19c32f1d821f7ea92d6ef563538b57",
+   "category": "pdf_scanned",
+   "reason": "Prints 'Customer: Ashby Surveyors (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-060",
+   "path": "data/eval/dev_v1/060_pdf_scanned.pdf",
+   "sha256": "16122fafa56c50661909a4198c75d8200b582700ffc659c820524f8f9d5a2bf5",
+   "category": "pdf_scanned",
+   "reason": "Prints 'Customer: Elmstead Care (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-063",
+   "path": "data/eval/dev_v1/063_pdf_scanned.pdf",
+   "sha256": "1c589e24d69dd301383b98de7315bf3ad6b17afe8964faedc3b87dfc9b00b7e1",
+   "category": "pdf_scanned",
+   "reason": "Prints 'Customer: Cardew Dental (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-065",
+   "path": "data/eval/dev_v1/065_photo_png.png",
+   "sha256": "fdea822747148c314ea1abfb266c13b4dedf091f1eb2bb9145f49d4132a1f8d3",
+   "category": "photo_png",
+   "reason": "Prints 'Customer: Dunmore Lettings (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-068",
+   "path": "data/eval/dev_v1/068_photo_png.png",
+   "sha256": "8fa84983860ddc95e241861cbe9e0ac9b4726deca0f5f15bb9ed5491220c5858",
+   "category": "photo_png",
+   "reason": "Prints 'Customer: Ashby Surveyors (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-071",
+   "path": "data/eval/dev_v1/071_photo_png.png",
+   "sha256": "255a84275e8c4542612d9ed5cf3cebff7e8cabf4983b31e41556c5981e98413f",
+   "category": "photo_png",
+   "reason": "Prints 'Customer: Dunmore Lettings (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-074",
+   "path": "data/eval/dev_v1/074_photo_png.png",
+   "sha256": "bb18f1852633d78127931e3c749e4466cf383b4de3c40b0e4f8fe689f160a59e",
+   "category": "photo_png",
+   "reason": "Prints 'Customer: Dunmore Lettings (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-075",
+   "path": "data/eval/dev_v1/075_photo_jpeg.jpg",
+   "sha256": "72d0161e987dd3da48504373f9e55beb8b1759a3130b763d3a6f7d52b79f3d88",
+   "category": "photo_jpeg",
+   "reason": "Prints 'Customer: Dunmore Lettings (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-078",
+   "path": "data/eval/dev_v1/078_photo_jpeg.jpg",
+   "sha256": "d0495ced8fbaa15ee3a93fc853cfa910a3c0784f198850753e0e3f4c43af4810",
+   "category": "photo_jpeg",
+   "reason": "Prints 'Customer: Elmstead Care (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-081",
+   "path": "data/eval/dev_v1/081_photo_jpeg.jpg",
+   "sha256": "191adc7b4335d6c2999a09221af03a4606c215f51a7c3b76e6f1bf39adf831fc",
+   "category": "photo_jpeg",
+   "reason": "Prints 'Customer: Ashby Surveyors (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-084",
+   "path": "data/eval/dev_v1/084_photo_jpeg.jpg",
+   "sha256": "118e0f31a6a743c75755058e50f1ef21b442b49315c31c2603d307b23f019e12",
+   "category": "photo_jpeg",
+   "reason": "Prints 'Customer: Ashby Surveyors (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-085",
+   "path": "data/eval/dev_v1/085_ambiguous_date.txt",
+   "sha256": "e3e67bff4581589c3236fc41f2310b4be39725cadb0a142abae2bd0384803157",
+   "category": "ambiguous_date",
+   "reason": "Prints 'Customer: Cardew Dental (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-088",
+   "path": "data/eval/dev_v1/088_ambiguous_date.txt",
+   "sha256": "d4c20008ba8548bc2f318fd7c2671868a6402f71751e68c9d1f39d7726085fba",
+   "category": "ambiguous_date",
+   "reason": "Prints 'Customer: Elmstead Care (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-091",
+   "path": "data/eval/dev_v1/091_null_date.txt",
+   "sha256": "5e6d671d39dcb06718970597e5569395d568f2c4044e88ce4c3645dbeef12c5a",
+   "category": "null_date",
+   "reason": "Prints 'Customer: Dunmore Lettings (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-094",
+   "path": "data/eval/dev_v1/094_null_date.txt",
+   "sha256": "8cb33dd2475cbcf2e31c60b00f58a08f047b6c5ea2013beb42ad9c5012a99709",
+   "category": "null_date",
+   "reason": "Prints 'Customer: Brook & Hale (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-095",
+   "path": "data/eval/dev_v1/095_null_total.txt",
+   "sha256": "3494af7be7ef47c99b4f11595e91cff23e0f84dcb76992a97e398517d6dd5611",
+   "category": "null_total",
+   "reason": "Prints 'Customer: Brook & Hale (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-098",
+   "path": "data/eval/dev_v1/098_null_total.txt",
+   "sha256": "d0c21053d236570c507c44000cb184c09af495a262979381d879839d629dbc42",
+   "category": "null_total",
+   "reason": "Prints 'Customer: Cardew Dental (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-099",
+   "path": "data/eval/dev_v1/099_wrong_year.txt",
+   "sha256": "2d37e1afb91f70e644a125b53621a83b97ad5c994f69bd7659ca7dd02041623e",
+   "category": "wrong_year",
+   "reason": "Prints 'Customer: Elmstead Care (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-102",
+   "path": "data/eval/dev_v1/102_wrong_year.pdf",
+   "sha256": "00809e73b5a1d8da351658a22f5488ed6074ae88c77136866ad8e56f06d9b1af",
+   "category": "wrong_year",
+   "reason": "Prints 'Customer: Brook & Hale (SYN)' but 'Billed to: Marlowe Dev Trading (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Marlowe Dev Trading (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-105",
+   "path": "data/eval/dev_v1/105_wrong_client.txt",
+   "sha256": "40a9e4dbd79218bc2c09b431e38e4522ce02ae9dda98000a2599e90e5129377f",
+   "category": "wrong_client",
+   "reason": "Prints 'Customer: Dunmore Lettings (SYN)' but 'Billed to: Ridgeway Plumbing Ltd (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Ridgeway Plumbing Ltd (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "dev_v1",
+   "id": "dev-108",
+   "path": "data/eval/dev_v1/108_wrong_client.png",
+   "sha256": "55c2425a072bb757c8356d8057ba0e8065b4d691f10c42c06cb5706232154055",
+   "category": "wrong_client",
+   "reason": "Prints 'Customer: Dunmore Lettings (SYN)' but 'Billed to: Ridgeway Plumbing Ltd (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Ridgeway Plumbing Ltd (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc01_sales_invoice_clean",
+   "path": "data/evalset/doc01_sales_invoice_clean.txt",
+   "sha256": "eda205c613a78331f57960db2446e7ce9eaa4d9bc52397bf429ce25e55022c42",
+   "category": "clean",
+   "reason": "Prints 'Customer: Meridian Estates (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc04_sales_invoice_clean",
+   "path": "data/evalset/doc04_sales_invoice_clean.txt",
+   "sha256": "1b1ff9931b937f8bc2c52ff6d96bb01a6db88334c353ff4954cc90261f862d1b",
+   "category": "clean",
+   "reason": "Prints 'Customer: Foxley Homes (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc07_sales_invoice_clean",
+   "path": "data/evalset/doc07_sales_invoice_clean.txt",
+   "sha256": "c8cf7686d9eeac872c61fc9c71acee95428823437978df94d27d1ec49ac5dfd3",
+   "category": "clean",
+   "reason": "Prints 'Customer: Foxley Homes (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc09_sales_invoice_british_text_date",
+   "path": "data/evalset/doc09_sales_invoice_british_text_date.txt",
+   "sha256": "642d9067c9d54b0991131873aa7d398baa8d0f28e929a2b1a56c069b50ef5092",
+   "category": "british_text_date",
+   "reason": "Prints 'Customer: Northgate Dental (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc12_sales_invoice_british_text_date",
+   "path": "data/evalset/doc12_sales_invoice_british_text_date.txt",
+   "sha256": "7980a3c93d5b8e30b0094dd41de92d255bc17aef01b90bdec0f97d8c09c2c285",
+   "category": "british_text_date",
+   "reason": "Prints 'Customer: Northgate Dental (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc15_sales_invoice_british_text_date",
+   "path": "data/evalset/doc15_sales_invoice_british_text_date.txt",
+   "sha256": "13ed5c545bdf5f1085be712d3de0c124e995a65da23beeff40ed8bcc7bf83e6a",
+   "category": "british_text_date",
+   "reason": "Prints 'Customer: Foxley Homes (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc16_sales_invoice_numeric_date",
+   "path": "data/evalset/doc16_sales_invoice_numeric_date.txt",
+   "sha256": "c3796a22ece3b9c5d9bc49ddb50d577de5b1eff3c0ef9ff0c398207a07eb3896",
+   "category": "numeric_date",
+   "reason": "Prints 'Customer: Foxley Homes (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc19_sales_invoice_numeric_date",
+   "path": "data/evalset/doc19_sales_invoice_numeric_date.txt",
+   "sha256": "77c3256b682a8ca5d6a95bd9777d0a04592e1ce8b2371da8bc7e34162264d1ee",
+   "category": "numeric_date",
+   "reason": "Prints 'Customer: Foxley Homes (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc22_sales_invoice_numeric_date",
+   "path": "data/evalset/doc22_sales_invoice_numeric_date.txt",
+   "sha256": "16890f2c23b6bb09c62da42158849e74cfd68fb84d92b378b747658de1606670",
+   "category": "numeric_date",
+   "reason": "Prints 'Customer: Meridian Estates (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc23_sales_invoice_ocr_noise",
+   "path": "data/evalset/doc23_sales_invoice_ocr_noise.txt",
+   "sha256": "8641b53e35d01eaefa168836993162ba151c0aba12f9682f1a74973b6199cdfe",
+   "category": "ocr_noise",
+   "reason": "Prints 'Customer: Calder & Webb (5YN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc26_sales_invoice_ocr_noise",
+   "path": "data/evalset/doc26_sales_invoice_ocr_noise.txt",
+   "sha256": "d7aa7d3c7cc54e863a3f9528aeb88e420bb6fd2386054ea32abbbcd5a2382675",
+   "category": "ocr_noise",
+   "reason": "Prints 'Customer: Northgate Denta1 (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc29_sales_invoice_ocr_noise",
+   "path": "data/evalset/doc29_sales_invoice_ocr_noise.txt",
+   "sha256": "00f5dd4e84052e8545bda16dde8fb6e16b8def51aa6cdfc2997eb20135906d3a",
+   "category": "ocr_noise",
+   "reason": "Prints 'Customer: Meridian Estates (5YN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc30_sales_invoice_clean_img",
+   "path": "data/evalset/doc30_sales_invoice_clean_img.png",
+   "sha256": "2a70fedaab1b7790f665ff62d1d7494de2f9291452421fdb495a0d790aee486e",
+   "category": "clean_img",
+   "reason": "Prints 'Customer: Northgate Dental (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc33_sales_invoice_ocr_noise_img",
+   "path": "data/evalset/doc33_sales_invoice_ocr_noise_img.png",
+   "sha256": "ffb53409fb4a558e3a2ebdfd0372a15058a3033db792e7db544eca3e0cf5f825",
+   "category": "ocr_noise_img",
+   "reason": "Prints 'Customer: Ca1der & Webb (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc36_sales_invoice_clean_img",
+   "path": "data/evalset/doc36_sales_invoice_clean_img.png",
+   "sha256": "7c36c7f2a9f09ce19ec4a0a7fde19584ae19603a8b7f23107c7b455fe1f3d473",
+   "category": "clean_img",
+   "reason": "Prints 'Customer: Calder & Webb (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc38_sales_invoice_clean",
+   "path": "data/evalset/doc38_sales_invoice_clean.txt",
+   "sha256": "d71e48c6be90c1c41c21b3bcd1ab945c5908fce284b29d91093370a58f0b1c45",
+   "category": "clean",
+   "reason": "Prints 'Customer: Northgate Dental (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc41_sales_invoice_clean",
+   "path": "data/evalset/doc41_sales_invoice_clean.txt",
+   "sha256": "c59cee3355e56d358304049f5a39dbfadac55dce2ae6299d3a9007a966aeca78",
+   "category": "clean",
+   "reason": "Prints 'Customer: Meridian Estates (SYN)' but 'Billed to: Evalset Client (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Evalset Client (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc44_sales_invoice_clean",
+   "path": "data/evalset/doc44_sales_invoice_clean.txt",
+   "sha256": "2ab25a2e8fd23867d9ef13444001c535d011497a22db92b569f920bfb4ca9566",
+   "category": "clean",
+   "reason": "Prints 'Customer: Northgate Dental (SYN)' but 'Billed to: Someone Else Ltd (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Someone Else Ltd (SYNTHETIC)' cannot both hold."
+  },
+  {
+   "split": "regression_v1",
+   "id": "reg-doc47_sales_invoice_clean",
+   "path": "data/evalset/doc47_sales_invoice_clean.txt",
+   "sha256": "ee2fe4c2c1740cde2ee9a98b57f0116c88641d2d660dc52f91ba514aa4615869",
+   "category": "clean",
+   "reason": "Prints 'Customer: Northgate Dental (SYN)' but 'Billed to: Someone Else Ltd (SYNTHETIC)' and names no issuer, so labels doc_type=sales_invoice and addressed_to='Someone Else Ltd (SYNTHETIC)' cannot both hold."
+  }
+ ]
+}
