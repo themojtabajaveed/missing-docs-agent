@@ -1,0 +1,22 @@
+{
+ "decision": "approved",
+ "decided_on": "2026-12-09",
+ "decided_by": "the owner, relayed in the build session: a fresh approval under prompt v4 was authorised before the run; the run's results (below) were not seen by the owner when it was given",
+ "provider": "gemini",
+ "model_id": "gemini-3.5-flash-lite",
+ "key_env": "GEMINI_API_KEY",
+ "supports_pdf": true,
+ "supports_images": true,
+ "purpose": "synthetic",
+ "prompt_version": "v4",
+ "prompt_sha256": "873cd79d13d9ae9c9eb258a05b9769b9db23b4c4f06de11cde9e6a311b7d70ba",
+ "schema_version": 3,
+ "eval_run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T131828Z",
+ "eval_report": "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T131828Z/report.json",
+ "eval_report_sha256": "8a04a2ea2bf50e1969ac9fe5e62811314e0e32daf609158dd22c53130773407c",
+ "approve_config_command": "python -m extraction.ops approve-config --provider gemini --model gemini-3.5-flash-lite --key-env GEMINI_API_KEY --pdf --images --eval-report evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T131828Z/report.json --approved-by 'Owner authorisation of 9 Dec 2026 for a fresh approval under prompt v4 (given before the run), relayed in the build session, naming run dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T131828Z'",
+ "executed_against": "a disposable PostgreSQL 16 database built from migrations 0001-0011 in the build container (no deployed database). approve-config passed every check of extraction.ops.check_report without --allow-test-endpoint, and in the same session refused the 12 Oct v3 report ('the run used a different prompt than this code's'); see the transcript beside this file. This file was generated from that command's output and the harness's report, not typed.",
+ "fixture": "This is the approval the local demos re-apply (scripts/demo.py, scripts/build_sample_demo.py, scripts/m5_audit.py). A database row does not outlive its database: on any database created later, the operator runs the same command against the same report.",
+ "findings_for_the_owner": "processed 112 + failed 4 + unsupported 10 = 126. The 4 failures are provider HTTP errors (dev-001 503; dev-016, dev-082, dev-100). doc_type disagrees with the generator label on 5 documents (dev-021, dev-057, dev-091, dev-105, dev-108): each is labelled sales_invoice and says 'Billed to:' a business, so the v4 rule reads it as a purchase; v3 matched the label on all 5. dev-021 was auto-accepted, which is the run's 1 silent error. dev-108 (wrong_client) also named the addressee as counterparty; it went to review with wrong_client detected. Real problems called fine: 0/17; false alarms: 0/95.",
+ "limits": "Synthetic data only (purpose 'synthetic'). Free-tier Gemini may use inputs to improve Google products (brief section 6, R17), so no real client document may go through this config. Approval says the eval gate (decision 4: provenance, no numeric threshold) was met on dev_v1; it is not a claim about real-document accuracy (R39)."
+}

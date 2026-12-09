@@ -1,0 +1,60 @@
+roles provisioned on database approval
+
+{'applied_now': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
+applying 0001_identity
+applying 0002_audit
+applying 0003_clients_jobs
+applying 0004_storage_objects
+applying 0005_intake
+applying 0006_links_previews
+applying 0007_extraction
+applying 0008_checklist
+applying 0009_drafts
+applying 0010_dispatch
+applying 0011_handoffs
+
+$ python -m extraction.ops list-configs
+[]
+
+exit status: 0
+
+$ python -m extraction.ops approve-config --provider gemini --model gemini-3.5-flash-lite --key-env GEMINI_API_KEY --pdf --images --eval-report evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z/report.json --approved-by 're-applying the 12 Oct v3 approval under prompt v4 (expected refusal)'
+REFUSED: the eval report does not support this config: the run used a different prompt than this code's
+
+exit status: 1
+
+$ python -m extraction.ops approve-config --provider gemini --model gemini-3.5-flash-lite --key-env GEMINI_API_KEY --pdf --images --eval-report evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T131828Z/report.json --approved-by 'Owner authorisation of 9 Dec 2026 for a fresh approval under prompt v4 (given before the run), relayed in the build session, naming run dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T131828Z'
+{
+ "config_id": "9e69dcc3-d256-4370-9dfd-2ad2df437543",
+ "provider": "gemini",
+ "model_id": "gemini-3.5-flash-lite",
+ "eval_run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T131828Z",
+ "eval_report_sha256": "8a04a2ea2bf50e1969ac9fe5e62811314e0e32daf609158dd22c53130773407c",
+ "test_endpoint": false,
+ "purpose": "synthetic",
+ "prompt_version": "v4"
+}
+
+exit status: 0
+
+$ python -m extraction.ops list-configs
+[
+ {
+  "id": "9e69dcc3-d256-4370-9dfd-2ad2df437543",
+  "provider": "gemini",
+  "model_id": "gemini-3.5-flash-lite",
+  "key_env": "GEMINI_API_KEY",
+  "prompt_version": "v4",
+  "schema_version": 3,
+  "purpose": "synthetic",
+  "status": "approved",
+  "eval_run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T131828Z",
+  "test_endpoint": false,
+  "approved_by": "Owner authorisation of 9 Dec 2026 for a fresh approval under prompt v4 (given before the run), relayed in the build session, naming run dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T131828Z",
+  "created_at": "2026-12-09 13:41:10.963275+00:00",
+  "retired_at": null
+ }
+]
+
+exit status: 0
+
