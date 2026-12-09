@@ -69,7 +69,7 @@ def cmd_lifecycle(a):
         cli("publish the built-in templates (operator)", ["requirements.ops", "publish-builtins"], 0)
         r = cli("publishing again changes nothing", ["requirements.ops", "publish-builtins"], 0)
         expect('"published": true' not in r.stdout, "a second publish is a no-op")
-        rep = "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z/report.json"
+        rep = "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T131828Z/report.json"
         r = cli("approve the reviewed extraction config on its live eval report (synthetic purpose)", ["extraction.ops", "approve-config", "--provider", "gemini", "--model", "gemini-3.5-flash-lite",
                 "--key-env", "GEMINI_API_KEY", "--pdf", "--images", "--eval-report", rep, "--approved-by", "M5 lifecycle, re-applying the reviewer's approval of the named run"], 0)
         cfg = json.loads(r.stdout)["config_id"]

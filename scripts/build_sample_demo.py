@@ -266,7 +266,7 @@ def main() -> int:
         try:
             with S.transaction(svc, "mda_service", S.Identity(S.SYSTEM_PRINCIPAL), switch_role=False) as cur: store.publish_builtins(cur)
             xops.approve_config(svc, provider="gemini", model="gemini-3.5-flash-lite", key_env="GEMINI_API_KEY", supports_pdf=True, supports_images=True,
-                                report_path=ROOT / "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z/report.json",
+                                report_path=ROOT / "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T131828Z/report.json",
                                 approved_by="local demo, re-applying the reviewer's approval of the named run")
         finally: svc.close()
         T = seed.tenant_id("alder")
