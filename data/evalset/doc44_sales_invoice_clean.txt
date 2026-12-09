@@ -2,6 +2,5 @@
 SALES INVOICE
 Date: 2026-01-30
 Customer: Northgate Dental (SYN)
-Supplier: Someone Else Ltd (SYNTHETIC)
 Billed to: Someone Else Ltd (SYNTHETIC)
 Total GBP: 3162.33

@@ -2,6 +2,5 @@
 SALES INV0ICE
 Date: 2026-02-22
 Customer: Calder & Webb (5YN)
-Supplier: Evalset Client (SYNTHETIC)
 Billed to: Evalset Client (SYNTHETIC)
 Tota1 GBP: 1396.93

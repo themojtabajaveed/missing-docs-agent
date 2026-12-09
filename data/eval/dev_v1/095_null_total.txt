@@ -2,5 +2,4 @@
 SALES INVOICE
 Issued: 2025-10-05
 Customer: Brook & Hale (SYN)
-Supplier: Marlowe Dev Trading (SYNTHETIC)
 Billed to: Marlowe Dev Trading (SYNTHETIC)

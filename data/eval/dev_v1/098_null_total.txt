@@ -2,6 +2,5 @@
 SALES INVOICE
 Issued: 2025-06-30
 Customer: Cardew Dental (SYN)
-Supplier: Marlowe Dev Trading (SYNTHETIC)
 Billed to: Marlowe Dev Trading (SYNTHETIC)
 Amount due: ________

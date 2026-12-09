@@ -1,7 +1,6 @@
 *** SYNTHETIC DOCUMENT - FICTIONAL ***
 SALES INVOICE
 Customer: Dunmore Lettings (SYN)
-Supplier: Marlowe Dev Trading (SYNTHETIC)
 Billed to: Marlowe Dev Trading (SYNTHETIC)
 Line 1 ........ 456.35
 Line 2 ........ 2122.54

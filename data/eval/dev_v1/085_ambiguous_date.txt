@@ -2,7 +2,6 @@
 SALES INVOICE
 Invoice date: 02/12/25
 Customer: Cardew Dental (SYN)
-Supplier: Marlowe Dev Trading (SYNTHETIC)
 Billed to: Marlowe Dev Trading (SYNTHETIC)
 VAT No: GB 999 9999 99 (SYN)
 Line 1 ........ 209.87

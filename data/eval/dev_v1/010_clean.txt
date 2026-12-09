@@ -2,7 +2,6 @@
 SALES INVOICE
 Date: 2025-11-10
 Customer: Cardew Dental (SYN)
-Supplier: Marlowe Dev Trading (SYNTHETIC)
 Billed to: Marlowe Dev Trading (SYNTHETIC)
 Line 1 ........ 1830.91
 Line 2 ........ 1308.70

@@ -2,6 +2,5 @@
 SALES INVOICE
 Date: 2024-11-08
 Customer: Meridian Estates (SYN)
-Supplier: Evalset Client (SYNTHETIC)
 Billed to: Evalset Client (SYNTHETIC)
 Total GBP: 3090.77

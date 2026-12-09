@@ -2,6 +2,5 @@
 SALES INV0ICE
 Date: 2025-11-06
 Customer: Meridian Estates (5YN)
-Supplier: Evalset Client (SYNTHETIC)
 Billed to: Evalset Client (SYNTHETIC)
 Tota1 GBP: 502.49
