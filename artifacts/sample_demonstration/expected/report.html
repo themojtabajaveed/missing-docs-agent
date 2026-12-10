@@ -243,6 +243,13 @@ h3 { font-family: var(--sans); font-weight: 600; font-size: var(--t-h3); line-he
 .sr-draft dt { color: var(--muted); } .sr-draft dd { margin: 0; overflow-wrap: anywhere; }
 .sr-draft pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .9375rem; line-height: 1.55; color: var(--ink);
                 background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: var(--s3); }
+.sr-card p.sr-flag { color: var(--red); font-weight: 600; }
+.sr-limits { background: var(--card); border: 2px solid var(--ink); border-radius: var(--radius); padding: var(--s4); max-width: 52rem; }
+.sr-limits h2 { margin-top: 0; } .sr-limits ul { padding-left: 1.2rem; margin: 0 0 var(--s3); } .sr-limits li { margin: 0 0 var(--s2); }
+.sr-limits p { margin: 0 0 var(--s2); } .sr-limits .src { font-size: var(--t-small); color: var(--muted); overflow-wrap: anywhere; }
+.sr-table { border-collapse: collapse; width: 100%; font-size: var(--t-small); }
+.sr-table th, .sr-table td { text-align: left; vertical-align: top; padding: .35rem .5rem; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+.sr-table td.bad { color: var(--red); font-weight: 600; } .sr-scroll { overflow-x: auto; }
 .sr-checks { padding-left: 1.4rem; max-width: 46rem; } .sr-checks li::marker { color: var(--accent); font-weight: 600; }
 .sr-foot { padding-top: var(--s6); padding-bottom: var(--s6); font-size: var(--t-small); color: var(--muted); }
 @media (min-width: 56rem) { .sr-list.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

@@ -52,9 +52,13 @@ class FileResult:
     kind: str | None = None           # pdf | csv | png | jpeg
     pages: list | None = None         # the text layer; None for a picture or a scan
     reply: dict | None = None         # what the reader proposed
+    parsed: schema.Reply | None = None  # the same, after the product's strict parse
     verified: verify.Verified | None = None
     duplicate_of: str | None = None
     document: E.Document | None = None
+    mime: str | None = None           # the intake's type for the released copy
+    n_pages: int | None = None
+    released: bytes | None = dataclasses.field(default=None, repr=False)   # the released copy: what a picture or a scan is read from
 
 
 def load_definition(path: pathlib.Path) -> Definition:
@@ -103,9 +107,11 @@ def field(c: verify.Candidate) -> E.Field:
     return E.Field(c.status, c.value_date, alts, c.value_amount if isinstance(c.value_amount, Decimal) else None, c.currency, c.value_text)
 
 
-def read_folder(defn: Definition, folder: pathlib.Path, today: dt.date, read=None) -> list[FileResult]:
-    """read(pages, client_names) -> a v3 reply as JSON text, or None if no valid reply came back. The default is the label reader; the
-    repeatable sample demonstration (scripts/run_sample_demonstration.py) passes the product's extraction chain against the fake provider."""
+def read_folder(defn: Definition, folder: pathlib.Path, today: dt.date, read=None, read_file=None) -> list[FileResult]:
+    """read(pages, client_names) -> a reply as JSON text, or None if no valid reply came back. The default is the label reader; the
+    repeatable sample demonstration (scripts/run_sample_demonstration.py) passes the product's extraction chain against the fake provider.
+    read_file(file_result) -> the same, for EVERY accepted file, pictures and scans included (file_result.released is the copy to read): the
+    firm demonstration (sample_run.firm_demo) passes one, replaying a recorded model reading by the file's sha256. When it is given, read is unused."""
     read = read or reader.read
     out, hits, seen = [], [], {}
     names = (defn.client, *defn.aliases)
@@ -114,7 +120,7 @@ def read_folder(defn: Definition, folder: pathlib.Path, today: dt.date, read=Non
         r = FileResult(f"doc-{i:02d}", p.name, hashlib.sha256(data).hexdigest(), False)
         hits += guard.scan_name(p.name)
         verdict, released = sandbox.inspect(data)
-        r.accepted, r.reason, r.kind = verdict.ok, verdict.reason, verdict.kind
+        r.accepted, r.reason, r.kind, r.mime, r.n_pages, r.released = verdict.ok, verdict.reason, verdict.kind, verdict.mime, verdict.pages, released
         if verdict.ok:
             _, r.pages = sandbox.text_layer(released)
             if r.pages is not None: hits += guard.scan_text(p.name, r.pages)
@@ -125,23 +131,24 @@ def read_folder(defn: Definition, folder: pathlib.Path, today: dt.date, read=Non
     for r in out:
         if not r.accepted: r.document = E.Document(r.id, r.filename, "rejected"); continue
         if r.duplicate_of: r.document = E.Document(r.id, r.filename, "duplicate", duplicate_of=r.duplicate_of); continue
-        if r.pages is None:                               # a picture or a scan: a sample run has no image reader, so a person reads it
+        if read_file is None and r.pages is None:         # a picture or a scan: the label reader cannot read one, so a person reads it
             r.document = E.Document(r.id, r.filename, "clean", "failed_recoverable"); continue
-        raw = read(r.pages, names)
+        raw = read_file(r) if read_file is not None else read(r.pages, names)
         if raw is None: r.document = E.Document(r.id, r.filename, "clean", "failed_recoverable"); continue
         try: r.reply = json.loads(raw)
         except ValueError: r.reply = None
-        parsed = schema.parse(raw, len(r.pages))
+        parsed = schema.parse(raw, len(r.pages) if r.pages is not None else r.n_pages)
         if parsed.reply is None: r.document = E.Document(r.id, r.filename, "clean", "failed_recoverable"); continue
+        r.parsed = parsed.reply
         r.verified = verify.check(parsed.reply, r.pages, today)
         r.document = E.Document(r.id, r.filename, "clean", r.verified.state, r.verified.doc_type,
                                 {c.name: field(c) for c in r.verified.candidates if c.status != "absent"}, r.verified.vat_number_present)
     return out
 
 
-def run(definition: pathlib.Path, folder: pathlib.Path, today: dt.date, read=None) -> dict:
+def run(definition: pathlib.Path, folder: pathlib.Path, today: dt.date, read=None, read_file=None) -> dict:
     defn = load_definition(definition)
-    files = read_folder(defn, folder, today, read)
+    files = read_folder(defn, folder, today, read, read_file)
     job = E.Job(defn.period, (defn.client, *defn.aliases), dict(defn.facts), tuple(f.document for f in files))
     checklist = E.evaluate(defn.template, job)
     draft = C.compose(checklist, defn.client, defn.practice, defn.recipient) if C.requested(checklist) else None

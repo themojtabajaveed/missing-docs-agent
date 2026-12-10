@@ -1,0 +1,121 @@
+{
+ "note": "What each made-up document shows, by construction (scripts/build_firm_demo_pack.py). Dates are ISO; totals are pounds; null means the document does not show it.",
+ "client": "Harbour Lane Bakery Ltd",
+ "documents": {
+  "sales-invoice-HLB-0107.pdf": {
+   "doc_type": "sales_invoice",
+   "issuer": "Harbour Lane Bakery Ltd",
+   "addressed_to": "Quayside Cafe (sample)",
+   "counterparty": "Quayside Cafe (sample)",
+   "date": "2026-01-21",
+   "total": 486.0,
+   "why_in_pack": "A sales invoice the client issued, as a text PDF: issuer and customer can be checked against its text."
+  },
+  "sales-invoice-HLB-0119-photo.jpg": {
+   "doc_type": "sales_invoice",
+   "issuer": "Harbour Lane Bakery Ltd",
+   "addressed_to": "Netherby Hotel (sample)",
+   "counterparty": "Netherby Hotel (sample)",
+   "date": "2026-03-12",
+   "total": 1134.0,
+   "why_in_pack": "A sales invoice as a PHOTO: the case prompt v4.2 got wrong (issuer given as the counterparty). A reading from a picture cannot be checked against text, so a person always reads it."
+  },
+  "purchase-invoice-millstone-flour.pdf": {
+   "doc_type": "purchase_invoice",
+   "issuer": "Millstone Flour Co (sample)",
+   "addressed_to": "Harbour Lane Bakery Ltd",
+   "counterparty": "Millstone Flour Co (sample)",
+   "date": "2026-02-14",
+   "total": 318.4,
+   "why_in_pack": "A purchase invoice as a text PDF: the supplier is both issuer and counterparty."
+  },
+  "purchase-invoice-corbett-packaging-scan.pdf": {
+   "doc_type": "purchase_invoice",
+   "issuer": "Corbett Packaging (sample)",
+   "addressed_to": "Harbour Lane Bakery Ltd",
+   "counterparty": "Corbett Packaging (sample)",
+   "date": "2026-03-05",
+   "total": 212.7,
+   "why_in_pack": "A purchase invoice scanned to PDF, with no text layer: a person reads it."
+  },
+  "receipt-kestrel-fuel-photo.png": {
+   "doc_type": "purchase_receipt",
+   "issuer": "Kestrel Fuel Station (sample)",
+   "addressed_to": "Harbour Lane Bakery Ltd",
+   "counterparty": "Kestrel Fuel Station (sample)",
+   "date": "2026-01-18",
+   "total": 62.15,
+   "why_in_pack": "A receipt as a photo: a person reads it."
+  },
+  "purchase-invoice-fenlow-dairy-ocr.pdf": {
+   "doc_type": "purchase_invoice",
+   "issuer": "Fenlow Dairy (sample)",
+   "addressed_to": "Harbour Lane Bakery Ltd",
+   "counterparty": "Fenlow Dairy (sample)",
+   "date": "2026-02-09",
+   "total": 185.4,
+   "why_in_pack": "A purchase invoice whose text layer is OCR-damaged (the weakest measured category, 2 of 10 right). The supplier's name is printed as “Fen1ow Dairy (samp1e)”; the business is Fenlow Dairy.",
+   "printed_counterparty": "Fen1ow Dairy (samp1e)"
+  },
+  "bank-statement-jan-feb-2026.pdf": {
+   "doc_type": "bank_statement",
+   "issuer": "Example Bank (sample)",
+   "addressed_to": "Harbour Lane Bakery Ltd",
+   "counterparty": "Example Bank (sample)",
+   "date": "2026-02-28",
+   "total": null,
+   "why_in_pack": "A bank statement for January and February only, so March is missing. Bank statements are NOT in the measured test set: nothing measured describes how well they are read.",
+   "measured_kind": false
+  },
+  "purchase-invoice-ovenwise-nov-2025.pdf": {
+   "doc_type": "purchase_invoice",
+   "issuer": "Ovenwise Engineers (sample)",
+   "addressed_to": "Harbour Lane Bakery Ltd",
+   "counterparty": "Ovenwise Engineers (sample)",
+   "date": "2025-11-03",
+   "total": 216.0,
+   "why_in_pack": "Dated before the quarter: it must not count.",
+   "issue": "wrong_period"
+  },
+  "purchase-invoice-roadline-vans.pdf": {
+   "doc_type": "purchase_invoice",
+   "issuer": "Roadline Vans (sample)",
+   "addressed_to": "Harbour Lane Bistro Ltd",
+   "counterparty": "Roadline Vans (sample)",
+   "date": "2026-03-09",
+   "total": 144.0,
+   "why_in_pack": "Billed to a different business (a bistro with a similar name): it must not count.",
+   "issue": "wrong_client"
+  },
+  "purchase-invoice-hollins-eggs.pdf": {
+   "doc_type": "purchase_invoice",
+   "issuer": "Hollins Farm Eggs (sample)",
+   "addressed_to": "Harbour Lane Bakery Ltd",
+   "counterparty": "Hollins Farm Eggs (sample)",
+   "date": "2026-02-04",
+   "total": 96.0,
+   "why_in_pack": "The date 04/02/26 reads two ways: 4 February 2026 (UK order, inside the quarter) or 2 April 2026 (US order, outside it). A person decides.",
+   "issue": "ambiguous_date"
+  },
+  "supplier-order-form.docx": {
+   "doc_type": null,
+   "issuer": null,
+   "addressed_to": null,
+   "counterparty": null,
+   "date": null,
+   "total": null,
+   "why_in_pack": "A Word file: the intake checks refuse it unread.",
+   "expect_refused": true
+  },
+  "cinema-tickets-photo.png": {
+   "doc_type": "other",
+   "issuer": null,
+   "addressed_to": null,
+   "counterparty": "Riverside Screen",
+   "date": null,
+   "total": null,
+   "why_in_pack": "Not a business document. Its counterparty is the business it names, without the (sample) tag, by the 12 Oct 2026 labelling ruling for the measured set's junk documents (evals/m4/runs/..20261012T130040Z/LABEL_CORRECTION.md).",
+   "issue": "not_a_business_doc"
+  }
+ }
+}

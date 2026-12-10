@@ -51,6 +51,13 @@ REPORT_CSS = """
 .sr-draft dt { color: var(--muted); } .sr-draft dd { margin: 0; overflow-wrap: anywhere; }
 .sr-draft pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .9375rem; line-height: 1.55; color: var(--ink);
                 background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: var(--s3); }
+.sr-card p.sr-flag { color: var(--red); font-weight: 600; }
+.sr-limits { background: var(--card); border: 2px solid var(--ink); border-radius: var(--radius); padding: var(--s4); max-width: 52rem; }
+.sr-limits h2 { margin-top: 0; } .sr-limits ul { padding-left: 1.2rem; margin: 0 0 var(--s3); } .sr-limits li { margin: 0 0 var(--s2); }
+.sr-limits p { margin: 0 0 var(--s2); } .sr-limits .src { font-size: var(--t-small); color: var(--muted); overflow-wrap: anywhere; }
+.sr-table { border-collapse: collapse; width: 100%; font-size: var(--t-small); }
+.sr-table th, .sr-table td { text-align: left; vertical-align: top; padding: .35rem .5rem; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+.sr-table td.bad { color: var(--red); font-weight: 600; } .sr-scroll { overflow-x: auto; }
 .sr-checks { padding-left: 1.4rem; max-width: 46rem; } .sr-checks li::marker { color: var(--accent); font-weight: 600; }
 .sr-foot { padding-top: var(--s6); padding-bottom: var(--s6); font-size: var(--t-small); color: var(--muted); }
 @media (min-width: 56rem) { .sr-list.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
@@ -100,9 +107,13 @@ def classify(files, checklist) -> list[dict]:
         elif f.duplicate_of:
             other = next(x.filename for x in files if x.id == f.duplicate_of)
             row["group"], row["lines"] = "duplicate", [f"The same file as {other}. It is counted once."]
-        elif f.pages is None or f.verified is None:
-            row["group"], row["lines"] = "unread", ["It has no text the sample run can read (a picture or a scanned page). A person reads it."]
+        elif f.verified is None:
+            row["group"], row["lines"] = "unread", ["It has no text the sample run can read (a picture or a scanned page). A person reads it."
+                                                    if f.pages is None else "No reading came back for it. A person reads it."]
         else:
+            if f.pages is None:                           # read from a picture or a scan: nothing read can be checked against the document's text
+                row["lines"].append("Read from a picture or a scan. Nothing read from it can be checked against the document's own text, so a person "
+                                    "reads it.")
             hits = by_doc.get(f.id, [])
             for it, probs in hits:
                 row["items"].append(it["label"])
@@ -145,8 +156,11 @@ def person_checks(rows, checklist, draft, defn) -> list[str]:
     return out
 
 
-def build(result: dict) -> str:
+def build(result: dict, top_html: str = "", notes: dict | None = None, title: str = "Sample run") -> str:
+    """top_html: a section placed straight after the header (the firm demonstration puts its measured limits there, before any result).
+    notes: file id -> lines shown first on that document's card (escaped here)."""
     defn, files, cl, draft, today = result["definition"], result["files"], result["checklist"], result["draft"], result["today"]
+    notes = notes or {}
     n = e(product.NAME)
     rows = classify(files, cl)
     items = "".join(
@@ -162,6 +176,7 @@ def build(result: dict) -> str:
             fields = f'<dl class="sr-fields">{kind}{dl}</dl>'
         g = dict((k, (t, tone)) for k, t, tone in GROUPS)[r["group"]]
         return (f'<li class="sr-card" data-file="{e(f.filename)}" data-group="{r["group"]}"><h3>{e(f.filename)} {chip(*g)}</h3>'
+                + "".join(f'<p class="sr-flag" data-note>{e(x)}</p>' for x in notes.get(f.id, ()))
                 + "".join(f"<p>{e(x)}</p>" for x in r["lines"]) + fields + "</li>")
     docs = "".join(doc_card(r) for k, _, _ in GROUPS for r in rows if r["group"] == k)
     counts = {k: sum(r["group"] == k for r in rows) for k, _, _ in GROUPS}
@@ -187,20 +202,20 @@ def build(result: dict) -> str:
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:">
-<title>Sample run: {e(cl['template']['title'])} · {n}</title>
+<title>{e(title)}: {e(cl['template']['title'])} · {n}</title>
 <style>{stylesheet()}</style>
 </head>
 <body>
 {banner}
 <main id="main">
 <header class="wrap sr-head">
-<p class="eyebrow">{brand.symbol_svg("brand-mark")} {n} · Sample run</p>
+<p class="eyebrow">{brand.symbol_svg("brand-mark")} {n} · {e(title)}</p>
 <h1>{e(cl['template']['title'])}</h1>
 <p class="lede">What the checklist found in {len(files)} example document{"s" if len(files) != 1 else ""} for {e(defn.client)} (made up), for {e(cl['period']['text'])}. A person decides everything here.</p>
 <dl class="sr-meta"><dt>Period</dt><dd>{e(cl['period']['text'])}</dd><dt>Checklist</dt><dd>{e(defn.source)} · {e(cl['template']['sha256'][:12])}</dd>
 <dt>Documents</dt><dd>{e(summary)}</dd><dt>Run on</dt><dd>{e(long_date(today))}</dd></dl>
 </header>
-<section class="wrap sr-section" aria-labelledby="h-checklist"><h2 id="h-checklist">The checklist for the period</h2>
+{top_html}<section class="wrap sr-section" aria-labelledby="h-checklist"><h2 id="h-checklist">The checklist for the period</h2>
 <ul class="sr-list" role="list">{items}</ul></section>
 <section class="wrap sr-section" aria-labelledby="h-docs"><h2 id="h-docs">The documents</h2>
 <p class="sr-note">Values marked “not checked” could not be confirmed against the document's own words. Only the documents' kind, dates, names and totals are read.</p>
