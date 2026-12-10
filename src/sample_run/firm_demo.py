@@ -17,6 +17,7 @@ Honesty rules this module keeps (each has a test in tests/test_firm_demo.py):
     comparison code as the evaluation, and prints every error it finds, including an issuer given as the counterparty
   - it adds no check of its own: nothing here changes what the product decides"""
 import argparse, datetime as dt, hashlib, json, os, pathlib, sys, time, textwrap
+import product
 from extraction import prompt, providers
 from evalkit.metrics import field_outcome, norm_name
 from evalkit.v3 import to_v2
@@ -42,7 +43,7 @@ KIND_WORDS = {"sales_invoice": "sales invoice", "purchase_invoice": "purchase in
               "credit_note": "credit note", "other": "not a business document"}
 DIRECTION_WORDS = {"outgoing": "issued by the client", "incoming": "addressed to the client", "undetermined": "undetermined",
                    "not_directed": "not an invoice"}
-BANNER = "DocsDue firm demonstration · made-up documents for a made-up business · nothing is sent to anyone"
+BANNER = f"{product.NAME} firm demonstration · made-up documents for a made-up business · nothing is sent to anyone"
 
 
 class Refused(Exception):
