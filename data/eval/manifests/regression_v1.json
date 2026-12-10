@@ -1,6 +1,6 @@
 {
  "client": "Evalset Client (SYNTHETIC)",
- "content_sha256": "bd8c9cc84502592f43244ff0be49e12f5d134dc9e0a0aa4a56ec49492a36d559",
+ "content_sha256": "53a1c2043901dd7696009f8f10685fc5b1234532fe649dbd3bf779e934b12b97",
  "docs": [
   {
    "bytes": 160,
@@ -24,13 +24,14 @@
    "pages": null,
    "path": "data/evalset/doc01_sales_invoice_clean.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "27d3485426fdfb9f39f36a23175a287de9fd270575675f07074ad379c33afef3"
   },
@@ -108,13 +109,14 @@
    "pages": null,
    "path": "data/evalset/doc04_sales_invoice_clean.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "b8d5cf212ec23aa8b1b182a856a4d76c4c9f8740fb5dd32fac71d624207147de"
   },
@@ -192,13 +194,14 @@
    "pages": null,
    "path": "data/evalset/doc07_sales_invoice_clean.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "6b13ea40b7edb1c927795e1b801bc208c84c788382340c7e19ddb81d1126d7fb"
   },
@@ -250,13 +253,14 @@
    "pages": null,
    "path": "data/evalset/doc09_sales_invoice_british_text_date.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "56204900f440f5f15661ea7e5083a28a4673339aee07b01d74fe7f3338ac1942"
   },
@@ -334,13 +338,14 @@
    "pages": null,
    "path": "data/evalset/doc12_sales_invoice_british_text_date.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "762428961f4464326e5b30e0cac9549f8ff6da65a17a18f5d100e178af682457"
   },
@@ -418,13 +423,14 @@
    "pages": null,
    "path": "data/evalset/doc15_sales_invoice_british_text_date.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "638bbe2db13df020c487dde3c5f76662bd39bbf23b377c83e0905372ec19a1c0"
   },
@@ -450,13 +456,14 @@
    "pages": null,
    "path": "data/evalset/doc16_sales_invoice_numeric_date.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "d006f5801d698102f664c65ac655b4fffef43ef3322947d4f8771c875592b58f"
   },
@@ -538,13 +545,14 @@
    "pages": null,
    "path": "data/evalset/doc19_sales_invoice_numeric_date.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "d057afc6243eca5b7f6a012b5f79771731826bca0174212fc0f58cddf37260ea"
   },
@@ -622,13 +630,14 @@
    "pages": null,
    "path": "data/evalset/doc22_sales_invoice_numeric_date.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "e4412a89944dbec7f8d42dd713671b6dd6ae3e270d5f70a560befcc1591636b4"
   },
@@ -655,13 +664,14 @@
    "pages": null,
    "path": "data/evalset/doc23_sales_invoice_ocr_noise.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "b81669532d42b2670d8af1c04614f1a641f5ede47d5048e769ec307c12f552ff"
   },
@@ -740,13 +750,14 @@
    "pages": null,
    "path": "data/evalset/doc26_sales_invoice_ocr_noise.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "2751609cf80b1ae8e3be34a1d80b6aa8bd7b0c46974516865f7f4467874706c3"
   },
@@ -825,13 +836,14 @@
    "pages": null,
    "path": "data/evalset/doc29_sales_invoice_ocr_noise.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "4c40cdf90c1164a2cf743cfc5d0581f3785eed8a2738641474d679200ca6ff06"
   },
@@ -857,13 +869,14 @@
    "pages": null,
    "path": "data/evalset/doc30_sales_invoice_clean_img.png",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "84b8e51aeacea3935652ab8edda7da32ad3edefba2dd0e252c362b52c5b769cd"
   },
@@ -941,13 +954,14 @@
    "pages": null,
    "path": "data/evalset/doc33_sales_invoice_ocr_noise_img.png",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "04c461e1ee47ac61d52b570b8e749f8e2f331baf078b522cdc7c311425d5e993"
   },
@@ -1025,13 +1039,14 @@
    "pages": null,
    "path": "data/evalset/doc36_sales_invoice_clean_img.png",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "644c7bcfb8b06cc360b2f2dede6baa777614d0065cfbc3c4174b43f45d4ac4f6"
   },
@@ -1083,13 +1098,14 @@
    "pages": null,
    "path": "data/evalset/doc38_sales_invoice_clean.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "5a2e322fbdbb256334a798d007c88b00b39f43f6b75ede0dd96617c8acf8195c"
   },
@@ -1167,13 +1183,14 @@
    "pages": null,
    "path": "data/evalset/doc41_sales_invoice_clean.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "62aa05bb4aed5b0524908c406376a8daef9785e7755a87bc61bedac344c8f85f"
   },
@@ -1251,13 +1268,14 @@
    "pages": null,
    "path": "data/evalset/doc44_sales_invoice_clean.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "05e6edf53bd63cd260656456cbe8a0b21f58a3c3f986b793b01bad415f79af2f"
   },
@@ -1335,13 +1353,14 @@
    "pages": null,
    "path": "data/evalset/doc47_sales_invoice_clean.txt",
    "review": {
-    "previous": {
-     "status": "legacy_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "legacy_by_construction"
    },
    "sha256": "8fc93cbda11434fe908b6e64c387f0b0f8f1f5c35b6601f8c539e826cd678f90"
   },
@@ -1570,96 +1589,134 @@
    "rewritten_documents": [
     {
      "addressed_to": "Meridian Estates (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc01_sales_invoice_clean",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Foxley Homes (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc04_sales_invoice_clean",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Foxley Homes (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc07_sales_invoice_clean",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc09_sales_invoice_british_text_date",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc12_sales_invoice_british_text_date",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Foxley Homes (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc15_sales_invoice_british_text_date",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Foxley Homes (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc16_sales_invoice_numeric_date",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Foxley Homes (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc19_sales_invoice_numeric_date",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Meridian Estates (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc22_sales_invoice_numeric_date",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Calder & Webb (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc23_sales_invoice_ocr_noise",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc26_sales_invoice_ocr_noise",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Meridian Estates (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc29_sales_invoice_ocr_noise",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc30_sales_invoice_clean_img",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Calder & Webb (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc33_sales_invoice_ocr_noise_img",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Calder & Webb (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc36_sales_invoice_clean_img",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc38_sales_invoice_clean",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Meridian Estates (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc41_sales_invoice_clean",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc44_sales_invoice_clean",
      "issuer": "Someone Else Ltd (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "reg-doc47_sales_invoice_clean",
      "issuer": "Someone Else Ltd (SYNTHETIC)"
     }

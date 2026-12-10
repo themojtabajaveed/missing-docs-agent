@@ -1,6 +1,6 @@
 {
  "client": "Marlowe Dev Trading (SYNTHETIC)",
- "content_sha256": "c41b0f64c7f8e3a3d7f7310bfda8828fab17771b5958cc40f78c1d366c29cab0",
+ "content_sha256": "7ab7831761d04d98089613770c5670f03891849e62490d86023a2d2079620b39",
  "docs": [
   {
    "bytes": 208,
@@ -24,13 +24,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/001_clean.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "e0d6040a43b8d5b02662098e22a0383932668170ff6e28339b16c2214d3cab18"
   },
@@ -108,13 +109,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/004_clean.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "b349d1f9b90651491144ec4749f661f328fcede25fe17ec52b4e36f581275837"
   },
@@ -192,13 +194,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/007_clean.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "4c5fd8bd0cf0ca47d2063482b6692799b3aaaa87cb47fd22af00ec0958a646ca"
   },
@@ -276,13 +279,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/010_clean.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "ac71964415958ad79a9bd933685753729ddcd093ba3cd470308cac4fed3cba40"
   },
@@ -360,13 +364,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/013_clean.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "18c13958e54b4add9c426b7dfc2036d0cc7704a225639c9809d4341cce10c3a7"
   },
@@ -418,13 +423,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/015_british_text.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "13b3ad1b959ff94fbe80be533b01da742c9868ff0f7bc63698c9f1a8a74a3265"
   },
@@ -502,13 +508,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/018_british_text.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "f2a9a32ef79ad3781f6d6ce5362d10c4a72c449b886fc1f7f6a6950ba35f6a26"
   },
@@ -586,13 +593,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/021_british_text.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "d44b5985d68dcf84987cdbfc1212ad858b5a581389d96cf083012c454e8b04ad"
   },
@@ -644,13 +652,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/023_numeric_date.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "2535f26f107a0873ce1d4d7eaa77d7747a5dcec61a88449dd6e50e74c4059a64"
   },
@@ -728,13 +737,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/026_numeric_date.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "3a10a423404160fe35131a14d2946f5a738306edac46356309337ef053431108"
   },
@@ -812,13 +822,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/029_numeric_date.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "0bf993443333e7e296925d984f987d9205bceaf9a1f720e3795a2a9a8f852572"
   },
@@ -873,13 +884,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/031_ocr_noise.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "f4ce608e12e2d97dfe7fd1fe31f45f68fdfb945350065bb322723a348e62fb02"
   },
@@ -966,13 +978,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/034_ocr_noise.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "e1cee4303c4714703b447b5c095ce3403120957f6a82eab72f48408b11cc369f"
   },
@@ -1057,13 +1070,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/037_ocr_noise.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "174e36aed5d6228ffd0d6f8cfd9f6190ae7eca90fd40c1ff29c653eb9024ab78"
   },
@@ -1150,13 +1164,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/040_ocr_noise.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "0c659b4112dcdd1f0242f51dc7e003597b0137aa07b3942734d409225ff76694"
   },
@@ -1182,13 +1197,14 @@
    "pages": 1,
    "path": "data/eval/dev_v1/041_pdf_text.pdf",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "3612014e470f8279b33be65bb677aac0db2c1890752b0e6299cec235e95dc057"
   },
@@ -1266,13 +1282,14 @@
    "pages": 1,
    "path": "data/eval/dev_v1/044_pdf_text.pdf",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "54a9c05ad0a5a22f94111286d430cbf5955efb19ac0a13cce98fc068673b145e"
   },
@@ -1350,13 +1367,14 @@
    "pages": 1,
    "path": "data/eval/dev_v1/047_pdf_text.pdf",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "4c043afcc550889cb4945959bc142dc9ea9799532fbe337fce4e0ce7197325e0"
   },
@@ -1434,13 +1452,14 @@
    "pages": 1,
    "path": "data/eval/dev_v1/050_pdf_text.pdf",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "ffe22e478cb19d21e53a16b0dfd8fea7f188c1a4942a65da432b6c46babdb968"
   },
@@ -1466,13 +1485,14 @@
    "pages": 3,
    "path": "data/eval/dev_v1/051_pdf_multipage.pdf",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "330d9358dd8204595e82e86325ec82c7d99f954fab9f3b5b033f31c57eed47b4"
   },
@@ -1550,13 +1570,14 @@
    "pages": 4,
    "path": "data/eval/dev_v1/054_pdf_multipage.pdf",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "3229891a697408622ab507b005ed592b2d7f110a099912fd2d176957fe682e46"
   },
@@ -1634,13 +1655,14 @@
    "pages": 1,
    "path": "data/eval/dev_v1/057_pdf_scanned.pdf",
    "review": {
-    "previous": {
-     "status": "needs_visual_check"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_visual_check"
    },
    "sha256": "0bb4657d2d47a17db18b3655b767e8b82f048573150923cd74ee2a39f69c88ea"
   },
@@ -1718,13 +1740,14 @@
    "pages": 1,
    "path": "data/eval/dev_v1/060_pdf_scanned.pdf",
    "review": {
-    "previous": {
-     "status": "needs_visual_check"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_visual_check"
    },
    "sha256": "93d9e8a424d68c0e5c91247415f028ecf07c22cd1d34691b8822d3f2b8434bdd"
   },
@@ -1802,13 +1825,14 @@
    "pages": 1,
    "path": "data/eval/dev_v1/063_pdf_scanned.pdf",
    "review": {
-    "previous": {
-     "status": "needs_visual_check"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_visual_check"
    },
    "sha256": "e55834e7e669c92699201f3e2fa1160a863318e3160deb1ab6b953a2443460ba"
   },
@@ -1860,13 +1884,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/065_photo_png.png",
    "review": {
-    "previous": {
-     "status": "needs_visual_check"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_visual_check"
    },
    "sha256": "348c9136052d9a1a6b4d9186ff5285fce783f46af2dbbd25736efe61f038f597"
   },
@@ -1944,13 +1969,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/068_photo_png.png",
    "review": {
-    "previous": {
-     "status": "needs_visual_check"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_visual_check"
    },
    "sha256": "7c11d5bd96ec7aaf927e57155d733cc8382fe45af527b140d80df409cf2494a4"
   },
@@ -2028,13 +2054,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/071_photo_png.png",
    "review": {
-    "previous": {
-     "status": "needs_visual_check"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_visual_check"
    },
    "sha256": "e885e88d012a2b319f7107ba2af053036e6508c46cbeac1f59ebfb2545536821"
   },
@@ -2112,13 +2139,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/074_photo_png.png",
    "review": {
-    "previous": {
-     "status": "needs_visual_check"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_visual_check"
    },
    "sha256": "55bc38239526864932d16fa88846985316464a566456344fcc5532e9485720e8"
   },
@@ -2144,13 +2172,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/075_photo_jpeg.jpg",
    "review": {
-    "previous": {
-     "status": "needs_visual_check"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_visual_check"
    },
    "sha256": "9c852c7b87453d9de1c829b559c635b79fde6124ee6f290d47bbc83e18ac6830"
   },
@@ -2228,13 +2257,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/078_photo_jpeg.jpg",
    "review": {
-    "previous": {
-     "status": "needs_visual_check"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_visual_check"
    },
    "sha256": "25f64bd55d22643818df69b2eb552edf9dfaef51c9e1f3022c94c7aa9ee71bac"
   },
@@ -2312,13 +2342,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/081_photo_jpeg.jpg",
    "review": {
-    "previous": {
-     "status": "needs_visual_check"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_visual_check"
    },
    "sha256": "ccc1081d2f3f77ceb773de458a473724ef0aad5c5d4b7b96e0aabb47616f572c"
   },
@@ -2396,13 +2427,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/084_photo_jpeg.jpg",
    "review": {
-    "previous": {
-     "status": "needs_visual_check"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_visual_check"
    },
    "sha256": "99241255a7465b562c10ce5dd671c5806e8953c1c59db102d9c6accedaf12a6d"
   },
@@ -2432,13 +2464,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/085_ambiguous_date.txt",
    "review": {
-    "previous": {
-     "status": "needs_double_review"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_double_review"
    },
    "sha256": "5a2cac80ea927346673590247b638a98b71aaef6d4f1adaab855d246e6e7d521"
   },
@@ -2528,13 +2561,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/088_ambiguous_date.txt",
    "review": {
-    "previous": {
-     "status": "needs_double_review"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_double_review"
    },
    "sha256": "b1159a9f39c65875e6b03cc409c71902664bf6a3da06fce21ee990574a42528c"
   },
@@ -2624,13 +2658,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/091_null_date.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "54203692754f360d9532ea38c7b9db883cc9e456382bfa33131662aaee156dba"
   },
@@ -2720,13 +2755,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/094_null_date.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "b33a5374f72c592b49e4559a323ebb0525d92b96d7f20357ffa04ff6a13094ac"
   },
@@ -2756,13 +2792,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/095_null_total.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "cc8185eda63c9e76cfdf93fd940bcb953e94bf7bb1036563896f6de518e74b52"
   },
@@ -2852,13 +2889,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/098_null_total.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "3cb4477702aaae7d3ad3d611884e9a37529ce1252a2e36ed5fb0c2f69e919029"
   },
@@ -2884,13 +2922,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/099_wrong_year.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "bbe07a5d03d8decf0a0d71d4bb1270547956fabc8567b3100b7221f0101c38ba"
   },
@@ -2968,13 +3007,14 @@
    "pages": 1,
    "path": "data/eval/dev_v1/102_wrong_year.pdf",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "33fda21bbd09d9b1ccefa434a979aeab0d86c81f396a63b57a7c5b50f5a1be55"
   },
@@ -3052,13 +3092,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/105_wrong_client.txt",
    "review": {
-    "previous": {
-     "status": "generator_by_construction"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "generator_by_construction"
    },
    "sha256": "587057a8be4cc840c1cdd09199d01f6ea98fcdf52a5fd9502097b4933b239c7f"
   },
@@ -3136,13 +3177,14 @@
    "pages": null,
    "path": "data/eval/dev_v1/108_wrong_client.png",
    "review": {
-    "previous": {
-     "status": "needs_visual_check"
+    "issuer_rewrite": {
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
     },
-    "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
-    "proposed_by": "the build session (decision A, the v4.1 build)",
-    "proposed_on": "2026-12-09",
-    "status": "awaiting_owner_approval"
+    "status": "needs_visual_check"
    },
    "sha256": "cf8f7071319011290e37c111840a139f33a5f5a4e585c8c9d76c486c3abc8988"
   },
@@ -3702,211 +3744,295 @@
    "rewritten_documents": [
     {
      "addressed_to": "Cardew Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-001",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Ashby Surveyors (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-004",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Brook & Hale (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-007",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Cardew Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-010",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Ashby Surveyors (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-013",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Elmstead Care (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-015",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Cardew Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-018",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Elmstead Care (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-021",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Dunmore Lettings (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-023",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Elmstead Care (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-026",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Brook & Hale (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-029",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Elmstead Care (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-031",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Brook & Hale (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-034",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Elmstead Care (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-037",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Dunmore Lettings (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-040",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Ashby Surveyors (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-041",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Cardew Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-044",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Brook & Hale (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-047",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Dunmore Lettings (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-050",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Ashby Surveyors (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-051",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Brook & Hale (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-054",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Ashby Surveyors (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-057",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Elmstead Care (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-060",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Cardew Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-063",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Dunmore Lettings (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-065",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Ashby Surveyors (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-068",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Dunmore Lettings (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-071",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Dunmore Lettings (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-074",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Dunmore Lettings (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-075",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Elmstead Care (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-078",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Ashby Surveyors (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-081",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Ashby Surveyors (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-084",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Cardew Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-085",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Elmstead Care (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-088",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Dunmore Lettings (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-091",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Brook & Hale (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-094",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Brook & Hale (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-095",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Cardew Dental (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-098",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Elmstead Care (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-099",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Brook & Hale (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-102",
      "issuer": "Marlowe Dev Trading (SYNTHETIC)"
     },
     {
      "addressed_to": "Dunmore Lettings (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-105",
      "issuer": "Ridgeway Plumbing Ltd (SYNTHETIC)"
     },
     {
      "addressed_to": "Dunmore Lettings (SYN)",
+     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_on": "2026-12-10",
      "id": "dev-108",
      "issuer": "Ridgeway Plumbing Ltd (SYNTHETIC)"
     }

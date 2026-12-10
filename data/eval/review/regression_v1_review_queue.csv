@@ -1,21 +1,2 @@
 id,path,category,why_queued,reviewer1_label,reviewer2_label,agreed_label,status
-reg-doc01_sales_invoice_clean,data/evalset/doc01_sales_invoice_clean.txt,clean,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc04_sales_invoice_clean,data/evalset/doc04_sales_invoice_clean.txt,clean,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc07_sales_invoice_clean,data/evalset/doc07_sales_invoice_clean.txt,clean,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc09_sales_invoice_british_text_date,data/evalset/doc09_sales_invoice_british_text_date.txt,british_text_date,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc12_sales_invoice_british_text_date,data/evalset/doc12_sales_invoice_british_text_date.txt,british_text_date,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc15_sales_invoice_british_text_date,data/evalset/doc15_sales_invoice_british_text_date.txt,british_text_date,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc16_sales_invoice_numeric_date,data/evalset/doc16_sales_invoice_numeric_date.txt,numeric_date,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
 reg-doc17_purchase_invoice_numeric_date,data/evalset/doc17_purchase_invoice_numeric_date.txt,numeric_date,date format ambiguous (dd/mm vs mm/dd): confirm UK reading,,,,unreviewed
-reg-doc19_sales_invoice_numeric_date,data/evalset/doc19_sales_invoice_numeric_date.txt,numeric_date,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc22_sales_invoice_numeric_date,data/evalset/doc22_sales_invoice_numeric_date.txt,numeric_date,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc23_sales_invoice_ocr_noise,data/evalset/doc23_sales_invoice_ocr_noise.txt,ocr_noise,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc26_sales_invoice_ocr_noise,data/evalset/doc26_sales_invoice_ocr_noise.txt,ocr_noise,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc29_sales_invoice_ocr_noise,data/evalset/doc29_sales_invoice_ocr_noise.txt,ocr_noise,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc30_sales_invoice_clean_img,data/evalset/doc30_sales_invoice_clean_img.png,clean_img,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc33_sales_invoice_ocr_noise_img,data/evalset/doc33_sales_invoice_ocr_noise_img.png,ocr_noise_img,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc36_sales_invoice_clean_img,data/evalset/doc36_sales_invoice_clean_img.png,clean_img,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc38_sales_invoice_clean,data/evalset/doc38_sales_invoice_clean.txt,clean,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc41_sales_invoice_clean,data/evalset/doc41_sales_invoice_clean.txt,clean,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc44_sales_invoice_clean,data/evalset/doc44_sales_invoice_clean.txt,clean,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed
-reg-doc47_sales_invoice_clean,data/evalset/doc47_sales_invoice_clean.txt,clean,sales invoice rewritten to print its issuer (v4.1): approve the proposed issuer and addressed_to labels,,,,unreviewed

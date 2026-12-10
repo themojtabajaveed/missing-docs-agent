@@ -149,7 +149,7 @@ def test_schema_rejects_non_json_and_missing_keys():
 def test_reviewed_label_corrections_are_recorded_on_the_document_and_the_manifest(ms):
     dev = ms["dev_v1"]; by = {d["id"]: d for d in dev["docs"]}
     assert dev["manifest_version"] == 3 and [c["id"] for c in dev["label_changes"][0]["changes"]] == ["dev-111", "dev-113"]
-    prop = dev["label_changes"][1]                     # v3: the v4.1 sales-invoice rewrite, a PROPOSAL, not a decision
+    prop = dev["label_changes"][1]                     # v3: the v4.1 sales-invoice rewrite; the owner decided its 42 rewritten documents, not its purchase issuer labels
     assert prop["manifest_version"] == 3 and prop["status"] == "awaiting_owner_approval" and "decided_by" not in prop and len(prop["rewritten_documents"]) == 42
     for i, name in (("dev-111", "Luigi's Corner"), ("dev-113", "Odeon Riverside")):
         d = by[i]
@@ -164,8 +164,16 @@ def test_reviewed_label_corrections_are_recorded_on_the_document_and_the_manifes
     assert all(d["review"]["status"] != "reviewer_corrected" for d in ms["regression_v1"]["docs"]), "no decision covers the regression set"
     reg = ms["regression_v1"]
     assert reg["manifest_version"] == 2 and reg["label_changes"][0]["status"] == "awaiting_owner_approval" and len(reg["label_changes"][0]["rewritten_documents"]) == 19
+    decision = {"decided_by": "Mojtaba Javeed Siddiqui (owner)", "decided_on": "2026-12-10"}
     for m in (dev, reg):
-        assert {d["id"] for d in m["docs"] if d["review"]["status"] == "awaiting_owner_approval"} == {r["id"] for r in m["label_changes"][-1]["rewritten_documents"]}
+        entry = m["label_changes"][-1]; ids = {r["id"] for r in entry["rewritten_documents"]}
+        # the owner's decision (10 Dec 2026) covers exactly the rewritten sales invoices: no document awaits any more, each carries the decision
+        assert not any(d["review"]["status"] == "awaiting_owner_approval" for d in m["docs"])
+        assert {d["id"] for d in m["docs"] if "issuer_rewrite" in d["review"]} == ids
+        assert all({k: d["review"]["issuer_rewrite"][k] for k in decision} == decision for d in m["docs"] if d["id"] in ids)
+        assert all({k: r[k] for k in decision} == decision for r in entry["rewritten_documents"])
+        # the purchase issuer labels were not part of it: that part of the record still awaits the owner
+        assert entry["status"] == "awaiting_owner_approval" and "decided_by" not in entry and all(isinstance(i, str) for i in entry["issuer_label_added"])
 
 
 @pytest.mark.parametrize("name,sha,version", [("dev_v1", "7a159017f7ddee2c", 1), ("heldout_v1", "fd7b2c7ad7232c78", 1), ("dev_v1", "d536dfea97925c08", 2),

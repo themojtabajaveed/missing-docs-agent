@@ -85,6 +85,12 @@ ISSUER_REWRITE = {
 
 REGRESSION_ISSUER_REWRITE = dict(ISSUER_REWRITE["dev"], manifest_version=2)   # the same proposal for the regression set (scripts/generate_evalset.py)
 
+# The owner's decision on that proposal (10 Dec 2026). It covers exactly the rewritten sales invoices (42 dev, 19 regression): their issuer and addressed_to
+# labels. Each such document leaves awaiting_owner_approval and returns to the review status it had underneath (a picture still needs its visual check, an
+# ambiguous date its double review), with the proposal and the decision kept on it; each entry in rewritten_documents records who decided and when. The
+# issuer labels added to the purchase documents (issuer_label_added) are NOT covered: that part of the record stays awaiting_owner_approval.
+ISSUER_REWRITE_DECISION = dict(decided_by="Mojtaba Javeed Siddiqui (owner)", decided_on="2026-12-10")
+
 
 def ordinal(n): return f"{n}{'th' if 11 <= n % 100 <= 13 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
@@ -307,9 +313,8 @@ def build_split(key, base):
         for d in docs:
             lab = d.get("labels") or {}
             if lab.get("doc_type") != "sales_invoice" or "issuer" not in lab: continue
-            d["review"] = dict(status=rw["status"], proposed_on=rw["proposed_on"], proposed_by=rw["proposed_by"], previous=d["review"],
-                               proposal="document rewritten to print its issuer; labels addressed_to and issuer proposed")
-            rewritten.append(dict(id=d["id"], issuer=lab["issuer"], addressed_to=lab["addressed_to"]))
+            d["review"] = rewritten_review(rw, d["review"])
+            rewritten.append(dict(id=d["id"], issuer=lab["issuer"], addressed_to=lab["addressed_to"], **ISSUER_REWRITE_DECISION))
         added = [d["id"] for d in docs if "issuer" in (d.get("labels") or {}) and d["labels"].get("doc_type") != "sales_invoice"]
         extra.setdefault("label_changes", []).append(dict(manifest_version=rw["manifest_version"], proposed_on=rw["proposed_on"], proposed_by=rw["proposed_by"],
                                                           status=rw["status"], why=rw["why"], rewritten_documents=rewritten, issuer_label_added=added))
@@ -317,6 +322,13 @@ def build_split(key, base):
     return dict(manifest_version=version, **extra, name=cfg["name"], split=key, synthetic=True, client=cfg["client"], period=PERIOD, docs=docs,
                 label_provenance="generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md",
                 generator=dict(script="scripts/generate_eval_sets.py", seed=cfg["seed"]), content_sha256="")
+
+
+def rewritten_review(rw, previous, decision=ISSUER_REWRITE_DECISION):
+    """Review record of a rewritten sales invoice: awaiting the owner while only proposed; once decided, the status underneath with the decision kept on it."""
+    proposal = dict(proposal="document rewritten to print its issuer; labels addressed_to and issuer proposed", proposed_by=rw["proposed_by"], proposed_on=rw["proposed_on"])
+    if decision: return dict(previous, issuer_rewrite=dict(proposal, **decision))
+    return dict(status=rw["status"], previous=previous, **proposal)
 
 
 def build_regression(base=ROOT):
@@ -346,9 +358,8 @@ def build_regression(base=ROOT):
         for d in docs:
             lab = d["labels"]
             if lab["doc_type"] != "sales_invoice": continue
-            d["review"] = dict(status=rw["status"], proposed_on=rw["proposed_on"], proposed_by=rw["proposed_by"], previous=d["review"],
-                               proposal="document rewritten to print its issuer; labels addressed_to and issuer proposed")
-            rewritten.append(dict(id=d["id"], issuer=lab["issuer"], addressed_to=lab["addressed_to"]))
+            d["review"] = rewritten_review(rw, d["review"])
+            rewritten.append(dict(id=d["id"], issuer=lab["issuer"], addressed_to=lab["addressed_to"], **ISSUER_REWRITE_DECISION))
         added = [d["id"] for d in docs if "issuer" in d["labels"] and d["labels"]["doc_type"] != "sales_invoice"]
         extra = dict(label_changes=[dict(manifest_version=rw["manifest_version"], proposed_on=rw["proposed_on"], proposed_by=rw["proposed_by"], status=rw["status"],
                                          why=rw["why"], rewritten_documents=rewritten, issuer_label_added=added)])
