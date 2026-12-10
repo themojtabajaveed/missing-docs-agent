@@ -2,7 +2,9 @@
 
 Proves, offline (no network, no key):
   - the pack is rebuilt byte for byte by its script;
-  - every measured number on screen is the number in the committed evaluation reports, and both v3 figures appear with their label sets;
+  - every measured number on screen is the number in the committed evaluation reports, and both October v3 figures appear with their label sets;
+  - the like-for-like v3 baseline is read from its committed record, shown beside v4.3 with its 503s and its provenance, and refused if it
+    does not name the v4.3 run's files and labels;
   - nothing on screen claims v4.3 is better, improved or level;
   - it refuses a prompt that is not the measured one, a pack that is not the recorded one, and any file that is not a pack file;
   - the recorder refuses a second attempt, and a rehearsal never writes the real recording folder;
@@ -53,12 +55,41 @@ def test_every_measured_number_is_the_reports_number():
     assert (b["all_fields"]["correct"], c["metrics"]["all_fields"]["correct"]) == (106, 108)
 
 
+def test_the_like_for_like_baseline_is_the_records_number():
+    r = json.loads(F.V3_BASELINE.read_text())
+    lines = F.limits_lines(F.measured())
+    text = " ".join(lines)
+    k, n = r["all_four_fields"]["correct"], r["all_four_fields"]["of"]
+    assert f"these same {r['dataset']['samples']} files and these same approved labels (label set {r['dataset']['content_sha256'][:16]})" in text
+    assert f"v3, {k} of {n} ({F.pct(k, n)}); prompt v4.3, 106 of 116" in text
+    assert f"{r['counterparty_misses']['rewritten_sales_invoices']} of v3's {r['counterparty_misses']['total']} other-party misses" in text
+    assert "The target moved; v3 did not regress." in text
+    assert f"{r['provider']['transient_http_503']} transient provider errors (HTTP 503), each answered by the one built-in retry, " \
+           f"{r['provider']['failed_documents']} failed documents" in text
+    assert "Its run files are not in this repository" in text
+    # most prominent: directly under v4.3's own four-field figure
+    assert lines[1].startswith("All four fields right") and lines[2].startswith("Like for like")
+    assert (k, n, r["counterparty_misses"]["total"], r["counterparty_misses"]["rewritten_sales_invoices"], r["provider"]["transient_http_503"],
+            r["provider"]["failed_documents"]) == (68, 116, 48, 40, 6, 0)
+    assert r["status"] == "approved as a measurement, not VOID"
+    # it is its own row: the rate-limited attempt stays VOID
+    assert "20261210T034929Z" in r["provenance"] and "VOID" in r["provenance"]
+
+
+@pytest.mark.parametrize("field,value", [("same_files_and_labels_as_run", "some-other-run"), ("status", "VOID")])
+def test_a_baseline_record_that_is_not_like_for_like_is_refused(monkeypatch, tmp_path, field, value):
+    r = json.loads(F.V3_BASELINE.read_text()); r[field] = value
+    (tmp_path / "r.json").write_text(json.dumps(r)); monkeypatch.setattr(F, "V3_BASELINE", tmp_path / "r.json")
+    with pytest.raises(F.Refused, match="not comparable"): F.measured()
+
+
 def test_nothing_on_screen_claims_v43_is_better():
     text = " ".join(F.limits_lines(F.measured()) + F.NOT_SHOWN).lower()
     for phrase in ("better than", "improved", "improvement", "more accurate", "outperform", "level with", "beats", "as good as"):
         assert phrase not in text, phrase
-    assert "none of them says v4.3 is better or worse than v3" in text
-    assert "not been measured on the current files" in text
+    assert "the target moved; v3 did not regress" in text
+    assert "neither is compared with the like-for-like pair above" in text
+    assert "not been measured on the current files" not in text
 
 
 def test_it_refuses_a_prompt_that_is_not_the_measured_one(monkeypatch):

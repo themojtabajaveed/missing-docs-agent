@@ -10,7 +10,8 @@ gemini-3.5-flash-lite: in REPLAY mode, its ONE recorded reading of this pack (ar
 scripts/record_firm_demo.py and never re-recorded); in LIVE mode, a fresh reading, written under outputs/ and never over the recording.
 
 Honesty rules this module keeps (each has a test in tests/test_firm_demo.py):
-  - every measured number is read from the committed evaluation reports at run time; none is typed in here
+  - every measured number is read at run time from the committed evaluation reports, or, for the like-for-like v3 baseline, from the
+    committed record of the owner's measurement (its run files are not in the repository); none is typed in here
   - it refuses to run if the prompt in this code, the prompt the measurement ran and the prompt of the recording are not the same prompt
   - it refuses any file whose sha256 is not in the pack, so live mode cannot send anything but the made-up pack
   - the pack tally compares what was read with what each document actually says (artifacts/firm_demo/pack/answer_key.json), with the same
@@ -30,6 +31,7 @@ PACK = ROOT / "artifacts" / "firm_demo" / "pack"
 RECORDING = ROOT / "artifacts" / "firm_demo" / "recording"
 V43_RUN = ROOT / "evals" / "m4" / "runs" / "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T033204Z"
 V3_RUN = ROOT / "evals" / "m4" / "runs" / "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z"
+V3_BASELINE = ROOT / "evals" / "m4" / "recorded" / "v3_on_rewritten_dev_v1.json"
 DEFAULT_OUT = ROOT / "outputs" / "firm_demo"
 MODEL_ID = "gemini-3.5-flash-lite"
 KEY_ENV = "GEMINI_API_KEY"
@@ -70,6 +72,13 @@ def measured() -> dict:
         row = json.loads(line)
         if any(f["id"] == row.get("id") for f in failed): statuses[row["id"]] = [e.get("http_status") for e in row.get("events", [])]
     ocr = m["by_category"]["ocr_noise"]
+    r = json.loads(V3_BASELINE.read_text())
+    wrong = [w for w, ok in (("it names another run", r["same_files_and_labels_as_run"] == a["meta"]["run_id"]),
+                             ("its label set is not the v4.3 run's", r["dataset"]["content_sha256"] == runa["dataset"]["content_sha256"]),
+                             ("its file count is not the v4.3 run's", r["dataset"]["samples"] == m["counts"]["manifest_total"]),
+                             ("its readable count is not the v4.3 run's", r["all_four_fields"]["of"] == m["counts"]["expected_extract"]),
+                             ("it is not approved as a measurement", r["status"].startswith("approved"))) if not ok]
+    if wrong: raise Refused([f"Refused: the like-for-like v3 record ({V3_BASELINE.name}) is not comparable: " + "; ".join(wrong) + "."])
     return {
         "v43": {"run": a["meta"]["run_id"], "date": a["meta"]["created_utc"][:10], "prompt": a["meta"]["prompt"], "model": a["meta"]["model_ids"],
                 "labels": runa["dataset"]["content_sha256"][:16], "total": m["counts"]["manifest_total"], "readable": m["counts"]["expected_extract"],
@@ -83,12 +92,15 @@ def measured() -> dict:
                "stored_labels": c["original_labels"]["content_sha256"][:16],
                "corrected": (c["metrics"]["all_fields"]["correct"], c["metrics"]["counts"]["expected_extract"]),
                "corrected_labels": c["scored_against"]["content_sha256"][:16], "corrected_on": c["label_changes"][0]["decided_on"]},
+        "v3_same": {"four": (r["all_four_fields"]["correct"], r["all_four_fields"]["of"]), "files": r["dataset"]["samples"],
+                    "cp_misses": r["counterparty_misses"]["total"], "cp_sales": r["counterparty_misses"]["rewritten_sales_invoices"],
+                    "s503": r["provider"]["transient_http_503"], "failed": r["provider"]["failed_documents"], "approved_on": r["approved_on"]},
     }
 
 
 def limits_lines(M: dict) -> list[str]:
     """The measured limits, in the words shown on screen. Every number comes from measured()."""
-    a, b = M["v43"], M["v3"]
+    a, b, s = M["v43"], M["v3"], M["v3_same"]
     lo, hi = (round(100 * x) for x in a["ci"])
     err = "; ".join(f"HTTP {', '.join(str(s) for s in st)}" for st in a["provider_statuses"].values()) or "no reply"
     return [
@@ -96,6 +108,13 @@ def limits_lines(M: dict) -> list[str]:
         f"the other {a['total'] - a['readable']} are unreadable on purpose and were all refused correctly. Bank statements are not in it.",
         f"All four fields right (kind, date, total, other party): {a['four']} of {a['readable']} readable test documents "
         f"({pct(a['four'], a['readable'])}, 95% range {lo}-{hi}%). Prompt v4.3, one run, {long_date(dt.date.fromisoformat(a['date']))}.",
+        f"Like for like, on these same {s['files']} files and these same approved labels (label set {a['labels']}): the product's current prompt, "
+        f"v3, {s['four'][0]} of {s['four'][1]} ({pct(*s['four'])}); prompt v4.3, {a['four']} of {a['readable']}. {s['cp_sales']} of v3's "
+        f"{s['cp_misses']} other-party misses are the rewritten sales invoices, where v3 named the client as the other party: v3 has no issuer "
+        "field, so it cannot follow the new convention. The target moved; v3 did not regress.",
+        f"That v3 run: {s['s503']} transient provider errors (HTTP 503), each answered by the one built-in retry, {s['failed']} failed documents. "
+        f"Approved as a measurement by the owner on {long_date(dt.date.fromisoformat(s['approved_on']))}. Its run files are not in this "
+        "repository: the figures come from a committed record of the owner's measurement.",
         f"Silent errors (accepted with no person, but wrong): {a['silent']}, out of the {a['auto']} documents the product would have accepted "
         f"without a person. {a['auto']} is a small number.",
         f"Provider errors: {a['provider_errors']} of {a['readable']} documents got no reading at all (the provider answered {err}). "
@@ -108,8 +127,7 @@ def limits_lines(M: dict) -> list[str]:
         f"{b['stored'][0]} of {b['stored'][1]} on the labels as they stood then (label set {b['stored_labels']}); "
         f"{b['corrected'][0]} of {b['corrected'][1]} on the same replies scored after two junk-document labels were corrected on "
         f"{long_date(dt.date.fromisoformat(b['corrected_on']))} (label set {b['corrected_labels']}).",
-        f"The v4.3 figure was scored on label set {a['labels']}: the corrected junk labels, on the rewritten files. Prompt v3 has not been measured "
-        "on the current files. No two of these numbers come from the same files and labels, so none of them says v4.3 is better or worse than v3.",
+        "Those two October figures come from older files and other label sets, so neither is compared with the like-for-like pair above.",
         "v4.3 is a draft prompt: it has not passed the product's own approval gate.",
         "All of it: made-up documents, labels written by the generator (the sales-invoice labels approved by the owner), one run each, the held-out "
         "set never run, the Gemini account tier undetermined.",
@@ -299,7 +317,7 @@ def mode_line(mode: str, rec: dict | None, M: dict) -> list[str]:
 
 def terminal(result, rows, T, S, M, mode, rec, notes, out_path, timing) -> str:
     L = ["=" * 110, BANNER, "=" * 110, *[wrap(x, "", "") for x in mode_line(mode, rec, M)], "",
-         "WHAT HAS BEEN MEASURED (read from the committed evaluation reports, not typed in)"]
+         "WHAT HAS BEEN MEASURED (read from the committed evaluation reports and a committed record of the owner's measurement, not typed in)"]
     L += [wrap(x, "  ", "  - ") for x in limits_lines(M)]
     L += ["", "WHAT THIS DEMO DOES NOT SHOW"] + [wrap(x, "  ", "  - ") for x in NOT_SHOWN]
     cl, defn = result["checklist"], result["definition"]
@@ -362,7 +380,7 @@ def top_html(result, rows, T, M, mode, rec, notes) -> str:
 <h2 id="h-mode">Read this first</h2>
 {"".join(f"<p><strong>{e(x)}</strong></p>" for x in mode_line(mode, rec, M))}
 <h3>What has been measured</h3><ul>{li(limits_lines(M))}</ul>
-<p class="src">Read at run time from {e(str(V43_RUN.relative_to(ROOT)))}/report.json and {e(str(V3_RUN.relative_to(ROOT)))}/report.json and rescore_dev_v1_manifest_v2.json. Nothing here is typed in.</p>
+<p class="src">Read at run time from {e(str(V43_RUN.relative_to(ROOT)))}/report.json and {e(str(V3_RUN.relative_to(ROOT)))}/report.json and rescore_dev_v1_manifest_v2.json, and the like-for-like v3 figures from {e(str(V3_BASELINE.relative_to(ROOT)))}, the owner's record of a run whose files are not in this repository. Nothing here is typed in.</p>
 <h3>What this demo does not show</h3><ul>{li(NOT_SHOWN)}</ul>
 </div></section>
 <section class="wrap sr-section" aria-labelledby="h-read"><h2 id="h-read">Who issued it, who it is billed to</h2>

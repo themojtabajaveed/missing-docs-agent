@@ -236,7 +236,8 @@ How it decides: each file goes through the product's own intake checks and sandb
 
 `make firm-demo` runs a local demonstration for a UK firm: twelve made-up documents for one VAT quarter in; present, missing and needs a
 human look out, read by prompt v4.3, with the measured limits printed **before** any result (four-field accuracy with its denominator, silent
-errors, provider errors, and both figures of the current prompt v3 with the label set each was scored on). It replays the one recorded
+errors, provider errors, the like-for-like baseline of prompt v3 on the same files and labels, and the two October v3 figures with the
+label set each was scored on). It replays the one recorded
 reading of the pack: no network, no key, no cost. `make firm-demo LIVE=1` reads the pack again with Gemini. It reads only the made-up pack.
 v4.3 is a draft prompt and has not passed the product's approval gate. Details, the pack and the recording: `docs/firm_demo/README.md`.
 

@@ -29,11 +29,16 @@ Live exits with code 1 if any document's issuer was given as its counterparty, s
 
 1. A banner, then the mode: **REPLAY** of the one recorded reading (with its date and commit) or **LIVE**, and the reader: prompt v4.3 on
    gemini-3.5-flash-lite, marked as a draft prompt that has not passed the product's own approval gate.
-2. **What has been measured**, read at run time from the committed evaluation reports (nothing is typed in): the four-field figure with
-   its denominator and range, the silent errors with their denominator, the provider errors, the share sent to a person, the weakest
-   category, the issuer figure, that pictures and scans are never checkable, and both figures of the current prompt (v3) with the label set
-   each was scored on. It says plainly that no two of these numbers come from the same files and labels, so none of them says v4.3 is better
-   or worse than v3.
+2. **What has been measured**, read at run time from the committed evaluation reports and one committed record (nothing is typed in):
+   the four-field figure with its denominator and range, and directly under it **the like-for-like baseline**: prompt v3 scores 68/116 on
+   these same 126 files and these same approved labels, where v4.3 scores 106/116. 40 of v3's 48 counterparty misses are the rewritten
+   sales invoices, where v3 named the client as the counterparty: v3 has no issuer field, so it cannot follow the new convention. The
+   target moved; v3 did not regress. That v3 run had six transient HTTP 503s, each answered by the harness's one built-in retry, and zero
+   failed documents; the owner approved it as a measurement on 10 Dec 2026. Its run files are not in this repository: the demo reads it from
+   `evals/m4/recorded/v3_on_rewritten_dev_v1.json`, its own row, and refuses to show it if that record does not name the v4.3 run's files and
+   labels. It is not the rate-limited attempt `…20261210T034929Z`, which stays VOID. Then the silent errors with their denominator, the
+   provider errors, the share sent to a person, the weakest category, the issuer figure, that pictures and scans are never checkable, and
+   the two October figures of v3 with the label set each was scored on, marked as not compared with the like-for-like pair.
 3. **What this demo does not show**: real documents or firms, automatic acceptance, sending, other layouts, accuracy on the pack itself.
 4. The client and period, then **Present** (documents that match a checklist item and wait for a person), **Missing** (checklist items
    nothing could fill) and **Needs a human look** (every other document, with the reason, and every checklist item that is unclear).

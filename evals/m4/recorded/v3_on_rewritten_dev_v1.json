@@ -1,0 +1,14 @@
+{
+  "what": "Prompt v3 on the rewritten dev_v1 files and the approved labels: the like-for-like baseline for prompt v4.3. Its own row.",
+  "status": "approved as a measurement, not VOID",
+  "approved_by": "the owner",
+  "approved_on": "2026-12-10",
+  "provenance": "Recorded from the owner's instruction of 10 Dec 2026. The run's own files (raw replies, report.json, run.json) are not in this repository, so these figures cannot be recomputed from it. It is not the run in evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T034929Z, which stays VOID (109 of 116 calls rate-limited).",
+  "prompt": "v3",
+  "same_files_and_labels_as_run": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T033204Z",
+  "dataset": {"name": "dev_v1", "samples": 126, "content_sha256": "7ab7831761d04d98089613770c5670f03891849e62490d86023a2d2079620b39"},
+  "all_four_fields": {"correct": 68, "of": 116},
+  "counterparty_misses": {"total": 48, "rewritten_sales_invoices": 40,
+                          "why": "on the rewritten sales invoices v3 named the client as the counterparty: v3 has no issuer field, so it cannot follow the new convention. The target moved; v3 did not regress."},
+  "provider": {"transient_http_503": 6, "each_answered_by": "the harness's one built-in retry", "failed_documents": 0}
+}
