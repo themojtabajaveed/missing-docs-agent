@@ -7,14 +7,17 @@ Index: evals/m4/measurements.json, one row per recorded measurement.
      its run files are not in this repository.
   b. Every line of README.md, docs/**/*.md and the firm demo's measured lines that holds a figure NN/116 (or "NN of 116", the
      demo's wording) carries a manifest sha256 of at least eight hex characters, unless it sits inside a historical-record block.
-  c. No line carries two different manifest sha256 values unless it also says "not compared".
+  c. A line may name two manifests only when their label_values_sha256 are equal, or when it says "not compared".
   d. A line with "level with", "same as the baseline", "matches the baseline" or "holds" together with a figure fails unless it
-     carries two different manifest sha256 values and "not compared".
+     names two manifests and they are comparable by the same rule as c.
+  Comparability is decided on label_values_sha256 and nothing else: the sha256 of the manifest with its review records stripped
+  (REVIEW_RECORD_FIELDS). Every line the guard lets name two manifests is printed with its basis when the suite runs.
+  test_label_values_* proves the rule both ways on the committed manifests and prints the computed values.
   e. A historical-record block carries a reason of at least 20 characters; an empty or short reason fails. Every exemption and its
      reason is printed when the suite runs.
 
 A hex string counts as a manifest sha256 only if it is at least eight characters and the start of a dev_v1, heldout_v1 or
-regression_v1 manifest hash committed under data/eval/manifests/ or docs/manifest-history/; a commit hash does not count.
+regression_v1 manifest file committed under data/eval/manifests/ or docs/manifest-history/; a commit hash does not count.
 
 A historical-record block in Markdown:
 
@@ -22,7 +25,7 @@ A historical-record block in Markdown:
     ...
     <!-- /historical-record -->
 """
-import json, pathlib, re
+import hashlib, json, pathlib, re, subprocess
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -40,20 +43,44 @@ CLOSE = re.compile(r"<!--\s*/historical-record\s*-->")
 NOT_COMPARED = "not compared"
 
 
-def known_manifests() -> set[str]:
-    out = set()
+# The review records: who proposed or decided a label, when, and the log of those decisions. Nothing else is stripped.
+REVIEW_RECORD_FIELDS = {"top": ("content_sha256", "label_changes"), "doc": ("review",)}
+
+
+def label_values_sha256(manifest: dict) -> str:
+    """sha256 of the manifest with its review records stripped: every file, label, flag, category and the set's own fields remain."""
+    m = {k: v for k, v in manifest.items() if k not in REVIEW_RECORD_FIELDS["top"]}
+    m["docs"] = [{k: v for k, v in d.items() if k not in REVIEW_RECORD_FIELDS["doc"]} for d in manifest["docs"]]
+    return hashlib.sha256(json.dumps(m, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
+def manifest_files() -> dict[str, pathlib.Path]:
+    """Every committed manifest file, by its content_sha256 (FROZEN.json is a list of hashes, not a manifest)."""
+    out = {}
     for p in [*(ROOT / "data" / "eval" / "manifests").rglob("*.json"), *(ROOT / "docs" / "manifest-history").glob("*.json")]:
-        sha = json.loads(p.read_text()).get("content_sha256")
-        out |= {sha} if isinstance(sha, str) else set((sha or {}).values())   # FROZEN.json maps each set to its hash
+        j = json.loads(p.read_text())
+        if isinstance(j.get("content_sha256"), str) and "docs" in j: out[j["content_sha256"]] = p
     return out
 
 
-MANIFESTS = known_manifests()
+MANIFEST_FILES = manifest_files()
+MANIFESTS = set(MANIFEST_FILES)
+LABEL_VALUES = {sha: label_values_sha256(json.loads(p.read_text())) for sha, p in MANIFEST_FILES.items()}
+FROZEN = json.loads((ROOT / "data" / "eval" / "manifests" / "FROZEN.json").read_text())["content_sha256"]
 
 
 def manifests_on(line: str) -> set[str]:
     """The full manifest hashes a line names (each hex string of 8+ characters that starts one)."""
     return {m for h in HEX.findall(line) for m in MANIFESTS if m.startswith(h)}
+
+
+def comparable(line: str):
+    """(allowed, basis) for a line naming two or more manifests; basis says why, with the hashes."""
+    ms = sorted(manifests_on(line)); lv = {LABEL_VALUES[m] for m in ms}
+    names = ", ".join(m[:16] for m in ms)
+    if len(lv) == 1: return True, f"{names} share label values {next(iter(lv))[:16]}"
+    if NOT_COMPARED in line.lower(): return True, f'{names} have different label values ({", ".join(sorted(v[:16] for v in lv))}); the line says "not compared"'
+    return False, f'{names} have different label values ({", ".join(sorted(v[:16] for v in lv))}) and the line does not say "not compared"'
 
 
 def show(where: str, line: str) -> str:
@@ -110,17 +137,31 @@ def index_rows() -> list[dict]:
     return json.loads(INDEX.read_text())["rows"]
 
 
-def stated(run: pathlib.Path, source: str):
-    """(manifest sha or its prefix, manifest version, numerator, denominator) as the run's own file states them."""
+def stated(read, source: str):
+    """(manifest sha or its prefix, manifest version, numerator, denominator) as the run's own file states them; read(name) -> text."""
     if source == "report.json":
-        md = (run / "report.md").read_text()
+        md = read("report.md")
         sha = re.search(r"content sha256 `([0-9a-f]+)`", md).group(1)
         version = int(re.search(r"manifest v(\d+)", md).group(1))
-        m = json.loads((run / "report.json").read_text())["metrics"]
+        m = json.loads(read("report.json"))["metrics"]
     else:
-        j = json.loads((run / source).read_text())
+        j = json.loads(read(source))
         sha, version, m = j["scored_against"]["content_sha256"], j["scored_against"]["manifest_version"], j["metrics"]
     return sha, version, m["all_fields"]["correct"], m["counts"]["expected_extract"]
+
+
+def check_row(r: dict, read) -> list[str]:
+    sha, version, k, n = stated(read, r["scored_from"])
+    out, at = [], f"  {r['run_id']} ({r['scored_from']})"
+    if not r["manifest_sha256"].startswith(sha): out.append(f"{at}: row says {r['manifest_sha256'][:16]}, the file says {sha[:16]}")
+    if r["manifest_version"] != version: out.append(f"{at}: row says manifest v{r['manifest_version']}, the file says v{version}")
+    if r["metric"] == "all_four_fields" and (r["numerator"], r["denominator"]) != (k, n):
+        out.append(f"{at}: row says {r['numerator']}/{r['denominator']}, the file says {k}/{n}")
+    return out
+
+
+def git_has(commit: str) -> bool:
+    return subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=ROOT, capture_output=True).returncode == 0
 
 
 def test_a_every_run_has_a_row_that_agrees_with_its_report():
@@ -130,24 +171,35 @@ def test_a_every_run_has_a_row_that_agrees_with_its_report():
         mine = [r for r in rows if r["run_id"] == run.name]
         if not any(r["scored_from"] == "report.json" for r in mine):
             bad.append(f"  {run.relative_to(ROOT)}: no row in {INDEX.relative_to(ROOT)} read from its report.json")
-        for r in mine:
-            sha, version, k, n = stated(run, r["scored_from"])
-            if not r["manifest_sha256"].startswith(sha):
-                bad.append(f"  {run.name} ({r['scored_from']}): row says {r['manifest_sha256'][:16]}, the file says {sha[:16]}")
-            if r["manifest_version"] != version:
-                bad.append(f"  {run.name} ({r['scored_from']}): row says manifest v{r['manifest_version']}, the file says v{version}")
-            if r["metric"] == "all_four_fields" and (r["numerator"], r["denominator"]) != (k, n):
-                bad.append(f"  {run.name} ({r['scored_from']}): row says {r['numerator']}/{r['denominator']}, the file says {k}/{n}")
+        for r in mine: bad += check_row(r, lambda name, run=run: (run / name).read_text())
     names = {d.name for d in runs}
     for r in rows:
-        if r["manifest_sha256"] not in MANIFESTS: bad.append(f"  row {r['run_id']}: {r['manifest_sha256'][:16]} is not a committed manifest")
-        if r["label_state"] not in ("proposed", "approved"): bad.append(f"  row {r['run_id']}: label_state {r['label_state']!r}")
-        if r["run_id"] is None:
-            if r["scored_from"] is not None or "not in this repository" not in r["note"]:
-                bad.append(f"  row for prompt {r['prompt']} names no run: it must say its run files are not in this repository")
-        elif r["run_id"] not in names: bad.append(f"  row {r['run_id']}: no such run under {RUNS.relative_to(ROOT)} with a report.md")
+        at = f"  row {r['run_id']} ({r['prompt']})"
+        if r["manifest_sha256"] not in MANIFESTS: bad.append(f"{at}: {r['manifest_sha256'][:16]} is not a committed manifest"); continue
+        if r.get("label_values_sha256") != LABEL_VALUES[r["manifest_sha256"]]:
+            bad.append(f"{at}: label_values_sha256 {str(r.get('label_values_sha256'))[:16]} is not the value of its manifest, "
+                       f"{LABEL_VALUES[r['manifest_sha256']][:16]}")
+        if r["label_state"] not in ("proposed", "approved"): bad.append(f"{at}: label_state {r['label_state']!r}")
+        if r["run_id"] not in names:
+            f = r.get("files_on") or {}
+            if not (f.get("branch") and f.get("commit") and f["branch"] in r["note"] and f["commit"][:7] in r["note"]):
+                bad.append(f"{at}: no such run under {RUNS.relative_to(ROOT)}; the row must name the branch and commit its files are on, in files_on and in its note")
     assert runs, "no runs found"
     fail("Index rows missing or disagreeing with the runs' own reports", bad)
+
+
+def test_a_rows_whose_files_are_on_another_branch_agree_with_that_commit():
+    names = {d.name for d in RUNS.iterdir()}
+    away = [r for r in index_rows() if r["run_id"] not in names]
+    if not away: pytest.skip("every indexed run is on this branch")
+    missing = [r["files_on"]["commit"] for r in away if not git_has(r["files_on"]["commit"])]
+    if missing: pytest.skip(f"commit(s) {', '.join(c[:12] for c in missing)} not in this clone: fetch their branch to check those rows")
+    bad = []
+    for r in away:
+        c, d = r["files_on"]["commit"], f"{RUNS.relative_to(ROOT)}/{r['run_id']}"
+        read = lambda name: subprocess.run(["git", "show", f"{c}:{d}/{name}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        bad += check_row(r, read)
+    fail("Index rows disagreeing with the commit their files are on", bad)
 
 
 # ------------------------------------------------------------------ b, c, d over the docs and the demo's measured lines
@@ -158,16 +210,67 @@ def test_b_every_nn_of_116_figure_names_its_manifest(source):
 
 
 @pytest.mark.parametrize("source", SOURCES)
-def test_c_no_line_puts_two_manifests_together_unless_not_compared(source):
-    fail(f'Two different manifest sha256 values on one line without "{NOT_COMPARED}"',
-         [show(w, l) for w, l, _ in SOURCES[source]() if len(manifests_on(l)) >= 2 and NOT_COMPARED not in l.lower()])
+def test_c_two_manifests_on_a_line_only_when_comparable_or_not_compared(source, capsys):
+    bad, ok = [], []
+    for w, l, _ in SOURCES[source]():
+        if len(manifests_on(l)) < 2: continue
+        allowed, basis = comparable(l)
+        (ok if allowed else bad).append(f"{show(w, l)}\n      basis: {basis}")
+    with capsys.disabled():
+        print(f"\nLines permitted to name two manifests, {source} ({len(ok)}):", *(ok or ["  none"]), sep="\n")
+    fail("Two manifests on one line, neither comparable nor marked not compared", bad)
 
 
 @pytest.mark.parametrize("source", SOURCES)
-def test_d_level_with_and_its_kin_need_two_manifests_and_not_compared(source):
-    fail('"level with", "same as the baseline", "matches the baseline" or "holds" beside a figure, without two manifests and "not compared"',
-         [show(w, l) for w, l, _ in SOURCES[source]()
-          if LEVEL.search(l) and ANY_FIGURE.search(l) and not (len(manifests_on(l)) >= 2 and NOT_COMPARED in l.lower())])
+def test_d_level_with_and_its_kin_need_two_comparable_manifests(source, capsys):
+    bad, ok = [], []
+    for w, l, _ in SOURCES[source]():
+        if not (LEVEL.search(l) and ANY_FIGURE.search(l)): continue
+        if len(manifests_on(l)) < 2: bad.append(f"{show(w, l)}\n      basis: names fewer than two manifests"); continue
+        allowed, basis = comparable(l)
+        (ok if allowed else bad).append(f"{show(w, l)}\n      basis: {basis}")
+    with capsys.disabled():
+        print(f"\nLines permitted to say level with / same as / matches / holds, {source} ({len(ok)}):", *(ok or ["  none"]), sep="\n")
+    fail('"level with", "same as the baseline", "matches the baseline" or "holds" beside a figure, without two comparable manifests', bad)
+
+
+# ------------------------------------------------------------------ the rule, proved both ways on the committed manifests
+PROOF = {"c41b0f64c7f8e3a3": "dev_v1 v3, labels proposed (v4.1, v4.2)", "7ab7831761d04d98": "dev_v1 v3, approval recorded (v4.3, v3 like-for-like)",
+         "e9beb6653b1c3143": "dev_v1 v3, decided_by rewritten (current)", "7a159017f7ddee2c": "dev_v1 v1 (October, as stored)",
+         "d536dfea97925c08": "dev_v1 v2 (October, rescored)"}
+
+
+def lv(prefix: str) -> str:
+    [sha] = [m for m in MANIFESTS if m.startswith(prefix)]
+    return LABEL_VALUES[sha]
+
+
+def test_label_values_prove_the_rule_both_ways(capsys):
+    with capsys.disabled():
+        print("\nlabel_values_sha256, computed now from the committed manifests (review records stripped: "
+              f"{', '.join(REVIEW_RECORD_FIELDS['top'])} at the top, {', '.join(REVIEW_RECORD_FIELDS['doc'])} on each document):")
+        for p, what in PROOF.items(): print(f"  manifest {p} -> label values {lv(p)}   {what}")
+    if lv("c41b0f64c7f8e3a3") != lv("7ab7831761d04d98"):
+        pytest.fail("STOP: stripping the review records from c41b0f64 and 7ab78317 does not give identical label values, so the approval "
+                    "changed more than the review records and v4.1/v4.2 are not comparable with v4.3. No fallback.", pytrace=False)
+    assert lv("7ab7831761d04d98") == lv("e9beb6653b1c3143"), "the decided_by rewrite changed more than the review records"
+    october = {lv("7a159017f7ddee2c"), lv("d536dfea97925c08")}
+    assert len(october) == 2, "October v1 and v2 should differ: the dev-111 and dev-113 labels changed"
+    assert lv("c41b0f64c7f8e3a3") not in october, "the rewritten manifest must not share label values with either October manifest"
+
+
+def test_label_values_see_a_label_change_and_ignore_a_review_change():
+    m = json.loads(MANIFEST_FILES[next(s for s in MANIFESTS if s.startswith("7ab7831761d04d98"))].read_text())
+    base = label_values_sha256(m)
+    reviewed = json.loads(json.dumps(m)); reviewed["docs"][0]["review"] = {"status": "anything"}; reviewed["label_changes"] = []
+    relabelled = json.loads(json.dumps(m)); relabelled["docs"][0]["labels"]["total"] = 0.01
+    refiled = json.loads(json.dumps(m)); refiled["docs"][0]["sha256"] = "0" * 64
+    assert label_values_sha256(reviewed) == base
+    assert label_values_sha256(relabelled) != base and label_values_sha256(refiled) != base
+
+
+def test_every_frozen_hash_is_a_committed_manifest():
+    assert set(FROZEN.values()) <= MANIFESTS, "FROZEN.json pins a hash with no committed manifest file"
 
 
 # ------------------------------------------------------------------ e. the escape hatch carries its reason
