@@ -1,0 +1,18 @@
+Sample data: made-up documents for a made-up business, read by a fake provider (not a model). Not a client record. Nothing is sent.
+
+DRAFT · NOT SENT. For a person at the firm to review. This demonstration cannot send email.
+
+To: accounts@harbour-lane-bakery.example.test (made up)
+Subject: Documents still needed for 1 January 2026 to 31 March 2026
+
+Hello Harbour Lane Bakery Ltd,
+
+To finish our work for 1 January 2026 to 31 March 2026, we still need:
+
+- Copies of the sales invoices the business issued between 1 January 2026 and 31 March 2026
+- Bank statements for Main current account covering 1 March 2026 to 31 March 2026
+
+You can send them through the secure upload link we gave you, or reply to let us know if anything does not apply.
+
+Thank you,
+Example Practice (sample)

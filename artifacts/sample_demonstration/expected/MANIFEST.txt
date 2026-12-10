@@ -1,0 +1,18 @@
+Sample data: made-up documents for a made-up business, read by a fake provider (not a model). Not a client record. Nothing is sent.
+
+sha256 of every output file, then of the sample pack it was made from
+
+d0c319ad459de2d3d8e6419df71681cedda02c0991e8c96ed82651cf7de72d51  chase_draft.txt
+3feae27dbde8aa5363c793250fa62e3139a7d3e99e05233ebad3db776270a343  checklist.json
+e8e8e728699aad547c7765fc0341bdfd80b27fd68ef08566be6199ab2f779e24  documents.json
+12fe574d7f09f00d738c77c70709f50f96ea7ff854401e6687ffdf69077ff359  provider_calls.json
+02d9ba4df89a4b99bde93c8c2e173ea8062a9db1b28107144b382c8fa8608e10  report.html
+4b002b2815183d834212d6c2f38a7b7a42b218a82eb3bee91e114f6d43017a29  review_queue.json
+84546a1c22e4cacee2305d12c085257c78b8812cbb635be9bb841abf6392aebe  review_queue.txt
+9eebfb2c37f239e5bffcb561c27e7d621009618769ea690a2de365b15dc6c643  pack/checklist.yaml
+40fb2ed4168c8f83cc3350d80f083c4942b0abdadea9d3b30b125ae90fe7e4e2  pack/input/invoice-flour-feb-2026.pdf
+9481ba93b03648a672c460fab6835cf562adeb2f2b233494b53bca790846185f  pack/input/invoice-oven-service-nov-2025.pdf
+24a7a56da6558101739dbe8474e23a13a03f8e04c4cdf457dfaa3831b9851078  pack/input/invoice-van-hire-mar-2026.pdf
+b4396e870436e4ba5c55fdc2d612308edc636991bd8e4e3b0b7c0f1123ff92a9  pack/input/statement-jan-feb-2026.pdf
+deec6ce40637bf62bf759622d08c714f3b106ab8f134ec706e3c232adcc66331  pack/input/statement-jan-mar-2025.pdf
+b72d7745311125d0cd4b3c726418590f18275ecb13c04146efd7c31e61d33267  pack/input/supplier-order-form.docx
