@@ -8,7 +8,7 @@ after the v4.3 run's 126 calls ended, which is consistent with a provider quota 
 that cause is not verified.
 
 The report in this directory was computed over 7 answered documents and 109 provider failures. Its figures are the provider failing, not prompt v3
-reading the documents: there is no baseline number on the new fixtures, and none may be quoted from this run. That row is **still unmeasured**. It goes to a follow-up session, as instructed;
+reading the documents: there is no baseline number on the new fixtures, and none may be quoted from this run. That row was **still unmeasured** when this note was written; it was measured once afterwards, as its own row and approved as a measurement: 68/116, run `dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T082813Z`, files on branch `claude/compassionate-bohr-l8ziz5` at commit `13c7ca2`. It goes to a follow-up session, as instructed;
 it was not re-run here, approximated or estimated.
 
 How it was run, for the follow-up session to repeat once:

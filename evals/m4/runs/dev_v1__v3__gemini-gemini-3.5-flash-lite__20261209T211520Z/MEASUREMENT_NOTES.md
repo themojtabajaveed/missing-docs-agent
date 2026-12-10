@@ -25,7 +25,7 @@ fields under the labels of that day; under the current dev_v1 v2 labels it is 10
 | Verified documents (state extracted) | 18/116 = 15.5% | 18/114 = 15.8% |
 | Verified values | 243/434 = 56.0% | 297/511 = 58.1% |
 
-## What went wrong: a prompt regression
+## What went wrong: purchase counterparties left empty
 
 On purchase documents the model now puts the supplier under `issuer` and leaves `counterparty` empty (23 missed, 6 wrong on purchases; 3 wrong on
 sales). The v4.1 prompt defines counterparty as "the other business named" and issuer as "the business that issued the document"; the model reads
@@ -54,3 +54,5 @@ which disagrees with the parties can no longer pass unnoticed, and that case doe
 ## Correction, 10 Dec 2026
 
 The October column was headed as a baseline and set against this run's figures. It was scored on the old fixtures (manifest v1 `7a159017`, rescored on v2 `d536dfea`), where 42 of the 126 files are different documents, so it is not compared with this run. Each figure in the table now names its manifest. `c41b0f64`, `7ab78317` and `e9beb665` carry identical labels and files; only review records differ. The like-for-like baseline is prompt v3 on the rewritten files: 68/116 (`evals/m4/measurements.json`). No figure changed.
+
+The heading below the table said "a prompt regression". On the same label values (label values `16023f2e`, shared by `c41b0f64` and `7ab78317`), prompt v3 (run `dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T082813Z`, files on branch `claude/compassionate-bohr-l8ziz5` at commit `13c7ca2`) has 5 counterparty errors on purchase documents and this run has 29, 23 of them left empty: the purchase failure is real. The overall figure is not a regression: 80/116 here against 68/116 for prompt v3 on the same label values.

@@ -58,7 +58,7 @@ sales errors fixed. Going higher would need the OCR copies, which the instructio
 ## What this measurement does not prove
 
 - That v4.3 is better than v4.2 in general: one run, one model, synthetic data, 116 items. The 10 recovered documents are one observation, not a rate.
-- That v4.3 is better than main's prompt v3. No like-for-like row exists: prompt v3 has not been measured on the rewritten fixtures.
+- That v4.3 is better than main's prompt v3 in general. The like-for-like row was measured after this note: prompt v3 on these same files and label values scores 68/116 (run `dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T082813Z`, files on branch `claude/compassionate-bohr-l8ziz5` at commit `13c7ca2`), against 106/116 here; 42 of its 48 counterparty misses are rewritten sales invoices where v3, having no issuer field, gives the issuer as the counterparty. The target moved; v3 did not regress.
 - A like-for-like comparison with the 108/116 baseline. That baseline ran prompt v3 on the OLD fixtures, and 42 of these documents are different files
   now. The like-for-like row is prompt v3 on THESE fixtures (the baseline-on-new-fixtures run, recorded separately and never mixed with this one).
 - What dev-111 would have read: the provider failed twice (HTTP 503) and nothing was retried beyond the one built-in retry.
