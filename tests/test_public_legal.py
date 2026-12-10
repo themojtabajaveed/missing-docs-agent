@@ -100,14 +100,31 @@ def tracked_files() -> list[str]:
     return subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
 
 
+# One frozen record may hold the operator's name, and only that record, only in these exact bytes. It is the dev_v1 label set every v4.3
+# figure and the like-for-like v3 baseline were scored on. Its file name is its label set's hash, and the eval run records,
+# evals/m4/measurements.json, the firm demo and the measurement guard all cite it by that hash. Its decided_by fields record, as made, who
+# approved the 42 rewritten sales invoices. Rewriting it to drop the name would change the hash every figure cites and falsify who approved,
+# so it is not an option. Exempt by full path and sha256 of its bytes: no directory, no other file, no other value. If its bytes change,
+# or it is gone, this test fails.
+FROZEN_RECORD = ("data/eval/manifests/history/dev_v1@7ab7831761d04d98.json", "624431e1222b995d2d224d4eb87e10de5568f0baa14518de247cc5568b0359bf")
+
+
 def test_the_contact_address_location_and_operator_are_each_written_once():
+    import hashlib
     found = {v: [] for v in (business.CONTACT_EMAIL, business.LOCATION, business.OPERATOR_NAME)}
+    seen_frozen = False
     for rel in tracked_files():
         if rel.startswith(("docs/", "artifacts/")) or rel.endswith(".md"): continue           # prose and past evidence are not configuration
-        try: data = (ROOT / rel).read_text(encoding="utf-8")
+        try: raw = (ROOT / rel).read_bytes(); data = raw.decode("utf-8")
         except (UnicodeDecodeError, OSError): continue
+        frozen = rel == FROZEN_RECORD[0]
+        if frozen:
+            got = hashlib.sha256(raw).hexdigest()
+            assert got == FROZEN_RECORD[1], f"{rel} changed (sha256 {got}, exempt only as {FROZEN_RECORD[1]}): the exemption no longer applies"
+            seen_frozen = True
         for v in found:
-            if v in data: found[v].append(rel)
+            if v in data and not (frozen and v == business.OPERATOR_NAME): found[v].append(rel)
+    assert seen_frozen, f"{FROZEN_RECORD[0]} is not tracked: remove its exemption rather than leave a stale one"
     for v, files in found.items():
         assert files == ["src/public/business.py"], f"{v!r} is written in {files}: keep it only in src/public/business.py"
 
