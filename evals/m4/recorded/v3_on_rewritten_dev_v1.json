@@ -3,7 +3,7 @@
   "status": "approved as a measurement, not VOID",
   "approved_by": "the owner",
   "approved_on": "2026-12-10",
-  "provenance": "Recorded from the owner's instruction of 10 Dec 2026. The run's own files (raw replies, report.json, run.json) are not in this repository, so these figures cannot be recomputed from it. It is not the run in evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T034929Z, which stays VOID (109 of 116 calls rate-limited).",
+  "provenance": "Recorded from the owner's instruction of 10 Dec 2026. The run's own files (raw replies, report.json, run.json), run dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T082813Z, are on another branch, claude/compassionate-bohr-l8ziz5 at commit 13c7ca23, not on this one; evals/m4/measurements.json names them in that row's files_on, and tests/test_measurement_claims.py checks these figures against the report.json at that commit. It is not the run in evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T034929Z, which stays VOID (109 of 116 calls rate-limited).",
   "prompt": "v3",
   "same_files_and_labels_as_run": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T033204Z",
   "dataset": {"name": "dev_v1", "samples": 126, "content_sha256": "7ab7831761d04d98089613770c5670f03891849e62490d86023a2d2079620b39"},
