@@ -1,0 +1,43 @@
+{
+ "acceptance": "deterministic evidence verification (state 'extracted'); model confidence is not used",
+ "code": {
+  "commit": "8b80b9e890b83daa31dff690031796f0ba3245cb",
+  "dirty": true
+ },
+ "created_utc": "2026-12-10T08:28:14+00:00",
+ "dataset": {
+  "client": "Marlowe Dev Trading (SYNTHETIC)",
+  "content_sha256": "7ab7831761d04d98089613770c5670f03891849e62490d86023a2d2079620b39",
+  "label_provenance": "generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md",
+  "manifest_path": "data/eval/manifests/dev_v1.json",
+  "manifest_version": 3,
+  "name": "dev_v1",
+  "period": [
+   "2025-04-06",
+   "2026-04-05"
+  ],
+  "samples": 126,
+  "split": "dev",
+  "synthetic": true
+ },
+ "endpoint": "official",
+ "evidence_kind": "live",
+ "final": false,
+ "model_ids": "gemini-3.5-flash-lite",
+ "pinned_model": "gemini-3.5-flash-lite",
+ "prices": null,
+ "prompt": {
+  "system_sha256": "521f4938f15720463bfa77d8099b3bfdff5375f3cdd9be30008153a042d4b3d4",
+  "version": "v3"
+ },
+ "provider_name": "gemini",
+ "provider_spec": "gemini:gemini-3.5-flash-lite",
+ "python": "3.12.3",
+ "repeat_reason": null,
+ "run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T082813Z",
+ "schema_version": 3,
+ "threshold": {
+  "auto_accept_min_confidence": 0.6,
+  "source": "provisional_default_unset"
+ }
+}
