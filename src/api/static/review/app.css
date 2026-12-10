@@ -198,6 +198,8 @@ table.simple th { font-size: .72rem; letter-spacing: .06em; text-transform: uppe
                text-align: center; display: flex; flex-wrap: wrap; justify-content: center; gap: .15rem .6rem; }
 .demo-banner strong, .demo-banner a { color: var(--accent); }
 .demo-banner-date { color: var(--accent); opacity: .9; }
+.demo-banner-draft { margin: 0; padding: .35rem 1rem; background: var(--accent-soft); color: var(--accent); border-bottom: 1px solid var(--accent-rule);
+                     font-size: .85rem; line-height: 1.45; font-weight: 600; text-align: center; }
 .demo-note { color: var(--accent); font-weight: 500; border-left: 3px solid var(--accent-rule); padding-left: .6rem; margin-top: .75rem; }
 
 /* deadlines (M10 demo data): an unfinished job past its VAT deadline is marked in words and in the blocked colour, never by colour alone */
@@ -382,5 +384,5 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
   .draft, .review { display: block; }
   .card { break-inside: avoid; margin-bottom: 12pt; }
   .steps li, .chainline li { break-inside: avoid; }
-  .demo-banner { background: #fff; color: #000; border: 1px solid #000; }
+  .demo-banner, .demo-banner-draft { background: #fff; color: #000; border: 1px solid #000; }
 }

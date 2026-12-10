@@ -36,6 +36,25 @@ def test_the_banner_is_exactly_the_agreed_sentence_and_nothing_else():
     assert 'role="region" aria-label="About this demo"' in html
 
 
+DEMO_DRAFT_LINE = ("This demo runs on a draft of the prompt that has not been signed off yet, so the answers are a demonstration and not the "
+                   "released product.")
+
+
+def test_the_demo_banner_says_the_prompt_is_a_draft_above_every_answer():
+    """The draft line, word for word, in the banner block of the rendered /demo, above the review screen and so above its first answer.
+    Asserted from the served HTML against the sentence written here, not from the constant: softened, moved out of the banner block or
+    below the screen, it fails. The banner's own sentence is unchanged beside it."""
+    c, _ = site()
+    html = c.get("/demo").text
+    assert html.count(DEMO_DRAFT_LINE) == 1, "the draft line is on /demo once, word for word"
+    block = re.search(r'<div class="demo-banner-block" role="region" aria-label="About this demo">(.*?)</div>', html, re.S)
+    assert block, "the banner block"
+    assert re.findall(r"<p[^>]*>(.*?)</p>", block.group(1), re.S) == [
+        "Interactive demo using sample data. Changes reset. No real documents or emails.", DEMO_DRAFT_LINE], "the banner block holds these two lines and nothing else"
+    assert html.index(block.group(0)) < html.index('<div class="shell">'), "above the review screen, so above every answer"
+    assert pages.DEMO_DRAFT == DEMO_DRAFT_LINE
+
+
 def test_the_upload_control_accepts_no_file_and_says_exactly_how_to_try_your_own():
     assert pages.UPLOAD_REFUSAL == "To try it with your own files, contact us."
     c, st = site()
