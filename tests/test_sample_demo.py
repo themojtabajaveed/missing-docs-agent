@@ -102,7 +102,7 @@ def manifest_rows():
 def test_every_manifest_row_is_built_from_its_fixture_or_listed_with_its_reason():
     import sys
     sys.path.insert(0, str(ROOT / "scripts"))
-    import sample_cases as SC
+    import sample_cases as SC, build_sample_demo as B
     rows = manifest_rows()
     assert len(rows) == 28 and [r["id"] for r in rows] == [f"DD-{i:02d}" for i in range(1, 29)]
     built = {c["id"] for c in SNAP["cases"]}
@@ -113,8 +113,9 @@ def test_every_manifest_row_is_built_from_its_fixture_or_listed_with_its_reason(
     for case in SC.cases():
         rec = SNAP["responses"][f"/v1/tenants/{T}/jobs/{next(c['job_id'] for c in SNAP['cases'] if c['id'] == case.id)}/requirements"]["json"]
         exp = case.expected()
-        key = lambda r: {i["key"]: (i["state"], sorted(i["reasons"]), sorted(p for c in i.get("candidates") or [] for p in c.get("problems") or [])) for i in r["items"]}
-        assert key(rec) == key(exp), f"{case.id}: what the demo shows is the engine's own answer for the fixture (states, reasons, each document's problems)"
+        key = lambda r: {i["key"]: (i["state"], sorted(i["reasons"]), sorted(p for c in i.get("candidates") or [] for p in c.get("problems") or []),
+                                    B.explanation_key(i)) for i in r["items"]}
+        assert key(rec) == key(exp), f"{case.id}: what the demo shows is the engine's own answer for the fixture (states, reasons, each document's problems, explanation)"
         assert case.template.content["period_kind"] == "vat_quarter", f"{case.id}: no tax-year or calendar-year case"
 
 
@@ -160,3 +161,74 @@ def test_the_copy_names_21_common_scenarios_and_never_claims_more():
     trust = c.get("/trust").text
     assert all(f"<strong>{x['id']}</strong>" in trust for x in SNAP["cases"]) and "7 more scenarios from the same list are not in the sample yet" in trust
     assert "DD-08" not in trust and "Labelled known limit." in trust
+
+
+# ============================================================================================ the checklist explanations in the snapshot
+OLD_CLAUSE = "Not covered: 1 January 2026 to 31 March 2026"
+
+
+def snapshot_items() -> list[tuple[str, dict]]:
+    """Every checklist item in the snapshot, with the URL of the answer it was recorded in: each case as recorded and every hands-on node."""
+    out = []
+    for url, r in SNAP["responses"].items():
+        if url.endswith("/requirements"):
+            assert r["json"]["items"], f"{url}: a checklist with no items"
+            out += [(url, i) for i in r["json"]["items"]]
+    return out
+
+
+def every_explained_dict(o, out):
+    """Every dict anywhere in the snapshot that carries an item's key, state and explanation, found without reading any URL."""
+    if isinstance(o, dict):
+        if {"key", "state", "explanation"} <= o.keys(): out.append(o)
+        for v in o.values(): every_explained_dict(v, out)
+    elif isinstance(o, list):
+        for v in o: every_explained_dict(v, out)
+    return out
+
+
+def test_every_items_explanation_is_the_engines_sentence_for_its_state_now(capsys):
+    """Every item, not a sample: each recorded explanation equals what engine.explain() says for that item's state, gaps, reasons, evidence,
+    candidates and flags as recorded. An item cannot pass by being absent: the items compared must be exactly every item-shaped object the
+    snapshot holds, found by a separate walk. And every review-queue row that quotes an item's explanation quotes the same checklist's."""
+    from requirements import engine
+    items = snapshot_items()
+    found = every_explained_dict(SNAP, [])
+    assert len(items) == len(found) and {id(i) for _, i in items} == {id(x) for x in found}, \
+        f"{len(found) - len(items)} item(s) in the snapshot are outside the comparison"
+    wrong = [(u, i["key"], i["explanation"], engine.explain(i, None)) for u, i in items if i["explanation"] != engine.explain(i, None)]
+    assert not wrong, "\n".join(f"{u} {k}:\n  recorded {e!r}\n  engine   {x!r}" for u, k, e, x in wrong[:5])
+    by_version = {}
+    for u, i in items:
+        job = re.search(r"/jobs/([^/]+)/requirements$", u).group(1)
+        by_version.setdefault((job, SNAP["responses"][u]["json"]["checklist_version"]), {})[i["key"]] = i["explanation"]
+    rows = [r for u, a in SNAP["responses"].items() for r in (a["json"]["items"] if u.endswith("/queue") else [a["json"]] if u.endswith("/queue-row") else [])]
+    quoted = [(r, r["exception"]) for r in rows if (r.get("exception") or {}).get("explanation") and r["exception"].get("item")]
+    for r, x in quoted:
+        cl = by_version.get((r["id"], r["checklist_version"]))
+        assert cl is not None and x["item"] in cl, f"{r['title']}: a queue row quotes an item whose checklist is not in the snapshot"
+        assert x["explanation"] == cl[x["item"]], (r["title"], x["item"])
+    with capsys.disabled():
+        print(f"\n[explanations] {len(items)} items compared with engine.explain(), every one; {len(quoted)} queue rows quote an item")
+
+
+def test_a_missing_item_with_a_statement_waiting_says_which_days_nothing_covers(capsys):
+    """The ddb412a rule, as a rule: every missing item whose reasons include statements_awaiting_review names the days nothing received covers
+    and what the waiting statements cover, never the bare clause. The old clause may stay elsewhere, where it is the true sentence; each such
+    item is printed with its state and reasons."""
+    items = snapshot_items()
+    rule = [(u, i) for u, i in items if i["state"] == "missing" and "statements_awaiting_review" in i["reasons"]]
+    assert rule, "the snapshot holds the case this rule is about"
+    for u, i in rule:
+        e = i["explanation"]
+        assert "Nothing has been received for" in e and "waiting for a person to check" in e and "Not covered:" not in e, (u, i["key"], e)
+    carriers = [(u, i) for u, i in items if OLD_CLAUSE in i["explanation"]]
+    for u, i in carriers:
+        assert not (i["state"] == "missing" and "statements_awaiting_review" in i["reasons"]), (u, i["key"])
+        assert any(g == {"start": "2026-01-01", "end": "2026-03-31"} for g in i["gaps"]), f"{u} {i['key']}: the clause names a gap the item has"
+    import collections
+    why = collections.Counter((i["state"], tuple(sorted(i["reasons"])), bool(i["nothing_received_for"])) for _, i in carriers)
+    with capsys.disabled():
+        print(f"\n[old clause] {len(rule)} missing items with a statement waiting, all in the new wording; "
+              f"{len(carriers)} items still carry {OLD_CLAUSE!r}, by state, reasons and whether nothing_received_for is set:")
+        for k, n in sorted(why.items()): print(f"  {n:4}  {k}")
