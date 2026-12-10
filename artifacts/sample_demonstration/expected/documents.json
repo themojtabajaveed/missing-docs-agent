@@ -12,6 +12,10 @@
       "flags": [],
       "status": "verified"
      },
+     "issuer": {
+      "flags": [],
+      "status": "verified"
+     },
      "total": {
       "flags": [],
       "status": "verified"
@@ -36,6 +40,7 @@
     "fields": {
      "counterparty": "Invoice",
      "document_date": "14 February 2026",
+     "issuer": "Millstone Flour Co (sample)",
      "total": "£318.40"
     }
    },
@@ -51,6 +56,10 @@
       "status": "verified"
      },
      "document_date": {
+      "flags": [],
+      "status": "verified"
+     },
+     "issuer": {
       "flags": [],
       "status": "verified"
      },
@@ -78,6 +87,7 @@
     "fields": {
      "counterparty": "Invoice",
      "document_date": "3 November 2025",
+     "issuer": "Ovenwise Engineers (sample)",
      "total": "£216.00"
     }
    },
@@ -93,6 +103,10 @@
       "status": "verified"
      },
      "document_date": {
+      "flags": [],
+      "status": "verified"
+     },
+     "issuer": {
       "flags": [],
       "status": "verified"
      },
@@ -120,6 +134,7 @@
     "fields": {
      "counterparty": "Invoice",
      "document_date": "9 March 2026",
+     "issuer": "Roadline Vans (sample)",
      "total": "£144.00"
     }
    },

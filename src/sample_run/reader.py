@@ -1,6 +1,8 @@
 """The sample run's label reader. NOT a model and not the product's reader: it finds plainly labelled values in a document's own text
 ("Invoice date: 14 February 2026", "Statement period: 1 January 2026 to 28 February 2026", "Bill to: ...") and reports them in the product's
-v3 reply shape (extraction/prompt.py), each with the line it came from as the quote. The reply then goes through the product's strict parser
+reply shape (extraction/prompt.py, schema 4), each with the line it came from as the quote. It follows the prompt's own field meanings: the
+issuer is the business on the "From" / "Supplier" line (or the bank); the counterparty is the supplier on a purchase invoice or a receipt and the
+customer billed on a sales invoice, never the issuer. The reply then goes through the product's strict parser
 (extraction.schema.parse) and verifier (extraction.verify.check), which decide whether each value is verified against the document's words.
 A value it cannot find is null, and a document whose kind it cannot tell is "other": both go to a person. It never guesses."""
 import json, re
@@ -18,7 +20,7 @@ HEADINGS = (                                            # a line that is exactly
 LABELS = {
     "document_date": ("invoice date", "receipt date", "statement date", "credit note date", "date of issue", "date"),
     "addressed_to": ("bill to", "billed to", "invoice to", "account holder", "account name", "addressed to", "customer"),
-    "counterparty": ("from", "supplier", "seller", "bank", "issued by"),
+    "issuer": ("from", "supplier", "seller", "bank", "issued by"),
     "total": ("total due", "amount due", "invoice total", "total"),
 }
 PERIOD_LABELS = ("statement period", "period")
@@ -37,7 +39,7 @@ def _field(text: str, page: int, line: str) -> dict:
 
 
 def read(pages: list[str], client_names) -> str:
-    """A v3 reply (JSON text) for a document with a text layer."""
+    """A reply (JSON text) for a document with a text layer."""
     fields = {k: None for k in FIELDS}
     kind, vat = None, None
     for p, page in enumerate(pages, start=1):
@@ -56,7 +58,9 @@ def read(pages: list[str], client_names) -> str:
                 if m: fields["period_start"], fields["period_end"] = _field(m.group(1), p, s), _field(m.group(2), p, s)
     if kind == "invoice":                               # an invoice billed to the client is one it received; one it issued is a sale
         billed = fields["addressed_to"]["text"] if fields["addressed_to"] else None
-        issuer = fields["counterparty"]["text"] if fields["counterparty"] else None
+        issuer = fields["issuer"]["text"] if fields["issuer"] else None
         kind = "sales_invoice" if not names.matches(billed, client_names) and names.matches(issuer, client_names) else "purchase_invoice"
+    # the counterparty, as the prompt defines it: the customer billed on a sales invoice; the issuer (supplier, bank) on everything else
+    fields["counterparty"] = fields["addressed_to"] if kind == "sales_invoice" else fields["issuer"]
     return json.dumps({"doc_type": kind or "other", "fields": fields, "vat_number_present": vat if kind in ("purchase_invoice", "sales_invoice", "purchase_receipt") else None,
                        "confidence": {}})

@@ -21,8 +21,8 @@ GROUPS = (("matched", "Matches a checklist item", "green"), ("wrong_period", "Wr
 OFFICE_ZIP = (".docx", ".docm", ".xlsx", ".xlsm", ".pptx", ".pptm", ".odt", ".ods")
 TYPE_TEXT = {"bank_statement": "bank statement", "sales_invoice": "sales invoice", "purchase_invoice": "purchase invoice", "purchase_receipt": "receipt",
              "credit_note": "credit or debit note", "other": "not recognised"}
-FIELD_TEXT = {"document_date": "Date", "total": "Total", "counterparty": "From", "addressed_to": "Addressed to", "period_start": "Period from",
-              "period_end": "Period to"}
+FIELD_TEXT = {"document_date": "Date", "total": "Total", "issuer": "Issued by", "counterparty": "Other party", "addressed_to": "Addressed to",
+              "period_start": "Period from", "period_end": "Period to"}
 REPORT_CSS = """
 .sr-banner { position: sticky; top: 0; z-index: 5; font-weight: 600; }
 .sr-head { padding-top: var(--s6); padding-bottom: var(--s4); }
