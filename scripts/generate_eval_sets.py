@@ -89,7 +89,8 @@ REGRESSION_ISSUER_REWRITE = dict(ISSUER_REWRITE["dev"], manifest_version=2)   # 
 # labels. Each such document leaves awaiting_owner_approval and returns to the review status it had underneath (a picture still needs its visual check, an
 # ambiguous date its double review), with the proposal and the decision kept on it; each entry in rewritten_documents records who decided and when. The
 # issuer labels added to the purchase documents (issuer_label_added) are NOT covered: that part of the record stays awaiting_owner_approval.
-ISSUER_REWRITE_DECISION = dict(decided_by="Mojtaba Javeed Siddiqui (owner)", decided_on="2026-12-10")
+# decided_by names the owner by reference: his name is written only in src/public/business.py (tests/test_public_legal.py); docs/EVAL_LABELLING.md names him.
+ISSUER_REWRITE_DECISION = dict(decided_by="the owner (the operator named in src/public/business.py)", decided_on="2026-12-10")
 
 
 def ordinal(n): return f"{n}{'th' if 11 <= n % 100 <= 13 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"

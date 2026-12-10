@@ -1,6 +1,6 @@
 {
  "client": "Evalset Client (SYNTHETIC)",
- "content_sha256": "53a1c2043901dd7696009f8f10685fc5b1234532fe649dbd3bf779e934b12b97",
+ "content_sha256": "35d3e937f46dd0126e21f70dd56e544d36bbcff8cb9521410a0f87e869a23444",
  "docs": [
   {
    "bytes": 160,
@@ -25,7 +25,7 @@
    "path": "data/evalset/doc01_sales_invoice_clean.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -110,7 +110,7 @@
    "path": "data/evalset/doc04_sales_invoice_clean.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -195,7 +195,7 @@
    "path": "data/evalset/doc07_sales_invoice_clean.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -254,7 +254,7 @@
    "path": "data/evalset/doc09_sales_invoice_british_text_date.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -339,7 +339,7 @@
    "path": "data/evalset/doc12_sales_invoice_british_text_date.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -424,7 +424,7 @@
    "path": "data/evalset/doc15_sales_invoice_british_text_date.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -457,7 +457,7 @@
    "path": "data/evalset/doc16_sales_invoice_numeric_date.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -546,7 +546,7 @@
    "path": "data/evalset/doc19_sales_invoice_numeric_date.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -631,7 +631,7 @@
    "path": "data/evalset/doc22_sales_invoice_numeric_date.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -665,7 +665,7 @@
    "path": "data/evalset/doc23_sales_invoice_ocr_noise.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -751,7 +751,7 @@
    "path": "data/evalset/doc26_sales_invoice_ocr_noise.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -837,7 +837,7 @@
    "path": "data/evalset/doc29_sales_invoice_ocr_noise.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -870,7 +870,7 @@
    "path": "data/evalset/doc30_sales_invoice_clean_img.png",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -955,7 +955,7 @@
    "path": "data/evalset/doc33_sales_invoice_ocr_noise_img.png",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -1040,7 +1040,7 @@
    "path": "data/evalset/doc36_sales_invoice_clean_img.png",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -1099,7 +1099,7 @@
    "path": "data/evalset/doc38_sales_invoice_clean.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -1184,7 +1184,7 @@
    "path": "data/evalset/doc41_sales_invoice_clean.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -1269,7 +1269,7 @@
    "path": "data/evalset/doc44_sales_invoice_clean.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -1354,7 +1354,7 @@
    "path": "data/evalset/doc47_sales_invoice_clean.txt",
    "review": {
     "issuer_rewrite": {
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
      "proposed_by": "the build session (decision A, the v4.1 build)",
@@ -1589,133 +1589,133 @@
    "rewritten_documents": [
     {
      "addressed_to": "Meridian Estates (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc01_sales_invoice_clean",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Foxley Homes (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc04_sales_invoice_clean",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Foxley Homes (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc07_sales_invoice_clean",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc09_sales_invoice_british_text_date",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc12_sales_invoice_british_text_date",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Foxley Homes (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc15_sales_invoice_british_text_date",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Foxley Homes (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc16_sales_invoice_numeric_date",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Foxley Homes (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc19_sales_invoice_numeric_date",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Meridian Estates (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc22_sales_invoice_numeric_date",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Calder & Webb (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc23_sales_invoice_ocr_noise",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc26_sales_invoice_ocr_noise",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Meridian Estates (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc29_sales_invoice_ocr_noise",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc30_sales_invoice_clean_img",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Calder & Webb (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc33_sales_invoice_ocr_noise_img",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Calder & Webb (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc36_sales_invoice_clean_img",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc38_sales_invoice_clean",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Meridian Estates (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc41_sales_invoice_clean",
      "issuer": "Evalset Client (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc44_sales_invoice_clean",
      "issuer": "Someone Else Ltd (SYNTHETIC)"
     },
     {
      "addressed_to": "Northgate Dental (SYN)",
-     "decided_by": "Mojtaba Javeed Siddiqui (owner)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
      "decided_on": "2026-12-10",
      "id": "reg-doc47_sales_invoice_clean",
      "issuer": "Someone Else Ltd (SYNTHETIC)"

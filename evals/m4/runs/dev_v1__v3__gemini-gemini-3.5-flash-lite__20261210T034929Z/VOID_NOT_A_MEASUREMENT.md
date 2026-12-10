@@ -21,3 +21,6 @@ How it was run, for the follow-up session to repeat once:
   `data/eval/manifests/dev_v1.json`; doc_type, date, total and counterparty are scored by the same code on main and on the branch, so the
   all-four-fields count is the same either way; only the issue rule and the extra issuer field differ.
 - run it when the provider quota is fresh, not right after another full run.
+
+`evalkit rescore` on the v4.x branch reports this run DIFFERENT in `issuer_extra` only: main's scorer, which wrote report.json, has no extra
+issuer field. That is expected and does not matter: the run is void.

@@ -164,7 +164,7 @@ def test_reviewed_label_corrections_are_recorded_on_the_document_and_the_manifes
     assert all(d["review"]["status"] != "reviewer_corrected" for d in ms["regression_v1"]["docs"]), "no decision covers the regression set"
     reg = ms["regression_v1"]
     assert reg["manifest_version"] == 2 and reg["label_changes"][0]["status"] == "awaiting_owner_approval" and len(reg["label_changes"][0]["rewritten_documents"]) == 19
-    decision = {"decided_by": "Mojtaba Javeed Siddiqui (owner)", "decided_on": "2026-12-10"}
+    decision = {"decided_by": "the owner (the operator named in src/public/business.py)", "decided_on": "2026-12-10"}
     for m in (dev, reg):
         entry = m["label_changes"][-1]; ids = {r["id"] for r in entry["rewritten_documents"]}
         # the owner's decision (10 Dec 2026) covers exactly the rewritten sales invoices: no document awaits any more, each carries the decision
