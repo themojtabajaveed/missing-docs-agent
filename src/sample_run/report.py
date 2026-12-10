@@ -128,7 +128,7 @@ def classify(files, checklist) -> list[dict]:
                     row["lines"].append(f"For “{it['label']}”: " + "; ".join(PROBLEM_TEXT.get(p, p.replace("_", " ")) for p in probs) + ".")
             if not hits:
                 if f.verified.doc_type == "other":
-                    row["group"], row["lines"] = "person", ["The sample run could not tell what kind of document this is. A person reads it."]
+                    row["group"], row["lines"] = "person", ["It was read as “other”: not a business record, or a kind the reader does not name. A person reads it."]
                 else:
                     row["group"], row["lines"] = "unused", [f"It reads as a {TYPE_TEXT.get(f.verified.doc_type, f.verified.doc_type.replace('_', ' '))}, which no item on this checklist asks for."]
         out.append(row)

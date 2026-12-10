@@ -76,7 +76,23 @@ The recording is `artifacts/firm_demo/recording/recording.json`: every raw reply
 the commit, the prompt's sha256 and the pack's sha256 values. The key is never recorded. The demonstration refuses to run if this code's
 prompt is not the measured prompt, or if the pack is not the recorded pack.
 
-The recording has not been made yet in this commit: it is made once, at a fresh provider quota, and committed with its facts (calls, time, tokens, provider errors).
+**The recording, as made** (10 December 2026, 08:05 to 08:06 UTC, at commit `8ff26e8`, official endpoint, model seen
+`gemini-3.5-flash-lite`): 11 provider calls, one per readable file (the Word file was refused by intake and never sent), **0 provider errors**,
+every call answered at its first attempt (HTTP 200), no retry. It was made five minutes after the free tier's daily reset (midnight Pacific),
+because a spent daily quota was the likely, unverified cause of the void baseline attempt's rate limits earlier that day.
+
+**What it read, against what each document says** (the pack tally, as the demonstration prints it): all four fields right on **8 of 10**
+documents of the measured kinds; issuer right on **8 of 9**. The issuer was given as the counterparty on **none** of the 2 sales invoices, the
+photo included. The errors: the OCR-damaged invoice's supplier copied as printed (“Fen1ow Dairy (samp1e)”, as other party and as
+issuer), and the cinema tickets' business not read. The bank statement is not scored: no statement is in the measured test set. Twelve
+documents prove nothing about accuracy; the measured figures are the evidence.
+
+**Time.** The recorded live reading took 84 s for 11 calls (7 s spacing; each call took 1.0 to 2.3 s). A replay took 11 s on the session's
+machine.
+
+**Cost.** Replay: nothing, it sends nothing. The recording used 12,045 input and 3,990 output tokens over 11 calls. The Gemini account tier is
+undetermined from this session (the key is injected by the session's proxy), so no price is stated: on the free tier nothing is billed, and no
+paid-tier rate has been checked for this document. A live run reads the same 11 files, so expect about the same tokens and time.
 
 ## Tests
 

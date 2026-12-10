@@ -304,9 +304,10 @@ def terminal(result, rows, T, S, M, mode, rec, notes, out_path, timing) -> str:
     cl, defn = result["checklist"], result["definition"]
     L += ["", f"CLIENT  {defn.client} (made up) · {cl['template']['title']} · {cl['period']['text']} · {len(result['files'])} documents", ""]
     L += ["PRESENT: matches a checklist item and waits for a person to accept it (nothing is accepted automatically)"]
-    L += [wrap(f"{g['file'].filename}: " + " ".join(g["lines"]), "    ", "  - ") for g in S["present"]] or ["  - nothing"]
+    L += [wrap(f"{g['file'].filename}: " + " ".join([*notes.get(g["file"].id, []), *g["lines"]]), "    ", "  - ") for g in S["present"]] or ["  - nothing"]
     L += ["", "MISSING"]
-    L += [wrap(f"{it['label']}: " + it["explanation"], "    ", "  - ") for it in S["missing"]] or ["  - nothing is missing outright"]
+    L += [wrap(f"{it['label']}: " + it["explanation"] + (f" Asked for in the chase DRAFT: {it['request']}." if it.get("request") else ""), "    ", "  - ")
+          for it in S["missing"]] or ["  - nothing is missing outright"]
     L += ["", "NEEDS A HUMAN LOOK"]
     for g in S["look"]:
         f = g["file"]
