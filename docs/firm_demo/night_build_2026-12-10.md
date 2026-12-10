@@ -27,8 +27,28 @@ no model (it uses the fake provider), and v4.3 has not passed the product's own 
 
 ## Tests
 
-`tests/test_demo_modes.py`: 16 passed (3 failed before this change). The full suite was still running when this was committed; its result follows in the next commit.
+- `tests/test_demo_modes.py` on the base commit b89c7a2, before the change: 3 failed, 13 passed, each on the `OpsError` above.
+- The same file after the change: 16 passed.
+- Full suite after the change: 1598 passed, 2 failed, 6 xfailed, 112 errors. All of the failures and errors are environmental, not this change:
+  - ClamAV: 1 failure and 6 errors (`clamd` is not installed in this container).
+  - Browser tests: 1 failure (`test_upload_page_browser`, the axe run) and 106 errors (Playwright's pinned headless Chromium build is not
+    in this container).
+- `tests/test_measurement_claims.py` passes with this note in place: 12 passed.
 
 ## For the owner
 
-To follow with the full-suite result.
+1. **The statement names the other script.** `DEMO_REPLAY_APPROVAL` says the approval is "given only in the throwaway demo database
+   scripts/build_sample_demo.py builds and deletes". It was reused as it stands, as instructed, so in `scripts/demo.py`'s database that
+   clause names the wrong script. Its other claims hold there: it is not a product approval, v4.3 is a draft, and the database is thrown
+   away (`demo.py` deletes its work directory when it stops). While the demo runs, `approved_by` can be read through
+   `GET /v1/tenants/{tid}/extraction-policy`; no static screen shows it. A wording that is true for both, at 184 characters (the
+   column allows 200), for the owner to accept or replace:
+   "DEMO REPLAY APPROVAL, NOT A PRODUCT APPROVAL: for the v4.3 draft config (run 20261210T033204Z), given only in the throwaway database
+   build_sample_demo.py or demo.py builds and deletes."
+   Not applied. Changing it means updating the `DEMO_REPLAY_STATEMENT` literal in `tests/test_firm_demo.py` and regenerating the
+   snapshot with `make sample-demo`.
+2. **`scripts/m5_audit.py` has the same stale October report path** (its approve-config step). It was not touched tonight.
+3. **The body of PR #73** says the three `test_demo_modes` failures are "v4.3's own known failures". They came in at d1df9b5 (v4.1). That
+   body is the owner's, so it was not edited.
+4. **This branch is based on `docsdue/firm-demo-v4-3`**, because it needs that branch's constants in `scripts/build_sample_demo.py`, so it
+   stacks on PR #73. No pull request has been opened for it.
