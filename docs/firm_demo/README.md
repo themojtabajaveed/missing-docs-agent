@@ -35,7 +35,8 @@ Live exits with code 1 if any document's issuer was given as its counterparty, s
    sales invoices and their new labels. 40 of v3's 48 counterparty misses are the rewritten
    sales invoices, where v3 named the client as the counterparty: v3 has no issuer field, so it cannot follow the new convention. The
    target moved; v3 did not regress. That v3 run had six transient HTTP 503s, each answered by the harness's one built-in retry, and zero
-   failed documents; the owner approved it as a measurement on 10 Dec 2026. Its run files are not in this repository: the demo reads it from
+   failed documents; the owner approved it as a measurement on 10 Dec 2026. Its run files are on another branch,
+   `claude/compassionate-bohr-l8ziz5` at commit `13c7ca23`: the demo reads it from
    `evals/m4/recorded/v3_on_rewritten_dev_v1.json`, its own row, and refuses to show it if that record does not name the v4.3 run's files and
    labels. It is not the rate-limited attempt `…20261210T034929Z`, which stays VOID. Then the silent errors with their denominator, the
    provider errors, the share sent to a person, the weakest category, the issuer figure, that pictures and scans are never checkable, and

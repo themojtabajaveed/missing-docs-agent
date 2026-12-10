@@ -82,6 +82,11 @@ def measured() -> dict:
                              ("its readable count is not the v4.3 run's", r["all_four_fields"]["of"] == m["counts"]["expected_extract"]),
                              ("it is not approved as a measurement", r["status"].startswith("approved"))) if not ok]
     if wrong: raise Refused([f"Refused: the like-for-like v3 record ({V3_BASELINE.name}) is not comparable: " + "; ".join(wrong) + "."])
+    # where its run files are: the measurement index's own row for it (evals/m4/measurements.json, files_on), never typed in
+    rows = [x for x in json.loads((ROOT / "evals" / "m4" / "measurements.json").read_text())["rows"]
+            if x["prompt"] == "v3" and x["manifest_sha256"] == r["dataset"]["content_sha256"] and x.get("files_on")
+            and (x["numerator"], x["denominator"]) == (r["all_four_fields"]["correct"], r["all_four_fields"]["of"])]
+    if len(rows) != 1: raise Refused([f"Refused: the measurement index has {len(rows)} rows for the like-for-like v3 run, not one naming where its files are."])
     return {
         "v43": {"run": a["meta"]["run_id"], "date": a["meta"]["created_utc"][:10], "prompt": a["meta"]["prompt"], "model": a["meta"]["model_ids"],
                 "labels": labels, "approved_rewrites": len(approved), "total": m["counts"]["manifest_total"], "readable": m["counts"]["expected_extract"],
@@ -97,7 +102,7 @@ def measured() -> dict:
                "corrected_labels": c["scored_against"]["content_sha256"][:16], "corrected_on": c["label_changes"][0]["decided_on"]},
         "v3_same": {"four": (r["all_four_fields"]["correct"], r["all_four_fields"]["of"]), "files": r["dataset"]["samples"],
                     "cp_misses": r["counterparty_misses"]["total"], "cp_sales": r["counterparty_misses"]["rewritten_sales_invoices"],
-                    "s503": r["provider"]["transient_http_503"], "failed": r["provider"]["failed_documents"], "approved_on": r["approved_on"]},
+                    "s503": r["provider"]["transient_http_503"], "files_on": rows[0]["files_on"], "run": rows[0]["run_id"], "failed": r["provider"]["failed_documents"], "approved_on": r["approved_on"]},
     }
 
 
@@ -118,8 +123,8 @@ def limits_lines(M: dict) -> list[str]:
         f"{s['cp_misses']} other-party misses are the rewritten sales invoices, where v3 named the client as the other party: v3 has no issuer "
         "field, so it cannot follow the new convention. The target moved; v3 did not regress.",
         f"That v3 run: {s['s503']} transient provider errors (HTTP 503), each answered by the one built-in retry, {s['failed']} failed documents. "
-        f"Approved as a measurement by the owner on {long_date(dt.date.fromisoformat(s['approved_on']))}. Its run files are not in this "
-        "repository: the figures come from a committed record of the owner's measurement.",
+        f"Approved as a measurement by the owner on {long_date(dt.date.fromisoformat(s['approved_on']))}. Its run files are on another branch, "
+        f"{s['files_on']['branch']} at commit {s['files_on']['commit'][:8]}: the figures here come from a committed record of the owner's measurement.",
         f"Silent errors (accepted with no person, but wrong): {a['silent']}, out of the {a['auto']} documents the product would have accepted "
         f"without a person. {a['auto']} is a small number.",
         f"Provider errors: {a['provider_errors']} of {a['readable']} documents in the v4.3 run (label set {a['labels']}) got no reading at all "
@@ -387,7 +392,7 @@ def top_html(result, rows, T, M, mode, rec, notes) -> str:
 <h2 id="h-mode">Read this first</h2>
 {"".join(f"<p><strong>{e(x)}</strong></p>" for x in mode_line(mode, rec, M))}
 <h3>What has been measured</h3><ul>{li(limits_lines(M))}</ul>
-<p class="src">Read at run time from {e(str(V43_RUN.relative_to(ROOT)))}/report.json and {e(str(V3_RUN.relative_to(ROOT)))}/report.json and rescore_dev_v1_manifest_v2.json, and the like-for-like v3 figures from {e(str(V3_BASELINE.relative_to(ROOT)))}, the owner's record of a run whose files are not in this repository. Nothing here is typed in.</p>
+<p class="src">Read at run time from {e(str(V43_RUN.relative_to(ROOT)))}/report.json and {e(str(V3_RUN.relative_to(ROOT)))}/report.json and rescore_dev_v1_manifest_v2.json, and the like-for-like v3 figures from {e(str(V3_BASELINE.relative_to(ROOT)))}, the owner's record of run {e(M["v3_same"]["run"])}, whose files are on another branch, {e(M["v3_same"]["files_on"]["branch"])} at commit {e(M["v3_same"]["files_on"]["commit"][:8])}. Nothing here is typed in.</p>
 <h3>What this demo does not show</h3><ul>{li(NOT_SHOWN)}</ul>
 </div></section>
 <section class="wrap sr-section" aria-labelledby="h-read"><h2 id="h-read">Who issued it, who it is billed to</h2>
