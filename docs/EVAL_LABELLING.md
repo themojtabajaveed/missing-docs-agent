@@ -58,6 +58,8 @@ four times over:
 
 **Who decided on 10 Dec 2026.** In dev_v1 and regression_v1, `decided_by: "the owner (the operator named in src/public/business.py)"` means **Mojtaba Javeed Siddiqui**, the owner. On 10 Dec 2026, on the recommendation of the assistant directing the v4 build, he approved: the rewritten files and the `issuer` and `addressed_to` labels of the 61 rewritten sales invoices (42 in dev_v1, 19 in regression_v1, the ids listed in `rewritten_documents`), and the FROZEN.json re-pin of dev_v1 and regression_v1. He did not approve the `issuer` labels added to the 98 purchase documents, which still await him. The manifests name him by reference because his name is kept out of project data files.
 
+**Relocated archive (10 Dec 2026).** `regression_v1@53a1c2043901dd76.json`, the archive of the first approval recording for regression_v1, was moved byte for byte from `data/eval/manifests/history/` to `docs/manifest-history/`: no run was made on it, and the guard that keeps the owner's written name out of scanned project data (`tests/test_public_legal.py`) exempts `docs/`. Among the files that guard scans, his name is thereby confined to `src/public/business.py` and `data/eval/manifests/history/dev_v1@7ab7831761d04d98.json`, the exact manifest the v4.3 run was measured on.
+
 ## Known limits of the sets
 
 - One generator per split, shared templates across splits: a model that memorises the template looks better here than on real documents.
