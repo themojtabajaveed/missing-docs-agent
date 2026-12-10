@@ -11,7 +11,7 @@ threshold, label or scoring rule changed.
 
 All four fields means doc_type, date, total and counterparty all correct, end to end over the 116 extractable documents.
 
-| Measure | Baseline on the OLD fixtures (v3, Oct) | v4.1 (`…20261209T211520Z`) | v4.2 (`…20261209T222426Z`) | v4.3 (this run) |
+| Measure | October v3 run, OLD fixtures, manifest `d536dfea` (not compared) | v4.1 (`…20261209T211520Z`, `c41b0f64`) | v4.2 (`…20261209T222426Z`, `c41b0f64`) | v4.3 (this run, `7ab78317`) |
 |---|---|---|---|---|
 | Processed / failed / unsupported | 116 / 0 / 10 | 114 / 2 / 10 | 116 / 0 / 10 | 115 / 1 / 10 |
 | Provider errors | 0 | 2 (HTTP 503) | 0 | **1** (HTTP 503 on dev-111, after its one retry) |
@@ -26,7 +26,7 @@ All four fields means doc_type, date, total and counterparty all correct, end to
 | False alarms | 0/98 | 0/96 | 0/98 | 0/98 |
 | Review rate | 90.5% | 90.5% | 90.5% | 90.5% |
 
-**v4.3 does not reach the 108/116 baseline.** Per the instruction, no v4.4 was started.
+**106/116 on manifest `7ab78317`. The October 108/116 was on manifest `d536dfea`, on the old fixtures, and is not compared.** Per the instruction, no v4.4 was started.
 
 ## FROZEN.json moved after this run
 
@@ -52,8 +52,8 @@ cannot be edited without falsifying that record; it is why `tests/test_public_le
 - **Junk: 2.** dev-111 is the provider error: no reading, so it counts against every field. dev-113 (cinema tickets): counterparty null this
   time, `Odeon Riverside (SYN)` in v4.2; wrong both times against the label `Odeon Riverside`.
 
-The arithmetic behind the gap: with the 8 OCR copies and the 2 junk errors left as they were in v4.2, the ceiling was 106/116 even with all ten
-sales errors fixed. Reaching 108 would need the OCR copies, which the instruction leaves as they are, or the junk documents, to change.
+The arithmetic behind the ceiling: with the 8 OCR copies and the 2 junk errors left as they were in v4.2, the ceiling on these labels was 106/116 even with all ten
+sales errors fixed. Going higher would need the OCR copies, which the instruction leaves as they are, or the junk documents, to change.
 
 ## What this measurement does not prove
 
@@ -66,3 +66,7 @@ sales errors fixed. Reaching 108 would need the OCR copies, which the instructio
 - That any config may run. The labels are approved; the prompt is not. No config is approved for v4.3.
 - Provider tier: **undetermined.** The key is injected by the proxy and its project is not visible from the session. This note assumes the free tier
   and claims nothing else.
+
+## Correction, 10 Dec 2026
+
+The October column was headed as a baseline and set against this run's figures. It was scored on the old fixtures (manifest v1 `7a159017`, rescored on v2 `d536dfea`), where 42 of the 126 files are different documents, so it is not compared with this run. Each figure in the table now names its manifest. `c41b0f64`, `7ab78317` and `e9beb665` carry identical labels and files; only review records differ. The like-for-like baseline is prompt v3 on the rewritten files: 68/116 (`evals/m4/measurements.json`). No figure changed.
