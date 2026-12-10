@@ -28,6 +28,19 @@ All four fields means doc_type, date, total and counterparty all correct, end to
 
 **v4.3 does not reach the 108/116 baseline.** Per the instruction, no v4.4 was started.
 
+## FROZEN.json moved after this run
+
+This run was made on dev_v1 `7ab78317…` (`run.json`). **After the run, FROZEN.json moved: dev_v1 from `7ab78317…` to `e9beb665…`, and regression_v1
+from `53a1c204…` to `35d3e937…`** (heldout_v1 unchanged). The move is the owner's approval record, which sits in the review record of each of the 61
+rewritten sales invoices (42 of them in dev_v1): its `decided_by` was rewritten from his written name to a reference, "the owner (the operator named in
+src/public/business.py)", because his name is kept out of project data files. The approval record itself was added before this run (`c41b0f64…` to
+`7ab78317…`). No label, file or path changed: the two dev_v1 manifests differ only in the review records of those 42 documents.
+
+**Rescoring this run's raw replies against the new manifest `e9beb665…` gives metrics identical to this run's stored report** (106/116 on all four
+fields). `evalkit rescore` also says IDENTICAL; it scores against the manifest the run was made on, archived byte for byte as
+`data/eval/manifests/history/dev_v1@7ab7831761d04d98.json`. That archive is the exact bytes this run was measured on, so it keeps his written name and
+cannot be edited without falsifying that record; it is why `tests/test_public_legal.py` fails on this branch.
+
 ## The 10 errors left
 
 - **The stated cause is gone.** The issuer given as the counterparty: 10 in v4.2 (dev-057, 065, 068, 071, 074, 075, 078, 081, 084, dev-108), **0** here.
@@ -45,6 +58,7 @@ sales errors fixed. Reaching 108 would need the OCR copies, which the instructio
 ## What this measurement does not prove
 
 - That v4.3 is better than v4.2 in general: one run, one model, synthetic data, 116 items. The 10 recovered documents are one observation, not a rate.
+- That v4.3 is better than main's prompt v3. No like-for-like row exists: prompt v3 has not been measured on the rewritten fixtures.
 - A like-for-like comparison with the 108/116 baseline. That baseline ran prompt v3 on the OLD fixtures, and 42 of these documents are different files
   now. The like-for-like row is prompt v3 on THESE fixtures (the baseline-on-new-fixtures run, recorded separately and never mixed with this one).
 - What dev-111 would have read: the provider failed twice (HTTP 503) and nothing was retried beyond the one built-in retry.

@@ -7,8 +7,8 @@ retries once only when the provider asks for a wait of 60 s or less; it did not 
 after the v4.3 run's 126 calls ended, which is consistent with a provider quota running out, but the Gemini tier is undetermined from this session, so
 that cause is not verified.
 
-The report in this directory says 3/116 on all four fields and processed 7 / failed 109. That is the provider failing, not prompt v3 reading the
-documents, and it must not be shown as the baseline-on-new-fixtures row. That row is **still unmeasured**. It goes to a follow-up session, as instructed;
+The report in this directory was computed over 7 answered documents and 109 provider failures. Its figures are the provider failing, not prompt v3
+reading the documents: there is no baseline number on the new fixtures, and none may be quoted from this run. That row is **still unmeasured**. It goes to a follow-up session, as instructed;
 it was not re-run here, approximated or estimated.
 
 How it was run, for the follow-up session to repeat once:
