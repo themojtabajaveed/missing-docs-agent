@@ -74,6 +74,35 @@ Two environment details, neither of which affects the result:
 identical, the issue confusion included. `issuer_extra` is 0/110, all "missed", because v3 has no issuer field. That is a structural zero,
 not a measured miss.
 
+## The manifest this run was scored on, and how to rescore it from this branch alone
+
+On this branch, `data/eval/manifests/dev_v1.json` is main's older manifest, not the one this run was scored on. The scored manifest is
+committed here, byte for byte:
+
+| | |
+|---|---|
+| copy on this branch | `docs/manifest-history/dev_v1@7ab7831761d04d98.json` |
+| introduced in | commit `0daa6d554fca2fb743ed467f6254e30ec4b6755a` ("Record the owner's approval of the 61 rewritten sales-invoice labels"), path `data/eval/manifests/dev_v1.json`, on `claude/a-v4-3-issuer-counterparty` |
+| same bytes at | `53a0ee5` (the overlay source above), `a25f2aa` (the v4.3 run), and that branch's `data/eval/manifests/history/dev_v1@7ab7831761d04d98.json` |
+| git blob | `69d1955a6d65232d92f8036a2cedd0945712ca1f` |
+| file sha256 | `624431e1222b995d2d224d4eb87e10de5568f0baa14518de247cc5568b0359bf` (113,711 bytes) |
+| manifest content_sha256 | `7ab7831761d04d98089613770c5670f03891849e62490d86023a2d2079620b39`, matching run.json |
+
+**Why `docs/` and not this run folder.** This file records the label approval with the operator's name, written out, in `decided_by`.
+`tests/test_public_legal.py::test_the_contact_address_location_and_operator_are_each_written_once` allows that name only in
+`src/public/business.py`. It scans every tracked file except `docs/`, `artifacts/` and `*.md`. A copy in this folder makes that test fail;
+it was tried and it did. `docs/manifest-history/` is where the v4.3 branch already keeps such an archive, byte for byte (commit `3b71b5f`).
+
+**How to rescore.** `evalkit rescore` does not find this copy. It looks only in `data/eval/manifests/` and its `history/`. Run this from
+the repo root instead:
+
+```
+PYTHONPATH=src .venv/bin/python -c 'import json,pathlib as p;from evalkit import manifest as M,metrics as X;r=p.Path("evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T082813Z");m=M.load(p.Path("docs/manifest-history/dev_v1@7ab7831761d04d98.json"));t=json.loads((r/"run.json").read_text());s=json.loads((r/"report.json").read_text())["metrics"];assert m["content_sha256"]==t["dataset"]["content_sha256"]==M.content_sha256(m["docs"]);f=X.score(m,[json.loads(l) for l in (r/"raw.jsonl").read_text().splitlines() if l.strip()],t["threshold"]["auto_accept_min_confidence"],t.get("prices"));n=lambda x:json.loads(json.dumps(x,sort_keys=True));print("IDENTICAL" if n(f)==n(s) else "DIFFERENT")'
+```
+
+On this branch it prints `IDENTICAL`, recomputing every metric in report.json from the 126 raw rows. Scoring reads only the raw replies and
+the labels, not the fixture files, so the 42 rewritten files at `53a0ee5` are not needed to rescore. They are needed to re-run.
+
 ## What this does not prove
 
 - It does not show v4.3 is better than v3 in general. Most of the gap is the one convention the rewritten files encode, and v3 was never
