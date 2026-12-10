@@ -232,6 +232,14 @@ Steps (from the repository root, with the virtualenv from `make setup`):
 
 How it decides: each file goes through the product's own intake checks and sandboxed text reading. A simple label reader (not a model) finds labelled values such as "Invoice date:" or "Statement period:", and the product's verifier keeps only values confirmed against the document's own words. The product's checklist engine and chase composer, unchanged, do the rest. Under the product's default policy a person accepts every document, so a document that passes every check is shown as matching an item, waiting for a person. The example in `artifacts/firm_sample_run/` (six made-up documents for a made-up bakery, with its report and screenshots) is rebuilt by `make firm-sample-demo`. Tests: `tests/test_sample_run.py`.
 
+## The firm demonstration (prompt v4.3, made-up pack)
+
+`make firm-demo` runs a local demonstration for a UK firm: twelve made-up documents for one VAT quarter in; present, missing and needs a
+human look out, read by prompt v4.3, with the measured limits printed **before** any result (four-field accuracy with its denominator, silent
+errors, provider errors, and both figures of the current prompt v3 with the label set each was scored on). It replays the one recorded
+reading of the pack: no network, no key, no cost. `make firm-demo LIVE=1` reads the pack again with Gemini. It reads only the made-up pack.
+v4.3 is a draft prompt and has not passed the product's approval gate. Details, the pack and the recording: `docs/firm_demo/README.md`.
+
 ## Companies House and Supabase (built, not yet run live)
 Both need keys you create yourself. Keys live only in environment variables; never commit them.
 - **Companies House** (`src/companies_house/ch.py`): looks up a company number and returns the real accounting period, accounts due date and confirmation-statement date. If a client profile has `company_number` and `CH_API_KEY` is set, the pipeline uses the real period for the monthly bank-statement check, so a company with a 30 June year end is checked for Jul-Jun, not Apr-Mar. Try: `CH_API_KEY=... python src/companies_house/ch.py <company number>`. Tested against a fixture shaped like the official API response (fictional company); no live call has been made yet.

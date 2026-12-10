@@ -94,3 +94,75 @@ def test_the_recorder_refuses_a_second_attempt(tmp_path):
 def test_a_rehearsal_never_writes_the_real_recording_folder():
     r = subprocess.run([PY, str(ROOT / "scripts" / "record_firm_demo.py"), "--fake", str(F.RECORDING)], capture_output=True, text=True, timeout=120)
     assert r.returncode == 2 and "never writes the real recording folder" in r.stderr
+
+
+# ------------------------------------------------------------------ the committed recording, and the demo replaying it
+def test_the_recording_is_one_attempt_on_the_official_endpoint_with_this_prompt_and_pack():
+    lines = [json.loads(x) for x in (F.RECORDING / "attempts.jsonl").read_text().splitlines()]
+    assert [x for x in lines if "started_utc" in x] == lines[:1] and lines[0]["attempt"] == 1 and lines[0]["fake"] is False
+    rec = F.load_recording()
+    assert rec["endpoint"] == "official" and rec["prompt"]["system_sha256"] == prompt.PROMPT_SHA256 and rec["pack"] == F.pack_hashes()
+    assert set(rec["model"]["seen"]) <= {F.MODEL_ID}
+    assert sorted(e["file"] for e in rec["files"]) == sorted(F.pack_hashes())
+    assert [e["file"] for e in rec["files"] if "not_sent" in e] == ["supplier-order-form.docx"]     # refused by intake, never sent
+
+
+@pytest.fixture(scope="module")
+def replay(tmp_path_factory):
+    out = tmp_path_factory.mktemp("replay")
+    return F.demo(out, "replay")
+
+
+def test_the_limits_come_before_any_result(replay):
+    text, html = replay["text"], replay["html"]
+    assert text.index("WHAT HAS BEEN MEASURED") < text.index("WHAT THIS DEMO DOES NOT SHOW") < text.index("CLIENT ") < text.index("PRESENT:")
+    assert "REPLAY of the one recorded reading" in text and "A DRAFT prompt: not approved" in text
+    assert html.index("data-limits") < html.index('id="h-checklist"')
+    for line in F.limits_lines(replay["measured"]): assert report_escape(line) in html
+
+
+def report_escape(s):
+    from html import escape
+    return escape(s)
+
+
+def test_the_replay_writes_the_same_screen_every_time(replay, tmp_path):
+    again = F.demo(tmp_path, "replay")
+    strip = lambda t: "\n".join(x for x in t.splitlines() if not x.startswith(("This replay took", "Report: ")))
+    assert strip(again["text"]) == strip(replay["text"])
+
+
+def test_the_tally_states_whether_the_issuer_was_given_as_the_counterparty(replay):
+    T, text = replay["tally"], replay["text"]
+    assert len(T["sales"]) == 2
+    if T["issuer_as_counterparty"]: assert "Issuer given as the counterparty on: " in text
+    else: assert "Issuer given as the counterparty: on none of the 2 sales invoices" in text
+
+
+def _mutated(tmp_path, change):
+    rec = copy.deepcopy(F.load_recording())
+    change(next(e for e in rec["files"] if e["file"] == "sales-invoice-HLB-0119-photo.jpg"))
+    d = tmp_path / "rec"; d.mkdir()
+    (d / "recording.json").write_text(json.dumps(rec))
+    return F.demo(tmp_path / "out", "replay", rec_dir=d)
+
+
+def test_an_issuer_given_as_the_counterparty_is_named_next_to_the_document_and_in_the_tally(tmp_path):
+    def swap(e):
+        reply = json.loads(e["raw_reply"])
+        reply["fields"]["counterparty"] = {"text": "Harbour Lane Bakery Ltd", "page": 1, "quote": "Supplier: Harbour Lane Bakery Ltd"}
+        e["raw_reply"] = json.dumps(reply)
+    r = _mutated(tmp_path, swap)
+    assert r["tally"]["issuer_as_counterparty"] == ["sales-invoice-HLB-0119-photo.jpg"]
+    assert "Issuer given as the counterparty on: sales-invoice-HLB-0119-photo.jpg." in r["text"]
+    assert "sales-invoice-HLB-0119-photo.jpg: ERROR: the issuer was given as the counterparty" in r["text"]
+    assert "issuer given as counterparty" in r["html"] and 'class="bad"' in r["html"]
+
+
+def test_a_provider_error_is_shown_as_not_read_and_sent_to_a_person(tmp_path):
+    def fail(e):
+        e.update(outcome="server_error", raw_reply=None)
+    r = _mutated(tmp_path, fail)
+    assert "sales-invoice-HLB-0119-photo.jpg: Not read: provider error." in r["text"]
+    f = next(x for x in r["result"]["files"] if x.filename == "sales-invoice-HLB-0119-photo.jpg")
+    assert f.verified is None and f.document.extraction_state == "failed_recoverable"
