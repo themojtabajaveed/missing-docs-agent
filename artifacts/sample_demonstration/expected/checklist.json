@@ -128,7 +128,7 @@
     ],
     "decision": null,
     "evidence": [],
-    "explanation": "Not covered: 1 January 2026 to 31 March 2026. A statement that may fill the gap is waiting for a person to check it. The statements accepted so far do not cover every day of the period. statement-jan-feb-2026.pdf: no addressee could be read. statement-jan-mar-2025.pdf: no addressee could be read; dated outside the period.",
+    "explanation": "Nothing has been received for 1 to 31 March 2026. 1 January to 28 February 2026 is covered by a statement waiting for a person to check it. The statements accepted so far do not cover every day of the period. statement-jan-feb-2026.pdf: no addressee could be read. statement-jan-mar-2025.pdf: no addressee could be read; dated outside the period.",
     "flags": [],
     "gap_months": [
      "2026-01",

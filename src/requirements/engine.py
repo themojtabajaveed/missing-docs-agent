@@ -103,6 +103,15 @@ def long_date(d: dt.date) -> str: return f"{d.day} {d.strftime('%B')} {d.year}"
 def range_text(r: Range) -> str: return long_date(r.start) if r.start == r.end else f"{long_date(r.start)} to {long_date(r.end)}"
 
 
+def span_text(r: Range) -> str:
+    """A range said briefly: "1 to 31 March 2026", "1 January to 28 February 2026", or both dates in full across years."""
+    a, b = r.start, r.end
+    if a == b: return long_date(a)
+    if (a.year, a.month) == (b.year, b.month): return f"{a.day} to {long_date(b)}"
+    if a.year == b.year: return f"{a.day} {a.strftime('%B')} to {long_date(b)}"
+    return f"{long_date(a)} to {long_date(b)}"
+
+
 def slug(s: str) -> str:
     out = "".join(c if c.isalnum() else "_" for c in names.tidy(s)).strip("_")
     while "__" in out: out = out.replace("__", "_")
@@ -403,9 +412,20 @@ def explain(r: dict, job: Job) -> str:
         parts.append(f"Complete. Accepted by {who}: {files}." + (" The set was confirmed complete by a practitioner." if r["decision"] else ""))
     elif r["evidence"]:
         parts.append("Accepted so far: " + ", ".join(e["filename"] for e in r["evidence"]) + ".")
-    if r["gaps"]:
-        parts.append("Not covered: " + "; ".join(range_text(Range(dt.date.fromisoformat(g["start"]), dt.date.fromisoformat(g["end"]))) for g in r["gaps"]) + ".")
+    rng = lambda g: Range(dt.date.fromisoformat(g["start"]), dt.date.fromisoformat(g["end"]))
+    unfilled = [rng(g) for g in r.get("nothing_received_for") or []]
+    split = s == "missing" and unfilled and "statements_awaiting_review" in r["reasons"]
+    if split:
+        # a missing item with a statement waiting: say what nothing received covers, and what the waiting statements cover, not one gap
+        waiting = [w for g in r["gaps"] for w in periods.gaps(rng(g), unfilled)]
+        parts.append("Nothing has been received for " + "; ".join(span_text(u) for u in unfilled) + ".")
+        if waiting:
+            parts.append("; ".join(span_text(w) for w in waiting) + (" is covered by a statement waiting for a person to check it." if len(waiting) == 1
+                                                                       else " are covered by statements waiting for a person to check them."))
+    elif r["gaps"]:
+        parts.append("Not covered: " + "; ".join(range_text(rng(g)) for g in r["gaps"]) + ".")
     for c in r["reasons"]:
+        if split and c == "statements_awaiting_review": continue          # said above, with its dates
         if c in REASON_TEXT: parts.append(REASON_TEXT[c])
         elif c.startswith("period_shape:"): parts.append("The job's dates do not fit this kind of period, so nothing is treated as complete until they are corrected or a reason is recorded.")
     for c in r["candidates"]:
