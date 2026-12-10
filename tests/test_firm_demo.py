@@ -97,6 +97,12 @@ def test_a_rehearsal_never_writes_the_real_recording_folder():
 
 
 # ------------------------------------------------------------------ the committed recording, and the demo replaying it
+# Until the one recording is committed, these tests SKIP with this reason. They are not failures: there is nothing yet to check.
+needs_recording = pytest.mark.skipif(not (F.RECORDING / "recording.json").exists(),
+                                     reason="recording not made yet: artifacts/firm_demo/recording/recording.json is made once by scripts/record_firm_demo.py")
+
+
+@needs_recording
 def test_the_recording_is_one_attempt_on_the_official_endpoint_with_this_prompt_and_pack():
     lines = [json.loads(x) for x in (F.RECORDING / "attempts.jsonl").read_text().splitlines()]
     assert [x for x in lines if "started_utc" in x] == lines[:1] and lines[0]["attempt"] == 1 and lines[0]["fake"] is False
@@ -113,6 +119,7 @@ def replay(tmp_path_factory):
     return F.demo(out, "replay")
 
 
+@needs_recording
 def test_the_limits_come_before_any_result(replay):
     text, html = replay["text"], replay["html"]
     assert text.index("WHAT HAS BEEN MEASURED") < text.index("WHAT THIS DEMO DOES NOT SHOW") < text.index("CLIENT ") < text.index("PRESENT:")
@@ -126,12 +133,14 @@ def report_escape(s):
     return escape(s)
 
 
+@needs_recording
 def test_the_replay_writes_the_same_screen_every_time(replay, tmp_path):
     again = F.demo(tmp_path, "replay")
     strip = lambda t: "\n".join(x for x in t.splitlines() if not x.startswith(("This replay took", "Report: ")))
     assert strip(again["text"]) == strip(replay["text"])
 
 
+@needs_recording
 def test_the_tally_states_whether_the_issuer_was_given_as_the_counterparty(replay):
     T, text = replay["tally"], replay["text"]
     assert len(T["sales"]) == 2
@@ -147,6 +156,7 @@ def _mutated(tmp_path, change):
     return F.demo(tmp_path / "out", "replay", rec_dir=d)
 
 
+@needs_recording
 def test_an_issuer_given_as_the_counterparty_is_named_next_to_the_document_and_in_the_tally(tmp_path):
     def swap(e):
         reply = json.loads(e["raw_reply"])
@@ -159,6 +169,7 @@ def test_an_issuer_given_as_the_counterparty_is_named_next_to_the_document_and_i
     assert "issuer given as counterparty" in r["html"] and 'class="bad"' in r["html"]
 
 
+@needs_recording
 def test_a_provider_error_is_shown_as_not_read_and_sent_to_a_person(tmp_path):
     def fail(e):
         e.update(outcome="server_error", raw_reply=None)
