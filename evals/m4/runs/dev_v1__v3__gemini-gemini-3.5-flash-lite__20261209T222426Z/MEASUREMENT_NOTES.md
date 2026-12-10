@@ -8,7 +8,7 @@ v4.2 changes one thing against v4.1: the counterparty and issuer definitions in 
 and counterparty, and that counterparty is never left empty because the name is already under issuer. No check, guard, threshold, label or scoring
 rule changed.
 
-| Measure | Baseline (v3, Oct, current labels) | v4.1 (`…20261209T211520Z`) | v4.2 (this run) |
+| Measure | October v3 run, old fixtures, manifest `d536dfea` (not compared) | v4.1 (`…20261209T211520Z`, manifest `c41b0f64`) | v4.2 (this run, manifest `c41b0f64`) |
 |---|---|---|---|
 | Processed / failed / unsupported | 116 / 0 / 10 | 114 / 2 / 10 | 116 / 0 / 10 |
 | Provider errors | 0 | 2 (HTTP 503) | 0 |
@@ -37,10 +37,14 @@ rule changed.
 
 ## What this measurement does not prove
 
-- It does not recover the baseline: 96/116 against 108/116, and this run does not try again (no v4.3, as instructed).
+- Nothing against the October 108/116: that was manifest `d536dfea`, on the old fixtures, and is not compared with this 96/116 on `c41b0f64`. No further run was made (no v4.3, as instructed).
 - It is not like-for-like: the baseline ran prompt v3 on the old fixtures, and 42 of the documents are different files now.
 - One run, one model, synthetic data, 116 items. The direction rule again changed no type: the heading was right every time.
 - Nothing is approved. The labels are proposals, and no config may run on v4.2 until the owner approves one.
 - Nothing about heldout_v1, which was neither touched nor run.
 - Provider tier: **undetermined.** The key is injected by the proxy and its project is not visible from the session. This note assumes the free
   tier and claims nothing else.
+
+## Correction, 10 Dec 2026
+
+The October column was headed as a baseline and set against this run's figures. It was scored on the old fixtures (manifest v1 `7a159017`, rescored on v2 `d536dfea`), where 42 of the 126 files are different documents, so it is not compared with this run. Each figure in the table now names its manifest. `c41b0f64`, `7ab78317` and `e9beb665` carry identical labels and files; only review records differ. The like-for-like baseline is prompt v3 on the rewritten files: 68/116 (`evals/m4/measurements.json`). No figure changed.
