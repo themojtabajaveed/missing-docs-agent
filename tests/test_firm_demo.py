@@ -10,7 +10,7 @@ Proves, offline (no network, no key):
   - the recorder refuses a second attempt, and a rehearsal never writes the real recording folder;
   - the committed recording is one attempt, on the official endpoint, with this prompt and this pack, and the demo replays it;
   - an issuer given as the counterparty on a sales invoice is named on screen, next to the document and in the tally."""
-import copy, json, pathlib, subprocess, sys
+import copy, json, pathlib, re, subprocess, sys
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -45,7 +45,10 @@ def test_every_measured_number_is_the_reports_number():
     n = a["counts"]["expected_extract"]
     assert f"{a['all_fields']['correct']} of {n} readable test documents" in text
     assert f"Silent errors (accepted with no person, but wrong): {a['review']['silent_errors']}, out of the {a['review']['auto_accepted']} documents" in text
-    assert f"Provider errors: {a['counts']['failed']} of {n} documents got no reading" in text
+    labels = json.loads((F.V43_RUN / "run.json").read_text())["dataset"]["content_sha256"][:16]
+    assert f"Provider errors: {a['counts']['failed']} of {n} documents in the v4.3 run (label set {labels}) got no reading" in text
+    assert f"{a['all_fields']['correct']} of {n} readable test documents ({F.pct(a['all_fields']['correct'], n)}, 95% range" in text
+    assert f"on label set {labels}. Prompt v4.3, one run" in text
     assert f"Sent to a person: {a['review']['needs_review']} of {a['counts']['manifest_total']}" in text
     assert f"{b['all_fields']['correct']} of {b['counts']['expected_extract']} on the labels as they stood then" in text
     assert f"{c['metrics']['all_fields']['correct']} of {c['metrics']['counts']['expected_extract']} on the same replies scored after" in text
@@ -60,7 +63,8 @@ def test_the_like_for_like_baseline_is_the_records_number():
     lines = F.limits_lines(F.measured())
     text = " ".join(lines)
     k, n = r["all_four_fields"]["correct"], r["all_four_fields"]["of"]
-    assert f"these same {r['dataset']['samples']} files and these same approved labels (label set {r['dataset']['content_sha256'][:16]})" in text
+    assert f"these same {r['dataset']['samples']} files and this same label set ({r['dataset']['content_sha256'][:16]}, in which the owner approved " \
+           "the 42 rewritten sales invoices and their new labels)" in text
     assert f"v3, {k} of {n} ({F.pct(k, n)}); prompt v4.3, 106 of 116" in text
     assert f"{r['counterparty_misses']['rewritten_sales_invoices']} of v3's {r['counterparty_misses']['total']} other-party misses" in text
     assert "The target moved; v3 did not regress." in text
@@ -154,7 +158,7 @@ def replay(tmp_path_factory):
 def test_the_limits_come_before_any_result(replay):
     text, html = replay["text"], replay["html"]
     assert text.index("WHAT HAS BEEN MEASURED") < text.index("WHAT THIS DEMO DOES NOT SHOW") < text.index("CLIENT ") < text.index("PRESENT:")
-    assert "REPLAY of the one recorded reading" in text and "A DRAFT prompt: not approved" in text
+    assert "REPLAY of the one recorded reading" in text and "Draft prompt, not yet approved" in text
     assert html.index("data-limits") < html.index('id="h-checklist"')
     for line in F.limits_lines(replay["measured"]): assert report_escape(line) in html
 
@@ -208,3 +212,32 @@ def test_a_provider_error_is_shown_as_not_read_and_sent_to_a_person(tmp_path):
     assert "sales-invoice-HLB-0119-photo.jpg: Not read: provider error." in r["text"]
     f = next(x for x in r["result"]["files"] if x.filename == "sales-invoice-HLB-0119-photo.jpg")
     assert f.verified is None and f.document.extraction_state == "failed_recoverable"
+
+
+# ============================================================================================ the draft status, on the screen a prospect sees
+PROSPECT_LINE = ("This demo ran on a draft of the prompt. The prompt has not been signed off by the product's own review step yet, so treat these "
+                 "answers as a demo, not the released product.")
+READER_LINE = ("Reader: prompt v4.3 (sha256 1c00bad3f2ac) on gemini-3.5-flash-lite. Draft prompt, not yet approved by the product's own approval "
+               "gate.")
+DEMO_REPLAY_STATEMENT = ("DEMO REPLAY APPROVAL, NOT A PRODUCT APPROVAL: for the v4.3 draft config (run 20261210T033204Z), given only in the "
+                         "throwaway demo database scripts/build_sample_demo.py builds and deletes.")
+
+
+def test_the_draft_status_is_on_the_rendered_screen_and_the_demo_approval_says_it_is_not_a_product_approval(replay):
+    """Both halves, no exemption. The two agreed sentences, word for word, on the screen as rendered (the terminal text with its line wrapping
+    undone, and the HTML report as a browser shows it), never read from the source constants; and the sample demo snapshot's approval
+    details carry the demo-replay statement word for word. If either sentence is softened, or the statement is dropped, this fails."""
+    from html import unescape
+    flat = lambda t: " ".join(t.split())
+    screen = flat(replay["text"])
+    report = flat(unescape(re.sub(r"<[^>]+>", " ", replay["html"])))
+    for where, text in (("screen", screen), ("report", report)):
+        assert PROSPECT_LINE in text, f"{where}: the prospect-facing draft sentence is not on it word for word"
+        assert READER_LINE in text, f"{where}: the reader line is not on it word for word"
+        for old in ("A DRAFT prompt: not approved", "v4.3 is a draft prompt: it has not passed"):
+            assert old not in text, f"{where}: the replaced wording is still on it: {old}"
+    snap = json.loads((ROOT / "src" / "public" / "demo_snapshot" / "index.json").read_text())
+    ap = snap["approval"]
+    assert ap["statement"] == DEMO_REPLAY_STATEMENT
+    assert ap["eval_run_id"] == "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T033204Z" and ap["prompt_version"] == "v4.3"
+    assert "No model is called in this build" in ap["note"] and "has not passed the product's own approval gate" in ap["note"]

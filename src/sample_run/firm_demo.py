@@ -73,6 +73,9 @@ def measured() -> dict:
         if any(f["id"] == row.get("id") for f in failed): statuses[row["id"]] = [e.get("http_status") for e in row.get("events", [])]
     ocr = m["by_category"]["ocr_noise"]
     r = json.loads(V3_BASELINE.read_text())
+    labels = runa["dataset"]["content_sha256"][:16]
+    man = json.loads((ROOT / "data" / "eval" / "manifests" / "history" / f"{runa['dataset']['name']}@{labels}.json").read_text())
+    approved = [d for ch in man["label_changes"] for d in ch.get("rewritten_documents") or [] if d.get("decided_by")]
     wrong = [w for w, ok in (("it names another run", r["same_files_and_labels_as_run"] == a["meta"]["run_id"]),
                              ("its label set is not the v4.3 run's", r["dataset"]["content_sha256"] == runa["dataset"]["content_sha256"]),
                              ("its file count is not the v4.3 run's", r["dataset"]["samples"] == m["counts"]["manifest_total"]),
@@ -81,7 +84,7 @@ def measured() -> dict:
     if wrong: raise Refused([f"Refused: the like-for-like v3 record ({V3_BASELINE.name}) is not comparable: " + "; ".join(wrong) + "."])
     return {
         "v43": {"run": a["meta"]["run_id"], "date": a["meta"]["created_utc"][:10], "prompt": a["meta"]["prompt"], "model": a["meta"]["model_ids"],
-                "labels": runa["dataset"]["content_sha256"][:16], "total": m["counts"]["manifest_total"], "readable": m["counts"]["expected_extract"],
+                "labels": labels, "approved_rewrites": len(approved), "total": m["counts"]["manifest_total"], "readable": m["counts"]["expected_extract"],
                 "refused_ok": m["counts"]["expected_unsupported_handled_correctly"], "four": m["all_fields"]["correct"],
                 "ci": m["all_fields"]["end_to_end_ci95"], "silent": m["review"]["silent_errors"], "auto": m["review"]["auto_accepted"],
                 "to_person": m["review"]["needs_review"], "provider_errors": len(failed), "provider_statuses": statuses,
@@ -107,8 +110,10 @@ def limits_lines(M: dict) -> list[str]:
         f"Test set: {a['total']} made-up documents (sales invoices, purchase invoices, receipts and some junk). {a['readable']} can be read; "
         f"the other {a['total'] - a['readable']} are unreadable on purpose and were all refused correctly. Bank statements are not in it.",
         f"All four fields right (kind, date, total, other party): {a['four']} of {a['readable']} readable test documents "
-        f"({pct(a['four'], a['readable'])}, 95% range {lo}-{hi}%). Prompt v4.3, one run, {long_date(dt.date.fromisoformat(a['date']))}.",
-        f"Like for like, on these same {s['files']} files and these same approved labels (label set {a['labels']}): the product's current prompt, "
+        f"({pct(a['four'], a['readable'])}, 95% range {lo}-{hi}%), on label set {a['labels']}. Prompt v4.3, one run, "
+        f"{long_date(dt.date.fromisoformat(a['date']))}.",
+        f"Like for like, on these same {s['files']} files and this same label set ({a['labels']}, in which the owner approved the "
+        f"{a['approved_rewrites']} rewritten sales invoices and their new labels): the product's current prompt, "
         f"v3, {s['four'][0]} of {s['four'][1]} ({pct(*s['four'])}); prompt v4.3, {a['four']} of {a['readable']}. {s['cp_sales']} of v3's "
         f"{s['cp_misses']} other-party misses are the rewritten sales invoices, where v3 named the client as the other party: v3 has no issuer "
         "field, so it cannot follow the new convention. The target moved; v3 did not regress.",
@@ -117,7 +122,8 @@ def limits_lines(M: dict) -> list[str]:
         "repository: the figures come from a committed record of the owner's measurement.",
         f"Silent errors (accepted with no person, but wrong): {a['silent']}, out of the {a['auto']} documents the product would have accepted "
         f"without a person. {a['auto']} is a small number.",
-        f"Provider errors: {a['provider_errors']} of {a['readable']} documents got no reading at all (the provider answered {err}). "
+        f"Provider errors: {a['provider_errors']} of {a['readable']} documents in the v4.3 run (label set {a['labels']}) got no reading at all "
+        f"(the provider answered {err}). "
         f"It counts as wrong in the {a['four']}. In this demo a provider error shows as “not read: provider error” and goes to a person.",
         f"Sent to a person: {a['to_person']} of {a['total']} ({pct(a['to_person'], a['total'])}). That is the real workload, by design.",
         f"Weakest: OCR-damaged text, {a['ocr'][0]} of {a['ocr'][1]} right: damaged names are copied as printed.",
@@ -126,9 +132,10 @@ def limits_lines(M: dict) -> list[str]:
         f"The product's current prompt (v3), one run, {long_date(dt.date.fromisoformat(b['date']))}, on an OLDER version of these files: "
         f"{b['stored'][0]} of {b['stored'][1]} on the labels as they stood then (label set {b['stored_labels']}); "
         f"{b['corrected'][0]} of {b['corrected'][1]} on the same replies scored after two junk-document labels were corrected on "
-        f"{long_date(dt.date.fromisoformat(b['corrected_on']))} (label set {b['corrected_labels']}).",
+        f"{long_date(dt.date.fromisoformat(b['corrected_on']))} (label set {b['corrected_labels']}). The two are on different label sets, so they "
+        "are not compared with each other.",
         "Those two October figures come from older files and other label sets, so neither is compared with the like-for-like pair above.",
-        "v4.3 is a draft prompt: it has not passed the product's own approval gate.",
+        "This demo ran on a draft of the prompt. The prompt has not been signed off by the product's own review step yet, so treat these answers as a demo, not the released product.",
         "All of it: made-up documents, labels written by the generator (the sales-invoice labels approved by the owner), one run each, the held-out "
         "set never run, the Gemini account tier undetermined.",
     ]
@@ -304,7 +311,7 @@ def sections(result: dict) -> dict:
 
 def mode_line(mode: str, rec: dict | None, M: dict) -> list[str]:
     a = M["v43"]
-    reader = (f"Reader: prompt {prompt.PROMPT_VERSION} (sha256 {prompt.PROMPT_SHA256[:12]}) on {MODEL_ID}. A DRAFT prompt: not approved by the "
+    reader = (f"Reader: prompt {prompt.PROMPT_VERSION} (sha256 {prompt.PROMPT_SHA256[:12]}) on {MODEL_ID}. Draft prompt, not yet approved by the "
               "product's own approval gate.")
     if mode == "replay" and rec.get("endpoint") != "official":
         return [f"REHEARSAL: {rec['label']}. Nothing here is a model's reading.", reader]

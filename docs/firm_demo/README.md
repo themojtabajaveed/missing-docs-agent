@@ -30,8 +30,9 @@ Live exits with code 1 if any document's issuer was given as its counterparty, s
 1. A banner, then the mode: **REPLAY** of the one recorded reading (with its date and commit) or **LIVE**, and the reader: prompt v4.3 on
    gemini-3.5-flash-lite, marked as a draft prompt that has not passed the product's own approval gate.
 2. **What has been measured**, read at run time from the committed evaluation reports and one committed record (nothing is typed in):
-   the four-field figure with its denominator and range, and directly under it **the like-for-like baseline**: prompt v3 scores 68/116 on
-   these same 126 files and these same approved labels, where v4.3 scores 106/116. 40 of v3's 48 counterparty misses are the rewritten
+   the four-field figure with its denominator and range, and directly under it **the like-for-like baseline** on these same 126 files: on
+   label set `7ab7831761d04d98`, prompt v3 scores 68/116 and v4.3 scores 106/116. In that label set the owner approved the 42 rewritten
+   sales invoices and their new labels. 40 of v3's 48 counterparty misses are the rewritten
    sales invoices, where v3 named the client as the counterparty: v3 has no issuer field, so it cannot follow the new convention. The
    target moved; v3 did not regress. That v3 run had six transient HTTP 503s, each answered by the harness's one built-in retry, and zero
    failed documents; the owner approved it as a measurement on 10 Dec 2026. Its run files are not in this repository: the demo reads it from
