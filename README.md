@@ -69,6 +69,7 @@ Three clients are complete; six have planned gaps: missing months of bank statem
 
 ## Run it
 Requires Python 3.12 (pinned in `.python-version`).
+Run `make setup-clamav` from inside the repository, since make cannot find a Makefile from the folder above it.
 
     make setup                               # virtualenv + hashed lockfile
     pip install --require-hashes -r requirements.lock   # runtime packages only, hashed, at the tested versions (tests/test_lockfiles.py keeps it in step)
