@@ -1,0 +1,2921 @@
+{
+ "source": {
+  "pipeline": "evals/offer_a_end_to_end/results/pipeline.json",
+  "created_utc": "2026-10-22T16:44:06+00:00",
+  "model": "gemini:gemini-3.5-flash-lite (prompt v3, schema 3)",
+  "scanner": "FakeScanner (ClamAV not installed in this sandbox)",
+  "manifest_version": 2,
+  "manifest_content_sha256": "d536dfea97925c0817495ba4bf50491badf2257be7eee89fb135df5389a85d7c"
+ },
+ "synthetic": {
+  "documents_in": 126,
+  "accounting": {
+   "unsupported": 76,
+   "processed": 49,
+   "failed": 1
+  },
+  "reconciled": true,
+  "refusals_by_format_reason": {
+   "docx:archive_refused": 1,
+   "jpg:corrupt_file": 1,
+   "pdf:archive_refused": 1,
+   "pdf:corrupt_file": 1,
+   "pdf:encrypted_pdf": 2,
+   "pdf:too_many_pages": 1,
+   "png:corrupt_file": 1,
+   "png:unsupported_type": 1,
+   "txt:executable_refused": 1,
+   "txt:unsupported_type": 66
+  },
+  "expected_unsupported_refused": {
+   "k": 10,
+   "n": 10,
+   "rate": 1.0,
+   "text": "10/10 = 100.0%"
+  },
+  "expected_extractable_processed": {
+   "k": 49,
+   "n": 116,
+   "rate": 0.4224,
+   "text": "49/116 = 42.2%"
+  },
+  "extraction_states": {
+   "needs_review": 49
+  },
+  "fields": {
+   "doc_type": {
+    "correct_value": 49
+   },
+   "date": {
+    "correct_value": 49
+   },
+   "total": {
+    "correct_value": 49
+   },
+   "counterparty": {
+    "correct_value": 49
+   },
+   "addressed_to": {
+    "correct_value": 48,
+    "wrong_value": 1
+   }
+  },
+  "verified_but_wrong": {},
+  "fields_extracted_vs_expected_on_processed": {
+   "expected_non_null": 245,
+   "extracted_non_null": 245,
+   "correct": 244
+  },
+  "fields_expected_on_all_extractable_docs": 550,
+  "all_fields_correct": {
+   "k": 48,
+   "n": 49,
+   "rate": 0.9796,
+   "text": "48/49 = 98.0%"
+  },
+  "routing_default_policy": {
+   "auto_accepted": {
+    "k": 0,
+    "n": 49,
+    "rate": 0.0,
+    "text": "0/49 = 0.0%"
+   },
+   "auto_accepted_correct": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "text": "0/0"
+   },
+   "routed_to_human_review": {
+    "k": 49,
+    "n": 49,
+    "rate": 1.0,
+    "text": "49/49 = 100.0%"
+   },
+   "silent_errors": {
+    "k": 0,
+    "n": 126,
+    "rate": 0.0,
+    "text": "0/126 = 0.0%"
+   },
+   "silent_error_ids": [],
+   "auto_accepted_ids": []
+  },
+  "routing_auto_accept_policy": {
+   "auto_accepted": {
+    "k": 3,
+    "n": 49,
+    "rate": 0.0612,
+    "text": "3/49 = 6.1%"
+   },
+   "auto_accepted_correct": {
+    "k": 3,
+    "n": 3,
+    "rate": 1.0,
+    "text": "3/3 = 100.0%"
+   },
+   "routed_to_human_review": {
+    "k": 46,
+    "n": 49,
+    "rate": 0.9388,
+    "text": "46/49 = 93.9%"
+   },
+   "silent_errors": {
+    "k": 0,
+    "n": 126,
+    "rate": 0.0,
+    "text": "0/126 = 0.0%"
+   },
+   "silent_error_ids": [],
+   "auto_accepted_ids": [
+    "dev-042",
+    "dev-049",
+    "dev-056"
+   ]
+  },
+  "wrong_period": {
+   "processed_wrong_period_docs": 35,
+   "used_as_evidence": [],
+   "flagged_outside_period": 35,
+   "held_for_other_problems": 0,
+   "not_a_candidate": [],
+   "in_period_docs_with_a_date": 14,
+   "in_period_wrongly_flagged_outside": []
+  },
+  "seconds_per_document_all": {
+   "n": 126,
+   "min": 0.273,
+   "median": 0.367,
+   "max": 351.716
+  },
+  "seconds_per_document_processed": {
+   "n": 49,
+   "min": 7.214,
+   "median": 25.31,
+   "max": 311.267
+  },
+  "by_category": {
+   "ambiguous_date": {
+    "n": 6,
+    "unsupported": 6
+   },
+   "british_text": {
+    "n": 8,
+    "unsupported": 8
+   },
+   "clean": {
+    "n": 14,
+    "unsupported": 14
+   },
+   "junk": {
+    "n": 6,
+    "unsupported": 6
+   },
+   "null_date": {
+    "n": 4,
+    "unsupported": 4
+   },
+   "null_total": {
+    "n": 4,
+    "unsupported": 4
+   },
+   "numeric_date": {
+    "n": 8,
+    "unsupported": 8
+   },
+   "ocr_noise": {
+    "n": 10,
+    "unsupported": 10
+   },
+   "pdf_multipage": {
+    "n": 6,
+    "processed": 5,
+    "failed": 1,
+    "needs_review": 5,
+    "all_fields_correct": 5
+   },
+   "pdf_scanned": {
+    "n": 8,
+    "processed": 8,
+    "needs_review": 8,
+    "all_fields_correct": 7
+   },
+   "pdf_text": {
+    "n": 10,
+    "processed": 10,
+    "needs_review": 10,
+    "all_fields_correct": 10
+   },
+   "photo_jpeg": {
+    "n": 10,
+    "processed": 10,
+    "needs_review": 10,
+    "all_fields_correct": 10
+   },
+   "photo_png": {
+    "n": 10,
+    "processed": 10,
+    "needs_review": 10,
+    "all_fields_correct": 10
+   },
+   "unsupported": {
+    "n": 10,
+    "unsupported": 10
+   },
+   "wrong_client": {
+    "n": 6,
+    "unsupported": 3,
+    "processed": 3,
+    "needs_review": 3,
+    "all_fields_correct": 3
+   },
+   "wrong_year": {
+    "n": 6,
+    "unsupported": 3,
+    "processed": 3,
+    "needs_review": 3,
+    "all_fields_correct": 3
+   }
+  },
+  "checklists": {
+   "default": {
+    "synthetic:2025-04-01": {
+     "complete": 0,
+     "missing": 0,
+     "unclear": 3,
+     "not_applicable": 3,
+     "waived": 0
+    },
+    "synthetic:2025-07-01": {
+     "complete": 0,
+     "missing": 2,
+     "unclear": 1,
+     "not_applicable": 3,
+     "waived": 0
+    },
+    "synthetic:2025-10-01": {
+     "complete": 0,
+     "missing": 2,
+     "unclear": 1,
+     "not_applicable": 3,
+     "waived": 0
+    },
+    "synthetic:2026-01-01": {
+     "complete": 0,
+     "missing": 1,
+     "unclear": 2,
+     "not_applicable": 3,
+     "waived": 0
+    },
+    "govuk:2025-10-01": {
+     "complete": 0,
+     "missing": 3,
+     "unclear": 0,
+     "not_applicable": 3,
+     "waived": 0
+    }
+   },
+   "auto_accept": {
+    "synthetic:2025-04-01": {
+     "complete": 0,
+     "missing": 0,
+     "unclear": 3,
+     "not_applicable": 3,
+     "waived": 0
+    },
+    "synthetic:2025-07-01": {
+     "complete": 0,
+     "missing": 2,
+     "unclear": 1,
+     "not_applicable": 3,
+     "waived": 0
+    },
+    "synthetic:2025-10-01": {
+     "complete": 0,
+     "missing": 2,
+     "unclear": 1,
+     "not_applicable": 3,
+     "waived": 0
+    },
+    "synthetic:2026-01-01": {
+     "complete": 0,
+     "missing": 1,
+     "unclear": 2,
+     "not_applicable": 3,
+     "waived": 0
+    },
+    "govuk:2025-10-01": {
+     "complete": 0,
+     "missing": 3,
+     "unclear": 0,
+     "not_applicable": 3,
+     "waived": 0
+    }
+   }
+  },
+  "drafts": {
+   "synthetic:2025-04-01": {
+    "status_code": 409,
+    "subject": null,
+    "items": [],
+    "approved_or_sent": false,
+    "recipient": null
+   },
+   "synthetic:2025-07-01": {
+    "status_code": 201,
+    "subject": "Documents still needed for 1 July 2025 to 30 September 2025",
+    "items": [
+     "sales_invoices",
+     "bank_statements@main_current_account"
+    ],
+    "approved_or_sent": false,
+    "recipient": "accounts@marlowe-dev-trading.example.test"
+   },
+   "synthetic:2025-10-01": {
+    "status_code": 201,
+    "subject": "Documents still needed for 1 October 2025 to 31 December 2025",
+    "items": [
+     "purchase_invoices",
+     "bank_statements@main_current_account"
+    ],
+    "approved_or_sent": false,
+    "recipient": "accounts@marlowe-dev-trading.example.test"
+   },
+   "synthetic:2026-01-01": {
+    "status_code": 201,
+    "subject": "Documents still needed for 1 January 2026 to 31 March 2026",
+    "items": [
+     "bank_statements@main_current_account"
+    ],
+    "approved_or_sent": false,
+    "recipient": "accounts@marlowe-dev-trading.example.test"
+   },
+   "govuk:2025-10-01": {
+    "status_code": 201,
+    "subject": "Documents still needed for 1 October 2025 to 31 December 2025",
+    "items": [
+     "sales_invoices",
+     "purchase_invoices",
+     "bank_statements@main_current_account"
+    ],
+    "approved_or_sent": false,
+    "recipient": "accounts@govuk-stress.example.test"
+   }
+  },
+  "queue": [
+   {
+    "title": "VAT Apr-Jun 2025 - Marlowe Dev Trading (SYNTHETIC)",
+    "lane": "needs_decision",
+    "group": "needs_decision",
+    "exception": "unreadable_document"
+   },
+   {
+    "title": "VAT Jul-Sep 2025 - Marlowe Dev Trading (SYNTHETIC)",
+    "lane": "needs_decision",
+    "group": "needs_decision",
+    "exception": "wrong_period"
+   },
+   {
+    "title": "VAT Oct-Dec 2025 - Marlowe Dev Trading (SYNTHETIC)",
+    "lane": "needs_decision",
+    "group": "needs_decision",
+    "exception": "wrong_period"
+   },
+   {
+    "title": "VAT Jan-Mar 2026 - Marlowe Dev Trading (SYNTHETIC)",
+    "lane": "needs_decision",
+    "group": "needs_decision",
+    "exception": "wrong_period"
+   },
+   {
+    "title": "VAT Oct-Dec 2025 - GOV.UK stress test",
+    "lane": "needs_decision",
+    "group": "needs_decision",
+    "exception": "awaiting_approval"
+   }
+  ]
+ },
+ "govuk": {
+  "documents_in": 17,
+  "fetched_as_is": 9,
+  "derived_renderings": 8,
+  "rows": [
+   {
+    "id": "keeping-vat-records",
+    "kind": "fetched",
+    "intake": "rejected",
+    "reason": "unsupported_type",
+    "pages": null,
+    "extraction_state": null,
+    "doc_type": null,
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 0.319
+   },
+   {
+    "id": "p45-p60-p11d",
+    "kind": "fetched",
+    "intake": "rejected",
+    "reason": "unsupported_type",
+    "pages": null,
+    "extraction_state": null,
+    "doc_type": null,
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 0.316
+   },
+   {
+    "id": "sa302",
+    "kind": "fetched",
+    "intake": "rejected",
+    "reason": "unsupported_type",
+    "pages": null,
+    "extraction_state": null,
+    "doc_type": null,
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 0.347
+   },
+   {
+    "id": "vat-notice-700",
+    "kind": "fetched",
+    "intake": "rejected",
+    "reason": "unsupported_type",
+    "pages": null,
+    "extraction_state": null,
+    "doc_type": null,
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 0.42
+   },
+   {
+    "id": "self-assessment-tax-returns",
+    "kind": "fetched",
+    "intake": "rejected",
+    "reason": "unsupported_type",
+    "pages": null,
+    "extraction_state": null,
+    "doc_type": null,
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 0.433
+   },
+   {
+    "id": "sa102-page",
+    "kind": "fetched",
+    "intake": "rejected",
+    "reason": "unsupported_type",
+    "pages": null,
+    "extraction_state": null,
+    "doc_type": null,
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 0.368
+   },
+   {
+    "id": "sa103s-page",
+    "kind": "fetched",
+    "intake": "rejected",
+    "reason": "unsupported_type",
+    "pages": null,
+    "extraction_state": null,
+    "doc_type": null,
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 0.336
+   },
+   {
+    "id": "vat68-page",
+    "kind": "fetched",
+    "intake": "rejected",
+    "reason": "unsupported_type",
+    "pages": null,
+    "extraction_state": null,
+    "doc_type": null,
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 0.323
+   },
+   {
+    "id": "sa102-api",
+    "kind": "fetched",
+    "intake": "rejected",
+    "reason": "csv_invalid",
+    "pages": null,
+    "extraction_state": null,
+    "doc_type": null,
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 0.329
+   },
+   {
+    "id": "keeping-vat-records.rendered",
+    "kind": "derived",
+    "intake": "clean",
+    "reason": null,
+    "pages": 7,
+    "extraction_state": "extracted",
+    "doc_type": "other",
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 63.759
+   },
+   {
+    "id": "p45-p60-p11d.rendered",
+    "kind": "derived",
+    "intake": "clean",
+    "reason": null,
+    "pages": 3,
+    "extraction_state": "extracted",
+    "doc_type": "other",
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 19.637
+   },
+   {
+    "id": "sa102-page.rendered",
+    "kind": "derived",
+    "intake": "clean",
+    "reason": null,
+    "pages": 5,
+    "extraction_state": "extracted",
+    "doc_type": "other",
+    "values_reported": {
+     "counterparty": "HM Revenue & Customs"
+    },
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 20.693
+   },
+   {
+    "id": "sa103s-page.rendered",
+    "kind": "derived",
+    "intake": "clean",
+    "reason": null,
+    "pages": 5,
+    "extraction_state": "extracted",
+    "doc_type": "other",
+    "values_reported": {
+     "counterparty": "HM Revenue & Customs",
+     "document_date": "2026-04-06"
+    },
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 21.857
+   },
+   {
+    "id": "sa302.rendered",
+    "kind": "derived",
+    "intake": "clean",
+    "reason": null,
+    "pages": 3,
+    "extraction_state": "extracted",
+    "doc_type": "other",
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 20.15
+   },
+   {
+    "id": "self-assessment-tax-returns.rendered",
+    "kind": "derived",
+    "intake": "clean",
+    "reason": null,
+    "pages": 3,
+    "extraction_state": "extracted",
+    "doc_type": "other",
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 21.151
+   },
+   {
+    "id": "vat-notice-700.rendered",
+    "kind": "derived",
+    "intake": "rejected",
+    "reason": "too_many_pages",
+    "pages": null,
+    "extraction_state": null,
+    "doc_type": null,
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 0.43
+   },
+   {
+    "id": "vat68-page.rendered",
+    "kind": "derived",
+    "intake": "clean",
+    "reason": null,
+    "pages": 3,
+    "extraction_state": "extracted",
+    "doc_type": "other",
+    "values_reported": {},
+    "used_as_evidence_default": false,
+    "used_as_evidence_auto": false,
+    "seconds": 30.677
+   }
+  ],
+  "seconds": {
+   "n": 17,
+   "min": 0.316,
+   "median": 0.43,
+   "max": 63.759
+  }
+ },
+ "evalkit_today": {
+  "run": "evalkit_dev_v1__v3__offer_a_20261022",
+  "manifest_version": 2,
+  "counts": {
+   "manifest_total": 126,
+   "processed": 98,
+   "failed": 18,
+   "unsupported": 10
+  },
+  "all_fields": {
+   "conditional": 0.9592,
+   "conditional_ci95": [
+    0.8997,
+    0.984
+   ],
+   "correct": 94,
+   "end_to_end": 0.8103,
+   "end_to_end_ci95": [
+    0.7295,
+    0.8713
+   ]
+  },
+  "auto_accepted": 11,
+  "needs_review": 115,
+  "review_rate": 0.9127,
+  "silent_errors": 0,
+  "silent_error_ids": [],
+  "latency": {
+   "max_ms": 62710.3,
+   "mean_ms": 30828.9,
+   "n": 116,
+   "p50_ms": 24703.2,
+   "p95_ms": 62567.6
+  },
+  "failures": [
+   {
+    "category": "clean",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-005",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "british_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-020",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "numeric_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-023",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "numeric_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-025",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "numeric_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-028",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "numeric_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-030",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-031",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-035",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-036",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-039",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-040",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-041",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-044",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-045",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-049",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_multipage",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-053",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_jpeg",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-080",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_jpeg",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-083",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "unsupported",
+    "detail": "OSError: image file is truncated",
+    "expected": "unsupported",
+    "id": "dev-117",
+    "reason": "corrupt_file",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'PK\\x03\\x04'",
+    "expected": "unsupported",
+    "id": "dev-118",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "",
+    "expected": "unsupported",
+    "id": "dev-119",
+    "reason": "encrypted_pdf",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "PdfStreamError: Stream has ended unexpectedly",
+    "expected": "unsupported",
+    "id": "dev-120",
+    "reason": "corrupt_file",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'GIF8'",
+    "expected": "unsupported",
+    "id": "dev-121",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "21 pages > 20",
+    "expected": "unsupported",
+    "id": "dev-122",
+    "reason": "too_many_pages",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "OSError: image file is truncated (30 bytes not processed)",
+    "expected": "unsupported",
+    "id": "dev-123",
+    "reason": "corrupt_file",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "",
+    "expected": "unsupported",
+    "id": "dev-124",
+    "reason": "encrypted_pdf",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'PK\\x03\\x04'",
+    "expected": "unsupported",
+    "id": "dev-125",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'\\x7fELF'",
+    "expected": "unsupported",
+    "id": "dev-126",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   }
+  ],
+  "fields": {
+   "counterparty": {
+    "correct": 94
+   },
+   "counterparty_as_printed": {
+    "correct": 98
+   },
+   "date": {
+    "correct": 98
+   },
+   "doc_type": {
+    "correct": 98
+   },
+   "total": {
+    "correct": 98
+   }
+  },
+  "v3_states": {
+   "extracted": 17,
+   "needs_review": 81
+  }
+ },
+ "evalkit_earlier_v3": {
+  "run": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z",
+  "manifest_version": 1,
+  "counts": {
+   "manifest_total": 126,
+   "processed": 116,
+   "failed": 0,
+   "unsupported": 10
+  },
+  "all_fields": {
+   "conditional": 0.9138,
+   "conditional_ci95": [
+    0.8486,
+    0.9525
+   ],
+   "correct": 106,
+   "end_to_end": 0.9138,
+   "end_to_end_ci95": [
+    0.8486,
+    0.9525
+   ]
+  },
+  "auto_accepted": 12,
+  "needs_review": 114,
+  "review_rate": 0.9048,
+  "silent_errors": 0,
+  "silent_error_ids": [],
+  "latency": {
+   "max_ms": 24412.4,
+   "mean_ms": 2228.8,
+   "n": 116,
+   "p50_ms": 1709.2,
+   "p95_ms": 3123.1
+  },
+  "failures": [
+   {
+    "category": "unsupported",
+    "detail": "OSError: image file is truncated",
+    "expected": "unsupported",
+    "id": "dev-117",
+    "reason": "corrupt_file",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'PK\\x03\\x04'",
+    "expected": "unsupported",
+    "id": "dev-118",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "",
+    "expected": "unsupported",
+    "id": "dev-119",
+    "reason": "encrypted_pdf",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "PdfStreamError: Stream has ended unexpectedly",
+    "expected": "unsupported",
+    "id": "dev-120",
+    "reason": "corrupt_file",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'GIF8'",
+    "expected": "unsupported",
+    "id": "dev-121",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "21 pages > 20",
+    "expected": "unsupported",
+    "id": "dev-122",
+    "reason": "too_many_pages",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "OSError: image file is truncated (30 bytes not processed)",
+    "expected": "unsupported",
+    "id": "dev-123",
+    "reason": "corrupt_file",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "",
+    "expected": "unsupported",
+    "id": "dev-124",
+    "reason": "encrypted_pdf",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'PK\\x03\\x04'",
+    "expected": "unsupported",
+    "id": "dev-125",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'\\x7fELF'",
+    "expected": "unsupported",
+    "id": "dev-126",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   }
+  ],
+  "fields": {
+   "counterparty": {
+    "correct": 106
+   },
+   "counterparty_as_printed": {
+    "correct": 114
+   },
+   "date": {
+    "correct": 116
+   },
+   "doc_type": {
+    "correct": 116
+   },
+   "total": {
+    "correct": 116
+   }
+  },
+  "v3_states": {
+   "extracted": 18,
+   "needs_review": 98
+  }
+ },
+ "evalkit_earlier_v2": {
+  "run": "dev_v1__gemini-gemini-3.5-flash-lite__20261012T041429Z",
+  "manifest_version": 1,
+  "counts": {
+   "manifest_total": 126,
+   "processed": 116,
+   "failed": 0,
+   "unsupported": 10
+  },
+  "all_fields": {
+   "conditional": 0.9138,
+   "conditional_ci95": [
+    0.8486,
+    0.9525
+   ],
+   "correct": 106,
+   "end_to_end": 0.9138,
+   "end_to_end_ci95": [
+    0.8486,
+    0.9525
+   ]
+  },
+  "auto_accepted": 90,
+  "needs_review": 36,
+  "review_rate": 0.2857,
+  "silent_errors": 14,
+  "silent_error_ids": [
+   "dev-031",
+   "dev-032",
+   "dev-033",
+   "dev-034",
+   "dev-036",
+   "dev-038",
+   "dev-039",
+   "dev-040",
+   "dev-085",
+   "dev-086",
+   "dev-087",
+   "dev-088",
+   "dev-089",
+   "dev-090"
+  ],
+  "latency": {
+   "max_ms": 2269.5,
+   "mean_ms": 1447.7,
+   "n": 116,
+   "p50_ms": 1305.7,
+   "p95_ms": 2015.5
+  },
+  "failures": [
+   {
+    "category": "unsupported",
+    "detail": "OSError: image file is truncated",
+    "expected": "unsupported",
+    "id": "dev-117",
+    "reason": "corrupt_file",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'PK\\x03\\x04'",
+    "expected": "unsupported",
+    "id": "dev-118",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "",
+    "expected": "unsupported",
+    "id": "dev-119",
+    "reason": "encrypted_pdf",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "PdfStreamError: Stream has ended unexpectedly",
+    "expected": "unsupported",
+    "id": "dev-120",
+    "reason": "corrupt_file",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'GIF8'",
+    "expected": "unsupported",
+    "id": "dev-121",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "21 pages > 20",
+    "expected": "unsupported",
+    "id": "dev-122",
+    "reason": "too_many_pages",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "OSError: image file is truncated (30 bytes not processed)",
+    "expected": "unsupported",
+    "id": "dev-123",
+    "reason": "corrupt_file",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "",
+    "expected": "unsupported",
+    "id": "dev-124",
+    "reason": "encrypted_pdf",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'PK\\x03\\x04'",
+    "expected": "unsupported",
+    "id": "dev-125",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'\\x7fELF'",
+    "expected": "unsupported",
+    "id": "dev-126",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   }
+  ],
+  "fields": {
+   "counterparty": {
+    "correct": 106
+   },
+   "counterparty_as_printed": {
+    "correct": 114
+   },
+   "date": {
+    "correct": 116
+   },
+   "doc_type": {
+    "correct": 116
+   },
+   "total": {
+    "correct": 116
+   }
+  }
+ },
+ "per_document": [
+  {
+   "doc_id": "dev-041",
+   "category": "pdf_text",
+   "job_quarter": "2025-04-01..2025-06-30",
+   "labelled_date": "2025-06-04",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.023,
+    "intake": 0.611,
+    "extraction": 80.031,
+    "total": 80.665
+   }
+  },
+  {
+   "doc_id": "dev-042",
+   "category": "pdf_text",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2025-07-23",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [
+    "purchase_invoices"
+   ],
+   "auto_on_correct": [
+    true
+   ],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "awaiting_review"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.037,
+    "intake": 0.743,
+    "extraction": 7.537,
+    "total": 8.316
+   }
+  },
+  {
+   "doc_id": "dev-043",
+   "category": "pdf_text",
+   "job_quarter": "2025-10-01..2025-12-31",
+   "labelled_date": "2025-07-25",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.024,
+    "intake": 0.672,
+    "extraction": 9.767,
+    "total": 10.463
+   }
+  },
+  {
+   "doc_id": "dev-044",
+   "category": "pdf_text",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2026-02-08",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.028,
+    "intake": 0.59,
+    "extraction": 58.534,
+    "total": 59.152
+   }
+  },
+  {
+   "doc_id": "dev-045",
+   "category": "pdf_text",
+   "job_quarter": "2025-04-01..2025-06-30",
+   "labelled_date": "2025-11-02",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.024,
+    "intake": 0.647,
+    "extraction": 7.049,
+    "total": 7.72
+   }
+  },
+  {
+   "doc_id": "dev-046",
+   "category": "pdf_text",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2025-06-21",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.032,
+    "intake": 0.726,
+    "extraction": 38.134,
+    "total": 38.891
+   }
+  },
+  {
+   "doc_id": "dev-047",
+   "category": "pdf_text",
+   "job_quarter": "2025-10-01..2025-12-31",
+   "labelled_date": "2025-12-10",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.033,
+    "intake": 0.699,
+    "extraction": 7.347,
+    "total": 8.079
+   }
+  },
+  {
+   "doc_id": "dev-048",
+   "category": "pdf_text",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2025-12-09",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.023,
+    "intake": 0.721,
+    "extraction": 39.264,
+    "total": 40.008
+   }
+  },
+  {
+   "doc_id": "dev-049",
+   "category": "pdf_text",
+   "job_quarter": "2025-04-01..2025-06-30",
+   "labelled_date": "2025-04-30",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [
+    "purchase_invoices"
+   ],
+   "auto_on_correct": [
+    true
+   ],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "awaiting_review"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.038,
+    "intake": 0.628,
+    "extraction": 7.715,
+    "total": 8.381
+   }
+  },
+  {
+   "doc_id": "dev-050",
+   "category": "pdf_text",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2025-05-26",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.033,
+    "intake": 0.61,
+    "extraction": 77.657,
+    "total": 78.299
+   }
+  },
+  {
+   "doc_id": "dev-051",
+   "category": "pdf_multipage",
+   "job_quarter": "2025-10-01..2025-12-31",
+   "labelled_date": "2025-08-31",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.022,
+    "intake": 0.789,
+    "extraction": 13.215,
+    "total": 14.025
+   }
+  },
+  {
+   "doc_id": "dev-052",
+   "category": "pdf_multipage",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2025-07-07",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.025,
+    "intake": 0.835,
+    "extraction": 68.192,
+    "total": 69.052
+   }
+  },
+  {
+   "doc_id": "dev-054",
+   "category": "pdf_multipage",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2026-02-01",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.02,
+    "intake": 0.943,
+    "extraction": 129.349,
+    "total": 130.313
+   }
+  },
+  {
+   "doc_id": "dev-055",
+   "category": "pdf_multipage",
+   "job_quarter": "2025-10-01..2025-12-31",
+   "labelled_date": "2026-01-14",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.024,
+    "intake": 0.747,
+    "extraction": 6.444,
+    "total": 7.214
+   }
+  },
+  {
+   "doc_id": "dev-056",
+   "category": "pdf_multipage",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2026-01-04",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [
+    "purchase_invoices"
+   ],
+   "auto_on_correct": [
+    true
+   ],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "awaiting_review"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.019,
+    "intake": 0.835,
+    "extraction": 123.34,
+    "total": 124.193
+   }
+  },
+  {
+   "doc_id": "dev-057",
+   "category": "pdf_scanned",
+   "job_quarter": "2025-04-01..2025-06-30",
+   "labelled_date": "2025-05-27",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "date_not_checked"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.047,
+    "intake": 0.814,
+    "extraction": 29.074,
+    "total": 29.936
+   }
+  },
+  {
+   "doc_id": "dev-058",
+   "category": "pdf_scanned",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2025-04-13",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.025,
+    "intake": 0.745,
+    "extraction": 310.498,
+    "total": 311.267
+   }
+  },
+  {
+   "doc_id": "dev-059",
+   "category": "pdf_scanned",
+   "job_quarter": "2025-10-01..2025-12-31",
+   "labelled_date": "2025-05-28",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.028,
+    "intake": 0.8,
+    "extraction": 58.858,
+    "total": 59.686
+   }
+  },
+  {
+   "doc_id": "dev-060",
+   "category": "pdf_scanned",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2025-04-26",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.033,
+    "intake": 0.758,
+    "extraction": 26.708,
+    "total": 27.498
+   }
+  },
+  {
+   "doc_id": "dev-061",
+   "category": "pdf_scanned",
+   "job_quarter": "2025-04-01..2025-06-30",
+   "labelled_date": "2025-09-08",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.029,
+    "intake": 0.806,
+    "extraction": 57.039,
+    "total": 57.874
+   }
+  },
+  {
+   "doc_id": "dev-062",
+   "category": "pdf_scanned",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2026-02-04",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.021,
+    "intake": 0.743,
+    "extraction": 41.07,
+    "total": 41.835
+   }
+  },
+  {
+   "doc_id": "dev-063",
+   "category": "pdf_scanned",
+   "job_quarter": "2025-10-01..2025-12-31",
+   "labelled_date": "2025-12-19",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "wrong_value"
+   },
+   "all_fields_correct": false,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "date_not_checked"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.03,
+    "intake": 0.696,
+    "extraction": 30.628,
+    "total": 31.355
+   }
+  },
+  {
+   "doc_id": "dev-064",
+   "category": "pdf_scanned",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2025-11-06",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.032,
+    "intake": 0.734,
+    "extraction": 54.964,
+    "total": 55.73
+   }
+  },
+  {
+   "doc_id": "dev-065",
+   "category": "photo_png",
+   "job_quarter": "2025-04-01..2025-06-30",
+   "labelled_date": "2025-12-07",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.021,
+    "intake": 0.775,
+    "extraction": 58.934,
+    "total": 59.729
+   }
+  },
+  {
+   "doc_id": "dev-066",
+   "category": "photo_png",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2025-08-21",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "date_not_checked"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.032,
+    "intake": 0.818,
+    "extraction": 24.46,
+    "total": 25.31
+   }
+  },
+  {
+   "doc_id": "dev-067",
+   "category": "photo_png",
+   "job_quarter": "2025-10-01..2025-12-31",
+   "labelled_date": "2025-09-26",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.024,
+    "intake": 0.54,
+    "extraction": 88.627,
+    "total": 89.191
+   }
+  },
+  {
+   "doc_id": "dev-068",
+   "category": "photo_png",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2026-01-30",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "date_not_checked"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.023,
+    "intake": 0.55,
+    "extraction": 21.672,
+    "total": 22.245
+   }
+  },
+  {
+   "doc_id": "dev-069",
+   "category": "photo_png",
+   "job_quarter": "2025-04-01..2025-06-30",
+   "labelled_date": "2025-10-23",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.028,
+    "intake": 0.55,
+    "extraction": 83.657,
+    "total": 84.235
+   }
+  },
+  {
+   "doc_id": "dev-070",
+   "category": "photo_png",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2026-01-31",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.025,
+    "intake": 0.537,
+    "extraction": 54.066,
+    "total": 54.628
+   }
+  },
+  {
+   "doc_id": "dev-071",
+   "category": "photo_png",
+   "job_quarter": "2025-10-01..2025-12-31",
+   "labelled_date": "2025-10-26",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "date_not_checked"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.022,
+    "intake": 0.565,
+    "extraction": 57.882,
+    "total": 58.47
+   }
+  },
+  {
+   "doc_id": "dev-072",
+   "category": "photo_png",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2025-12-25",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.023,
+    "intake": 0.655,
+    "extraction": 20.508,
+    "total": 21.186
+   }
+  },
+  {
+   "doc_id": "dev-073",
+   "category": "photo_png",
+   "job_quarter": "2025-04-01..2025-06-30",
+   "labelled_date": "2025-09-21",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.019,
+    "intake": 0.584,
+    "extraction": 19.734,
+    "total": 20.337
+   }
+  },
+  {
+   "doc_id": "dev-074",
+   "category": "photo_png",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2025-11-15",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.035,
+    "intake": 0.613,
+    "extraction": 17.722,
+    "total": 18.37
+   }
+  },
+  {
+   "doc_id": "dev-075",
+   "category": "photo_jpeg",
+   "job_quarter": "2025-10-01..2025-12-31",
+   "labelled_date": "2025-05-22",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.027,
+    "intake": 0.659,
+    "extraction": 18.59,
+    "total": 19.276
+   }
+  },
+  {
+   "doc_id": "dev-076",
+   "category": "photo_jpeg",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2025-09-26",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.023,
+    "intake": 0.632,
+    "extraction": 19.931,
+    "total": 20.586
+   }
+  },
+  {
+   "doc_id": "dev-077",
+   "category": "photo_jpeg",
+   "job_quarter": "2025-04-01..2025-06-30",
+   "labelled_date": "2025-08-10",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.02,
+    "intake": 0.595,
+    "extraction": 17.292,
+    "total": 17.906
+   }
+  },
+  {
+   "doc_id": "dev-078",
+   "category": "photo_jpeg",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2025-12-13",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.026,
+    "intake": 0.608,
+    "extraction": 14.101,
+    "total": 14.735
+   }
+  },
+  {
+   "doc_id": "dev-079",
+   "category": "photo_jpeg",
+   "job_quarter": "2025-10-01..2025-12-31",
+   "labelled_date": "2026-03-15",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.026,
+    "intake": 0.668,
+    "extraction": 38.215,
+    "total": 38.908
+   }
+  },
+  {
+   "doc_id": "dev-080",
+   "category": "photo_jpeg",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2025-09-16",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.021,
+    "intake": 0.566,
+    "extraction": 12.818,
+    "total": 13.405
+   }
+  },
+  {
+   "doc_id": "dev-081",
+   "category": "photo_jpeg",
+   "job_quarter": "2025-04-01..2025-06-30",
+   "labelled_date": "2025-10-15",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.02,
+    "intake": 0.643,
+    "extraction": 12.645,
+    "total": 13.308
+   }
+  },
+  {
+   "doc_id": "dev-082",
+   "category": "photo_jpeg",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2025-08-23",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "date_not_checked"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.02,
+    "intake": 0.653,
+    "extraction": 51.365,
+    "total": 52.039
+   }
+  },
+  {
+   "doc_id": "dev-083",
+   "category": "photo_jpeg",
+   "job_quarter": "2025-10-01..2025-12-31",
+   "labelled_date": "2025-05-14",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.022,
+    "intake": 0.607,
+    "extraction": 20.028,
+    "total": 20.657
+   }
+  },
+  {
+   "doc_id": "dev-084",
+   "category": "photo_jpeg",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2025-09-02",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.028,
+    "intake": 0.658,
+    "extraction": 14.122,
+    "total": 14.808
+   }
+  },
+  {
+   "doc_id": "dev-100",
+   "category": "wrong_year",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2023-07-22",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.021,
+    "intake": 0.646,
+    "extraction": 11.165,
+    "total": 11.832
+   }
+  },
+  {
+   "doc_id": "dev-102",
+   "category": "wrong_year",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2023-04-24",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.022,
+    "intake": 0.803,
+    "extraction": 19.265,
+    "total": 20.09
+   }
+  },
+  {
+   "doc_id": "dev-104",
+   "category": "wrong_year",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2023-10-21",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.029,
+    "intake": 0.591,
+    "extraction": 124.936,
+    "total": 125.556
+   }
+  },
+  {
+   "doc_id": "dev-106",
+   "category": "wrong_client",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2025-05-18",
+   "wrong_period": true,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "outside_period"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.021,
+    "intake": 0.541,
+    "extraction": 17.818,
+    "total": 18.38
+   }
+  },
+  {
+   "doc_id": "dev-108",
+   "category": "wrong_client",
+   "job_quarter": "2026-01-01..2026-03-31",
+   "labelled_date": "2026-02-15",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "sales_invoices",
+     [
+      "client_not_checkable",
+      "date_not_checked"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.03,
+    "intake": 0.763,
+    "extraction": 17.648,
+    "total": 18.442
+   }
+  },
+  {
+   "doc_id": "dev-110",
+   "category": "wrong_client",
+   "job_quarter": "2025-07-01..2025-09-30",
+   "labelled_date": "2025-08-11",
+   "wrong_period": false,
+   "extraction_state": "needs_review",
+   "fields": {
+    "doc_type": "correct_value",
+    "date": "correct_value",
+    "total": "correct_value",
+    "counterparty": "correct_value",
+    "addressed_to": "correct_value"
+   },
+   "all_fields_correct": true,
+   "auto_default": [],
+   "auto_on": [],
+   "auto_on_correct": [],
+   "auto_default_correct": [],
+   "candidate_problems": [
+    [
+     "purchase_invoices",
+     [
+      "addressee_not_checked",
+      "date_not_checked"
+     ]
+    ]
+   ],
+   "seconds": {
+    "upload": 0.02,
+    "intake": 0.564,
+    "extraction": 21.165,
+    "total": 21.749
+   }
+  }
+ ]
+}
