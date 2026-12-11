@@ -21,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEMO_REPLAY_RUN = "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T033204Z"
 # At most 200 characters: the database's own limit on approved_by (db/migrations/0007_extraction.up.sql).
 DEMO_REPLAY_APPROVAL = ("DEMO REPLAY APPROVAL, NOT A PRODUCT APPROVAL: for the v4.3 draft config (run 20261210T033204Z), given only in the "
-                        "throwaway demo database scripts/build_sample_demo.py builds and deletes.")
+                        "throwaway database of the demo script that built it.")
 DEMO_REPLAY_NOTE = ("No model is called in this build: every reading is written from its fixture. The approval exists only so the API answers, "
                     "and v4.3 has not passed the product's own approval gate.")
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
