@@ -2,6 +2,9 @@
 # Evidence is written to artifacts/milestones/M0/. No network access or secrets are required to RUN the checks
 # (`make setup` needs PyPI to download the locked packages).
 SHELL       := /bin/bash
+# The repository root, from this Makefile's own location (taken before anything else is read), so a recipe that names a repository file
+# finds it whatever directory make was started in (make -f path/to/Makefile, or make -C).
+REPO_ROOT := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 .SHELLFLAGS := -eo pipefail -c
 PYTHON ?= python3.12
 VENV   ?= .venv
@@ -112,8 +115,10 @@ verify-m2: migrate-test test-isolation test-api-persistence evidence-m2 negative
 # Evidence goes to artifacts/milestones/M3a/. A skipped intake or scanner test is a failure of the milestone.
 M3A_EVIDENCE := artifacts/milestones/M3a
 
+# The script is found from the Makefile's location, so this works with make -f path/to/Makefile from any directory. A plain `make setup-clamav`
+# still has to start where the Makefile is (or use -C): make looks for a Makefile only in the directory it starts in, never above it.
 setup-clamav:
-	MDA_CA_BUNDLE=$${MDA_CA_BUNDLE:-$$( [ -r /root/.ccr/ca-bundle.crt ] && echo /root/.ccr/ca-bundle.crt )} sh scripts/setup_clamav.sh
+	MDA_CA_BUNDLE=$${MDA_CA_BUNDLE:-$$( [ -r /root/.ccr/ca-bundle.crt ] && echo /root/.ccr/ca-bundle.crt )} sh "$(REPO_ROOT)/scripts/setup_clamav.sh"
 
 # Format validation (every fixture), parser sandbox, scanner client (fail closed), the database state machine and queue, and the API flow end to end.
 test-intake:
