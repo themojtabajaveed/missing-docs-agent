@@ -1,0 +1,68 @@
+src/api/app.py | operator | Unsupported left operand type for + ("None")
+src/api/app.py | operator | Unsupported operand type for unary - ("Literal['n', 'N', 'F'] | int")
+src/api/auth.py | assignment | Incompatible types in assignment (expression has type "StaticJwks", variable has type "None")
+src/api/auth.py | attr-defined | "None" has no attribute "key_for"
+src/api/client_pages.py | var-annotated | Need type annotation for "cur_part" (hint: "cur_part: dict[<type>, <type>] = ...")
+src/api/client_pages.py | var-annotated | Need type annotation for "done" (hint: "done: list[<type>] = ...")
+src/api/client_pages.py | var-annotated | Need type annotation for "parts" (hint: "parts: list[<type>] = ...")
+src/api/schemas.py | assignment | Incompatible types in assignment (expression has type "str | None", base class "ClientCreate" defined the type as "str")
+src/approve.py | attr-defined | Module has no attribute "approve"
+src/approve.py | attr-defined | Module has no attribute "create"
+src/approve.py | attr-defined | Module has no attribute "reject"
+src/dashboard/app.py | attr-defined | Module has no attribute "approve"
+src/dashboard/app.py | attr-defined | Module has no attribute "create"
+src/dispatch/worker.py | arg-type | Argument 1 to "Identity" has incompatible type "str"; expected "UUID | None"
+src/drafts/handoff.py | dict-item | Dict entry 1 has incompatible type "str": "str"; expected "str": "bool"
+src/evalkit/manifest.py | var-annotated | Need type annotation for "ids" (hint: "ids: dict[<type>, <type>] = ...")
+src/evalkit/manifest.py | var-annotated | Need type annotation for "keys" (hint: "keys: dict[<type>, <type>] = ...")
+src/evalkit/manifest.py | var-annotated | Need type annotation for "shas" (hint: "shas: dict[<type>, <type>] = ...")
+src/evalkit/v3.py | union-attr | Item "None" of "Any | None" has no attribute "detail"
+src/evalkit/v3.py | union-attr | Item "None" of "Any | None" has no attribute "http_status"
+src/evalkit/v3.py | union-attr | Item "None" of "Any | None" has no attribute "http_status"
+src/evalkit/v3.py | union-attr | Item "None" of "Any | None" has no attribute "input_tokens"
+src/evalkit/v3.py | union-attr | Item "None" of "Any | None" has no attribute "model_seen"
+src/evalkit/v3.py | union-attr | Item "None" of "Any | None" has no attribute "model_seen"
+src/evalkit/v3.py | union-attr | Item "None" of "Any | None" has no attribute "outcome"
+src/evalkit/v3.py | union-attr | Item "None" of "Any | None" has no attribute "outcome"
+src/evalkit/v3.py | union-attr | Item "None" of "Any | None" has no attribute "outcome"
+src/evalkit/v3.py | union-attr | Item "None" of "Any | None" has no attribute "output_tokens"
+src/evalkit/v3.py | union-attr | Item "None" of "Any | None" has no attribute "reply"
+src/evalkit/v3.py | union-attr | Item "None" of "Any | None" has no attribute "reply"
+src/extract/providers.py | attr-defined | "Provider" has no attribute "model"
+src/extraction/chain.py | assignment | Incompatible types in assignment (expression has type "str | None", variable has type "str")
+src/extraction/ops.py | assignment | Incompatible types in assignment (expression has type "list[dict[Any, Any]]", variable has type "dict[Any, Any]")
+src/extraction/ops.py | assignment | Incompatible types in assignment (expression has type "list[dict[Any, Any]]", variable has type "dict[Any, Any]")
+src/extraction/providers.py | attr-defined | "Adapter" has no attribute "_post"
+src/extraction/providers.py | attr-defined | "Adapter" has no attribute "_unwrap"
+src/extraction/providers.py | union-attr | Item "None" of "str | None" has no attribute "startswith"
+src/extraction/schema.py | arg-type | Argument 1 to "Reply" has incompatible type "Any | None"; expected "str"
+src/extraction/verify.py | assignment | Incompatible types in assignment (expression has type "MoneyReading", variable has type "DateReading")
+src/extraction/verify.py | attr-defined | "DateReading" has no attribute "amount"
+src/extraction/verify.py | attr-defined | "DateReading" has no attribute "amount"
+src/extraction/verify.py | attr-defined | "DateReading" has no attribute "currency"
+src/extraction/worker.py | arg-type | Argument 1 to "check" has incompatible type "Reply | None"; expected "Reply"
+src/extraction/worker.py | arg-type | Argument 1 to "len" has incompatible type "str | None"; expected "Sized"
+src/extraction/worker.py | index | Value of type "str | None" is not indexable
+src/extraction/worker.py | union-attr | Item "None" of "str | None" has no attribute "split"
+src/extraction/worker.py | union-attr | Item "None" of "str | None" has no attribute "startswith"
+src/extraction/worker.py | var-annotated | Need type annotation for "_last_outcome" (hint: "_last_outcome: dict[<type>, <type>] = ...")
+src/extraction/worker.py | var-annotated | Need type annotation for "counts" (hint: "counts: dict[<type>, <type>] = ...")
+src/intake/formats.py | assignment | Incompatible types in assignment (expression has type "int | None", variable has type "int")
+src/intake/messages.py | arg-type | Argument 1 to "get" of "dict" has incompatible type "str | None"; expected "str"
+src/intake/messages.py | arg-type | Argument 1 to "get" of "dict" has incompatible type "str | None"; expected "str"
+src/intake/ops.py | arg-type | Argument 1 to "UUID" has incompatible type "object"; expected "str | None"
+src/intake/ops.py | assignment | Incompatible types in assignment (expression has type "dict[Any, Any]", variable has type "list[dict[Any, Any]]")
+src/intake/ops.py | assignment | Incompatible types in assignment (expression has type "dict[Any, Any]", variable has type "list[dict[Any, Any]]")
+src/intake/preview.py | var-annotated | Need type annotation for "rows" (hint: "rows: list[<type>] = ...")
+src/intake/quarantine.py | attr-defined | "QuarantineWriter" has no attribute "_delete"; maybe "delete"?
+src/intake/quarantine.py | attr-defined | "QuarantineWriter" has no attribute "_put"; maybe "put"?
+src/intake/sandbox.py | arg-type | Argument 1 to "inspect" has incompatible type "Sequence[int]"; expected "bytes"
+src/intake/sandbox.py | arg-type | Argument 2 to "release" has incompatible type "Sequence[int]"; expected "bytes"
+src/intake/sandbox.py | assignment | Incompatible types in assignment (expression has type "bytes", variable has type "bytearray")
+src/intake/worker.py | var-annotated | Need type annotation for "counts" (hint: "counts: dict[<type>, <type>] = ...")
+src/intake/worker.py | var-annotated | Need type annotation for "xcounts" (hint: "xcounts: dict[<type>, <type>] = ...")
+src/public/app.py | attr-defined | "Guard" has no attribute "fastapi"
+src/public/app.py | return-value | Incompatible return value type (got "Guard", expected "FastAPI")
+src/requirements/engine.py | union-attr | Item "None" of "Any | None" has no attribute "status"
+src/requirements/engine.py | union-attr | Item "None" of "Any | None" has no attribute "status"
+src/requirements/engine.py | var-annotated | Need type annotation for "notices" (hint: "notices: list[<type>] = ...")
