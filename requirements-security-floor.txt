@@ -3,5 +3,5 @@
 # Raise a floor when pip-audit reports a new advisory; remove one only when the package itself is removed.
 pillow>=13.0.0             # 42 advisories in 12.3.0 (PYSEC-2026-4326..4343, CVE-2026-112390..112900 and others); pillow decodes uploaded images
 pypdf>=6.21.4,<7           # 16 advisories in 6.20.0 (CVE-2026-113786..119209); pypdf parses uploaded PDFs. Kept on 6.x: the fix line, not a major upgrade
-certifi>=2026.10.18        # PYSEC-2026-4320 in 2026.7.22
+certifi>=2026.11.20        # PYSEC-2026-4320 in 2026.7.22
 opentelemetry-api>=1.45.2  # CVE-2026-126360 in 1.45.1
