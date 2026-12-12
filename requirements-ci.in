@@ -1,0 +1,8 @@
+# CI-only tools (lint, format, types, security), installed beside requirements-dev.lock in CI and pinned with hashes in requirements-ci.lock.
+# Compiled against requirements-dev.lock, so a package both need is kept at the version the tests run on:
+#   uv pip compile requirements-ci.in -c requirements-dev.lock --universal --python-version 3.12 --generate-hashes -o requirements-ci.lock
+ruff
+mypy
+bandit
+pip-audit
+pytest-cov

@@ -103,6 +103,9 @@ Example output:
     vat02  vat_quarterly -> purchase_invoices:unclear (no VAT number visible on: purchase_invoice_01.txt);
                             bank_statements:missing (months missing: 2026-03); credit_notes:missing (none received)
 
+## Continuous integration
+Every push and pull request runs `.github/workflows/ci.yml`: lint, format, types and a code security scan. The code is **not** clean under those four: each holds pre-CI findings in a committed, dated baseline (1383 lint, 203 unformatted files, 68 type errors, 57 reviewed security findings), which new code may not add to and which is to be burned down, `pip-audit` on every lockfile, and the whole test suite on Python 3.12 and 3.13 with PostgreSQL 16, ClamAV and Chromium. See [`ci/README.md`](ci/README.md).
+
 ## Data sources
 - Record requirements: public gov.uk guidance (links in each rules file and below)
 - Planned: Companies House API (free) for real company names and accounting dates

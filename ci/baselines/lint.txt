@@ -1,0 +1,1411 @@
+# Pre-CI findings for the lint gate (scripts/ci_quality_gate.py), one per line: file | rule | source line.
+#
+# Every entry is a finding inherited from code written before this gate existed. They were accepted, with the count and date in the
+# ledger below, so that the gate could arrive and work already written could merge without rewriting old code in the same change. They
+# are debt to burn down, not to renew: an entry that stops occurring fails the run until it is removed here, so between acceptances the
+# count only falls, and a new finding is never added except by an explicit, dated, counted acceptance (--update --accept "reason").
+# While this file has entries, the codebase is not clean under this gate. Clear an entry by fixing the finding, then run
+#   python scripts/ci_quality_gate.py lint --update
+#
+# ledger | 2026-12-12 | +1383 -0 = 1383 | pre-CI findings in main when the gate arrived (PR #75)
+# ledger | 2026-12-12 | +26 -9 = 1400 | pre-CI findings inherited from PR #72 (claude/a-v4-3-issuer-counterparty), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
+scripts/a11y_audit.py | C408 | base = dict(form_secret=b"a" * 32, pages_burst=100_000, pages_per_minute=1_000_000, per_ip_pilot_per_hour=10_000)
+scripts/a11y_audit.py | C408 | live = dict(database_url="postgresql://fake.invalid/db", operator_name=business.OPERATOR_NAME, contact_email=business.CONTACT_EMAIL)
+scripts/a11y_audit.py | E401 | import argparse, itertools, json, pathlib, socket, sys, threading, time
+scripts/a11y_audit.py | I001 | from public import app as P, business
+scripts/a11y_audit.py | I001 | import argparse, itertools, json, pathlib, socket, sys, threading, time
+scripts/apply_schema.py | E401 | import os, sys, pathlib
+scripts/apply_schema.py | I001 | import os, sys, pathlib
+scripts/build_demo_snapshot.py | E401 | import datetime as dt, json, pathlib, re, shutil, sys, tempfile
+scripts/build_demo_snapshot.py | I001 | import datetime as dt, json, pathlib, re, shutil, sys, tempfile
+scripts/build_demo_snapshot.py | I001 | import demo
+scripts/build_demo_snapshot.py | UP017 | index = {"format": 1, "built_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(jobs),
+scripts/build_favicons.py | B905 | pts.append(tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3)))
+scripts/build_favicons.py | E401 | import pathlib, re, sys
+scripts/build_favicons.py | I001 | import brand                                                                           # noqa: E402
+scripts/build_favicons.py | I001 | import pathlib, re, sys
+scripts/build_sample_demo.py | E401 | import datetime as dt, hashlib, json, pathlib, re, shutil, sys, tempfile, uuid
+scripts/build_sample_demo.py | E401 | import demo, sample_cases as SC
+scripts/build_sample_demo.py | E741 | steps = sorted([("link", l.seq, l) for l in case.links] + [("decision", d.seq, d) for d in case.decisions], key=lambda x: x[1])
+scripts/build_sample_demo.py | I001 | import datetime as dt, hashlib, json, pathlib, re, shutil, sys, tempfile, uuid
+scripts/build_sample_demo.py | I001 | import demo, sample_cases as SC
+scripts/build_sample_demo.py | RUF001 | return f"VAT {m(start)}–{m(end)} {end.year}" if start.year == end.year else f"VAT {m(start)} {start.year}–{m(end)} {end.year}"
+scripts/build_sample_demo.py | RUF001 | return f"VAT {m(start)}–{m(end)} {end.year}" if start.year == end.year else f"VAT {m(start)} {start.year}–{m(end)} {end.year}"
+scripts/build_sample_demo.py | RUF059 | c, note = demo.demo_cluster(off)
+scripts/build_sample_demo.py | UP017 | index = {"format": 2, "kind": "sample_cases", "built_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(cases),
+scripts/build_sample_demo.py | UP017 | now, who, T, cfg = dt.datetime.now(dt.timezone.utc), str(self.reviewer), str(self.T), str(cfg)
+scripts/capture_product_shots.py | E401 | import io, json, pathlib, socket, sys, threading, time
+scripts/capture_product_shots.py | F841 | q = snap["responses"][f"/v1/tenants/{snap['tenant_id']}/queue"]["json"]["items"]
+scripts/capture_product_shots.py | I001 | import io, json, pathlib, socket, sys, threading, time
+scripts/capture_product_shots.py | I001 | import uvicorn
+scripts/capture_site_shots.py | B023 | page.evaluate("Promise.all([...document.images].filter(i => i.complete && i.naturalWidth).map(i => i.decode().catch(() => null)))")
+scripts/capture_site_shots.py | B023 | page.route("**/v1/me", lambda route: held.append(route))
+scripts/capture_site_shots.py | B023 | page.wait_for_timeout(250)
+scripts/capture_site_shots.py | B023 | path = out / f"{name}-{wname}.png"; page.screenshot(path=str(path), full_page=True); shots.append(path.name)
+scripts/capture_site_shots.py | B023 | path = out / f"{name}-{wname}.png"; page.screenshot(path=str(path), full_page=True); shots.append(path.name)
+scripts/capture_site_shots.py | C408 | base = dict(database_url="postgresql://capture.invalid/db", operator_name="Example Operator (capture)", contact_email="privacy@example.test",
+scripts/capture_site_shots.py | E401 | import argparse, itertools, json, pathlib, socket, sys, threading, time
+scripts/capture_site_shots.py | I001 | import argparse, itertools, json, pathlib, socket, sys, threading, time
+scripts/capture_site_shots.py | I001 | import uvicorn
+scripts/compliance_audit.py | C408 | control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+scripts/compliance_audit.py | C408 | def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+scripts/compliance_audit.py | C408 | if m["old"] not in text: return dict(name=m["name"], applied=False, detected=False, note="mutation pattern not found: the negative check itself is stale", failing=[])
+scripts/compliance_audit.py | C408 | return dict(name=m["name"], file=m["file"], applied=True, detected=bool(hit) and rc != 0, tests_run=n, failing=sorted(bad)[:8], failing_total=len(bad))
+scripts/compliance_audit.py | C408 | write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+scripts/compliance_audit.py | C408 | write("verify.json", dict(ok=not problems, problems=problems))
+scripts/compliance_audit.py | E401 | import argparse, concurrent.futures as cf, json, os, pathlib, shutil, subprocess, sys, tempfile
+scripts/compliance_audit.py | I001 | from public import business                                            # noqa: E402
+scripts/compliance_audit.py | I001 | import argparse, concurrent.futures as cf, json, os, pathlib, shutil, subprocess, sys, tempfile
+scripts/demo.py | B007 | for table, (ts, cols) in tables.items():
+scripts/demo.py | B023 | up = lambda fname, lines: ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": fname}, headers=H(), content=X.text_pdf([lines])), 202)
+scripts/demo.py | B904 | except handoff.NoLink: raise SystemExit("MDA_DEMO_CONTACT_EMAIL must be one plain email address")
+scripts/demo.py | B905 | for (cname, ref), plan in zip(seed.CLIENTS, ("gaps", "nearly", "pending")):
+scripts/demo.py | E401 | import argparse, datetime as dt, json, os, pathlib, shutil, sys, tempfile, threading, time
+scripts/demo.py | E401 | import dataclasses, functools
+scripts/demo.py | E401 | import glob, shutil, tempfile
+scripts/demo.py | E401 | import httpx, mda_support as M
+scripts/demo.py | I001 | import argparse, datetime as dt, json, os, pathlib, shutil, sys, tempfile, threading, time
+scripts/demo.py | I001 | import dataclasses, functools
+scripts/demo.py | I001 | import glob, shutil, tempfile
+scripts/demo.py | I001 | import httpx, mda_support as M
+scripts/demo.py | I001 | import intake_fixtures as X
+scripts/demo.py | I001 | import mda_support as M
+scripts/demo.py | I001 | import subprocess
+scripts/demo.py | RUF001 | name = f"{MONTHS[sm - 1][:3]}–{MONTHS[m - 1][:3]} {y}" if sy == y else f"{MONTHS[sm - 1][:3]} {sy}–{MONTHS[m - 1][:3]} {y}"
+scripts/demo.py | RUF001 | name = f"{MONTHS[sm - 1][:3]}–{MONTHS[m - 1][:3]} {y}" if sy == y else f"{MONTHS[sm - 1][:3]} {sy}–{MONTHS[m - 1][:3]} {y}"
+scripts/demo.py | RUF002 | """A VAT quarter of one stagger, named by its months as a practice names it ("Jul–Sep 2026"; "Q3" is ambiguous across staggers). back=0 is
+scripts/demo.py | RUF003 | # Dated from the day the demo runs (vat_quarter). On 14 Oct 2026, when the public snapshot was built: thirteen jobs on stagger 1's Jul–Sep
+scripts/demo.py | RUF003 | # late: stagger 3's Jun–Aug (due 7 Oct) for the bounced chase and the client who has sent nothing in three weeks, and stagger 2's May–Jul
+scripts/demo.py | RUF003 | # late: stagger 3's Jun–Aug (due 7 Oct) for the bounced chase and the client who has sent nothing in three weeks, and stagger 2's May–Jul
+scripts/demo.py | RUF003 | # quarter (due 7 Nov), four on stagger 2's Aug–Oct quarter in progress (due 7 Dec; no documents dated after the build), and three genuinely
+scripts/demo.py | UP017 | today = today or dt.datetime.now(dt.timezone.utc).date()
+scripts/demo_sandbox_child.py | E401 | import json, pathlib, resource, runpy, sys
+scripts/demo_sandbox_child.py | I001 | import json, pathlib, resource, runpy, sys
+scripts/generate_checklist_sets.py | B905 | for u, acct in zip(units, accounts):
+scripts/generate_checklist_sets.py | C408 | SETS = {"dev_v1": dict(seed=51001, jobs=40), "heldout_v1": dict(seed=51002, jobs=120)}
+scripts/generate_checklist_sets.py | C408 | SETS = {"dev_v1": dict(seed=51001, jobs=40), "heldout_v1": dict(seed=51002, jobs=120)}
+scripts/generate_checklist_sets.py | C420 | def __init__(self, seed): self.r = random.Random(seed); self.n = 0; self.stats = {k: 0 for k in ("failed_read", "type_swap_same_item", "type_other", "name_damaged", "date_unchecked", "date_ambiguous", "checked_but_wrong", "name_unchecked")}
+scripts/generate_checklist_sets.py | E401 | import argparse, datetime as dt, hashlib, json, pathlib, random, sys
+scripts/generate_checklist_sets.py | I001 | from requirements import periods as P                                                                     # noqa: E402
+scripts/generate_checklist_sets.py | I001 | import argparse, datetime as dt, hashlib, json, pathlib, random, sys
+scripts/generate_eval_sets.py | B905 | for cat, q in zip(CATS, cfg["quotas"]):
+scripts/generate_eval_sets.py | C408 | "dev": dict(manifest_version=2, decided_on="2026-10-12", decided_by="the reviewer, relayed by the founder",
+scripts/generate_eval_sets.py | C408 | "dev": dict(manifest_version=3, proposed_on="2026-12-09", proposed_by="the build session (decision A, the v4.1 build)", status="awaiting_owner_approval",
+scripts/generate_eval_sets.py | C408 | "dev": dict(name="dev_v1", seed=20261011, client="Marlowe Dev Trading (SYNTHETIC)", sales_issuer_line=True,
+scripts/generate_eval_sets.py | C408 | "heldout": dict(manifest_version=2, decided_on="2026-10-12", decided_by="the reviewer, relayed by the founder (same rule as dev-111/dev-113)",
+scripts/generate_eval_sets.py | C408 | "heldout": dict(name="heldout_v1", seed=20261012, client="Harlow Heldout Services (SYNTHETIC)",
+scripts/generate_eval_sets.py | C408 | ISSUER_REWRITE_DECISION = dict(decided_by="the owner (the operator named in src/public/business.py)", decided_on="2026-12-10")
+scripts/generate_eval_sets.py | C408 | changes.append(dict(id=d["id"], field=",".join(fix), previous=before, corrected=fix))
+scripts/generate_eval_sets.py | C408 | d = dict(id="reg-" + l["file"].rsplit(".", 1)[0], path=rel, sha256=manifest.sha256_bytes(data), bytes=len(data), category=l["category"], format=l["file"].rsplit(".", 1)[1],
+scripts/generate_eval_sets.py | C408 | d["review"] = dict(status="reviewer_corrected", decided_on=corr["decided_on"], decided_by=corr["decided_by"], previous=before, evidence=corr["evidence"])
+scripts/generate_eval_sets.py | C408 | d["review"] = dict(status=d["review"]) if isinstance(d["review"], str) else d["review"]
+scripts/generate_eval_sets.py | C408 | docs={"dev-111": dict(counterparty="Luigi's Corner"), "dev-113": dict(counterparty="Odeon Riverside")}),
+scripts/generate_eval_sets.py | C408 | docs={"dev-111": dict(counterparty="Luigi's Corner"), "dev-113": dict(counterparty="Odeon Riverside")}),
+scripts/generate_eval_sets.py | C408 | docs={"heldout-219": dict(counterparty="Anatolia Grill")}),
+scripts/generate_eval_sets.py | C408 | elif cat == "null_date": date_null = True; kw = dict(date_line="blank" if i % 2 else "absent")
+scripts/generate_eval_sets.py | C408 | elif cat == "null_total": total_null = True; kw = dict(total_line="blank" if i % 2 else "absent", items=False)
+scripts/generate_eval_sets.py | C408 | elif cat == "ocr_noise": kw = dict(noise=True)
+scripts/generate_eval_sets.py | C408 | elif cat in ("numeric_date", "ambiguous_date"): kw = dict(dstyle="numeric", mstyle="gbp")
+scripts/generate_eval_sets.py | C408 | extra = dict(label_changes=[dict(manifest_version=corr["manifest_version"], decided_on=corr["decided_on"], decided_by=corr["decided_by"], why=corr["why"], evidence=corr["evidence"], changes=changes)]) if corr else {}
+scripts/generate_eval_sets.py | C408 | extra = dict(label_changes=[dict(manifest_version=corr["manifest_version"], decided_on=corr["decided_on"], decided_by=corr["decided_by"], why=corr["why"], evidence=corr["evidence"], changes=changes)]) if corr else {}
+scripts/generate_eval_sets.py | C408 | extra = dict(label_changes=[dict(manifest_version=rw["manifest_version"], proposed_on=rw["proposed_on"], proposed_by=rw["proposed_by"], status=rw["status"],
+scripts/generate_eval_sets.py | C408 | extra = dict(label_changes=[dict(manifest_version=rw["manifest_version"], proposed_on=rw["proposed_on"], proposed_by=rw["proposed_by"], status=rw["status"],
+scripts/generate_eval_sets.py | C408 | extra = dict(labels=lab, flags=flags, review=review)
+scripts/generate_eval_sets.py | C408 | extra.setdefault("label_changes", []).append(dict(manifest_version=rw["manifest_version"], proposed_on=rw["proposed_on"], proposed_by=rw["proposed_by"],
+scripts/generate_eval_sets.py | C408 | flags = dict(null_fields=["date", "total", "counterparty", "addressed_to"])
+scripts/generate_eval_sets.py | C408 | flags = dict(null_fields=["date", "total", "counterparty", "addressed_to"]) if junk else {}
+scripts/generate_eval_sets.py | C408 | generator=dict(script="scripts/generate_eval_sets.py", seed=cfg["seed"]), content_sha256="")
+scripts/generate_eval_sets.py | C408 | generator=dict(script="scripts/generate_evalset.py", seed=2026), content_sha256="")
+scripts/generate_eval_sets.py | C408 | if cat == "british_text": kw = dict(dstyle="british", mstyle="pound")
+scripts/generate_eval_sets.py | C408 | lab = dict(doc_type="other", date=None, total=None, counterparty=None, addressed_to=None, issue="not_a_business_doc", vat_number_present=False)
+scripts/generate_eval_sets.py | C408 | lab = dict(doc_type=kind, date=None if date_null else date.isoformat(), total=None if total_null else pence / 100, counterparty=cp,
+scripts/generate_eval_sets.py | C408 | proposal = dict(proposal="document rewritten to print its issuer; labels addressed_to and issuer proposed", proposed_by=rw["proposed_by"], proposed_on=rw["proposed_on"])
+scripts/generate_eval_sets.py | C408 | return "txt", body.encode(), dict(labels=lab, flags=flags, review=review)
+scripts/generate_eval_sets.py | C408 | return ext, data, dict(labels=None, flags=dict(unsupported_kind=k), review="generator_by_construction", unsupported_reason=reason)
+scripts/generate_eval_sets.py | C408 | return ext, data, dict(labels=None, flags=dict(unsupported_kind=k), review="generator_by_construction", unsupported_reason=reason)
+scripts/generate_eval_sets.py | C408 | review=dict(status="needs_double_review" if "ambiguous_fields" in flags else "legacy_by_construction"))
+scripts/generate_eval_sets.py | E401 | import argparse, collections, csv, datetime as dt, io, json, pathlib, random, shutil, sys, tempfile, zipfile
+scripts/generate_eval_sets.py | E741 | for i, l in enumerate(lines): d.text((36 + r.randint(-5, 5), 36 + 32 * i + r.randint(-3, 3)), l, fill=(28, 28, 62), font=font)
+scripts/generate_eval_sets.py | E741 | for l in lines: c.drawString(60, y, l); y -= 18
+scripts/generate_eval_sets.py | E741 | for l in src["docs"]:
+scripts/generate_eval_sets.py | F841 | flags, review, printed, reason = {}, "generator_by_construction", None, None
+scripts/generate_eval_sets.py | I001 | from evalkit import ROOT, inputs, manifest
+scripts/generate_eval_sets.py | I001 | import argparse, collections, csv, datetime as dt, io, json, pathlib, random, shutil, sys, tempfile, zipfile
+scripts/generate_eval_sets.py | RUF005 | pages = [head + ["(continued overleaf)"], [MARK, "Itemised lines"] + body + filler[:4]] + ([[MARK] + filler[4:]] if i % 2 else []) + [[MARK] + tail]
+scripts/generate_eval_sets.py | RUF005 | pages = [head + ["(continued overleaf)"], [MARK, "Itemised lines"] + body + filler[:4]] + ([[MARK] + filler[4:]] if i % 2 else []) + [[MARK] + tail]
+scripts/generate_eval_sets.py | RUF005 | pages = [head + ["(continued overleaf)"], [MARK, "Itemised lines"] + body + filler[:4]] + ([[MARK] + filler[4:]] if i % 2 else []) + [[MARK] + tail]
+scripts/generate_eval_sets.py | RUF005 | pages = [head + ["(continued overleaf)"], [MARK, "Itemised lines"] + body + filler[:4]] + ([[MARK] + filler[4:]] if i % 2 else []) + [[MARK] + tail]
+scripts/generate_evalset.py | C408 | (OUT / "labels.json").write_text(json.dumps(dict(synthetic=True, client=CLIENT, period=["2025-04-06", "2026-04-05"], docs=labels), indent=2))
+scripts/generate_evalset.py | C408 | labels.append(dict(file=name + ".txt", doc_type="other", date=None, total=None, counterparty=None, addressed_to=None, issue="not_a_business_doc", category="junk"))
+scripts/generate_evalset.py | C408 | labels.append(dict(file=name + (".png" if png else ".txt"), doc_type=kind, date=date.isoformat(), total=total, counterparty=cp, issuer=to if sale else cp,
+scripts/generate_evalset.py | E401 | import json, random, pathlib, datetime as dt
+scripts/generate_evalset.py | E402 | import collections; print(dict(collections.Counter(l["category"] for l in labels)), dict(collections.Counter(l["issue"] for l in labels)))
+scripts/generate_evalset.py | E703 | print(len(labels), "labelled docs");
+scripts/generate_evalset.py | E741 | for i, l in enumerate(lines): d.text((40 + random.randint(-6, 6), 40 + 36 * i + random.randint(-3, 3)), l, fill=(25, 25, 60), font=f)   # wobbly baseline
+scripts/generate_evalset.py | E741 | import collections; print(dict(collections.Counter(l["category"] for l in labels)), dict(collections.Counter(l["issue"] for l in labels)))
+scripts/generate_evalset.py | E741 | import collections; print(dict(collections.Counter(l["category"] for l in labels)), dict(collections.Counter(l["issue"] for l in labels)))
+scripts/generate_evalset.py | I001 | import collections; print(dict(collections.Counter(l["category"] for l in labels)), dict(collections.Counter(l["issue"] for l in labels)))
+scripts/generate_evalset.py | I001 | import json, random, pathlib, datetime as dt
+scripts/generate_evalset.py | W291 | print(len(labels), "labelled docs");
+scripts/generate_recon.py | C408 | "r1_all_paid": dict(n=6), "r2_one_unpaid": dict(n=6, unpaid=1), "r3_amount_short": dict(n=5, short=1),
+scripts/generate_recon.py | C408 | "r1_all_paid": dict(n=6), "r2_one_unpaid": dict(n=6, unpaid=1), "r3_amount_short": dict(n=5, short=1),
+scripts/generate_recon.py | C408 | "r1_all_paid": dict(n=6), "r2_one_unpaid": dict(n=6, unpaid=1), "r3_amount_short": dict(n=5, short=1),
+scripts/generate_recon.py | C408 | "r4_duplicate_invoice": dict(n=5, dup=1), "r5_late_payment": dict(n=5, late=1), "r6_mixed": dict(n=8, unpaid=1, short=1, dup=1, orphan=1)}
+scripts/generate_recon.py | C408 | "r4_duplicate_invoice": dict(n=5, dup=1), "r5_late_payment": dict(n=5, late=1), "r6_mixed": dict(n=8, unpaid=1, short=1, dup=1, orphan=1)}
+scripts/generate_recon.py | C408 | "r4_duplicate_invoice": dict(n=5, dup=1), "r5_late_payment": dict(n=5, late=1), "r6_mixed": dict(n=8, unpaid=1, short=1, dup=1, orphan=1)}
+scripts/generate_recon.py | C408 | inv = dict(file=fn, doc_type="sales_invoice" if sales else "purchase_invoice", date=date.isoformat(), total=amt, counterparty=cp); invs.append(inv)
+scripts/generate_recon.py | C408 | invs, bank, truth = [], [], dict(matched=[], unmatched=[], duplicates=[], orphans=[])
+scripts/generate_recon.py | E401 | import json, csv, random, pathlib, datetime as dt
+scripts/generate_recon.py | I001 | import json, csv, random, pathlib, datetime as dt
+scripts/generate_synthetic.py | C408 | dict(id="ltd01", name="Brightwater Design Ltd (SYNTHETIC)", type="ltd_year_end",
+scripts/generate_synthetic.py | C408 | dict(id="ltd02", name="Oakfield Catering Ltd (SYNTHETIC)", type="ltd_year_end",
+scripts/generate_synthetic.py | C408 | dict(id="ltd03", name="Kestrel Logistics Ltd (SYNTHETIC)", type="ltd_year_end",
+scripts/generate_synthetic.py | C408 | dict(id="st01", name="Priya Nair (SYNTHETIC) t/a Nair Photography", type="sole_trader_sa",
+scripts/generate_synthetic.py | C408 | dict(id="st02", name="Tom Hargreaves (SYNTHETIC) t/a Hargreaves Joinery", type="sole_trader_sa",
+scripts/generate_synthetic.py | C408 | dict(id="st03", name="Aisha Rahman (SYNTHETIC) t/a Rahman Tutoring", type="sole_trader_sa",
+scripts/generate_synthetic.py | C408 | dict(id="vat01", name="Linden Interiors Ltd (SYNTHETIC)", type="vat_quarterly",
+scripts/generate_synthetic.py | C408 | dict(id="vat02", name="Harbour Fitness Ltd (SYNTHETIC)", type="vat_quarterly",
+scripts/generate_synthetic.py | C408 | dict(id="vat03", name="Redgate Plumbing Ltd (SYNTHETIC)", type="vat_quarterly",
+scripts/generate_synthetic.py | C408 | flags=dict(accounting_method="cash", has_employment_income=False), start=(2025,4), n=12,
+scripts/generate_synthetic.py | C408 | flags=dict(accounting_method="cash", has_employment_income=False, is_cis_subcontractor=True), start=(2025,4), n=12,
+scripts/generate_synthetic.py | C408 | flags=dict(accounting_method="cash", has_employment_income=True, has_investment_income=True), start=(2025,4), n=12,
+scripts/generate_synthetic.py | C408 | flags=dict(bought_assets=True, directors_loan_account=True, paid_dividends=True), start=(2025,4), n=12,
+scripts/generate_synthetic.py | C408 | flags=dict(has_employees=True, holds_stock=True, has_loans=True), start=(2025,4), n=12,
+scripts/generate_synthetic.py | C408 | flags=dict(paid_dividends=True, has_employees=False), start=(2025,4), n=12,
+scripts/generate_synthetic.py | C408 | flags=dict(vat_scheme="flat_rate"), start=(2026,1), n=3,
+scripts/generate_synthetic.py | C408 | flags=dict(vat_scheme="standard"), start=(2026,1), n=3,
+scripts/generate_synthetic.py | C408 | flags=dict(vat_scheme="standard", issued_credit_notes=True), start=(2026,1), n=3,
+scripts/generate_synthetic.py | C408 | present.append(dict(file=f"{dtp}_01_copy.txt", doc_type=dtp, flags=["duplicate_of:" + fn]))
+scripts/generate_synthetic.py | C408 | present.append(dict(file=fn, doc_type="bank_statement", period=f"{y}-{m:02d}"))
+scripts/generate_synthetic.py | C408 | present.append(dict(file=fn, doc_type=dtp)); continue
+scripts/generate_synthetic.py | C408 | present.append(dict(file=fn, doc_type=dtp, date=date_s, total=amt, supplier_or_customer=cp, flags=(["no_vat_number"] if bad else [])))
+scripts/generate_synthetic.py | C408 | write(d / "expected.json", json.dumps(dict(synthetic=True, note=c["note"], present=present,
+scripts/generate_synthetic.py | C408 | write(d / "profile.json", json.dumps(dict(synthetic=True, id=c["id"], name=c["name"], client_type=c["type"], flags=c["flags"],
+scripts/generate_synthetic.py | E401 | import json, random, csv, pathlib, datetime as dt
+scripts/generate_synthetic.py | F401 | import json, random, csv, pathlib, datetime as dt
+scripts/generate_synthetic.py | F841 | present, expected_missing, ledger = [], [], []
+scripts/generate_synthetic.py | I001 | import json, random, csv, pathlib, datetime as dt
+scripts/m0_audit.py | B007 | for name, cmd, log in (("clean", ["--set", "clean"], "baseline_eval_clean.txt"), ("evalset", ["--set", "evalset"], "baseline_eval_evalset.txt")):
+scripts/m0_audit.py | C408 | (tmp / "artifacts" / "milestones" / "M0" / "negative_check.json").write_text(json.dumps(dict(ok=True, stand_in_for_the_copy=True)))
+scripts/m0_audit.py | C408 | c = dict(tests=0, passed=0, failed=0, errors=0, skipped=0, xfailed=0)
+scripts/m0_audit.py | C408 | clean_pack=dict(documents_with_totals=clean_docs),
+scripts/m0_audit.py | C408 | drift[name] = dict(committed=eval_summary(d), regenerated_from_current_code=eval_summary(fresh), identical_summary=eval_summary(d) == eval_summary(fresh))
+scripts/m0_audit.py | C408 | evalset=dict(attempted=len(docs), per_field_label_denominators=per_field, null_label_docs=[d["file"] for d in docs if d.get("total") is None],
+scripts/m0_audit.py | C408 | except (OSError, ET.ParseError): counts = dict(tests=0, passed=0, failed=0, errors=0, skipped=0, xfailed=0, junit_missing_or_unreadable=True)
+scripts/m0_audit.py | C408 | manifest.append(dict(file=d["file"], sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw), category=d["category"], issue=d["issue"],
+scripts/m0_audit.py | C408 | print(json.dumps(dict(ok=ok, verify_exit_code=p.returncode, detected=detected), indent=2))
+scripts/m0_audit.py | C408 | reports.append(dict(file=p.name, provider=r["provider"], model=r.get("model"), set=r["set"], docs_recorded=r["docs"], denominators_from_labels=den,
+scripts/m0_audit.py | C408 | result = dict(milestone="M0", started_utc=started, finished_utc=now(), repo=state, python=platform.python_version(), platform=platform.platform(),
+scripts/m0_audit.py | C408 | return dict(command=" ".join(full), exit_code=p.returncode, seconds=round(time.monotonic() - t0, 2), log=log_name), p
+scripts/m0_audit.py | C408 | return dict(commit=git("rev-parse", "HEAD").stdout.strip(), branch=git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip(),
+scripts/m0_audit.py | C408 | return dict(docs=d.get("docs"), field_accuracy=d.get("field_accuracy"), issue_detection_accuracy=d.get("issue_detection_accuracy"),
+scripts/m0_audit.py | C408 | write_json("audit.json", dict(
+scripts/m0_audit.py | C408 | write_json("baseline_eval_drift.json", dict(
+scripts/m0_audit.py | C408 | write_json("eval_manifest.json", dict(dataset="data/evalset", labels_sha256=hashlib.sha256((ev / "labels.json").read_bytes()).hexdigest(),
+scripts/m0_audit.py | C408 | write_json("negative_check.json", dict(generated_utc=now(), ok=ok, verify_exit_code=p.returncode, expected_detections=detected, problems_reported=problems,
+scripts/m0_audit.py | C408 | write_json("verify.json", dict(generated_utc=now(), ok=ok, problems=problems, notes=notes))
+scripts/m0_audit.py | C420 | r = json.loads(p.read_text()); den = per_field if r["set"] == "evalset" else {k: clean_docs for k in FIELDS}
+scripts/m0_audit.py | E401 | import argparse, datetime as dt, hashlib, json, mimetypes, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time
+scripts/m0_audit.py | E401 | import providers, prompt                      # imports only; no provider is instantiated, no network
+scripts/m0_audit.py | E741 | dirty=bool(porcelain), dirty_paths=[l[3:] for l in porcelain][:50])
+scripts/m0_audit.py | E741 | for l in rows:
+scripts/m0_audit.py | E741 | porcelain = [l for l in git("status", "--porcelain").stdout.splitlines() if not l[3:].startswith("artifacts/")]
+scripts/m0_audit.py | E741 | return [l.strip() for l in p.stdout.splitlines() if "::" in l], p.returncode
+scripts/m0_audit.py | E741 | rows = [l for l in (m.group(1).splitlines() if m else []) if l.startswith("|") and not re.match(r"^\|[\s:-]+\|", l)][1:]
+scripts/m0_audit.py | I001 | import argparse, datetime as dt, hashlib, json, mimetypes, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time
+scripts/m0_audit.py | I001 | import providers, prompt                      # imports only; no provider is instantiated, no network
+scripts/m0_audit.py | RUF059 | s, p = run([py, "src/checklist/engine.py"], tmp, env, isolate, "baseline_engine_cli.txt"); steps.append(s)
+scripts/m0_audit.py | RUF059 | text, img, mime = providers.load_input(ev / d["file"])
+scripts/m0_audit.py | UP017 | return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+scripts/m10_audit.py | C408 | control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+scripts/m10_audit.py | C408 | def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+scripts/m10_audit.py | C408 | if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+scripts/m10_audit.py | C408 | write("verify.json", dict(ok=not problems, problems=problems))
+scripts/m10_audit.py | E401 | import argparse, concurrent.futures as cf, json, os, pathlib, re, secrets, shutil, socket, subprocess, sys, threading, time
+scripts/m10_audit.py | E401 | import httpx, psycopg2, uvicorn
+scripts/m10_audit.py | E741 | if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+scripts/m10_audit.py | I001 | import argparse, concurrent.futures as cf, json, os, pathlib, re, secrets, shutil, socket, subprocess, sys, threading, time
+scripts/m10_audit.py | I001 | import httpx, psycopg2, uvicorn
+scripts/m10_audit.py | I001 | import product  # noqa: E402
+scripts/m1_audit.py | C408 | results.append(dict(case=label, exit=r.returncode, detected=ok, expected_text=needle));
+scripts/m1_audit.py | C408 | rows.append(dict(run=rd.name, rescore_identical=ok, fresh_run_identical=same))
+scripts/m1_audit.py | C408 | write("floor_check.json", dict(ok=not problems, problems=problems, runs=rows))
+scripts/m1_audit.py | C408 | write("negative_check.json", dict(ok=not problems, problems=problems, cases=results))
+scripts/m1_audit.py | C408 | write("regression_offline.json", dict(ok=not problems, problems=problems, kinds={p: dict(all_fields_end_to_end=r["all_fields"]["end_to_end"], coverage=r["processing_coverage"]["rate"], reconciled=r["reconciliation"]["ok"]) for p, r in res.items()},
+scripts/m1_audit.py | C408 | write("regression_offline.json", dict(ok=not problems, problems=problems, kinds={p: dict(all_fields_end_to_end=r["all_fields"]["end_to_end"], coverage=r["processing_coverage"]["rate"], reconciled=r["reconciliation"]["ok"]) for p, r in res.items()},
+scripts/m1_audit.py | C408 | write("verify.json", dict(ok=not problems, problems=problems))
+scripts/m1_audit.py | E401 | import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+scripts/m1_audit.py | E703 | results.append(dict(case=label, exit=r.returncode, detected=ok, expected_text=needle));
+scripts/m1_audit.py | E741 | if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+scripts/m1_audit.py | F541 | rc, out = ek("run", "--dataset", f"data/eval/manifests/regression_v1.json", "--provider", prov, "--out", t, "--run-id", f"reg_{prov}"); print(out.strip())
+scripts/m1_audit.py | I001 | import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+scripts/m1_audit.py | W291 | results.append(dict(case=label, exit=r.returncode, detected=ok, expected_text=needle));
+scripts/m2_audit.py | C408 | control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+scripts/m2_audit.py | C408 | def M(name, file, old, new, tests, expect, count=None): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=count)
+scripts/m2_audit.py | C408 | if m["old"] not in text: return dict(name=m["name"], applied=False, detected=False, note="mutation pattern not found: the negative check itself is stale", failing=[])
+scripts/m2_audit.py | C408 | if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+scripts/m2_audit.py | C408 | return dict(name=m["name"], file=m["file"], applied=True, detected=bool(hit) and rc != 0, tests_run=n, failing=sorted(bad)[:8], failing_total=len(bad))
+scripts/m2_audit.py | C408 | write("lifecycle.json", dict(ok=not failures, problems=failures))
+scripts/m2_audit.py | C408 | write("verify.json", dict(ok=not problems, problems=problems))
+scripts/m2_audit.py | E401 | import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+scripts/m2_audit.py | E741 | if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+scripts/m2_audit.py | I001 | import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+scripts/m2_audit.py | UP017 | text = "# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), " + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
+scripts/m3a_audit.py | C402 | "form.pdf (JavaScript)": dict((n, f) for n, f, *_ in X.FIXTURES)["pdf_javascript_open_action"](), "picture.png (PNG with a PDF appended)": X.png() + X.mini_pdf()}
+scripts/m3a_audit.py | C408 | control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+scripts/m3a_audit.py | C408 | def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=None)
+scripts/m3a_audit.py | C408 | if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+scripts/m3a_audit.py | C408 | write("lifecycle.json", dict(ok=not failures, problems=failures, steps=steps[0]))
+scripts/m3a_audit.py | C408 | write("verify.json", dict(ok=not problems, problems=problems))
+scripts/m3a_audit.py | E401 | import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+scripts/m3a_audit.py | E741 | if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+scripts/m3a_audit.py | F541 | out.append(f"\n# API server process started: uvicorn --factory api.app:app_from_env on 127.0.0.1 (separate process, real HTTP)")
+scripts/m3a_audit.py | I001 | from intake.worker import released_object_id
+scripts/m3a_audit.py | I001 | import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+scripts/m3a_audit.py | I001 | import httpx
+scripts/m3a_audit.py | I001 | import m2_audit as m2                  # the same copier, runner and junit reader as M2 (the copy is made readable for the sandbox's 'nobody' user)
+scripts/m3a_audit.py | UP017 | text = "# M3a lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, " + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
+scripts/m3b_audit.py | C408 | control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+scripts/m3b_audit.py | C408 | def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=None)
+scripts/m3b_audit.py | C408 | if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+scripts/m3b_audit.py | C408 | write("lifecycle.json", dict(ok=not failures, problems=failures, steps=steps[0]))
+scripts/m3b_audit.py | C408 | write("verify.json", dict(ok=not problems, problems=problems))
+scripts/m3b_audit.py | E401 | import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+scripts/m3b_audit.py | E741 | if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+scripts/m3b_audit.py | I001 | import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+scripts/m3b_audit.py | I001 | import httpx
+scripts/m3b_audit.py | UP017 | text = "# M3b lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, " + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
+scripts/m4_audit.py | B905 | for o, n in zip(m["old"], m["new"]):
+scripts/m4_audit.py | C408 | control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+scripts/m4_audit.py | C408 | def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=None)
+scripts/m4_audit.py | C408 | if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+scripts/m4_audit.py | C408 | if o not in text: return dict(name=m["name"], applied=False, detected=False, note="mutation pattern not found: the negative check itself is stale", failing=[])
+scripts/m4_audit.py | C408 | return dict(name=m["name"], file=m["file"], applied=True, detected=bool(hit) and rc != 0, tests_run=n_, failing=sorted(bad)[:8], failing_total=len(bad))
+scripts/m4_audit.py | C408 | return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect, count=None)
+scripts/m4_audit.py | C408 | write("lifecycle.json", dict(ok=not failures, problems=failures, steps=steps[0]))
+scripts/m4_audit.py | C408 | write("verify.json", dict(ok=not problems, problems=problems))
+scripts/m4_audit.py | E401 | import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+scripts/m4_audit.py | E741 | if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+scripts/m4_audit.py | E741 | row = next((l for l in risks.splitlines() if l.startswith(f"| {r} |")), "")
+scripts/m4_audit.py | F541 | f"\n# text it is sent; it is NOT a model. The worker reaches it only through MDA_PROVIDER_URL_GEMINI, which accepts loopback http and nothing else.")
+scripts/m4_audit.py | F541 | out.append(f"\n# FAKE provider started in its own process on 127.0.0.1 (tests/fake_provider.py). It speaks the Gemini wire format and answers from the"
+scripts/m4_audit.py | I001 | import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+scripts/m4_audit.py | I001 | import httpx
+scripts/m4_audit.py | RUF005 | r = step("operator: approved as a TEST-ENDPOINT config (demo only; the database refuses such a config on production)", approve + ["--allow-test-endpoint"], 0)
+scripts/m4_audit.py | UP017 | + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
+scripts/m5_audit.py | C401 | expect(set(q["fact"] for q in ck["questions"]) == {"bank_accounts", "issued_credit_notes", "vat_scheme"} and item(ck, "credit_notes")["state"] == "unclear",
+scripts/m5_audit.py | C408 | control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+scripts/m5_audit.py | C408 | def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+scripts/m5_audit.py | C408 | if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+scripts/m5_audit.py | C408 | return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect)
+scripts/m5_audit.py | C408 | write("verify.json", dict(ok=not problems, problems=problems))
+scripts/m5_audit.py | E401 | import argparse, concurrent.futures as cf, copy, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+scripts/m5_audit.py | E741 | if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+scripts/m5_audit.py | E741 | row = next((l for l in risks.splitlines() if l.startswith(f"| {r} |")), "")
+scripts/m5_audit.py | F841 | T, TB = seed.tenant_id("alder"), seed.tenant_id("brindle")
+scripts/m5_audit.py | F841 | dup = up(stmt("1 February 2026", "28 February 2026") + ["(copy)"], "statement-feb-copy.pdf")
+scripts/m5_audit.py | F841 | feb = up(stmt("1 February 2026", "28 February 2026"), "statement-feb.pdf")
+scripts/m5_audit.py | F841 | jan = up(stmt("1 January 2026", "31 January 2026"), "statement-jan.pdf")
+scripts/m5_audit.py | F841 | mar = up(stmt("1 March 2026", "31 March 2026"), "statement-mar.pdf")
+scripts/m5_audit.py | F841 | old = up(["ACME SUPPLIES LTD", "Invoice date: 14 December 2025", "Billed to: Fenwick Bakery Ltd", "Total due: £80.00"], "invoice-dec-2025.pdf")
+scripts/m5_audit.py | I001 | import argparse, concurrent.futures as cf, copy, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+scripts/m5_audit.py | I001 | import intake_fixtures as X
+scripts/m5_audit.py | RUF005 | dup = up(stmt("1 February 2026", "28 February 2026") + ["(copy)"], "statement-feb-copy.pdf")
+scripts/m6_audit.py | C408 | control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+scripts/m6_audit.py | C408 | def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+scripts/m6_audit.py | C408 | def ML(name, file, pairs, tests, expect): return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect)
+scripts/m6_audit.py | C408 | if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+scripts/m6_audit.py | C408 | write("verify.json", dict(ok=not problems, problems=problems))
+scripts/m6_audit.py | E401 | import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+scripts/m6_audit.py | E741 | if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+scripts/m6_audit.py | E741 | out.append("  draft text:\n" + "\n".join("    | " + l for l in d1["body"].splitlines()))
+scripts/m6_audit.py | E741 | row = next((l for l in risks.splitlines() if l.startswith(f"| {r} |")), "")
+scripts/m6_audit.py | E741 | text = "\n".join(l for l in (r.stdout + r.stderr).splitlines() if not l.startswith("applying ") and "Deprecation" not in l and "testclient" not in l)
+scripts/m6_audit.py | F841 | a2 = http("the reviewer approves this exact message", "post", D(d2["id"], "/approvals"), 201, json={"message_sha256": d2["message_sha256"], "checklist_version": d2["checklist_version"]}, show=dsum)
+scripts/m6_audit.py | F841 | board = http("the board, outstanding", "get", f"/v1/tenants/{T}/board", 200, params={"view": "all"}, show=lambda b: [(x["title"], x["checklist"] and x["checklist"]["summary"], x["latest_draft"]) for x in b["items"] if x["title"] == "VAT Q1 2026"])
+scripts/m6_audit.py | I001 | import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+scripts/m6_audit.py | I001 | import intake_fixtures as X
+scripts/m7_audit.py | C408 | control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+scripts/m7_audit.py | C408 | def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+scripts/m7_audit.py | C408 | for title, kw, code in (("a forged signature", dict(secret="wrong"), 401), ("a tampered body", dict(tamper=True), 401), ("a replayed old event", dict(ts=int(time.time()) - 3600), 401)):
+scripts/m7_audit.py | C408 | for title, kw, code in (("a forged signature", dict(secret="wrong"), 401), ("a tampered body", dict(tamper=True), 401), ("a replayed old event", dict(ts=int(time.time()) - 3600), 401)):
+scripts/m7_audit.py | C408 | for title, kw, code in (("a forged signature", dict(secret="wrong"), 401), ("a tampered body", dict(tamper=True), 401), ("a replayed old event", dict(ts=int(time.time()) - 3600), 401)):
+scripts/m7_audit.py | C408 | if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+scripts/m7_audit.py | C408 | write("verify.json", dict(ok=not problems, problems=problems))
+scripts/m7_audit.py | E401 | import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, sys, tempfile, time
+scripts/m7_audit.py | E741 | if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+scripts/m7_audit.py | I001 | import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, sys, tempfile, time
+scripts/m7_audit.py | I001 | import intake_fixtures as X
+scripts/m8_audit.py | C408 | control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+scripts/m8_audit.py | C408 | def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+scripts/m8_audit.py | C408 | def ML(name, file, pairs, tests, expect): return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect)
+scripts/m8_audit.py | C408 | if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+scripts/m8_audit.py | C408 | write("verify.json", dict(ok=not problems, problems=problems))
+scripts/m8_audit.py | E401 | import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, sys, tempfile
+scripts/m8_audit.py | E741 | if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+scripts/m8_audit.py | E741 | row = next((l for l in risks.splitlines() if l.startswith(f"| {r} |")), "")
+scripts/m8_audit.py | E741 | t = http("Copy text", "post", D(d1["id"], "/handoffs"), 201, json={"kind": "text"}, show=lambda b: {"kind": b["kind"], "text_starts": b["text"][:60], "footer": next((l for l in b["text"].splitlines() if "NOT SENT" in l), None)})
+scripts/m8_audit.py | I001 | import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, sys, tempfile
+scripts/m8_audit.py | I001 | import intake_fixtures as X
+scripts/m9_audit.py | B007 | for n in (1, 2):                                       # twice: each run must show exactly the same twenty jobs, whatever ran before
+scripts/m9_audit.py | C408 | control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+scripts/m9_audit.py | C408 | def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+scripts/m9_audit.py | C408 | def ML(name, file, pairs, tests, expect): return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect)
+scripts/m9_audit.py | C408 | if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+scripts/m9_audit.py | C408 | write("verify.json", dict(ok=not problems, problems=problems))
+scripts/m9_audit.py | E401 | import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, sys, tempfile
+scripts/m9_audit.py | E741 | if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+scripts/m9_audit.py | I001 | import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, sys, tempfile
+scripts/m9_audit.py | I001 | import intake_fixtures as X
+scripts/render_messy.py | E401 | import pathlib, random
+scripts/render_messy.py | E741 | for i, l in enumerate(lines): d.text((50, 50 + 34 * i), l, fill=(30, 30, 30), font=f)
+scripts/render_messy.py | E741 | for l in lines: c.drawString(60, y, l); y -= 18
+scripts/render_messy.py | I001 | import pathlib, random
+scripts/sample_cases.py | C408 | return dict(docs=(CS.inv("p1", D(2026, 2, 3), status="needs_review"),))
+scripts/sample_cases.py | C408 | return dict(docs=(CS.pending("u3", state="failed_recoverable"),), reason="all_providers_failed:malformed_json")
+scripts/sample_cases.py | E401 | import csv, dataclasses, datetime as dt, pathlib, sys
+scripts/sample_cases.py | I001 | from requirements import engine as E, safety, template as T              # noqa: E402
+scripts/sample_cases.py | I001 | import csv, dataclasses, datetime as dt, pathlib, sys
+scripts/ux_check.py | E401 | import argparse, json, pathlib, socket, sys, threading, time
+scripts/ux_check.py | I001 | import argparse, json, pathlib, socket, sys, threading, time
+scripts/ux_check.py | I001 | import uvicorn
+scripts/warmup.py | E401 | import json, sys, time, urllib.error, urllib.request
+scripts/warmup.py | I001 | import json, sys, time, urllib.error, urllib.request
+src/api/__init__.py | E401 | import pathlib, sys
+src/api/__init__.py | I001 | import pathlib, sys
+src/api/app.py | B904 | except (ValueError, KeyError, TypeError): raise err(422, "invalid_request")
+src/api/app.py | B904 | except ValueError: raise HTTPException(409, detail={"error": "nothing_to_request", "message": "Nothing on the checklist is missing, so there is nothing to ask the client for."})
+src/api/app.py | B904 | except ValueError: raise err(401, "unauthorized")
+src/api/app.py | B904 | except req_store.NoTemplate: raise HTTPException(409, detail={"error": "no_template_assigned", "message": "Choose a requirement template for this job first."})
+src/api/app.py | B904 | except req_store.NotFound: raise err(404, "not_found")
+src/api/app.py | B904 | except req_template.TemplateError as e: raise HTTPException(422, detail={"error": "invalid_template", "problems": e.problems[:40]})
+src/api/app.py | B904 | if e.reason == "jwks_fetch_failed": raise err(503, "unavailable")
+src/api/app.py | B904 | raise HTTPException(409, detail={"error": "no_link", "reason": str(e), "message": handing.NO_LINK_TEXT.get(str(e), "Use Copy text.")})
+src/api/app.py | B904 | raise err(401, "unauthorized", **{"WWW-Authenticate": "Bearer"})
+src/api/app.py | B904 | raise err(500, "object_missing")
+src/api/app.py | B904 | raise err(500, "object_missing")
+src/api/app.py | B905 | return [dict(zip(names, r)) for r in cur.fetchall()]
+src/api/app.py | B905 | return {**dict(zip(names, cur.fetchone())), "last_activity": last}
+src/api/app.py | C416 | out["opened"] = {k: n for k, n in cur.fetchall()}; out["opened_count"] = sum(out["opened"].values())
+src/api/app.py | E401 | import contextlib, datetime as dt, hashlib, json, logging, secrets, time, uuid
+src/api/app.py | E401 | import hmac, os
+src/api/app.py | E401 | import psycopg2, psycopg2.errors
+src/api/app.py | I001 | from .auth import HttpJwks, StaticJwks
+src/api/app.py | I001 | import contextlib, datetime as dt, hashlib, json, logging, secrets, time, uuid
+src/api/app.py | UP017 | now = dt.datetime.now(dt.timezone.utc)
+src/api/app.py | UP017 | out, now = [], dt.datetime.now(dt.timezone.utc)
+src/api/auth.py | B904 | except (TypeError, ValueError): raise AuthError("invalid_key")
+src/api/auth.py | B904 | except Exception: raise AuthError("jwks_key_unparseable")
+src/api/auth.py | B904 | except ValueError: raise AuthError("sub_not_uuid")
+src/api/auth.py | B904 | except jwt.ExpiredSignatureError: raise AuthError("expired")
+src/api/auth.py | B904 | except jwt.InvalidAudienceError: raise AuthError("bad_audience")
+src/api/auth.py | B904 | except jwt.InvalidIssuerError: raise AuthError("bad_issuer")
+src/api/auth.py | B904 | except jwt.PyJWTError as e: raise AuthError("invalid:" + type(e).__name__)
+src/api/auth.py | B904 | if not self._fetch(): raise AuthError("jwks_fetch_failed")
+src/api/auth.py | B904 | raise AuthError("malformed")
+src/api/auth.py | E401 | import dataclasses, datetime as dt, json, threading, time, uuid
+src/api/auth.py | I001 | import dataclasses, datetime as dt, json, threading, time, uuid
+src/api/auth.py | UP015 | with open(path, "r", encoding="utf-8") as f: return cls(json.load(f))
+src/api/auth.py | UP017 | def __init__(self, jwks, issuer: str, audience: str, clock=lambda: dt.datetime.now(dt.timezone.utc)):
+src/api/auth.py | UP017 | return Principal(user_id, mfa, dt.datetime.fromtimestamp(iat, dt.timezone.utc), dt.datetime.fromtimestamp(exp, dt.timezone.utc))
+src/api/auth.py | UP017 | return Principal(user_id, mfa, dt.datetime.fromtimestamp(iat, dt.timezone.utc), dt.datetime.fromtimestamp(exp, dt.timezone.utc))
+src/api/client_pages.py | E401 | import base64, datetime as dt, hashlib, logging, pathlib, re, secrets, uuid
+src/api/client_pages.py | E401 | import psycopg2, psycopg2.errors
+src/api/client_pages.py | F401 | import base64, datetime as dt, hashlib, logging, pathlib, re, secrets, uuid
+src/api/client_pages.py | I001 | import base64, datetime as dt, hashlib, logging, pathlib, re, secrets, uuid
+src/api/client_pages.py | RUF059 | got, created, tid = cur.fetchone()
+src/api/config.py | E401 | import dataclasses, os, pathlib
+src/api/config.py | I001 | import dataclasses, os, pathlib
+src/api/db.py | C408 | kw = dict(host=settings.db_host, port=settings.db_port, dbname=settings.db_name, user=settings.db_user, password=settings.db_password,
+src/api/db.py | E401 | import contextlib, datetime as dt, threading
+src/api/db.py | E401 | import psycopg2, psycopg2.pool
+src/api/db.py | F401 | import contextlib, datetime as dt, threading
+src/api/db.py | I001 | import contextlib, datetime as dt, threading
+src/api/export.py | E401 | import csv, io, re, unicodedata
+src/api/export.py | I001 | import csv, io, re, unicodedata
+src/api/export.py | RUF100 | from intake.csvsafe import safe_cell          # noqa: F401  (re-exported: the export and CSV intake share one neutraliser)
+src/api/queue.py | E401 | import calendar, datetime as dt
+src/api/queue.py | I001 | import calendar, datetime as dt
+src/api/queue.py | RUF005 | GROUPS = LANES + ("being_read", "complete")
+src/api/review_pages.py | I001 | import pathlib
+src/api/schemas.py | E401 | import datetime as dt, re, unicodedata, uuid
+src/api/schemas.py | I001 | import datetime as dt, re, unicodedata, uuid
+src/api/shells.py | E401 | import brand, product
+src/api/shells.py | E401 | import html, re
+src/api/shells.py | I001 | import html, re
+src/api/staff_pages.py | I001 | import pathlib
+src/approve.py | C408 | (ROOT / "outbox" / f"{a.client_id}.json").write_text(json.dumps(dict(outbox=out, reminders=c.reminders, audit=c.audit), indent=2)); print("approved ->", out["state"])
+src/approve.py | E401 | import argparse, json, pathlib, sys, datetime as dt
+src/approve.py | E402 | ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src" / "chase")); import chase
+src/approve.py | F401 | import argparse, json, pathlib, sys, datetime as dt
+src/approve.py | I001 | ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src" / "chase")); import chase
+src/approve.py | I001 | import argparse, json, pathlib, sys, datetime as dt
+src/chase/chase.py | C408 | c.reminders = schedule(now); c.log(f"user:{user}", "approved"); return dict(to=c.client_id, subject=c.subject, body=c.body, state="READY_FOR_HUMAN_SEND")
+src/chase/chase.py | C408 | r["state"] = "draft_needed"; out.append(dict(day=r["day"], items=[x["rule"] for x in still]))
+src/chase/chase.py | C408 | return [dict(day=d, due=(approved_at + dt.timedelta(days=d)).date().isoformat(), state="pending") for d in CADENCE_DAYS]
+src/chase/chase.py | C408 | return dict(subject=f"Documents still needed for {PERIOD_WORD[client_type]}", body=body, items=[r["rule"] for r in items])
+src/chase/chase.py | E401 | import json, pathlib, datetime as dt
+src/chase/chase.py | F401 | from dataclasses import dataclass, field, asdict
+src/chase/chase.py | F401 | import json, pathlib, datetime as dt
+src/chase/chase.py | F401 | import json, pathlib, datetime as dt
+src/chase/chase.py | I001 | import json, pathlib, datetime as dt
+src/checklist/engine.py | C408 | res.append(dict(rule=r["id"], label=r["label"], status=status, detail=detail, severity=r["severity"], source=r["source"]))
+src/checklist/engine.py | E401 | import yaml, json, pathlib, sys
+src/checklist/engine.py | F401 | import yaml, json, pathlib, sys
+src/checklist/engine.py | I001 | import yaml, json, pathlib, sys
+src/companies_house/ch.py | C408 | return dict(company_name=p.get("company_name"), company_number=p.get("company_number"), status=p.get("company_status"),
+src/companies_house/ch.py | E401 | import os, sys, json, datetime as dt
+src/companies_house/ch.py | I001 | import os, sys, json, datetime as dt
+src/dashboard/app.py | C408 | (ROOT / "outbox").mkdir(exist_ok=True); (ROOT / "outbox" / f"{o['client_id']}.json").write_text(json.dumps(dict(outbox=out, reminders=c.reminders, audit=c.audit), indent=2))
+src/dashboard/app.py | C408 | st.table([dict(Status=ICON[r["status"]], Item=r["label"], Detail=r["detail"], Severity=r["severity"], Source=r["source"]) for r in o["checklist"]])
+src/dashboard/app.py | E401 | import json, pathlib, sys
+src/dashboard/app.py | E401 | import pipeline, chase
+src/dashboard/app.py | E402 | import pipeline, chase
+src/dashboard/app.py | E402 | import product
+src/dashboard/app.py | I001 | import json, pathlib, sys
+src/dashboard/app.py | I001 | import pipeline, chase
+src/db_sync.py | C408 | json=[dict(external_id=o["client_id"], name=o["name"], client_type=o["client_type"], is_synthetic=bool(o.get("synthetic", True)))], timeout=30)
+src/db_sync.py | C408 | payload=dict(provider=o["provider"], chase_status=o["chase_status"], failovers=len(o.get("failovers", []))))], timeout=30); r.raise_for_status(); n += 1
+src/db_sync.py | C408 | r = http.post(f"{url}/rest/v1/audit_log", headers=h, json=[dict(actor="system", action="pipeline_synced", client_id=cid,
+src/db_sync.py | C408 | rows = [dict(client_id=cid, rule_id=c["rule"], status=c["status"], detail=c["detail"], severity=c["severity"], source=c["source"]) for c in o["checklist"]]
+src/db_sync.py | E401 | import os, sys, json, pathlib, httpx
+src/db_sync.py | I001 | import os, sys, json, pathlib, httpx
+src/dispatch/transport.py | E401 | import dataclasses, os
+src/dispatch/transport.py | F841 | except httpx.ConnectError as e:
+src/dispatch/transport.py | I001 | import dataclasses, os
+src/dispatch/worker.py | B905 | d = dict(zip(("id", "version", "recipient", "subject", "body", "checklist_version", "created_by"), cur.fetchone()))
+src/dispatch/worker.py | B905 | dec = dict(zip(("action", "message_sha256", "recipient", "checklist_version", "created_by", "created_at"), cur.fetchone()))
+src/dispatch/worker.py | E401 | import argparse, logging, os, random, socket, sys, time
+src/dispatch/worker.py | I001 | import argparse, logging, os, random, socket, sys, time
+src/dispatch/worker.py | RUF059 | st, ver, job, draft_id, dec_id, to, sha, att, pmid, owner, expired = cur.fetchone()
+src/drafts/compose.py | UP012 | return hashlib.sha256(f"{recipient}\n{subject}\n{body}".encode("utf-8")).hexdigest()
+src/evalkit/__init__.py | E401 | import pathlib, sys
+src/evalkit/__init__.py | I001 | import pathlib, sys
+src/evalkit/__main__.py | I001 | from .cli import main
+src/evalkit/cli.py | E401 | import argparse, datetime as dt, json, pathlib, re, sys
+src/evalkit/cli.py | F401 | from . import ROOT, ledger, manifest, runner
+src/evalkit/cli.py | I001 | import argparse, datetime as dt, json, pathlib, re, sys
+src/evalkit/cli.py | UP017 | rid = a.run_id or f"{m['name']}__{re.sub(r'[^A-Za-z0-9._-]+', '-', a.provider)}__{dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+src/evalkit/inputs.py | I001 | import pathlib
+src/evalkit/ledger.py | C408 | return dict(run_id=run_id, created_utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), content_sha256=content_sha256, provider_spec=spec, model_ids=model_ids,
+src/evalkit/ledger.py | E401 | import datetime as dt, json, pathlib
+src/evalkit/ledger.py | I001 | import datetime as dt, json, pathlib
+src/evalkit/ledger.py | UP017 | return dict(run_id=run_id, created_utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), content_sha256=content_sha256, provider_spec=spec, model_ids=model_ids,
+src/evalkit/manifest.py | E401 | import datetime as dt, hashlib, json, pathlib
+src/evalkit/manifest.py | E741 | l = d.get("labels") or {}
+src/evalkit/manifest.py | F401 | import datetime as dt, hashlib, json, pathlib
+src/evalkit/manifest.py | I001 | import datetime as dt, hashlib, json, pathlib
+src/evalkit/metrics.py | B905 | hallucination_rate_conditional=rate(c["hallucinated"], sum(1 for r, d in zip(per, docs) if d["expected_outcome"] == "extract" and r["status"] == "processed" and d["labels"][f] is None)))
+src/evalkit/metrics.py | C408 | **({"issuer_extra": dict(labelled=sum(issuer_counts.values()), outcomes=issuer_counts, correct=issuer_counts["correct_value"] + issuer_counts["correct_null"],
+src/evalkit/metrics.py | C408 | all_fields = dict(correct=allok, end_to_end=rate(allok, n_ext), end_to_end_ci95=wilson(allok, n_ext), conditional=rate(allok, n_proc), conditional_ci95=wilson(allok, n_proc))
+src/evalkit/metrics.py | C408 | c = cats.setdefault(r["category"], dict(n=0, processed=0, failed=0, unsupported=0, all_fields_correct=0, expected_extract=0))
+src/evalkit/metrics.py | C408 | cost = dict(calls=len(called), calls_with_usage=len(used), input_tokens=tin, output_tokens=tout, usd=None, complete=len(used) == len(called) and len(called) > 0,
+src/evalkit/metrics.py | C408 | evidence = dict(documents=len(v3_rows), states=st, field_statuses=fst, flags=dict(sorted(flags.items(), key=lambda kv: -kv[1])),
+src/evalkit/metrics.py | C408 | failures=[dict(id=r["id"], category=r["category"], status=r["status"], reason=r["reason"], expected=r["expected"], detail=r["detail"]) for r in per if r["status"] != "processed"],
+src/evalkit/metrics.py | C408 | false_alarm=dict(count=false_alarm, of=good_proc, rate=rate(false_alarm, good_proc)))
+src/evalkit/metrics.py | C408 | if o in ("wrong_value", "hallucinated", "missed"): issuer_errors.append(dict(id=d["id"], outcome=o, truth=lab["issuer"], predicted=(pred or {}).get("issuer")))
+src/evalkit/metrics.py | C408 | issue_errors=[dict(id=r["id"], category=r["category"], truth=r["issue_truth"], predicted=r["issue_pred"]) for r in ext if r["status"] == "processed" and r["issue_truth"] != r["issue_pred"]],
+src/evalkit/metrics.py | C408 | issue_missed_as_none=dict(count=missed_none, of=bad_proc, rate=rate(missed_none, bad_proc), note="a document with a real problem (wrong year/client/not a business doc) that the system called fine; processed documents only"),
+src/evalkit/metrics.py | C408 | issue_summary = dict(confusion=confusion, per_class=issues,
+src/evalkit/metrics.py | C408 | issues[c] = dict(tp=tp, predicted=pred_c, truth=truth_c, precision=rate(tp, pred_c), recall_end_to_end=rate(tp, truth_c), recall_conditional=rate(tp, truth_c_proc))
+src/evalkit/metrics.py | C408 | latency = dict(n=len(lat), p50_ms=percentile(lat, 50), p95_ms=percentile(lat, 95), max_ms=lat[-1] if lat else None, mean_ms=round(sum(lat) / len(lat), 1) if lat else None)
+src/evalkit/metrics.py | C408 | printed_counts = dict.fromkeys(OUTCOMES, 0); vat = dict(correct=0, wrong=0)
+src/evalkit/metrics.py | C408 | problems.append(f"no result row for {d['id']}"); row = dict(call="exception", error=dict(**{"class": "no_result_row"}, message="the run produced no row for this document"))
+src/evalkit/metrics.py | C408 | processing_coverage=dict(processed=n_proc, of=n_ext, rate=rate(n_proc, n_ext), ci95=wilson(n_proc, n_ext)),
+src/evalkit/metrics.py | C408 | rec = dict(id=d["id"], category=d["category"], expected=d["expected_outcome"], status=status, reason=reason, detail=detail, auto_accepted=False, silent_error=False)
+src/evalkit/metrics.py | C408 | rec["field_errors"] = [dict(field=f, outcome=o, truth=lab[f], predicted=(pred or {}).get(f)) for f, o in rec["outcomes"].items() if o in ("wrong_value", "hallucinated", "missed")]
+src/evalkit/metrics.py | C408 | reconciliation=dict(ok=not problems, problems=problems, identity=f"processed {statuses['processed']} + failed {statuses['failed']} + unsupported {statuses['unsupported']} = {sum(statuses.values())} vs manifest total {n_total}"),
+src/evalkit/metrics.py | C408 | return dict(correct=k, end_to_end=rate(k, n_ext), end_to_end_ci95=wilson(k, n_ext), conditional=rate(k, n_proc), conditional_ci95=wilson(k, n_proc))
+src/evalkit/metrics.py | C408 | review = dict(tau=tau, auto_accepted=acc_n, ambiguous_unclear=dict(docs=len(amb), auto_accepted=sum(r["auto_accepted"] for r in amb), rule="documents flagged ambiguous in the manifest are 'unclear': auto-accepting one counts as a silent error even if the value matches"), needs_review=n_total - acc_n, review_rate=rate(n_total - acc_n, n_total), silent_errors=silent,
+src/evalkit/metrics.py | C408 | review = dict(tau=tau, auto_accepted=acc_n, ambiguous_unclear=dict(docs=len(amb), auto_accepted=sum(r["auto_accepted"] for r in amb), rule="documents flagged ambiguous in the manifest are 'unclear': auto-accepting one counts as a silent error even if the value matches"), needs_review=n_total - acc_n, review_rate=rate(n_total - acc_n, n_total), silent_errors=silent,
+src/evalkit/metrics.py | I001 | import math
+src/evalkit/metrics.py | RUF005 | confusion = {t: dict.fromkeys(ISSUE_CLASSES + ("no_prediction",), 0) for t in ISSUE_CLASSES}
+src/evalkit/oracle.py | C420 | confidence={k: 1.0 for k in ("doc_type", "date", "total", "counterparty")}))
+src/evalkit/oracle.py | I001 | import json
+src/evalkit/report.py | RUF005 | "| true \\ predicted | " + " | ".join(list(metrics.ISSUE_CLASSES) + ["no_prediction"]) + " |", "|---|" + "---|" * (len(metrics.ISSUE_CLASSES) + 1)]
+src/evalkit/report.py | RUF005 | for t, row in mt["issues"]["confusion"].items(): L.append(f"| {t} | " + " | ".join(str(row[k]) for k in list(metrics.ISSUE_CLASSES) + ["no_prediction"]) + " |")
+src/evalkit/runner.py | B904 | except KeyError as e: raise SystemExit(f"missing credential: environment variable {e.args[0]} is not set (name only; values are never printed)")
+src/evalkit/runner.py | C408 | dataset=dict(name=m["name"], split=m["split"], manifest_path=str(dataset_path), manifest_version=m["manifest_version"], content_sha256=m["content_sha256"],
+src/evalkit/runner.py | C408 | dict(all_fields_end_to_end=mt["all_fields"]["end_to_end"], coverage=mt["processing_coverage"]["rate"], samples=len(m["docs"]))))
+src/evalkit/runner.py | C408 | except Exception: return dict(commit=None, dirty=None)
+src/evalkit/runner.py | C408 | prompt=dict(version=prompt.PROMPT_VERSION, system_sha256=PROMPT_SHA256),
+src/evalkit/runner.py | C408 | rep = dict(meta=meta, metrics=metrics.score(m, rows, tau, prices))
+src/evalkit/runner.py | C408 | return dict(commit=sha, dirty=dirty)
+src/evalkit/runner.py | C408 | return dict(run_id=run_id, created_utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), evidence_kind=kind,
+src/evalkit/runner.py | C408 | row = dict(id=d["id"], call=None, preflight=dict(ok=pf.ok, modality=pf.modality, mime=pf.mime, pages=pf.pages, reason=pf.reason, detail=pf.detail),
+src/evalkit/runner.py | C408 | row = dict(id=d["id"], call=None, preflight=dict(ok=pf.ok, modality=pf.modality, mime=pf.mime, pages=pf.pages, reason=pf.reason, detail=pf.detail),
+src/evalkit/runner.py | C408 | threshold=dict(auto_accept_min_confidence=tau, source=tau_source), final=final, repeat_reason=repeat_reason,
+src/evalkit/runner.py | E401 | import datetime as dt, hashlib, json, os, pathlib, platform, re, subprocess, sys, time
+src/evalkit/runner.py | E401 | import prompt, providers
+src/evalkit/runner.py | E741 | rows = [json.loads(l) for l in (run_dir / "raw.jsonl").read_text().splitlines() if l.strip()]
+src/evalkit/runner.py | I001 | import datetime as dt, hashlib, json, os, pathlib, platform, re, subprocess, sys, time
+src/evalkit/runner.py | UP017 | return dict(run_id=run_id, created_utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), evidence_kind=kind,
+src/evalkit/schema.py | E401 | import datetime as dt, json, math, re
+src/evalkit/schema.py | I001 | import datetime as dt, json, math, re
+src/evalkit/v3.py | B904 | except xp.ConfigError as e: raise SystemExit(str(e))
+src/evalkit/v3.py | C408 | out = dict(doc_type=typ, issuer=by["issuer"].value_text, date=by["document_date"].value_date.isoformat() if by["document_date"].value_date else None,
+src/evalkit/v3.py | C408 | return dict(schema_version=p3.SCHEMA_VERSION, endpoint=provider.endpoint, prompt=dict(version=p3.PROMPT_VERSION, system_sha256=p3.PROMPT_SHA256),
+src/evalkit/v3.py | C408 | return dict(schema_version=p3.SCHEMA_VERSION, endpoint=provider.endpoint, prompt=dict(version=p3.PROMPT_VERSION, system_sha256=p3.PROMPT_SHA256),
+src/evalkit/v3.py | C408 | row = dict(id=d["id"], call=None, preflight=dict(ok=pf.ok, modality=pf.modality, mime=pf.mime, pages=pf.pages, reason=pf.reason, detail=pf.detail),
+src/evalkit/v3.py | C408 | row = dict(id=d["id"], call=None, preflight=dict(ok=pf.ok, modality=pf.modality, mime=pf.mime, pages=pf.pages, reason=pf.reason, detail=pf.detail),
+src/evalkit/v3.py | C408 | row.update(call="ok", raw_reply=json.dumps({"_invalid_v3_reply": parsed.error}), v3=dict(state="invalid", error=parsed.error, detail=parsed.detail[:200]))
+src/evalkit/v3.py | C408 | row["usage"] = dict(input_tokens=r.input_tokens, output_tokens=r.output_tokens)
+src/evalkit/v3.py | C408 | v3=dict(state=v.state, flags=list(v.flags), fields={c.name: dict(status=c.status, flags=list(c.flags), verified=c.evidence_verified) for c in v.candidates},
+src/evalkit/v3.py | C408 | v3=dict(state=v.state, flags=list(v.flags), fields={c.name: dict(status=c.status, flags=list(c.flags), verified=c.evidence_verified) for c in v.candidates},
+src/evalkit/v3.py | E401 | import json, os, time
+src/evalkit/v3.py | F401 | from extraction.normalise import parse_date
+src/evalkit/v3.py | I001 | import json, os, time
+src/evalkit/v3.py | RUF059 | v, pages = sandbox.text_layer(data)
+src/evalkit/v3.py | UP017 | today = today or dt.datetime.now(dt.timezone.utc).date()
+src/extract/make_report.py | E401 | import json, pathlib
+src/extract/make_report.py | I001 | import json, pathlib
+src/extract/providers.py | C408 | last = e; self.events.append(dict(failed=p.name, error=f"{type(e).__name__}: {str(e)[:200]}"))
+src/extract/providers.py | C408 | self.events.append(dict(skipped=p.name, reason="circuit open")); continue
+src/extract/providers.py | C408 | self.events.append(dict(skipped=p.name, reason=f"no support for {mime}")); continue
+src/extract/providers.py | C408 | self.events.append(dict(skipped=p.name, reason=p.unavailable_reason)); continue
+src/extract/providers.py | C408 | self.last_usage = dict(input_tokens=u.get("promptTokenCount"), output_tokens=u.get("candidatesTokenCount")) if u else None
+src/extract/providers.py | C408 | self.last_usage = dict(input_tokens=u.get("prompt_tokens"), output_tokens=u.get("completion_tokens")) if u else None
+src/extract/providers.py | E401 | import os, json, base64, time, httpx
+src/extract/providers.py | E401 | import pathlib, mimetypes
+src/extract/providers.py | I001 | import os, json, base64, time, httpx
+src/extract/providers.py | I001 | import pathlib, mimetypes
+src/extract/run_eval.py | C408 | by_category={k: dict(correct=v[0], total=v[1], accuracy=round(v[0] / v[1], 3) if v[1] else None) for k, v in sorted(cat.items())},
+src/extract/run_eval.py | C408 | rep = dict(set=a.set, inputs=a.inputs, provider=prov.name, model=getattr(prov, "model", None), prompt_version=PROMPT_VERSION, docs=n,
+src/extract/run_eval.py | C408 | yield f, dict(doc_type=d["doc_type"], date=d["date"], total=d["total"], counterparty=d["supplier_or_customer"], issue="none", category="clean"), f"{cdir.name}/{d['file']}"
+src/extract/run_eval.py | E401 | import argparse, json, pathlib, sys, time, collections
+src/extract/run_eval.py | E402 | from providers import get_chain, load_input; from prompt import SYSTEM, PROMPT_VERSION; import validate
+src/extract/run_eval.py | E402 | from providers import get_chain, load_input; from prompt import SYSTEM, PROMPT_VERSION; import validate
+src/extract/run_eval.py | E402 | from providers import get_chain, load_input; from prompt import SYSTEM, PROMPT_VERSION; import validate
+src/extract/run_eval.py | E402 | import re
+src/extract/run_eval.py | I001 | import argparse, json, pathlib, sys, time, collections
+src/extract/run_eval.py | I001 | import re
+src/extraction/chain.py | E401 | import dataclasses, random, time
+src/extraction/chain.py | I001 | import dataclasses, random, time
+src/extraction/normalise.py | E401 | import dataclasses, datetime as dt, re
+src/extraction/normalise.py | I001 | import dataclasses, datetime as dt, re
+src/extraction/normalise.py | RUF001 | NUM = r"[0-9][0-9 ,.'  ]*"
+src/extraction/normalise.py | RUF001 | NUM = r"[0-9][0-9 ,.'  ]*"
+src/extraction/normalise.py | RUF001 | for m in re.finditer(r"\d[\d,.'  ]*", text or ""):
+src/extraction/normalise.py | RUF001 | if t.startswith("-") or t.startswith("−"): neg, t = True, t[1:].strip()
+src/extraction/normalise.py | RUF001 | s = (s or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"').replace("–", "-").replace("—", "-")
+src/extraction/normalise.py | RUF001 | s = (s or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"').replace("–", "-").replace("—", "-")
+src/extraction/normalise.py | RUF001 | s = (s or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"').replace("–", "-").replace("—", "-")
+src/extraction/normalise.py | RUF001 | s = s.replace(" ", " ").replace(" ", " ").replace("'", "").strip()
+src/extraction/normalise.py | RUF001 | s = s.replace(" ", " ").replace(" ", " ").replace("'", "").strip()
+src/extraction/normalise.py | RUF005 | if amount is None: return MoneyReading(None, cur, (), tuple(flags) + ("unparseable_amount",))
+src/extraction/normalise.py | RUF005 | if not re.fullmatch(NUM, t): return MoneyReading(None, cur, (), tuple(flags) + ("unparseable_amount",))
+src/extraction/normalise.py | RUF005 | if uk and us and uk != us: return DateReading(uk, (us,), tuple(flags) + ("ambiguous_date",))
+src/extraction/normalise.py | RUF005 | if us: return DateReading(us, (), tuple(flags) + ("not_uk_order",))
+src/extraction/normalise.py | RUF005 | return DateReading(None, (), tuple(flags) + ("impossible_date",))
+src/extraction/normalise.py | RUF005 | return DateReading(d, (), tuple(flags) if d else tuple(flags) + ("impossible_date",))
+src/extraction/normalise.py | RUF005 | return DateReading(d, (), tuple(flags) if d else tuple(flags) + ("impossible_date",))
+src/extraction/ops.py | B904 | except ValueError: raise OpsError("--id must be a UUID")
+src/extraction/ops.py | B905 | return [dict(zip(cols, r)) for r in cur.fetchall()]
+src/extraction/ops.py | E401 | import argparse, hashlib, json, pathlib, sys, uuid
+src/extraction/ops.py | I001 | import argparse, hashlib, json, pathlib, sys, uuid
+src/extraction/prompt.py | E401 | import hashlib, re
+src/extraction/prompt.py | I001 | import hashlib, re
+src/extraction/providers.py | E401 | import base64, dataclasses, email.utils, json, os, re, time, urllib.parse
+src/extraction/providers.py | I001 | import base64, dataclasses, email.utils, json, os, re, time, urllib.parse
+src/extraction/schema.py | E401 | import dataclasses, json, math
+src/extraction/schema.py | I001 | import dataclasses, json, math
+src/extraction/verify.py | C408 | kw = dict(name=name, original_text=rep.text, page=rep.page, quote=rep.quote)
+src/extraction/verify.py | E401 | import dataclasses, datetime as dt, re
+src/extraction/verify.py | I001 | import dataclasses, datetime as dt, re
+src/extraction/verify.py | RUF005 | by[k] = dataclasses.replace(by[k], status="needs_review", flags=by[k].flags + ("period_reversed",))
+src/extraction/worker.py | B904 | except SandboxError as e: log.warning("job=%s sandbox unavailable: %s", c.job_id, e.kind); raise Retry("sandbox_unavailable")
+src/extraction/worker.py | B904 | except StoreError: raise Retry("store_unreadable")
+src/extraction/worker.py | E401 | import argparse, dataclasses, datetime as dt, logging, os, socket, sys, threading, time, uuid
+src/extraction/worker.py | I001 | import argparse, dataclasses, datetime as dt, logging, os, socket, sys, threading, time, uuid
+src/extraction/worker.py | UP017 | self.today = today or (lambda: dt.datetime.now(dt.timezone.utc).date())
+src/intake/_child.py | E401 | import base64, importlib, json, os, resource, signal, sys
+src/intake/_child.py | E401 | import pypdf, pypdf.generic, pypdf.filters  # noqa: F401
+src/intake/_child.py | I001 | import base64, importlib, json, os, resource, signal, sys
+src/intake/_child.py | I001 | import pypdf, pypdf.generic, pypdf.filters  # noqa: F401
+src/intake/csvsafe.py | E401 | import re, unicodedata
+src/intake/csvsafe.py | I001 | import re, unicodedata
+src/intake/csvsafe.py | RUF002 | (full-width '＝' is '=' after NFKC)."""
+src/intake/formats.py | E401 | import csv, dataclasses, io, logging, re
+src/intake/formats.py | I001 | import csv, dataclasses, io, logging, re
+src/intake/formats.py | RUF005 | for sig, what in _FOREIGN + [(b"%pdf-", "PDF document")]:
+src/intake/ops.py | B904 | except ValueError: raise OpsError("--tenant and --upload must be UUIDs")
+src/intake/ops.py | E401 | import argparse, json, os, pathlib, sys, time, uuid
+src/intake/ops.py | I001 | import argparse, json, os, pathlib, sys, time, uuid
+src/intake/preview.py | E401 | import csv, io, json
+src/intake/preview.py | I001 | import csv, io, json
+src/intake/quarantine.py | I001 | import uuid
+src/intake/quarantine.py | RUF023 | __slots__ = ("_put", "_delete")
+src/intake/sandbox.py | E401 | import base64, dataclasses, json, os, pathlib, signal, subprocess, sys
+src/intake/sandbox.py | E401 | import io, zipfile
+src/intake/sandbox.py | F401 | import base64, dataclasses, json, os, pathlib, signal, subprocess, sys
+src/intake/sandbox.py | I001 | from .formats import release
+src/intake/sandbox.py | I001 | import base64, dataclasses, json, os, pathlib, signal, subprocess, sys
+src/intake/scanner.py | E401 | import dataclasses, datetime as dt, re, socket, struct
+src/intake/scanner.py | I001 | import dataclasses, datetime as dt, re, socket, struct
+src/intake/scanner.py | UP017 | UTC = dt.timezone.utc
+src/intake/scanner.py | UP041 | except socket.timeout: raise ScannerUnavailable("timeout", f"{self.timeout:g} s") from None
+src/intake/textlayer.py | E401 | import re, unicodedata
+src/intake/textlayer.py | I001 | import re, unicodedata
+src/intake/worker.py | B904 | except StoreError: raise Retry("quarantine_unreadable")
+src/intake/worker.py | B904 | log.warning("job=%s sandbox unavailable: %s", c.job_id, e.kind); raise Retry("sandbox_unavailable")
+src/intake/worker.py | B904 | log.warning("job=%s scanner unavailable: %s", c.job_id, e.kind); raise Retry("scan_unavailable")
+src/intake/worker.py | E401 | import argparse, dataclasses, hashlib, logging, os, socket, sys, threading, time, uuid
+src/intake/worker.py | F401 | import argparse, dataclasses, hashlib, logging, os, socket, sys, threading, time, uuid
+src/intake/worker.py | I001 | from extraction.worker import Worker as ExtractionWorker              # one worker deployment runs intake and extraction (ADR-010)
+src/intake/worker.py | I001 | from mdb.conn import ConfigError, service_connection_from_env
+src/intake/worker.py | I001 | import argparse, dataclasses, hashlib, logging, os, socket, sys, threading, time, uuid
+src/intake/worker.py | RUF005 | names = ["state"] + list(cols)
+src/mdb/__init__.py | I001 | import pathlib
+src/mdb/audit.py | C408 | return [dict(chain=r[0], rows=r[1], ok=r[2], first_bad_seq=r[3], problem=r[4], head_seq=r[5], head_hash=r[6]) for r in cur.fetchall()]
+src/mdb/audit.py | E401 | import argparse, sys
+src/mdb/audit.py | I001 | import argparse, sys
+src/mdb/conn.py | C408 | kw = dict(host=host, port=int(env.get("MDA_DB_PORT", "5432")), dbname=name, user="mda_service", password=pw, connect_timeout=10)
+src/mdb/conn.py | C408 | kw = dict(host=host, port=int(env.get("MDA_DB_PORT", "5432")), dbname=name, user=_req(env, "MDA_ADMIN_USER"),
+src/mdb/conn.py | I001 | import os
+src/mdb/migrate.py | E401 | import dataclasses, hashlib, pathlib, re, sys
+src/mdb/migrate.py | E401 | import psycopg2, psycopg2.extensions
+src/mdb/migrate.py | I001 | import argparse
+src/mdb/migrate.py | I001 | import dataclasses, hashlib, pathlib, re, sys
+src/mdb/pgharness.py | E401 | import glob, os, pathlib, secrets, shutil, subprocess, tempfile, time
+src/mdb/pgharness.py | I001 | import glob, os, pathlib, secrets, shutil, subprocess, tempfile, time
+src/mdb/pgharness.py | RUF005 | if self.root_user: cmd = ["runuser", "-u", "postgres", "--"] + cmd     # postgres refuses to run as root
+src/mdb/roles.py | E401 | import os, sys
+src/mdb/roles.py | F401 | import psycopg2
+src/mdb/roles.py | I001 | import os, sys
+src/mdb/roles.py | RUF005 | ALL_ROLES = (OWNER,) + LOGIN_ROLES + NOLOGIN_ROLES
+src/mdb/seed.py | C408 | kw = dict(host=host, port=int(os.environ.get("MDA_DB_PORT", "5432")), dbname=name, user="mda_service", password=pw, connect_timeout=10)
+src/mdb/seed.py | E401 | import argparse, os, sys
+src/mdb/seed.py | E401 | import dataclasses, hashlib, uuid
+src/mdb/seed.py | E741 | data, O = SAMPLE_BYTES[p.key], object_id(p.key)
+src/mdb/seed.py | I001 | import argparse, os, sys
+src/mdb/seed.py | I001 | import dataclasses, hashlib, uuid
+src/mdb/session.py | E401 | import contextlib, dataclasses, datetime as dt, uuid
+src/mdb/session.py | I001 | import contextlib, dataclasses, datetime as dt, uuid
+src/mdb/store.py | B904 | except FileNotFoundError: raise ObjectNotFound(name)
+src/mdb/store.py | E401 | import os, pathlib, stat, uuid
+src/mdb/store.py | I001 | import os, pathlib, stat, uuid
+src/mdb/users.py | B904 | except (ValueError, AttributeError, TypeError): raise UserActionError("--user must be a UUID")
+src/mdb/users.py | E401 | import argparse, sys, uuid
+src/mdb/users.py | I001 | import argparse, sys, uuid
+src/pipeline.py | C408 | audit.append(dict(file=f.name, error=f"{parsed.error}: {parsed.detail}"[:200]))
+src/pipeline.py | C408 | docs.append(dict(file=f.name, doc_type="bank_statement", period=re.search(r"(\d{4}-\d{2})", f.name).group(1), flags=[])); continue
+src/pipeline.py | C408 | docs.append(dict(file=f.name, doc_type="other", flags=["needs_review:" + parsed.error])); continue
+src/pipeline.py | C408 | docs.append(dict(file=f.name, doc_type=got.get("doc_type"), date=got.get("date"), total=got.get("total"), flags=flags))
+src/pipeline.py | C408 | except Exception as e: audit.append(dict(file=f.name, error=str(e)[:200])); docs.append(dict(file=f.name, doc_type="other", flags=["extraction_failed"])); continue
+src/pipeline.py | C408 | except Exception as e: audit.append(dict(file=f.name, error=str(e)[:200])); docs.append(dict(file=f.name, doc_type="other", flags=["extraction_failed"])); continue
+src/pipeline.py | C408 | except ch.CompaniesHouseError as e: audit.append(dict(step="companies_house", error=str(e)))
+src/pipeline.py | C408 | out = dict(synthetic=True, client_id=profile["id"], name=profile["name"], client_type=profile["client_type"], provider=prov.name,
+src/pipeline.py | E401 | import argparse, json, pathlib, sys, hashlib, re
+src/pipeline.py | E401 | import engine, chase, ch, os
+src/pipeline.py | E402 | from evalkit.schema import parse_reply                                   # the same strict v2 validation the evaluation uses (R3)
+src/pipeline.py | E402 | from prompt import SYSTEM
+src/pipeline.py | E402 | from providers import get_chain, load_input
+src/pipeline.py | E402 | import engine, chase, ch, os
+src/pipeline.py | I001 | import argparse, json, pathlib, sys, hashlib, re
+src/pipeline.py | I001 | import engine, chase, ch, os
+src/public/app.py | E401 | import json, logging, pathlib, re, time
+src/public/app.py | I001 | import json, logging, pathlib, re, time
+src/public/business.py | I001 | from html import escape as e
+src/public/legal.py | I001 | from html import escape as e
+src/public/limits.py | E401 | import collections, threading, time
+src/public/limits.py | I001 | import collections, threading, time
+src/public/pages.py | E401 | import brand, product
+src/public/pages.py | E401 | import json, pathlib
+src/public/pages.py | F541 | summary = (f'<div class="flag summary" role="alert" tabindex="-1" autofocus><h2 class="summary-title">Please check the form.</h2><ul>'
+src/public/pages.py | I001 | import json, pathlib
+src/public/pilot.py | E401 | import argparse, csv, hashlib, hmac, logging, os, re, sys, time, unicodedata
+src/public/pilot.py | I001 | import argparse, csv, hashlib, hmac, logging, os, re, sys, time, unicodedata
+src/public/serve.py | E401 | import logging, os, sys
+src/public/serve.py | I001 | import logging, os, sys
+src/public/serve.py | I001 | import uvicorn
+src/public/settings.py | E401 | import dataclasses, os, re, secrets
+src/public/settings.py | I001 | import dataclasses, os, re, secrets
+src/reconcile/reconcile.py | C408 | i, b = min(cand, key=lambda x: _d(x[1]["date"])); used.add(i); matches.append(dict(file=inv["file"], bank_file=b["file"], bank_date=b["date"], amount=b["amount"]))
+src/reconcile/reconcile.py | C408 | if key in seen: dups.append(dict(file=inv["file"], duplicate_of=seen[key])); continue
+src/reconcile/reconcile.py | C408 | lines.append(dict(date=r[0], desc=r[1], amount=float(r[2]), file=pathlib.Path(p).name))
+src/reconcile/reconcile.py | C408 | return dict(matched=matches, unmatched_invoices=unmatched, duplicates=dups, unmatched_bank_lines=orphans)
+src/reconcile/reconcile.py | C408 | unmatched.append(dict(file=inv["file"], reason="amount_differs" if near else "no_bank_line", counterparty=inv["counterparty"], total=inv["total"]))
+src/reconcile/reconcile.py | E401 | import csv, datetime as dt, pathlib, re
+src/reconcile/reconcile.py | I001 | import csv, datetime as dt, pathlib, re
+src/requirements/engine.py | B007 | for (ik, dk), l in latest_link.items():
+src/requirements/engine.py | B007 | for ik, d in latest_dec.items():
+src/requirements/engine.py | E401 | import dataclasses, datetime as dt
+src/requirements/engine.py | E741 | for (ik, did), l in latest_link.items():
+src/requirements/engine.py | E741 | for (ik, dk), l in latest_link.items():
+src/requirements/engine.py | E741 | for l in sorted(job.links, key=lambda l: l.seq): latest_link[(l.item, l.document)] = l
+src/requirements/engine.py | E741 | for l in sorted(job.links, key=lambda l: l.seq): latest_link[(l.item, l.document)] = l
+src/requirements/engine.py | E741 | handled = {dk for (ik, dk), l in latest_link.items() if current.get(ik.split("@")[0]) == l.item_sha}
+src/requirements/engine.py | E741 | linked |= {dk for (ik, dk), l in latest_link.items() if ik != key and ik.split("@")[0] == it["key"] and l.action == "accept" and l.item_sha == sha}
+src/requirements/engine.py | I001 | import dataclasses, datetime as dt
+src/requirements/evalset.py | C420 | conf = {tr: {pr: 0 for pr in PRED} for tr in TRUTH}
+src/requirements/evalset.py | E401 | import argparse, datetime as dt, hashlib, json, pathlib, sys
+src/requirements/evalset.py | I001 | import argparse, datetime as dt, hashlib, json, pathlib, sys
+src/requirements/evalset.py | UP017 | "final": final, "repeat_reason": repeat_reason, "created_utc": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()}
+src/requirements/names.py | E401 | import re, unicodedata
+src/requirements/names.py | I001 | import re, unicodedata
+src/requirements/ops.py | E401 | import json, sys
+src/requirements/ops.py | I001 | import json, sys
+src/requirements/periods.py | E401 | import calendar, dataclasses, datetime as dt
+src/requirements/periods.py | I001 | import calendar, dataclasses, datetime as dt
+src/requirements/safety.py | E401 | import dataclasses, datetime as dt
+src/requirements/safety.py | I001 | import dataclasses, datetime as dt
+src/requirements/store.py | C408 | by[str(uid)]["fields"][name] = dict(status=status, date=vd.isoformat() if vd else None,
+src/requirements/store.py | C408 | decisions = [dict(item=a, action=b, item_sha=c, reason=d, actor=str(e), seq=f) for a, b, c, d, e, f in cur.fetchall()]
+src/requirements/store.py | C408 | docs = [dict(id=str(a), filename=b, upload_state=c, duplicate_of=str(d) if d else None, extraction_state=e, doc_type=f, vat_number_present=g, fields={})
+src/requirements/store.py | C408 | links = [dict(item=a, document=str(b), action=c, item_sha=d, reason=e, actor=str(f), seq=g) for a, b, c, d, e, f, g in cur.fetchall()]
+src/requirements/store.py | C408 | manual = [dict(key=a, label=b, request=c, severity=d) for a, b, c, d in cur.fetchall()]
+src/requirements/store.py | E401 | import datetime as dt, json
+src/requirements/store.py | E741 | tuple(E.Link(**l) for l in inp["links"]), tuple(E.Decision(**d) for d in inp["decisions"]), inp["auto_accept"], tuple(inp["manual_items"]))
+src/requirements/store.py | I001 | import datetime as dt, json
+src/requirements/template.py | E401 | import copy, dataclasses, hashlib, json, pathlib, re
+src/requirements/template.py | I001 | import copy, dataclasses, hashlib, json, pathlib, re
+src/validate.py | I001 | import re
+tests/checklist_support.py | I001 | import datetime as dt
+tests/checklist_support.py | RUF021 | return next(i for i in result["items"] if i["key"] == key or i["item"] == key and "@" in i["key"] and key == i["item"])
+tests/clamav_support.py | E401 | import pathlib, shutil, socket, subprocess, tempfile, time
+tests/clamav_support.py | I001 | import pathlib, shutil, socket, subprocess, tempfile, time
+tests/conftest.py | E401 | import itertools, pathlib, shutil, sys, tempfile
+tests/conftest.py | I001 | import itertools, pathlib, shutil, sys, tempfile
+tests/evalkit_support.py | C408 | d = dict(id=did or rel.split(".")[0], path=rel, sha256=manifest.sha256_bytes(data), bytes=len(data), category=category, format=rel.rsplit(".", 1)[1], flags={}, review=dict(status="generator_by_construction"))
+tests/evalkit_support.py | C408 | d = dict(id=did or rel.split(".")[0], path=rel, sha256=manifest.sha256_bytes(data), bytes=len(data), category=category, format=rel.rsplit(".", 1)[1], flags={}, review=dict(status="generator_by_construction"))
+tests/evalkit_support.py | C408 | m = dict(manifest_version=1, name=f"mini_{split}", split=split, synthetic=True, client=CLIENT, period=PERIOD, docs=docs, label_provenance="test", content_sha256="")
+tests/evalkit_support.py | C408 | return dict(doc_type=doc_type, date=date, total=total, counterparty=cp, addressed_to=to, issue=issue, vat_number_present=vat)
+tests/evalkit_support.py | E401 | import io, json, pathlib, sys, zipfile
+tests/evalkit_support.py | E402 | from PIL import Image, ImageDraw
+tests/evalkit_support.py | E402 | from evalkit import inputs, manifest
+tests/evalkit_support.py | E402 | from reportlab.lib import pdfencrypt
+tests/evalkit_support.py | E402 | from reportlab.pdfgen import canvas
+tests/evalkit_support.py | E402 | import providers
+tests/evalkit_support.py | E741 | def reply(l, conf=0.9, **over):
+tests/evalkit_support.py | I001 | from evalkit import inputs, manifest
+tests/evalkit_support.py | I001 | import io, json, pathlib, sys, zipfile
+tests/fake_mail_provider.py | E401 | import hashlib, hmac, http.server, json, socket, threading, time, uuid
+tests/fake_mail_provider.py | I001 | import hashlib, hmac, http.server, json, socket, threading, time, uuid
+tests/fake_provider.py | C420 | fields = {k: None for k in ("document_date", "total", "counterparty", "issuer", "addressed_to", "period_start", "period_end")}
+tests/fake_provider.py | E401 | import argparse, http.server, json, re, socket, sys, threading, time
+tests/fake_provider.py | E741 | for l in lines:
+tests/fake_provider.py | E741 | lines = [l.strip() for l in text.strip().splitlines() if l.strip() and not l.startswith("<<<")]
+tests/fake_provider.py | I001 | import argparse, http.server, json, re, socket, sys, threading, time
+tests/fake_provider.py | UP037 | srv: "FakeProvider" = self.server.owner
+tests/fault_driver.py | E401 | import os, pathlib, sys
+tests/fault_driver.py | E402 | from intake.scanner import ScanResult
+tests/fault_driver.py | E402 | from intake.worker import Worker
+tests/fault_driver.py | E402 | from mdb.store import LocalObjectStore
+tests/fault_driver.py | E402 | import psycopg2
+tests/fault_driver.py | I001 | import mda_support as M
+tests/fault_driver.py | I001 | import mda_support as M
+tests/fault_driver.py | I001 | import os, pathlib, sys
+tests/fault_driver.py | I001 | import psycopg2
+tests/intake_fixtures.py | E401 | import gzip, io, pathlib, sys, tarfile, zipfile, zlib
+tests/intake_fixtures.py | E741 | body = b"BT /F1 11 Tf 14 TL 50 790 Td " + b" ".join(b"(" + esc(l) + b") Tj T*" for l in lines) + b" ET"
+tests/intake_fixtures.py | I001 | import gzip, io, pathlib, sys, tarfile, zipfile, zlib
+tests/mda_support.py | C408 | base = dict(db_host=str(self.cluster.sock), db_port=self.cluster.port, db_name=self.dbname, db_user="mda_authenticator",
+tests/mda_support.py | E401 | import base64, dataclasses, datetime as dt, json, pathlib, shutil, sys, uuid
+tests/mda_support.py | E402 | from api.app import create_app
+tests/mda_support.py | E402 | from api.auth import StaticJwks, TokenVerifier
+tests/mda_support.py | E402 | from api.config import Settings
+tests/mda_support.py | E402 | from api.db import Database
+tests/mda_support.py | E402 | from cryptography.hazmat.primitives import serialization
+tests/mda_support.py | E402 | from cryptography.hazmat.primitives.asymmetric import ec, rsa
+tests/mda_support.py | E402 | from fastapi.testclient import TestClient
+tests/mda_support.py | E402 | from intake.quarantine import QuarantineWriter
+tests/mda_support.py | E402 | from intake.scanner import ScanResult, ScannerUnavailable
+tests/mda_support.py | E402 | from intake.worker import Worker
+tests/mda_support.py | E402 | from mdb import migrate, roles, seed as seedmod, session
+tests/mda_support.py | E402 | from mdb.pgharness import Cluster
+tests/mda_support.py | E402 | from mdb.store import LocalObjectStore
+tests/mda_support.py | E402 | from psycopg2 import sql
+tests/mda_support.py | E402 | import jwt
+tests/mda_support.py | E402 | import psycopg2
+tests/mda_support.py | I001 | import base64, dataclasses, datetime as dt, json, pathlib, shutil, sys, uuid
+tests/mda_support.py | I001 | import jwt
+tests/mda_support.py | UP017 | UTC = dt.timezone.utc
+tests/sandbox_probes.py | E401 | import json, os, socket, sys, time
+tests/sandbox_probes.py | I001 | import json, os, socket, sys, time
+tests/test_api_auth.py | B007 | for v in change.values():
+tests/test_api_auth.py | C408 | (dict(drop=("aud",)), "invalid:MissingRequiredClaimError"), (dict(drop=("iss",)), "invalid:MissingRequiredClaimError"), (dict(drop=("sub",)), "invalid:MissingRequiredClaimError"),
+tests/test_api_auth.py | C408 | (dict(drop=("aud",)), "invalid:MissingRequiredClaimError"), (dict(drop=("iss",)), "invalid:MissingRequiredClaimError"), (dict(drop=("sub",)), "invalid:MissingRequiredClaimError"),
+tests/test_api_auth.py | C408 | (dict(drop=("aud",)), "invalid:MissingRequiredClaimError"), (dict(drop=("iss",)), "invalid:MissingRequiredClaimError"), (dict(drop=("sub",)), "invalid:MissingRequiredClaimError"),
+tests/test_api_auth.py | C408 | (dict(drop=("exp",)), "invalid:MissingRequiredClaimError"), (dict(drop=("iat",)), "invalid:MissingRequiredClaimError"),
+tests/test_api_auth.py | C408 | (dict(drop=("exp",)), "invalid:MissingRequiredClaimError"), (dict(drop=("iat",)), "invalid:MissingRequiredClaimError"),
+tests/test_api_auth.py | C408 | (dict(iat=dt.datetime.now(UTC) + dt.timedelta(hours=1)), "invalid:ImmatureSignatureError"),
+tests/test_api_auth.py | C408 | (dict(iat=dt.datetime.now(UTC) - dt.timedelta(hours=2), ttl=60), "expired"),
+tests/test_api_auth.py | C408 | (dict(iss="https://evil.example/"), "bad_issuer"), (dict(aud="someone-else"), "bad_audience"),
+tests/test_api_auth.py | C408 | (dict(iss="https://evil.example/"), "bad_issuer"), (dict(aud="someone-else"), "bad_audience"),
+tests/test_api_auth.py | C408 | (dict(kid="nope"), "unknown_kid"), (dict(key=M.KEYS.other), "invalid:InvalidSignatureError"),
+tests/test_api_auth.py | C408 | (dict(kid="nope"), "unknown_kid"), (dict(key=M.KEYS.other), "invalid:InvalidSignatureError"),
+tests/test_api_auth.py | C408 | (dict(ttl=MAX_LIFETIME_SECONDS + 60), "lifetime_not_allowed"), (dict(ttl=-5), "lifetime_not_allowed"),
+tests/test_api_auth.py | C408 | (dict(ttl=MAX_LIFETIME_SECONDS + 60), "lifetime_not_allowed"), (dict(ttl=-5), "lifetime_not_allowed"),
+tests/test_api_auth.py | E401 | import base64, datetime as dt, json, time, uuid
+tests/test_api_auth.py | E401 | import hashlib, hmac
+tests/test_api_auth.py | E401 | import httpx, jwt, pytest
+tests/test_api_auth.py | I001 | from api.db import Database
+tests/test_api_auth.py | I001 | import base64, datetime as dt, json, time, uuid
+tests/test_api_auth.py | I001 | import hashlib, hmac
+tests/test_api_auth.py | UP017 | UTC = dt.timezone.utc
+tests/test_api_functional.py | E401 | import csv, datetime as dt, hashlib, io, uuid
+tests/test_api_functional.py | I001 | import csv, datetime as dt, hashlib, io, uuid
+tests/test_api_functional.py | UP017 | with S.transaction(conn, role, S.Identity(actor, tid, True, dt.datetime.now(dt.timezone.utc)), switch_role=not as_service) as cur:
+tests/test_brand.py | B905 | if sum(abs(a - b) for a, b in zip(px, (0x24, 0x46, 0x6B))) < 24]   # WebP is lossy: near the colour, not exactly it
+tests/test_brand.py | E401 | import brand, product
+tests/test_brand.py | E401 | import html, pathlib, re
+tests/test_brand.py | I001 | import build_favicons                                                        # noqa: E402
+tests/test_brand.py | I001 | import html, pathlib, re
+tests/test_brand_browser.py | E401 | import pathlib, socket, threading, time
+tests/test_brand_browser.py | E401 | import pytest, uvicorn
+tests/test_brand_browser.py | I001 | from PIL import Image
+tests/test_brand_browser.py | I001 | import pathlib, socket, threading, time
+tests/test_brand_browser.py | RUF100 | from test_staff_ui_browser import browser                                    # noqa: F401 (fixture)
+tests/test_chain.py | B011 | try: c.extract("s", "t"); assert False
+tests/test_chain.py | B011 | try: c2.extract("s", None, b"x", "image/png"); assert False
+tests/test_chain.py | E401 | import os, providers, pytest
+tests/test_chain.py | E401 | import sys, pathlib, json
+tests/test_chain.py | E703 | c = FallbackChain([Fake("a", 500)]);
+tests/test_chain.py | I001 | from providers import FallbackChain, ProviderError, Provider, Gemini
+tests/test_chain.py | I001 | import os, providers, pytest
+tests/test_chain.py | I001 | import sys, pathlib, json
+tests/test_chase.py | E401 | import engine, chase
+tests/test_chase.py | E401 | import sys, json, pathlib, datetime as dt
+tests/test_chase.py | E402 | import engine, chase
+tests/test_chase.py | I001 | import engine, chase
+tests/test_chase.py | I001 | import sys, json, pathlib, datetime as dt
+tests/test_checklist_api.py | I001 | import copy
+tests/test_checklist_db.py | C408 | OP = dict(actor=S.SYSTEM_PRINCIPAL, as_service=True)
+tests/test_checklist_db.py | E401 | import json, uuid
+tests/test_checklist_db.py | I001 | import json, uuid
+tests/test_checklist_db.py | RUF059 | kind, r = db(pub, ("INSERT INTO mda.requirement_templates (tenant_id, key, version, title, period_kind, supported_for_pilot, practitioner_reviewed, content, content_sha256) "
+tests/test_checklist_eval.py | E401 | import copy, json
+tests/test_checklist_eval.py | I001 | import copy, json
+tests/test_checklist_properties.py | E401 | import copy, dataclasses, datetime as dt, random
+tests/test_checklist_properties.py | E741 | for l in sorted(job.links, key=lambda l: l.seq): latest[(l.item, l.document)] = l
+tests/test_checklist_properties.py | E741 | for l in sorted(job.links, key=lambda l: l.seq): latest[(l.item, l.document)] = l
+tests/test_checklist_properties.py | E741 | l = latest[(it["key"], d.id)]
+tests/test_checklist_properties.py | E741 | seq = max([0, *(l.seq for l in job.links), *(d.seq for d in job.decisions)])
+tests/test_checklist_properties.py | E741 | stripped = dataclasses.replace(job, links=tuple(l for l in job.links if l.item.split("@")[0] != k), decisions=tuple(x for x in job.decisions if x.item.split("@")[0] != k))
+tests/test_checklist_properties.py | I001 | import copy, dataclasses, datetime as dt, random
+tests/test_checklist_safety.py | I001 | import pytest
+tests/test_checklist_units.py | E401 | import copy, datetime as dt
+tests/test_checklist_units.py | I001 | import copy, datetime as dt
+tests/test_checklist_units.py | RUF005 | b = a + [stmt("s3", D(2026, 1, 5), D(2026, 1, 20)), stmt("s4", D(2026, 1, 1), D(2026, 2, 10), upload="duplicate")]
+tests/test_checklist_units.py | RUF005 | r3 = run(full_pack(), decisions=d + [decide(VAT, "sales_invoices", "confirm_set_complete", 3)], links=[accept(VAT, "sales_invoices", "x1", 2)])
+tests/test_checklist_units.py | RUF100 | from checklist_support import *                                     # noqa: F403 (builders)
+tests/test_companies_house.py | C408 | docs = [dict(doc_type="bank_statement", period=f"2025-{m:02d}") for m in range(7, 13)] + [dict(doc_type="bank_statement", period=f"2026-{m:02d}") for m in range(1, 4)]
+tests/test_companies_house.py | C408 | docs = [dict(doc_type="bank_statement", period=f"2025-{m:02d}") for m in range(7, 13)] + [dict(doc_type="bank_statement", period=f"2026-{m:02d}") for m in range(1, 4)]
+tests/test_companies_house.py | C408 | r = {x["rule"]: x for x in engine.run(p, docs + [dict(doc_type="sales_invoice"), dict(doc_type="purchase_invoice"), dict(doc_type="prior_accounts"), dict(doc_type="dividend_voucher")])}
+tests/test_companies_house.py | C408 | r = {x["rule"]: x for x in engine.run(p, docs + [dict(doc_type="sales_invoice"), dict(doc_type="purchase_invoice"), dict(doc_type="prior_accounts"), dict(doc_type="dividend_voucher")])}
+tests/test_companies_house.py | C408 | r = {x["rule"]: x for x in engine.run(p, docs + [dict(doc_type="sales_invoice"), dict(doc_type="purchase_invoice"), dict(doc_type="prior_accounts"), dict(doc_type="dividend_voucher")])}
+tests/test_companies_house.py | C408 | r = {x["rule"]: x for x in engine.run(p, docs + [dict(doc_type="sales_invoice"), dict(doc_type="purchase_invoice"), dict(doc_type="prior_accounts"), dict(doc_type="dividend_voucher")])}
+tests/test_companies_house.py | E401 | import ch, engine
+tests/test_companies_house.py | E401 | import sys, json, pathlib
+tests/test_companies_house.py | E402 | import ch, engine
+tests/test_companies_house.py | I001 | import ch, engine
+tests/test_companies_house.py | I001 | import sys, json, pathlib
+tests/test_companies_house.py | RUF005 | r = {x["rule"]: x for x in engine.run(p, docs + [dict(doc_type="sales_invoice"), dict(doc_type="purchase_invoice"), dict(doc_type="prior_accounts"), dict(doc_type="dividend_voucher")])}
+tests/test_dashboard.py | I001 | import pathlib
+tests/test_dashboard.py | RUF015 | approve = [b for b in at.button if b.label.startswith("Approve")][0]; approve.click().run()   # no name typed
+tests/test_db_security.py | B007 | for name, sup, crole, cdb, repl, bypass, login, inherit in rows:
+tests/test_db_security.py | B007 | for name, sup, crole, cdb, repl, bypass, login, inherit in rows:
+tests/test_db_security.py | C402 | assert dict((r[0], r[7]) for r in rows)["mda_authenticator"] is False, "the API login must be NOINHERIT"
+tests/test_db_security.py | C408 | ("SELECT mda.audit_download(%s)", (str(seed.object_id(A)),), dict(actor=seed.user_id(A, "revoked"), tenant=TA))):
+tests/test_db_security.py | C408 | ("SELECT mda.audit_download(%s)", (str(sysp_object_b),), dict(actor=ro, tenant=TA)), ("SELECT mda.audit_download(%s)", (str(uuid.uuid4()),), dict(actor=ro, tenant=TA)),
+tests/test_db_security.py | C408 | ("SELECT mda.audit_download(%s)", (str(sysp_object_b),), dict(actor=ro, tenant=TA)), ("SELECT mda.audit_download(%s)", (str(uuid.uuid4()),), dict(actor=ro, tenant=TA)),
+tests/test_db_security.py | C408 | ("SELECT mda.audit_export(1)", (), dict(actor=ro, tenant=None)),
+tests/test_db_security.py | C408 | for stmt, params, kw in (("SELECT mda.audit_export(1)", (), dict(actor=None, tenant=TA)), ("SELECT mda.audit_export(1)", (), dict(actor=ro, tenant=TB)),
+tests/test_db_security.py | C408 | for stmt, params, kw in (("SELECT mda.audit_export(1)", (), dict(actor=None, tenant=TA)), ("SELECT mda.audit_export(1)", (), dict(actor=ro, tenant=TB)),
+tests/test_db_security.py | C408 | svc = dict(as_service=True)                                       # since M3a only the intake worker (service) creates storage_objects
+tests/test_db_security.py | E401 | import datetime as dt, uuid
+tests/test_db_security.py | E401 | import psycopg2, pytest
+tests/test_db_security.py | F541 | assert f"BAD  chain={TA}" in out.replace("BAD ", "BAD ") or f"BAD" in out
+tests/test_db_security.py | I001 | import datetime as dt, uuid
+tests/test_db_security.py | RUF015 | mid = [m for m in api.get(f"/v1/tenants/{TA}/members", headers=M.bearer(adm)).json()["items"] if m["display_name"].startswith("Readonly")][0]["membership_id"]
+tests/test_db_security.py | RUF015 | upd = [e for e in events if e[0] == "clients.update"][0][4]
+tests/test_db_sync.py | E401 | ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src")); import db_sync, pipeline
+tests/test_db_sync.py | E401 | import sys, json, pathlib
+tests/test_db_sync.py | E402 | ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src")); import db_sync, pipeline
+tests/test_db_sync.py | I001 | ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src")); import db_sync, pipeline
+tests/test_db_sync.py | I001 | import sys, json, pathlib
+tests/test_demo_modes.py | E401 | import dataclasses, json, os, pathlib, re, shutil, subprocess, sys, tempfile, uuid
+tests/test_demo_modes.py | E741 | assert any("RLIMIT_AS (memory): NOT ENFORCED on this machine" in l and "current limit exceeds maximum limit" in l for l in lines), lines
+tests/test_demo_modes.py | E741 | assert any("RLIMIT_CPU (CPU seconds): lowered from 21 to this machine's maximum 10" in l for l in lines), lines
+tests/test_demo_modes.py | E741 | assert any("all applied" in l for l in demo.limit_report(env={**os.environ})), "the limit probe runs with the same environment"
+tests/test_demo_modes.py | E741 | assert env["MDA_PG_TMP"] == "/tmp" and any("socket directory: /tmp" in l for l in lines)
+tests/test_demo_modes.py | E741 | assert sandbox.CHILD == demo.DEMO_CHILD and not any("DYLD_LIBRARY_PATH" in l for l in lines)
+tests/test_demo_modes.py | E741 | assert {l.split(")")[0] for l in lines} == {"sandbox limit (inspect", "sandbox limit (preview", "sandbox limit (text layer"}, "each of the three sandbox calls"
+tests/test_demo_modes.py | I001 | import dataclasses, json, os, pathlib, re, shutil, subprocess, sys, tempfile, uuid
+tests/test_demo_modes.py | I001 | import mda_support as M
+tests/test_demo_modes.py | RUF059 | through_link, real = symlinked_tmp
+tests/test_demo_modes.py | RUF059 | through_link, real = symlinked_tmp
+tests/test_direction.py | C408 | base = dict(doc_type="sales_invoice", date="2025-06-01")
+tests/test_direction.py | C420 | full = {k: None for k in prompt.FIELDS} | fields
+tests/test_direction.py | E402 | import checklist_support as C
+tests/test_direction.py | I001 | import datetime as dt
+tests/test_dispatch.py | I001 | import pytest
+tests/test_dispatch.py | RUF059 | api, jid, c = world
+tests/test_dispatch.py | RUF059 | api, jid, c = world
+tests/test_dispatch.py | RUF059 | api, jid, c = world
+tests/test_dispatch.py | RUF059 | api, jid, c = world
+tests/test_dispatch.py | RUF059 | api, jid, c = world
+tests/test_dispatch.py | RUF059 | api, jid, c = world
+tests/test_dispatch.py | RUF100 | from test_drafts_api import world, fake, draft, approve, EMAIL, H, J, D          # noqa: F401 (fixtures)
+tests/test_drafts_api.py | E401 | import ast, pathlib
+tests/test_drafts_api.py | E401 | import concurrent.futures as cf, copy, json, re
+tests/test_drafts_api.py | I001 | import ast, pathlib
+tests/test_drafts_api.py | I001 | import concurrent.futures as cf, copy, json, re
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_api.py | RUF059 | api, jid, c = world
+tests/test_drafts_db.py | E401 | import hashlib, json
+tests/test_drafts_db.py | F841 | v2 = api.post(f"/v1/tenants/{TA}/drafts/{d['id']}/versions", headers=M.bearer(REV), json={"version": 1, "subject": d["subject"], "body": d["body"] + "\nThanks."}).json()
+tests/test_drafts_db.py | I001 | import hashlib, json
+tests/test_drafts_db.py | RUF005 | assert db(env, DEC, tuple(base[:3] + ["reject"] + base[4:]), actor=REV, tenant=TA)[0] == "error", "a rejection needs a reason"
+tests/test_drafts_db.py | RUF059 | api, jid, c = world
+tests/test_drafts_db.py | RUF059 | api, jid, c = world
+tests/test_drafts_db.py | RUF059 | api, jid, c = world
+tests/test_drafts_db.py | RUF059 | api, jid, c = world
+tests/test_drafts_db.py | RUF059 | api, jid, c = world
+tests/test_drafts_db.py | RUF059 | api, jid, c = world
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF059 | job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+tests/test_drafts_db.py | RUF100 | from test_drafts_api import world, fake, approve, draft, EMAIL                                 # noqa: F401 (fixtures)
+tests/test_engine.py | E401 | import json, pathlib, sys
+tests/test_engine.py | E402 | import engine
+tests/test_engine.py | I001 | import engine
+tests/test_engine.py | I001 | import json, pathlib, sys
+tests/test_engine.py | RUF059 | p, e = load("ltd02"); assert "loan_agreement" in {d["doc_type"] for d in e["present"]}
+tests/test_evalkit_manifest.py | B905 | for a, b in zip(fresh["docs"], old["docs"]):
+tests/test_evalkit_manifest.py | E401 | import copy, json, pathlib, shutil, sys
+tests/test_evalkit_manifest.py | E741 | assert any(l["date"] is None and l["issue"] == "none" for l in lab) and any(l["total"] is None and l["issue"] == "none" for l in lab)
+tests/test_evalkit_manifest.py | E741 | assert any(l["date"] is None and l["issue"] == "none" for l in lab) and any(l["total"] is None and l["issue"] == "none" for l in lab)
+tests/test_evalkit_manifest.py | E741 | assert {l["issue"] for l in lab} == set(manifest.ISSUES)
+tests/test_evalkit_manifest.py | I001 | import copy, json, pathlib, shutil, sys
+tests/test_evalkit_manifest.py | I001 | import evalkit_support as S
+tests/test_evalkit_metrics.py | B035 | tampered = Oracle(m); tampered.by_sha = {("0" * 64): d for d in tampered.by_sha.values()}              # nothing the harness sends will match
+tests/test_evalkit_metrics.py | C408 | "not_a_business_doc": dict(none=1, wrong_year=0, wrong_client=0, not_a_business_doc=1, no_prediction=0)}
+tests/test_evalkit_metrics.py | C408 | "wrong_client": dict(none=1, wrong_year=0, wrong_client=0, not_a_business_doc=0, no_prediction=0),
+tests/test_evalkit_metrics.py | C408 | "wrong_year": dict(none=0, wrong_year=1, wrong_client=0, not_a_business_doc=0, no_prediction=0),
+tests/test_evalkit_metrics.py | C408 | add("d1", L()); ok("d1", S.reply(L()), 100, dict(input_tokens=10, output_tokens=5))
+tests/test_evalkit_metrics.py | C408 | add("d10", L()); rows.append(dict(id="d10", call="ok", raw_reply="{not json", latency_ms=None))
+tests/test_evalkit_metrics.py | C408 | add("d11", None, "unsupported", "empty_file"); rows.append(dict(id="d11", call="preflight_refused", preflight=dict(ok=False, reason="empty_file")))
+tests/test_evalkit_metrics.py | C408 | add("d11", None, "unsupported", "empty_file"); rows.append(dict(id="d11", call="preflight_refused", preflight=dict(ok=False, reason="empty_file")))
+tests/test_evalkit_metrics.py | C408 | add("d12", None, "unsupported", "encrypted_pdf"); rows.append(dict(id="d12", call="preflight_refused", preflight=dict(ok=False, reason="corrupt_file")))
+tests/test_evalkit_metrics.py | C408 | add("d12", None, "unsupported", "encrypted_pdf"); rows.append(dict(id="d12", call="preflight_refused", preflight=dict(ok=False, reason="corrupt_file")))
+tests/test_evalkit_metrics.py | C408 | add("d14", L()); rows.append(dict(id="d14", call="provider_cannot_take_input", error={"class": "provider_cannot_take_input", "message": "no pdf"}))
+tests/test_evalkit_metrics.py | C408 | add("d2", L(), printed="Acme (5YN)"); ok("d2", S.reply(L(), date="2025-05-02", counterparty="Acme (5YN)"), 200, dict(input_tokens=20, output_tokens=5))
+tests/test_evalkit_metrics.py | C408 | add("d9", L()); rows.append(dict(id="d9", call="exception", error={"class": "timeout", "message": "slow"}, latency_ms=5000, usage=None))
+tests/test_evalkit_metrics.py | C408 | assert any("not in the manifest" in p for p in metrics.score(m, rows + [dict(id="zzz", call="ok", raw_reply="{}")])["reconciliation"]["problems"])
+tests/test_evalkit_metrics.py | C408 | assert f["counterparty"]["counts"] == dict(correct_value=5, wrong_value=1, hallucinated=1, missed=0, correct_null=1, no_prediction=4)
+tests/test_evalkit_metrics.py | C408 | assert f["counterparty_as_printed"]["counts"] == dict(correct_value=6, wrong_value=0, hallucinated=1, missed=0, correct_null=1, no_prediction=4)
+tests/test_evalkit_metrics.py | C408 | assert f["date"]["counts"] == dict(correct_value=4, wrong_value=1, hallucinated=2, missed=0, correct_null=1, no_prediction=4)
+tests/test_evalkit_metrics.py | C408 | assert f["doc_type"]["counts"] == dict(correct_value=7, wrong_value=1, hallucinated=0, missed=0, correct_null=0, no_prediction=4)
+tests/test_evalkit_metrics.py | C408 | assert f["total"]["counts"] == dict(correct_value=5, wrong_value=0, hallucinated=1, missed=1, correct_null=1, no_prediction=4)
+tests/test_evalkit_metrics.py | C408 | assert g.last_usage == dict(input_tokens=7, output_tokens=3)
+tests/test_evalkit_metrics.py | C408 | assert i["confusion"] == {"none": dict(none=4, wrong_year=0, wrong_client=0, not_a_business_doc=0, no_prediction=4),
+tests/test_evalkit_metrics.py | C408 | assert i["issue_missed_as_none"] == dict(count=2, of=4, rate=0.5, note=i["issue_missed_as_none"]["note"])
+tests/test_evalkit_metrics.py | C408 | d = dict(id=did, path=did, sha256="0" * 63 + str(len(docs) % 10), bytes=1, category=category, expected_outcome=expected, review={"status": "x"}, flags={})
+tests/test_evalkit_metrics.py | C408 | def ok(did, pred, lat=None, usage=None): rows.append(dict(id=did, call="ok", raw_reply=json.dumps(pred), latency_ms=lat, usage=usage, sent_sha256=None))
+tests/test_evalkit_metrics.py | C408 | dup = metrics.score(m, rows + [rows[0]], prices=dict(input_per_mtok_usd=1.0, output_per_mtok_usd=2.0)); base = metrics.score(m, rows, prices=dict(input_per_mtok_usd=1.0, output_per_mtok_usd=2.0))
+tests/test_evalkit_metrics.py | C408 | dup = metrics.score(m, rows + [rows[0]], prices=dict(input_per_mtok_usd=1.0, output_per_mtok_usd=2.0)); base = metrics.score(m, rows, prices=dict(input_per_mtok_usd=1.0, output_per_mtok_usd=2.0))
+tests/test_evalkit_metrics.py | C408 | empty = metrics.score(dict(client=S.CLIENT, period=S.PERIOD, docs=[]), [])
+tests/test_evalkit_metrics.py | C408 | m = dict(client=S.CLIENT, period=S.PERIOD, docs=docs)
+tests/test_evalkit_metrics.py | C408 | priced = metrics.score(m, rows, prices=dict(input_per_mtok_usd=1.0, output_per_mtok_usd=2.0))["tokens_and_cost"]
+tests/test_evalkit_metrics.py | C420 | add("d3", L(date=None)); ok("d3", S.reply(L(date=None), date="2025-06-01", confidence={k: 0.9 for k in ("doc_type", "date", "total", "counterparty")}), 300)      # confidently invents a date
+tests/test_evalkit_metrics.py | C420 | add("d8", junk); ok("d8", S.reply(junk, doc_type="sales_invoice", date="2025-06-01", total=5, counterparty="X", confidence={k: 0.9 for k in ("doc_type", "date", "total", "counterparty")}))
+tests/test_evalkit_metrics.py | E401 | import httpx, pytest
+tests/test_evalkit_metrics.py | E401 | import json, pathlib, sys
+tests/test_evalkit_metrics.py | E741 | rows = [json.loads(l) for l in (tmp_path / "runs" / "r" / "raw.jsonl").read_text().splitlines()]
+tests/test_evalkit_metrics.py | E741 | rows = [json.loads(l) for l in (tmp_path / "runs" / "r" / "raw.jsonl").read_text().splitlines()]
+tests/test_evalkit_metrics.py | F841 | rep = runner.run(m, "m.json", Oracle(m), "gemini:fake", "live", "L1", out_dir=tmp_path / "elsewhere", ledger_path=tmp_path / "elsewhere.json", final=True)
+tests/test_evalkit_metrics.py | I001 | from evalkit_support import *            # noqa: F401,F403  (builders)
+tests/test_evalkit_metrics.py | I001 | import json, pathlib, sys
+tests/test_evalkit_metrics.py | RUF005 | assert any("not in the manifest" in p for p in metrics.score(m, rows + [dict(id="zzz", call="ok", raw_reply="{}")])["reconciliation"]["problems"])
+tests/test_evalkit_metrics.py | RUF005 | dup = metrics.score(m, rows + [rows[0]], prices=dict(input_per_mtok_usd=1.0, output_per_mtok_usd=2.0)); base = metrics.score(m, rows, prices=dict(input_per_mtok_usd=1.0, output_per_mtok_usd=2.0))
+tests/test_evalkit_metrics.py | RUF043 | with pytest.raises(SystemExit, match="not in evals/m1/approved_providers.json"): chk("gemini_backup:gemini-3.5-flash-lite")
+tests/test_evalkit_metrics.py | RUF043 | with pytest.raises(SystemExit, match="not in evals/m1/approved_providers.json"): chk("openai:gpt-x")
+tests/test_evalkit_metrics.py | RUF059 | m, root = mini; prov = S.Scripted(good); run_with(mini, prov, tmp_path)
+tests/test_evalkit_metrics.py | RUF100 | from evalkit_support import *            # noqa: F401,F403  (builders)
+tests/test_evalkit_v3.py | C416 | sent = [r for r in fake.requests]
+tests/test_evalkit_v3.py | E741 | return d, json.loads((d / "report.json").read_text()), [json.loads(l) for l in (d / "raw.jsonl").read_text().splitlines()]
+tests/test_evalkit_v3.py | I001 | import json
+tests/test_evalkit_v3.py | RUF059 | d, rep, rows = run_dev(v3env)
+tests/test_evalkit_v3.py | RUF059 | d, rep, rows = run_dev(v3env)
+tests/test_evalkit_v3.py | RUF059 | d, rep, rows = run_dev(v3env)
+tests/test_evalkit_v3.py | RUF059 | d, rep, rows = run_dev(v3env)
+tests/test_evalkit_v3.py | RUF059 | d, rep, rows = run_dev(v3env)
+tests/test_evalkit_v3.py | RUF059 | d, rep, rows = run_dev(v3env)
+tests/test_evalkit_v3.py | RUF059 | d, rep, rows = run_dev(v3env)
+tests/test_evalkit_v3.py | RUF059 | d, rep, rows = run_dev(v3env, "dev_v1__v3__liar")
+tests/test_evalkit_v3.py | RUF059 | d, rep, rows = run_dev(v3env, "dev_v1__v3__liar")
+tests/test_evalset.py | E401 | import sys, json, pathlib
+tests/test_evalset.py | E402 | ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src")); import validate
+tests/test_evalset.py | I001 | ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src")); import validate
+tests/test_evalset.py | I001 | import sys, json, pathlib
+tests/test_extraction_api.py | E401 | import hashlib, json, uuid
+tests/test_extraction_api.py | I001 | import hashlib, json, uuid
+tests/test_extraction_db.py | C408 | OP = dict(actor=S.SYSTEM_PRINCIPAL, as_service=True)                        # the operator (python -m extraction.ops)
+tests/test_extraction_db.py | C408 | W = dict(actor=XW, tenant=TA, as_service=True)
+tests/test_extraction_db.py | C408 | vals = dict(value_amount="12.50", currency="GBP") if name == "total" and status != "absent" else dict(value_text="Acme Ltd") if status != "absent" and name == "counterparty" else {}
+tests/test_extraction_db.py | C408 | vals = dict(value_amount="12.50", currency="GBP") if name == "total" and status != "absent" else dict(value_text="Acme Ltd") if status != "absent" and name == "counterparty" else {}
+tests/test_extraction_db.py | E401 | import json, threading, uuid
+tests/test_extraction_db.py | E401 | import psycopg2, pytest
+tests/test_extraction_db.py | I001 | import json, threading, uuid
+tests/test_extraction_units.py | C420 | f = {k: None for k in prompt.FIELDS}
+tests/test_extraction_units.py | C420 | injected = json.dumps({"doc_type": "other", "fields": {k: None for k in prompt.FIELDS}, "send_documents_to": "x@evil.test"})
+tests/test_extraction_units.py | E401 | import datetime as dt, json, random
+tests/test_extraction_units.py | E401 | import httpx, pytest
+tests/test_extraction_units.py | F841 | log, state = [], {}
+tests/test_extraction_units.py | I001 | import datetime as dt, json, random
+tests/test_extraction_units.py | RUF059 | res, log, _, _ = run([a])
+tests/test_extraction_units.py | RUF059 | res, log, _, state = run([a])
+tests/test_extraction_units.py | RUF059 | res, log, sleeps, _ = run([a, b])
+tests/test_extraction_units.py | RUF059 | res, log, sleeps, _ = run([a])
+tests/test_extraction_worker.py | B905 | return {r[0]: dict(zip(("status", "text", "page", "quote", "date", "amount", "currency", "value_text", "verified", "flags"), r[1:])) for r in rows}
+tests/test_extraction_worker.py | C408 | OP = dict(actor=S.SYSTEM_PRINCIPAL, as_service=True)
+tests/test_extraction_worker.py | C420 | obey = json.dumps({"doc_type": "other", "fields": {k: None for k in prompt.FIELDS}, "send_to": "evil@example.test", "vat_number_present": None})
+tests/test_extraction_worker.py | E401 | import json, uuid
+tests/test_extraction_worker.py | F841 | uid = send(env, api, X.text_pdf(INVOICE))
+tests/test_extraction_worker.py | I001 | import json, uuid
+tests/test_extraction_worker.py | RUF059 | state, reason, doc_type, version, cfg, sha, schema, flags = res(env, uid)
+tests/test_fallback.py | E401 | import sys, pathlib, json, os
+tests/test_fallback.py | I001 | import providers
+tests/test_fallback.py | I001 | import sys, pathlib, json, os
+tests/test_handoff_api.py | I001 | import pytest
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF059 | api, jid, c = world
+tests/test_handoff_api.py | RUF100 | from test_dispatch import mail, on, allow, approved, intend, drain, SECRET              # noqa: F401 (fixtures)
+tests/test_handoff_api.py | RUF100 | from test_drafts_api import world, fake, draft, approve, H, J, D, EMAIL, CID           # noqa: F401 (fixtures)
+tests/test_handoff_db.py | I001 | import pytest
+tests/test_handoff_db.py | RUF005 | assert db(env, HO, k + ("fax", d["message_sha256"]), actor=REV, tenant=TA) == ("error", "23514"), "an unknown kind"
+tests/test_handoff_db.py | RUF005 | assert db(env, HO, k + ("gmail", "f" * 64), actor=REV, tenant=TA) == ("error", "42501"), "another message"
+tests/test_handoff_db.py | RUF005 | assert db(env, HO, k + ("gmail", d["message_sha256"]), actor=REV, tenant=TA) == ("rowcount", 1)
+tests/test_handoff_db.py | RUF005 | assert db(env, HO, k + ("gmail", d["message_sha256"]), actor=REV, tenant=TA) == ("rowcount", 1)
+tests/test_handoff_db.py | RUF005 | assert db(env, HO, k + ("mailto", d["message_sha256"]), actor=REV, tenant=TA) == ("rowcount", 1)
+tests/test_handoff_db.py | RUF005 | assert db(env, HO, k2 + ("gmail", d2["message_sha256"]), actor=REV, tenant=TA) == ("error", "42501"), "sent by the system, so no hand-off"
+tests/test_handoff_db.py | RUF005 | assert db(env, RP, k + ("not_delivered", "bounced again"), actor=ADM, tenant=TA) == ("error", "23505"), "one 'not delivered' per approval"
+tests/test_handoff_db.py | RUF005 | assert db(env, RP, k + ("not_delivered", "bounced: no such user"), actor=REV, tenant=TA) == ("rowcount", 1)
+tests/test_handoff_db.py | RUF005 | assert db(env, RP, k + ("not_delivered", None), actor=REV, tenant=TA) == ("error", "23514"), "a bounce needs a note"
+tests/test_handoff_db.py | RUF005 | assert db(env, RP, k + ("not_sent", "I had not pressed send"), actor=REV, tenant=TA) == ("rowcount", 1)
+tests/test_handoff_db.py | RUF005 | assert db(env, RP, k + ("not_sent", None), actor=REV, tenant=TA) == ("error", "23514"), "a correction needs a note"
+tests/test_handoff_db.py | RUF005 | assert db(env, RP, k + ("sent_changed", None), actor=REV, tenant=TA) == ("error", "23514"), "a changed send needs a note"
+tests/test_handoff_db.py | RUF005 | assert db(env, RP, k + ("sent_unchanged", "sent it now"), actor=REV, tenant=TA) == ("error", "42501"), "corrected once only"
+tests/test_handoff_db.py | RUF005 | assert db(env, RP, k + ("sent_unchanged", None), actor=REV, tenant=TA) == ("error", "42501"), "nothing was handed off"
+tests/test_handoff_db.py | RUF005 | assert db(env, RP, k + ("sent_unchanged", None), actor=REV, tenant=TA) == ("rowcount", 1)
+tests/test_handoff_db.py | RUF005 | assert db(env, SI, k + (EMAIL, d["message_sha256"]), actor=REV, tenant=TA) == ("error", "42501"), "handed off, so no system send"
+tests/test_handoff_db.py | RUF005 | assert db(env, SI, k2 + (EMAIL, d2["message_sha256"]), actor=REV, tenant=TA) == ("rowcount", 1)
+tests/test_handoff_db.py | RUF005 | assert is_denied(db(env, HO, k + ("gmail", d["message_sha256"]), actor=B_ADM, tenant=TB)), "another practice"
+tests/test_handoff_db.py | RUF005 | assert is_denied(db(env, HO, k + ("gmail", d["message_sha256"]), actor=RO, tenant=TA)), "read-only"
+tests/test_handoff_db.py | RUF005 | assert is_denied(db(env, RP, k + ("sent_unchanged", None), actor=RO, tenant=TA))
+tests/test_handoff_db.py | RUF059 | api, jid, c = world
+tests/test_handoff_db.py | RUF059 | api, jid, c = world
+tests/test_handoff_db.py | RUF059 | api, jid, c = world
+tests/test_handoff_db.py | RUF059 | api, jid, c = world
+tests/test_handoff_db.py | RUF059 | api, jid, c = world
+tests/test_handoff_db.py | RUF100 | from test_drafts_api import world, fake, draft, approve, H, D, EMAIL                  # noqa: F401 (fixtures)
+tests/test_handoff_links.py | E401 | import pathlib, sys
+tests/test_handoff_links.py | I001 | from urllib.parse import parse_qs, urlsplit
+tests/test_handoff_links.py | I001 | import pathlib, sys
+tests/test_handoff_ui_browser.py | I001 | import pytest
+tests/test_handoff_ui_browser.py | RUF059 | api, d = latest(env, jid)
+tests/test_handoff_ui_browser.py | RUF059 | base, jid = ui
+tests/test_handoff_ui_browser.py | RUF059 | ctx, net = guarded(browser, "desktop")
+tests/test_handoff_ui_browser.py | RUF059 | ctx, net = guarded(browser, "desktop")
+tests/test_handoff_ui_browser.py | RUF059 | ctx, net = guarded(browser, width, bypass=True)
+tests/test_handoff_ui_browser.py | RUF100 | from test_staff_ui_browser import ui, browser, signin, axe, open_job, no_sideways, H, CID     # noqa: F401 (fixtures)
+tests/test_image_input.py | E401 | import sys, os, pathlib, json
+tests/test_image_input.py | E402 | import providers
+tests/test_image_input.py | I001 | import providers
+tests/test_image_input.py | I001 | import sys, os, pathlib, json
+tests/test_intake_api.py | E401 | import hashlib, inspect as pyinspect, json, os, pathlib, uuid
+tests/test_intake_api.py | I001 | import hashlib, inspect as pyinspect, json, os, pathlib, uuid
+tests/test_intake_db.py | C408 | SVC = dict(actor=INTAKE_WORKER, tenant=TA, as_service=True)
+tests/test_intake_db.py | C408 | for kw in (dict(actor=ADM, tenant=TA), SVC):
+tests/test_intake_db.py | E401 | import psycopg2, pytest
+tests/test_intake_db.py | E401 | import threading, uuid
+tests/test_intake_db.py | I001 | import threading, uuid
+tests/test_intake_formats.py | B905 | for a, b in zip(out, src):
+tests/test_intake_formats.py | B905 | for x, y in zip(a, b): assert x == safe_intake_cell(y) and not x.startswith(("=", "+", "@"))
+tests/test_intake_formats.py | C402 | data = dict((n, f) for n, f, *_ in X.FIXTURES)["csv_with_formula_cells"]()
+tests/test_intake_formats.py | E401 | import csv, io
+tests/test_intake_formats.py | I001 | import csv, io
+tests/test_intake_sandbox.py | E401 | import json, os, pathlib, tempfile
+tests/test_intake_sandbox.py | E401 | import shutil, subprocess, sys
+tests/test_intake_sandbox.py | E401 | import shutil, subprocess, sys
+tests/test_intake_sandbox.py | I001 | import json, os, pathlib, tempfile
+tests/test_intake_sandbox.py | I001 | import shutil, subprocess, sys
+tests/test_intake_sandbox.py | I001 | import shutil, subprocess, sys
+tests/test_intake_sandbox.py | UP031 | code = ("import sys; sys.path.insert(0, %r); from intake import sandbox; import intake_fixtures as X\n"
+tests/test_intake_sandbox.py | UP031 | code = ("import sys; sys.path.insert(0, %r); from intake import sandbox; print(sandbox.self_test())") % str(private / "src")
+tests/test_intake_scanner.py | E401 | import datetime as dt, socket, threading
+tests/test_intake_scanner.py | I001 | import datetime as dt, socket, threading
+tests/test_intake_scanner.py | UP017 | UTC = dt.timezone.utc
+tests/test_isolation.py | B905 | for (op, q, params), ctl in zip(cross, ctls):
+tests/test_isolation.py | C408 | a = seed.user_id(A, "readonly"); admin = dict(actor=seed.user_id(A, "admin"), tenant=TA); oid = uuid.uuid4()
+tests/test_isolation.py | C408 | a = seed.user_id(A, who); owner = dict(actor=seed.user_id(A, "admin"), tenant=TA)
+tests/test_isolation.py | C408 | before = snapshot(env); a = seed.user_id(A, who); owner = dict(actor=seed.user_id(B, "admin"), tenant=TB); oid = uuid.uuid4()
+tests/test_isolation.py | C408 | before = snapshot(env); owner = dict(actor=seed.user_id(A, "admin"), tenant=TA)
+tests/test_isolation.py | C408 | for who, kw in (("authenticated", dict(actor=adm, tenant=TA)), ("service", dict(actor=S.SYSTEM_PRINCIPAL, tenant=TA, as_service=True))):
+tests/test_isolation.py | C408 | for who, kw in (("authenticated", dict(actor=adm, tenant=TA)), ("service", dict(actor=S.SYSTEM_PRINCIPAL, tenant=TA, as_service=True))):
+tests/test_isolation.py | C408 | in_b, in_a = dict(actor=sysid, tenant=TB, as_service=True), dict(actor=sysid, tenant=TA, as_service=True)
+tests/test_isolation.py | C408 | in_b, in_a = dict(actor=sysid, tenant=TB, as_service=True), dict(actor=sysid, tenant=TA, as_service=True)
+tests/test_isolation.py | E401 | import datetime as dt, hashlib, json, os, pathlib, uuid
+tests/test_isolation.py | E401 | import psycopg2, pytest
+tests/test_isolation.py | F841 | oid = uuid.uuid4()
+tests/test_isolation.py | I001 | from api.config import Settings, ConfigError
+tests/test_isolation.py | I001 | import datetime as dt, hashlib, json, os, pathlib, uuid
+tests/test_isolation.py | UP017 | NOW = lambda: dt.datetime.now(dt.timezone.utc)
+tests/test_known_gaps.py | C408 | c = chase.create("c1", dict(subject="Documents needed", body="Please send your March statement.", items=["bank_statements"]))
+tests/test_known_gaps.py | C408 | line = chase.item_line(dict(rule="bank_statements", status="unclear", detail="low confidence: bank_2026-01.csv", label="Bank statements"))
+tests/test_known_gaps.py | E401 | import chase, pipeline, providers
+tests/test_known_gaps.py | E401 | import json, pathlib, re, shutil, sys
+tests/test_known_gaps.py | E402 | from prompt import DOC_TYPES
+tests/test_known_gaps.py | E402 | import chase, pipeline, providers
+tests/test_known_gaps.py | I001 | import chase, pipeline, providers
+tests/test_known_gaps.py | I001 | import json, pathlib, re, shutil, sys
+tests/test_link_faults.py | E401 | import hashlib, socket, threading, time, uuid
+tests/test_link_faults.py | E401 | import httpx, pytest, uvicorn
+tests/test_link_faults.py | I001 | import hashlib, socket, threading, time, uuid
+tests/test_links_api.py | E401 | import hashlib, html, io, logging, re, uuid
+tests/test_links_api.py | E741 | assert [l["id"] for l in listed] == [link["id"]] and token not in str(listed) and "url_path" not in listed[0]
+tests/test_links_api.py | I001 | import hashlib, html, io, logging, re, uuid
+tests/test_links_db.py | C416 | cols = [d for d in client(env, "SELECT * FROM mda.link_view(%s, NULL)", (h(token),))[1][0]]
+tests/test_links_db.py | E401 | import datetime as dt, hashlib, secrets, threading, time, uuid
+tests/test_links_db.py | E401 | import psycopg2, pytest
+tests/test_links_db.py | F841 | a, b = add(env, t1)[1][0][0], add(env, t2)[1][0][0]
+tests/test_links_db.py | I001 | import datetime as dt, hashlib, secrets, threading, time, uuid
+tests/test_links_db.py | I001 | import mda_support as M
+tests/test_links_db.py | RUF059 | token, lid = make_link(env)
+tests/test_links_db.py | RUF059 | token, lid = make_link(env, code="K7M2Q9XA")
+tests/test_links_db.py | RUF059 | token, lid = make_link(env, max_files=3)
+tests/test_links_db.py | UP031 | internal = ("SELECT * FROM mda.link_resolve(%s, NULL)" % "'\\x00'::bytea", "SELECT mda.link_session_ok(NULL::mda.upload_links, NULL)", "SELECT mda.link_files_remaining(NULL::mda.upload_links)")
+tests/test_lockfiles.py | E401 | import pathlib, re
+tests/test_lockfiles.py | E741 | wanted = {re.split(r"[\[<>=;\s]", l.strip())[0].lower().replace("_", "-") for l in (ROOT / "requirements.txt").read_text().splitlines()
+tests/test_lockfiles.py | I001 | import pathlib, re
+tests/test_m0_audit.py | C408 | ([], dict(tests=3, failed=0, errors=0), False),
+tests/test_m0_audit.py | C408 | ([dict(exit_code=0, command="a"), dict(exit_code=2, command="b")], dict(tests=3, failed=0, errors=0), False),
+tests/test_m0_audit.py | C408 | ([dict(exit_code=0, command="a"), dict(exit_code=2, command="b")], dict(tests=3, failed=0, errors=0), False),
+tests/test_m0_audit.py | C408 | ([dict(exit_code=0, command="a"), dict(exit_code=2, command="b")], dict(tests=3, failed=0, errors=0), False),
+tests/test_m0_audit.py | C408 | ([dict(exit_code=0, command="a")], dict(tests=0, failed=0, errors=0), False),
+tests/test_m0_audit.py | C408 | ([dict(exit_code=0, command="a")], dict(tests=0, failed=0, errors=0), False),
+tests/test_m0_audit.py | C408 | ([dict(exit_code=0, command="a")], dict(tests=3, failed=0, errors=0), True),
+tests/test_m0_audit.py | C408 | ([dict(exit_code=0, command="a")], dict(tests=3, failed=0, errors=0), True),
+tests/test_m0_audit.py | C408 | ([dict(exit_code=0, command="a")], dict(tests=3, failed=0, errors=1), False),
+tests/test_m0_audit.py | C408 | ([dict(exit_code=0, command="a")], dict(tests=3, failed=0, errors=1), False),
+tests/test_m0_audit.py | C408 | ([dict(exit_code=0, command="a")], dict(tests=3, failed=1, errors=0), False),
+tests/test_m0_audit.py | C408 | ([dict(exit_code=0, command="a")], dict(tests=3, failed=1, errors=0), False),
+tests/test_m0_audit.py | C408 | return dict(command=line, exit_code=rc, seconds=0.0, log=log_name), types.SimpleNamespace(returncode=rc, stdout="", stderr="")
+tests/test_m0_audit.py | E401 | import importlib.util, json, pathlib, shutil, types
+tests/test_m0_audit.py | I001 | import importlib.util, json, pathlib, shutil, types
+tests/test_measurement_claims.py | B023 | read = lambda name: subprocess.run(["git", "show", f"{c}:{d}/{name}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+tests/test_measurement_claims.py | B023 | read = lambda name: subprocess.run(["git", "show", f"{c}:{d}/{name}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+tests/test_measurement_claims.py | E401 | import hashlib, json, pathlib, re, subprocess
+tests/test_measurement_claims.py | E741 | [show(w, l) for w, l, reason in SOURCES[source]() if reason is None and FIGURE_116.search(l) and not manifests_on(l)])
+tests/test_measurement_claims.py | E741 | for w, l, _ in SOURCES[source]():
+tests/test_measurement_claims.py | E741 | for w, l, _ in SOURCES[source]():
+tests/test_measurement_claims.py | I001 | import hashlib, json, pathlib, re, subprocess
+tests/test_migrations.py | E401 | import itertools, pathlib, shutil, threading
+tests/test_migrations.py | E401 | import psycopg2, pytest
+tests/test_migrations.py | I001 | import itertools, pathlib, shutil, threading
+tests/test_migrations.py | RUF043 | with pytest.raises(MigrationError, match="DRIFT.*0003"): Migrator(c, d).status()
+tests/test_migrations.py | RUF043 | with pytest.raises(MigrationError, match="DRIFT.*down"): Migrator(c, d).down(3, confirm=True)
+tests/test_persistence.py | I001 | import pathlib
+tests/test_pipeline.py | E401 | import pipeline, engine
+tests/test_pipeline.py | E401 | import sys, json, pathlib
+tests/test_pipeline.py | E402 | import pipeline, engine
+tests/test_pipeline.py | I001 | import pipeline, engine
+tests/test_pipeline.py | I001 | import sys, json, pathlib
+tests/test_preview.py | B017 | with pytest.raises(Exception): cur.execute("UPDATE mda.document_previews SET width = 1 WHERE upload_id = %s", (uid,))
+tests/test_preview.py | E401 | import functools, hashlib, io, json, uuid
+tests/test_preview.py | I001 | import functools, hashlib, io, json, uuid
+tests/test_product_name.py | E401 | import pathlib, re, subprocess
+tests/test_product_name.py | I001 | import pathlib, re, subprocess
+tests/test_provider_capabilities.py | C408 | assert c.last_usage == dict(input_tokens=5, output_tokens=2) and c.last_used == "b"
+tests/test_provider_capabilities.py | C408 | assert vision.extract("s", "t", b"png", "image/png") == "{}" and vision.last_usage == dict(input_tokens=11, output_tokens=4)
+tests/test_provider_capabilities.py | C408 | b.last_usage = dict(input_tokens=5, output_tokens=2); c = FallbackChain([a, b]); c.extract("s", "t")
+tests/test_provider_capabilities.py | E401 | import json, pathlib, sys
+tests/test_provider_capabilities.py | I001 | import json, pathlib, sys
+tests/test_provider_capabilities.py | RUF043 | with pytest.raises(ProviderUnavailable, match="no provider could take this input.*v1.*v2"): only_vision.extract("s", "t", b"x", "application/pdf")
+tests/test_provider_faults.py | E401 | import json, os, subprocess, sys, threading, time
+tests/test_provider_faults.py | F841 | a = send(env, api, X.text_pdf(INVOICE)); b = send(env, api, X.text_pdf([["OTHER LTD", "Total due: £5.00"]]))
+tests/test_provider_faults.py | F841 | a = send(env, api, X.text_pdf(INVOICE)); b = send(env, api, X.text_pdf([["OTHER LTD", "Total due: £5.00"]]))
+tests/test_provider_faults.py | I001 | import json, os, subprocess, sys, threading, time
+tests/test_provider_faults.py | RUF059 | _, uid = setup(env, api)
+tests/test_provider_faults.py | RUF059 | _, uid = setup(env, api)
+tests/test_provider_faults.py | RUF059 | _, uid = setup(env, api)
+tests/test_provider_faults.py | RUF059 | _, uid = setup(env, api)
+tests/test_provider_faults.py | RUF059 | _, uid = setup(env, api, max_calls_per_document=1)
+tests/test_public_db.py | E401 | import concurrent.futures as cf, csv, io, os, pathlib, re, secrets, subprocess, sys
+tests/test_public_db.py | E401 | import psycopg2, pytest
+tests/test_public_db.py | I001 | import concurrent.futures as cf, csv, io, os, pathlib, re, secrets, subprocess, sys
+tests/test_public_legal.py | E401 | import html, pathlib, re, subprocess
+tests/test_public_legal.py | I001 | import html, pathlib, re, subprocess
+tests/test_public_legal_browser.py | E401 | import itertools, json, os, pathlib, re, socket, threading, time
+tests/test_public_legal_browser.py | E401 | import pytest, uvicorn
+tests/test_public_legal_browser.py | I001 | import itertools, json, os, pathlib, re, socket, threading, time
+tests/test_public_legal_browser.py | RUF100 | from test_staff_ui_browser import browser, no_sideways                     # noqa: F401 (fixture)
+tests/test_public_site.py | C408 | (dict(contact_email=None), "operator's name and contact address"), (dict(pilot_form=False), "closed at the moment")):
+tests/test_public_site.py | C408 | (dict(contact_email=None), "operator's name and contact address"), (dict(pilot_form=False), "closed at the moment")):
+tests/test_public_site.py | C408 | OPEN = dict(database_url="postgresql://fake.invalid/db", operator_name="Example Operator (test)", contact_email="privacy@example.test", form_secret=b"k" * 32)
+tests/test_public_site.py | C408 | for kw, text in ((dict(database_url=None), "nowhere safe to store"), (dict(operator_name=None), "operator's name and contact address"),
+tests/test_public_site.py | C408 | for kw, text in ((dict(database_url=None), "nowhere safe to store"), (dict(operator_name=None), "operator's name and contact address"),
+tests/test_public_site.py | E401 | import brand, product
+tests/test_public_site.py | E401 | import collections, datetime as dt, hashlib, html, json, logging, pathlib, re, socket, subprocess, sys
+tests/test_public_site.py | I001 | import brand, product
+tests/test_public_site.py | I001 | import collections, datetime as dt, hashlib, html, json, logging, pathlib, re, socket, subprocess, sys
+tests/test_public_site.py | RUF005 | assets = ["/static/public.css", "/review/static/app.css", "/review/static/app.js"] + sorted(
+tests/test_public_site.py | RUF005 | for page in ("/", "/trust", "/privacy", "/cookies", "/terms", "/refunds", "/accessibility", "/pilot", "/demo"): tour += [page] + assets
+tests/test_public_site.py | RUF005 | for row in q: tour += [f"/v1/tenants/{T}/queue", f"/v1/tenants/{T}/jobs/{row['id']}/requirements"] + assets[:3]
+tests/test_public_site.py | RUF059 | c, _, app = site()
+tests/test_public_site.py | RUF059 | c, st, _ = site(trust_proxy=True)
+tests/test_public_site.py | UP031 | probe = ("import sys, public.app as P, public.settings as S; P.create_public_app(S.from_env(%r)); "
+tests/test_public_ui_browser.py | E401 | import itertools, json, os, pathlib, re, socket, threading, time
+tests/test_public_ui_browser.py | E401 | import pytest, uvicorn
+tests/test_public_ui_browser.py | F541 | page.locator(f"ol#rows li[data-selected='true'] .rowbtn").focus(); page.keyboard.press("ArrowDown"); assert sel() != before, "the arrows in the list stay on"
+tests/test_public_ui_browser.py | I001 | import itertools, json, os, pathlib, re, socket, threading, time
+tests/test_public_ui_browser.py | RUF100 | from test_staff_ui_browser import browser, axe, no_sideways                    # noqa: F401 (fixtures)
+tests/test_queue_detail_loading_browser.py | I001 | import pytest
+tests/test_queue_detail_loading_browser.py | RUF100 | from test_sample_demo_browser import public                                       # noqa: F401 (fixture)
+tests/test_queue_detail_loading_browser.py | RUF100 | from test_staff_ui_browser import browser                                        # noqa: F401 (fixture)
+tests/test_reconcile.py | E401 | import sys, json, pathlib
+tests/test_reconcile.py | E402 | ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src" / "reconcile")); import reconcile
+tests/test_reconcile.py | I001 | ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src" / "reconcile")); import reconcile
+tests/test_reconcile.py | I001 | import sys, json, pathlib
+tests/test_review_queue.py | I001 | import datetime as dt
+tests/test_review_queue.py | RUF059 | api, jid, c = world
+tests/test_review_queue.py | RUF059 | api, jid, c = world
+tests/test_review_queue.py | RUF059 | api, jid, c = world
+tests/test_review_queue.py | RUF059 | api, jid, c = world
+tests/test_review_queue.py | RUF059 | api, jid, c = world
+tests/test_review_queue.py | RUF100 | from test_drafts_api import world, fake, draft, approve, H, J, D, EMAIL, CID          # noqa: F401 (fixtures)
+tests/test_review_queue.py | UP017 | now = dt.datetime(2026, 10, 13, 12, tzinfo=dt.timezone.utc)
+tests/test_review_ui_browser.py | E401 | import csv, io, pathlib, re
+tests/test_review_ui_browser.py | E741 | assert not [l for l in labels if re.match(r"(?i)^(send|approve)\b", l)], ("the queue has no send or approve control", labels)
+tests/test_review_ui_browser.py | I001 | import csv, io, pathlib, re
+tests/test_review_ui_browser.py | RUF059 | base, jid, j2, api = rich
+tests/test_review_ui_browser.py | RUF059 | base, jid, j2, api = rich
+tests/test_review_ui_browser.py | RUF059 | base, jid, j2, api = rich
+tests/test_review_ui_browser.py | RUF059 | base, jid, j2, api = rich
+tests/test_review_ui_browser.py | RUF059 | base, jid, j2, api = rich
+tests/test_review_ui_browser.py | RUF059 | base, jid, j2, api = rich
+tests/test_review_ui_browser.py | RUF059 | base, jid, j2, api = rich
+tests/test_review_ui_browser.py | RUF059 | base, jid, j2, api = rich
+tests/test_review_ui_browser.py | RUF059 | base, jid, j2, api = rich
+tests/test_review_ui_browser.py | RUF059 | base, jid, j2, api = rich
+tests/test_review_ui_browser.py | RUF059 | ctx, net = guarded(browser, "desktop")
+tests/test_review_ui_browser.py | RUF100 | from test_staff_ui_browser import ui, browser, axe, no_sideways, H, CID, HOSTILE          # noqa: F401 (fixtures)
+tests/test_sample_demo.py | E401 | import json, pathlib, re, uuid
+tests/test_sample_demo.py | I001 | import json, pathlib, re, uuid
+tests/test_sample_demo_browser.py | E401 | import itertools, json, pathlib, socket, threading, time
+tests/test_sample_demo_browser.py | I001 | import pytest
+tests/test_sample_demo_browser.py | RUF100 | from test_staff_ui_browser import browser, axe, no_sideways                    # noqa: F401 (fixtures)
+tests/test_sample_labels_browser.py | E401 | import json, pathlib
+tests/test_sample_labels_browser.py | I001 | import json, pathlib
+tests/test_sample_labels_browser.py | RUF100 | from test_sample_demo_browser import public                                       # noqa: F401 (fixture)
+tests/test_sample_labels_browser.py | RUF100 | from test_staff_ui_browser import browser, no_sideways                           # noqa: F401 (fixtures)
+tests/test_scanner_clamav.py | C402 | data = dict((n, f) for n, f, *_ in X.FIXTURES)[name]()
+tests/test_scanner_clamav.py | I001 | import datetime as dt
+tests/test_scanner_clamav.py | UP017 | assert engine.count("/") == 1 and dt.datetime.now(dt.timezone.utc) - built < dt.timedelta(days=3)
+tests/test_send_races.py | E401 | import concurrent.futures as cf, time
+tests/test_send_races.py | I001 | import concurrent.futures as cf, time
+tests/test_send_races.py | RUF059 | api, jid, c = world
+tests/test_send_races.py | RUF059 | api, jid, c = world
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF059 | api, jid, d, iid = ready
+tests/test_send_races.py | RUF100 | from test_dispatch import mail, on, allow, approved, intend, SECRET           # noqa: F401 (fixtures)
+tests/test_send_races.py | RUF100 | from test_drafts_api import world, fake, H, J, EMAIL                          # noqa: F401 (fixtures)
+tests/test_staff_edge_browser.py | I001 | import httpx
+tests/test_staff_edge_browser.py | RUF100 | from test_staff_ui_browser import ui, browser, axe, no_sideways, H, CID, signin, open_job          # noqa: F401 (fixtures)
+tests/test_staff_name.py | E401 | import ast, pathlib, re, shutil
+tests/test_staff_name.py | E401 | import brand, product
+tests/test_staff_name.py | I001 | import ast, pathlib, re, shutil
+tests/test_staff_ui_browser.py | E401 | import json, os, pathlib, re, socket, threading, time
+tests/test_staff_ui_browser.py | E401 | import pytest, uvicorn
+tests/test_staff_ui_browser.py | E741 | assert not [l for l in labels if re.match(r"(?i)^send\b", l)], ("there is no send control", labels)
+tests/test_staff_ui_browser.py | I001 | import json, os, pathlib, re, socket, threading, time
+tests/test_staff_ui_browser.py | RUF059 | base, jid = ui
+tests/test_staff_ui_browser.py | RUF059 | base, jid = ui
+tests/test_static_guards.py | E401 | import ast, pathlib, re, subprocess
+tests/test_static_guards.py | F841 | root = None; f = n
+tests/test_static_guards.py | F841 | root = None; f = n
+tests/test_static_guards.py | I001 | import ast, pathlib, re, subprocess
+tests/test_static_guards.py | RUF005 | for s in secrets + [tok, tok.split(".")[1], tok.split(".")[2], "secretquery123", "Authorization"]: assert s not in log, f"log leaked {s!r}"
+tests/test_static_guards.py | RUF021 | if isinstance(node.func, ast.Attribute) and node.func.attr == "SQL" or (isinstance(node.func, ast.Name) and node.func.id == "SQL"):
+tests/test_upload_faults.py | E401 | import os, pathlib, subprocess, sys, threading, time, uuid
+tests/test_upload_faults.py | I001 | import os, pathlib, subprocess, sys, threading, time, uuid
+tests/test_upload_faults.py | UP017 | stale = ClamdScanner(d.path, timeout=2, now=lambda: dt.datetime(2026, 11, 30, tzinfo=dt.timezone.utc))
+tests/test_upload_page_browser.py | E401 | import hashlib, json, os, pathlib, socket, threading, time
+tests/test_upload_page_browser.py | E401 | import httpx, pytest, uvicorn
+tests/test_upload_page_browser.py | I001 | import hashlib, json, os, pathlib, socket, threading, time
