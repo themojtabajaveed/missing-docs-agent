@@ -108,6 +108,7 @@ src/public/pilot.py
 src/public/serve.py
 src/public/settings.py
 src/reconcile/reconcile.py
+src/requirements/direction.py
 src/requirements/engine.py
 src/requirements/evalset.py
 src/requirements/names.py
@@ -144,6 +145,7 @@ tests/test_dashboard.py
 tests/test_db_security.py
 tests/test_db_sync.py
 tests/test_demo_modes.py
+tests/test_direction.py
 tests/test_dispatch.py
 tests/test_drafts_api.py
 tests/test_drafts_db.py
@@ -174,6 +176,7 @@ tests/test_links_api.py
 tests/test_links_db.py
 tests/test_lockfiles.py
 tests/test_m0_audit.py
+tests/test_measurement_claims.py
 tests/test_migrations.py
 tests/test_persistence.py
 tests/test_pipeline.py
