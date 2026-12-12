@@ -1,0 +1,67 @@
+# Pre-CI findings for the security gate (scripts/ci_quality_gate.py), one per line: file | rule | source line.
+#
+# Every entry is a finding inherited from code written before this gate existed. They were accepted, with the count and date in the
+# ledger below, so that the gate could arrive and work already written could merge without rewriting old code in the same change. They
+# are debt to burn down, not to renew: an entry that stops occurring fails the run until it is removed here, so between acceptances the
+# count only falls, and a new finding is never added except by an explicit, dated, counted acceptance (--update --accept "reason").
+# While this file has entries, the codebase is not clean under this gate. Clear an entry by fixing the finding, then run
+#   python scripts/ci_quality_gate.py security --update
+#
+# ledger | 2026-12-12 | +57 -0 = 57 | pre-CI findings in main when the gate arrived (PR #75)
+scripts/compliance_audit.py | B314 | cases = list(ET.parse(EVID / fn).getroot().iter("testcase"))
+scripts/demo.py | B103 | d = pathlib.Path(tempfile.mkdtemp(prefix="mda-demo-child-")); os.chmod(d, 0o755)
+scripts/demo.py | B108 | env["MDA_PG_TMP"] = "/tmp"; lines.append("PostgreSQL socket directory: /tmp (the default temporary directory is too long for a unix socket path)")
+scripts/m0_audit.py | B314 | root = ET.parse(path).getroot()
+scripts/m10_audit.py | B314 | cases = list(ET.parse(EVID / fn).getroot().iter("testcase"))
+scripts/m1_audit.py | B314 | j = ET.parse(EVID / "eval_metrics_junit.xml").getroot(); suites = [j] if j.tag == "testsuite" else list(j)
+scripts/m2_audit.py | B103 | os.chmod(d, 0o755)                     # since M3a the sandboxed parser runs as 'nobody' and must be able to read the copied code (mkdtemp makes 0700)
+scripts/m2_audit.py | B314 | root = ET.parse(EVID / fn).getroot(); cases = list(root.iter("testcase"))
+scripts/m2_audit.py | B314 | root = ET.parse(path).getroot()
+scripts/m3a_audit.py | B314 | cases = list(ET.parse(EVID / fn).getroot().iter("testcase"))
+scripts/m3b_audit.py | B314 | cases = list(ET.parse(EVID / fn).getroot().iter("testcase"))
+scripts/m4_audit.py | B314 | cases = list(ET.parse(EVID / fn).getroot().iter("testcase"))
+scripts/m5_audit.py | B314 | cases = list(ET.parse(EVID / fn).getroot().iter("testcase"))
+scripts/m6_audit.py | B314 | cases = list(ET.parse(EVID / fn).getroot().iter("testcase"))
+scripts/m7_audit.py | B314 | cases = list(ET.parse(EVID / fn).getroot().iter("testcase"))
+scripts/m8_audit.py | B314 | cases = list(ET.parse(EVID / fn).getroot().iter("testcase"))
+scripts/m9_audit.py | B314 | cases = list(ET.parse(EVID / fn).getroot().iter("testcase"))
+scripts/warmup.py | B310 | with urllib.request.urlopen(req, timeout=timeout) as r: return r.status, r.read(), time.monotonic() - t
+src/api/app.py | B608 | cur.execute(f"""INSERT INTO mda.chase_drafts (tenant_id, job_id, version, based_on, snapshot_id, checklist_version, recipient, subject, body, items, origin)
+src/api/app.py | B608 | cur.execute(f"""INSERT INTO mda.chase_drafts (tenant_id, job_id, version, snapshot_id, checklist_version, recipient, subject, body, items, origin)
+src/api/app.py | B608 | cur.execute(f"""INSERT INTO mda.requirement_templates (tenant_id, key, version, title, period_kind, supported_for_pilot, practitioner_reviewed, content, content_sha256, based_on)
+src/api/app.py | B608 | cur.execute(f"""INSERT INTO mda.send_intents (tenant_id, job_id, draft_id, decision_id, recipient, message_sha256, transport) VALUES (%s, %s, %s, %s, %s, %s, 'fake')
+src/api/app.py | B608 | cur.execute(f"""INSERT INTO mda.tenant_extraction_policy (tenant_id, config_ids, max_calls_per_document, max_calls_per_job_day, max_calls_per_tenant_day,
+src/api/app.py | B608 | cur.execute(f"""INSERT INTO mda.upload_links (tenant_id, job_id, token_hash, expires_at, max_files, code_salt, code_hash)
+src/api/app.py | B608 | cur.execute(f"""INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256, quarantine_key)
+src/api/app.py | B608 | cur.execute(f"""UPDATE mda.tenant_extraction_policy SET config_ids = %s::uuid[], max_calls_per_document = %s, max_calls_per_job_day = %s,
+src/api/app.py | B608 | cur.execute(f"INSERT INTO mda.clients (tenant_id, name, reference, contact_email) VALUES (%s, %s, %s, %s) RETURNING {CLIENT_COLS}",
+src/api/app.py | B608 | cur.execute(f"INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end, status) VALUES (%s, %s, %s, %s, %s, %s) RETURNING {JOB_COLS}",
+src/api/app.py | B608 | cur.execute(f"SELECT {CLIENT_COLS} FROM mda.clients WHERE tenant_id = %s AND (lower(name) LIKE lower(%s) ESCAPE '\\' OR lower(coalesce(reference, '')) LIKE lower(%s) ESCAPE '\\') ORDER BY lower(name) LIMIT 50", (str(tid), pat, pat))
+src/api/app.py | B608 | cur.execute(f"SELECT {CLIENT_COLS} FROM mda.clients WHERE tenant_id = %s AND id = %s", (str(tid), str(cid)))
+src/api/app.py | B608 | cur.execute(f"SELECT {CLIENT_COLS} FROM mda.clients WHERE tenant_id = %s ORDER BY lower(name), id LIMIT %s OFFSET %s", (str(tid), pg[0], pg[1]))
+src/api/app.py | B608 | cur.execute(f"SELECT {DECISION_COLS} FROM mda.draft_decisions WHERE tenant_id = %s AND draft_id = %s", (str(tid), str(d["id"])))
+src/api/app.py | B608 | cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(d[0])))
+src/api/app.py | B608 | cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(d[0])))
+src/api/app.py | B608 | cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(did)))
+src/api/app.py | B608 | cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s ORDER BY version DESC", (str(tid), str(jid)))
+src/api/app.py | B608 | cur.execute(f"SELECT {FIELD_COLS} FROM mda.extraction_fields WHERE tenant_id = %s AND upload_id = %s ORDER BY name", (str(tid), str(uid)))
+src/api/app.py | B608 | cur.execute(f"SELECT {INTENT_COLS} FROM mda.send_intents WHERE tenant_id = %s AND decision_id = %s", (str(tid), str(dec["id"])))
+src/api/app.py | B608 | cur.execute(f"SELECT {INTENT_COLS} FROM mda.send_intents WHERE tenant_id = %s AND decision_id = %s", (str(tid), str(dec["id"])))
+src/api/app.py | B608 | cur.execute(f"SELECT {INTENT_COLS} FROM mda.send_intents WHERE tenant_id = %s AND id = %s", (str(tid), str(iid)))
+src/api/app.py | B608 | cur.execute(f"SELECT {INTENT_COLS} FROM mda.send_intents WHERE tenant_id = %s AND job_id = %s ORDER BY created_at DESC", (str(tid), str(jid)))
+src/api/app.py | B608 | cur.execute(f"SELECT {JOB_COLS} FROM mda.jobs WHERE tenant_id = %s AND (%s::uuid IS NULL OR client_id = %s::uuid) ORDER BY period_start DESC, id LIMIT %s OFFSET %s",
+src/api/app.py | B608 | cur.execute(f"SELECT {JOB_COLS} FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
+src/api/app.py | B608 | cur.execute(f"SELECT {JOB_COLS} FROM mda.jobs WHERE tenant_id = %s AND lower(title) LIKE lower(%s) ESCAPE '\\' ORDER BY period_start DESC LIMIT 50", (str(tid), pat))
+src/api/app.py | B608 | cur.execute(f"SELECT {LINK_COLS} FROM mda.upload_links WHERE tenant_id = %s AND job_id = %s ORDER BY created_at DESC, id", (str(tid), str(jid)))
+src/api/app.py | B608 | cur.execute(f"SELECT {OBJECT_COLS} FROM mda.storage_objects WHERE tenant_id = %s AND job_id = %s ORDER BY created_at, id LIMIT %s OFFSET %s", (str(tid), str(jid), pg[0], pg[1]))
+src/api/app.py | B608 | cur.execute(f"SELECT {POLICY_COLS} FROM mda.tenant_extraction_policy WHERE tenant_id = %s", (str(tid),))
+src/api/app.py | B608 | cur.execute(f"SELECT {PREVIEW_COLS} FROM mda.document_previews WHERE tenant_id = %s AND upload_id = %s ORDER BY page", (str(tid), str(uid)))
+src/api/app.py | B608 | cur.execute(f"SELECT {TEMPLATE_COLS} FROM mda.requirement_templates ORDER BY tenant_id NULLS FIRST, key, version DESC")
+src/api/app.py | B608 | cur.execute(f"SELECT {TEMPLATE_COLS}, content FROM mda.requirement_templates WHERE id = %s", (str(rid),))
+src/api/app.py | B608 | cur.execute(f"SELECT {UPLOAD_COLS} FROM mda.uploads WHERE tenant_id = %s AND id = %s", (str(tid), str(uid)))
+src/api/app.py | B608 | cur.execute(f"SELECT {UPLOAD_COLS} FROM mda.uploads WHERE tenant_id = %s AND job_id = %s AND sha256 = %s", (str(tid), str(jid), sha))
+src/api/app.py | B608 | cur.execute(f"SELECT {UPLOAD_COLS} FROM mda.uploads WHERE tenant_id = %s AND job_id = %s ORDER BY created_at, id LIMIT %s OFFSET %s", (str(tid), str(jid), pg[0], pg[1]))
+src/api/app.py | B608 | cur.execute(f"UPDATE mda.upload_links SET revoked_at = now() WHERE tenant_id = %s AND id = %s AND revoked_at IS NULL RETURNING {LINK_COLS}", (str(tid), str(lid)))
+src/mdb/pgharness.py | B103 | os.chmod(self.base, 0o755)
+src/mdb/pgharness.py | B103 | self.data.mkdir(); self.sock.mkdir(); os.chmod(self.sock, 0o755)
+src/pipeline.py | B324 | key = hashlib.sha1(re.sub(r"\s+", " ", text or "").encode()).hexdigest()

@@ -224,7 +224,7 @@ PROSPECT_LINE = ("This demo ran on a draft of the prompt. The prompt has not bee
 READER_LINE = ("Reader: prompt v4.3 (sha256 1c00bad3f2ac) on gemini-3.5-flash-lite. Draft prompt, not yet approved by the product's own approval "
                "gate.")
 DEMO_REPLAY_STATEMENT = ("DEMO REPLAY APPROVAL, NOT A PRODUCT APPROVAL: for the v4.3 draft config (run 20261210T033204Z), given only in the "
-                         "throwaway demo database scripts/build_sample_demo.py builds and deletes.")
+                         "throwaway database of the demo script that built it.")
 
 
 def test_the_draft_status_is_on_the_rendered_screen_and_the_demo_approval_says_it_is_not_a_product_approval(replay):

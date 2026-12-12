@@ -137,7 +137,7 @@ def test_every_job_shows_its_proof_chain_in_one_line_and_the_draft_says_where_it
         page.goto(base + "/demo"); page.wait_for_selector("ol#rows li[data-job]")
         page.locator(f"ol#rows li[data-job='{w['id']}'] .rowbtn").click()
         line = page.locator(f"#preview ol.chainline[data-chainline='{w['latest_draft']['id']}']")
-        page.wait_for_function("document.querySelector('#preview ol.chainline li .d') && document.querySelectorAll('#preview ol.chainline li.done').length === 4")
+        page.wait_for_function("document.querySelectorAll('#preview ol.chainline li .d').length === 4 && document.querySelectorAll('#preview ol.chainline li.done').length === 4")
         steps = [li.inner_text() for li in line.locator("li").all()]
         assert [s.split(" (done)")[0].split("\n")[0] for s in steps] == ["Drafted", "Approved", "Opened in Gmail", "Reported sent with changes"], steps
         assert all("Reviewer Alder," in s for s in steps), "who, once the chain has loaded"
