@@ -1,5 +1,8 @@
-# Dependency update pull requests, weekly. Version updates only (security alerts need GitHub Advanced Security on a private repository); CI's
-# pip-audit job is what blocks a known-vulnerable pin. Updates are grouped to keep the pull requests, and the Actions minutes they use, few.
+# Dependency update pull requests, weekly, grouped to keep the pull requests, and the Actions minutes they use, few. Version updates only:
+# Dependabot alerts are switched off in this repository's settings, and CI's pip-audit step is what blocks a known-vulnerable pin.
+# Dependabot edits the input files (requirements*.txt, requirements-public.in, the security floors) but cannot recompile the uv locks that CI
+# installs, so its pip pull requests fail the "Lockfiles match their inputs" check until someone recompiles the locks on the branch with the
+# commands in their headers. That is deliberate: a green run then means the proposed versions were the ones tested.
 version: 2
 updates:
   - package-ecosystem: pip
