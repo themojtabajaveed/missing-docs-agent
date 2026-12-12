@@ -17,8 +17,8 @@
 | Fact | Value | Where it appears |
 |---|---|---|
 | Business name | DocsDue (`product.NAME`) | Everywhere |
-| Who runs it | "DocsDue, operated by Mojtaba Javeed Siddiqui": an individual / sole trader, **not a registered company** | Footer, privacy, terms |
-| Public contact email | `mojtaba.javeed@gmail.com` (one constant: `CONTACT_EMAIL`) | Footer, every legal page |
+| Who runs it | The operator named in `business.py` (`OPERATOR_NAME`): an individual / sole trader, **not a registered company** | Footer, privacy, terms |
+| Public contact email | `hello@docsdue.uk` (one constant: `CONTACT_EMAIL`) | Footer, every legal page |
 | Public location | "Hyderabad, India", city and country only (`LOCATION`) | Footer, privacy, terms |
 | Web hosting | Render, Frankfurt, Germany (EU) | Privacy, cookies |
 | Database | Supabase, London, UK | Privacy, cookies |

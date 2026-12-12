@@ -18,7 +18,7 @@ The code predates these tools, and the milestone negative checks (`scripts/m*_au
 - **A new finding fails the run.** That includes any finding in a new file.
 - **A baseline entry that no longer occurs also fails the run.** A fix must remove its entry, so between acceptances the baseline only shrinks.
 - **Entries are only ever added by an explicit acceptance.** `--update` refuses new findings unless given `--accept "reason"`, and records each acceptance as a dated ledger line at the top of the baseline file: `+added -removed = total | reason`. The check fails if the entries and the ledger disagree, so a hand edit is caught. Every run prints how many pre-CI findings remain.
-- **The baselines are debt, not a clean bill.** While any baseline has entries, the codebase is not clean under that gate. As of 2026-12-12: lint 1458, format 222 files, types 90, security 57 (all reviewed, below). Main held 1383, 203, 68 and 57 when the gate arrived; PRs #72 and #73 added the rest, as their ledger lines record.
+- **The baselines are debt, not a clean bill.** While any baseline has entries, the codebase is not clean under that gate. As of 2026-12-12: lint 1463, format 222 files, types 90, security 57 (all reviewed, below). Main held 1383, 203, 68 and 57 when the gate arrived; PRs #72, #73 and #74 added the rest, as their ledger lines record.
 - **Entries ignore line numbers.** Each one is the file, the rule and the line of source (or the message), so an edit elsewhere in a file does not disturb it.
 
 ```
