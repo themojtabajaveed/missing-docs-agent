@@ -104,7 +104,7 @@ Example output:
                             bank_statements:missing (months missing: 2026-03); credit_notes:missing (none received)
 
 ## Continuous integration
-Every push and pull request runs `.github/workflows/ci.yml`: lint, format, types and a code security scan. The code is **not** clean under those four: each holds pre-CI findings in a committed, dated baseline (1458 lint, 222 unformatted files, 90 type errors, 57 reviewed security findings: what main held when the gate arrived, plus what PRs #72 and #73 brought in, each acceptance dated in its file's ledger), which new code may not add to and which is to be burned down, `pip-audit` on every lockfile, and the whole test suite on Python 3.12 and 3.13 with PostgreSQL 16, ClamAV and Chromium. See [`ci/README.md`](ci/README.md).
+Every push and pull request runs `.github/workflows/ci.yml`: lint, format, types and a code security scan. The code is **not** clean under those four: each holds pre-CI findings in a committed, dated baseline (1463 lint, 222 unformatted files, 90 type errors, 57 reviewed security findings: what main held when the gate arrived, plus what PRs #72, #73 and #74 brought in, each acceptance dated in its file's ledger), which new code may not add to and which is to be burned down, `pip-audit` on every lockfile, and the whole test suite on Python 3.12 and 3.13 with PostgreSQL 16, ClamAV and Chromium. See [`ci/README.md`](ci/README.md).
 
 ## Data sources
 - Record requirements: public gov.uk guidance (links in each rules file and below)

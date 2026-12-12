@@ -10,6 +10,7 @@
 # ledger | 2026-12-12 | +1383 -0 = 1383 | pre-CI findings in main when the gate arrived (PR #75)
 # ledger | 2026-12-12 | +26 -9 = 1400 | pre-CI findings inherited from PR #72 (claude/a-v4-3-issuer-counterparty), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
 # ledger | 2026-12-12 | +58 -0 = 1458 | pre-CI findings inherited from PR #73 (docsdue/firm-demo-v4-3), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
+# ledger | 2026-12-12 | +5 -0 = 1463 | pre-CI findings inherited from PR #74 (claude/determined-cori-445q6z), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
 scripts/a11y_audit.py | C408 | base = dict(form_secret=b"a" * 32, pages_burst=100_000, pages_per_minute=1_000_000, per_ip_pilot_per_hour=10_000)
 scripts/a11y_audit.py | C408 | live = dict(database_url="postgresql://fake.invalid/db", operator_name=business.OPERATOR_NAME, contact_email=business.CONTACT_EMAIL)
 scripts/a11y_audit.py | E401 | import argparse, itertools, json, pathlib, socket, sys, threading, time
@@ -1327,8 +1328,13 @@ tests/test_provider_faults.py | RUF059 | _, uid = setup(env, api, max_calls_per_
 tests/test_public_db.py | E401 | import concurrent.futures as cf, csv, io, os, pathlib, re, secrets, subprocess, sys
 tests/test_public_db.py | E401 | import psycopg2, pytest
 tests/test_public_db.py | I001 | import concurrent.futures as cf, csv, io, os, pathlib, re, secrets, subprocess, sys
+tests/test_public_legal.py | E401 | import collections, hashlib
 tests/test_public_legal.py | E401 | import html, pathlib, re, subprocess
+tests/test_public_legal.py | E401 | import io, os, zipfile
+tests/test_public_legal.py | F541 | print(f"  personal address: 0; legal name outside src/public/business.py: 0; in the two exempt frozen records: "
+tests/test_public_legal.py | I001 | import collections, hashlib
 tests/test_public_legal.py | I001 | import html, pathlib, re, subprocess
+tests/test_public_legal.py | I001 | import io, os, zipfile
 tests/test_public_legal_browser.py | E401 | import itertools, json, os, pathlib, re, socket, threading, time
 tests/test_public_legal_browser.py | E401 | import pytest, uvicorn
 tests/test_public_legal_browser.py | I001 | import itertools, json, os, pathlib, re, socket, threading, time
