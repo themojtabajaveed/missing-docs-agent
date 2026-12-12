@@ -2,8 +2,8 @@
 
 > **HARNESS SELF-TEST WITH AN ORACLE PROVIDER. It returns the labels it is handed, so it tests the harness, not any model.**
 
-- Run `dev_v1__oracle` at 2026-10-12T14:38:20+00:00; code commit `f59525c011`
-- Dataset `dev_v1` (dev), manifest v2, content sha256 `d536dfea97925c08`, **126 documents**, synthetic only, client `Marlowe Dev Trading (SYNTHETIC)`, period 2025-04-06 to 2026-04-05
+- Run `dev_v1__oracle` at 2026-12-09T18:20:42+00:00; code commit `8b80b9e890` (working tree dirty)
+- Dataset `dev_v1` (dev), manifest v3, content sha256 `c41b0f64c7f8e3a3`, **126 documents**, synthetic only, client `Marlowe Dev Trading (SYNTHETIC)`, period 2025-04-06 to 2026-04-05
 - Labels: generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md
 - Provider `oracle`, model IDs `oracle-v1`; prompt v2 (system prompt sha256 `9dbd44ffa056d093`)
 - Auto-accept confidence floor 0.6 (provisional_default_unset)
@@ -58,7 +58,7 @@ Rows are the true issue, columns the predicted one (from the rule check on the e
 
 ## Latency, tokens, cost
 
-- Latency over 116 provider calls: p50 0.0 ms, p95 0.1 ms, max 0.1 ms
+- Latency over 116 provider calls: p50 0.0 ms, p95 0.0 ms, max 0.0 ms
 - Tokens over 0/116 calls that reported usage: 0 in, 0 out
 - Cost: not computed. no prices supplied: cost not computed (nothing is invented)
 

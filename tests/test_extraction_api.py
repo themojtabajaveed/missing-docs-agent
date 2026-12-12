@@ -42,7 +42,7 @@ def test_a_result_shows_each_value_with_its_evidence_and_what_it_means(env, api,
     assert r.status_code == 200
     b = r.json()
     assert b["state"] == "extracted" and b["version"] == 2 and b["doc_type"] == "purchase_invoice" and b["model"] == {"provider": "gemini", "model_id": "gemini-3.5-flash-lite",
-                                                                                                                     "prompt_version": "v3", "schema_version": 3}
+                                                                                                                     "prompt_version": "v4.3", "schema_version": 4}
     f = {x["name"]: x for x in b["fields"]}
     assert f["total"]["value_amount"] == "1234.50" and f["total"]["currency"] == "GBP" and f["total"]["original_text"] == "£1,234.50" and f["total"]["evidence_verified"]
     assert f["document_date"]["value_date"] == "2026-02-13" and f["document_date"]["quote"] == "Invoice date: 13/02/2026"
@@ -171,8 +171,8 @@ def test_another_practices_policy_is_out_of_reach(env, api):
 
 # ============================================================================================ the operator's eval gate
 def report(tmp_path, **over):
-    meta = {"evidence_kind": "live", "dataset": {"name": "dev_v1", "split": "dev", "synthetic": True}, "final": False, "prompt": {"system_sha256": prompt.PROMPT_SHA256, "version": "v3"},
-            "schema_version": 3, "provider_name": "gemini", "model_ids": "gemini-3.5-flash-lite", "run_id": "dev_v1__gemini-gemini-3.5-flash-lite__v3", "endpoint": "official"}
+    meta = {"evidence_kind": "live", "dataset": {"name": "dev_v1", "split": "dev", "synthetic": True}, "final": False, "prompt": {"system_sha256": prompt.PROMPT_SHA256, "version": prompt.PROMPT_VERSION},
+            "schema_version": prompt.SCHEMA_VERSION, "provider_name": "gemini", "model_ids": "gemini-3.5-flash-lite", "run_id": "dev_v1__gemini-gemini-3.5-flash-lite__v3", "endpoint": "official"}
     for k, v in over.items():
         if v is None: meta.pop(k, None)
         else: meta[k] = v
@@ -190,7 +190,7 @@ def test_approve_config_records_the_exact_report_it_rests_on(env, tmp_path):
     finally: c.close()
     assert out["eval_report_sha256"] == hashlib.sha256(p.read_bytes()).hexdigest() and out["test_endpoint"] is False
     row = db(env, "SELECT eval_run_id, prompt_sha256, schema_version, created_by FROM mda.model_configs", **OP)[1]
-    assert row == [("dev_v1__gemini-gemini-3.5-flash-lite__v3", prompt.PROMPT_SHA256, 3, str(S.SYSTEM_PRINCIPAL))]
+    assert row == [("dev_v1__gemini-gemini-3.5-flash-lite__v3", prompt.PROMPT_SHA256, prompt.SCHEMA_VERSION, str(S.SYSTEM_PRINCIPAL))]
 
 
 @pytest.mark.parametrize("over,why", [

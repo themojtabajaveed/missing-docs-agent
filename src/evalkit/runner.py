@@ -170,7 +170,7 @@ def run(m, dataset_path, provider, spec, kind, run_id, out_dir=None, root=ROOT, 
     rows = []
     with (run_dir / "raw.jsonl").open("w") as f:
         for i, d in enumerate(m["docs"], 1):
-            row = (v3mod().run_one if v3 else run_one)(d, provider, root, sleep if kind == "live" else 0.0)
+            row = v3mod().run_one(d, provider, root, sleep if kind == "live" else 0.0, client=m["client"]) if v3 else run_one(d, provider, root, sleep if kind == "live" else 0.0)
             rows.append(row); f.write(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n"); f.flush()
             if kind == "live" and i % 10 == 0: log(f"  {i}/{len(m['docs'])} documents")
     if v3: meta.update(v3mod().meta_extra(provider))

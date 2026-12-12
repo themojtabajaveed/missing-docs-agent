@@ -428,7 +428,8 @@
   // verbs say their outcome, with the rare or risky ones in a quiet group apart from the primary (docs/milestones/UX_PLAN.md section 6)
   const DOC_KIND = { purchase_invoice: "invoice", sales_invoice: "sales invoice", bank_statement: "statement", receipt: "receipt" };
   const PROBLEM = { outside_period: "dated outside the period", possible_wrong_client: "addressed to a name that is not this client's",
-                    awaiting_review: "passed every automatic check; waiting for a person" };
+                    awaiting_review: "passed every automatic check; waiting for a person",
+                    type_from_direction: "its type was set from who issued it and who it is addressed to, not from its heading; confirm the type" };
   const BIDI = /[\u202A-\u202E\u2066-\u2069]/g;                // a direction override in a file name could make it read as something else
   const fileName = (s) => String(s || "").replace(BIDI, "\uFFFD");
   const midTrim = (s, n) => s.length <= n ? s : s.slice(0, Math.ceil((n - 1) / 2)) + "…" + s.slice(s.length - Math.floor((n - 1) / 2));

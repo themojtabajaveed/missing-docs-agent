@@ -30,7 +30,7 @@ def schema_problems(obj) -> list[str]:
             except ValueError: p.append(f"date {d!r} is not a real calendar date")
     t = obj.get("total")
     if t is not None and (not _num(t) or abs(t) >= 1e9): p.append(f"total {t!r} is not a finite number below 1e9")
-    for k in ("counterparty", "addressed_to"):
+    for k in ("counterparty", "issuer", "addressed_to"):
         v = obj.get(k)
         if v is not None and (not isinstance(v, str) or len(v) > 200): p.append(f"{k} is not a string of at most 200 characters")
     if "vat_number_present" in obj and not isinstance(obj["vat_number_present"], bool): p.append("vat_number_present is not a boolean")
@@ -50,5 +50,5 @@ def parse_reply(raw) -> Parsed:
     if not isinstance(obj, dict): return Parsed(None, "not_an_object", f"JSON {type(obj).__name__}")
     problems = schema_problems(obj)
     if problems: return Parsed(None, "schema_invalid", "; ".join(problems)[:300])
-    keep = ("doc_type", "date", "total", "counterparty", "addressed_to", "vat_number_present", "confidence")
+    keep = ("doc_type", "date", "total", "counterparty", "issuer", "addressed_to", "vat_number_present", "confidence")
     return Parsed({k: obj[k] for k in keep if k in obj})

@@ -17,7 +17,7 @@ Safety rules this module exists to keep (each has a property test):
 States: complete, missing, unclear, not_applicable, waived."""
 import dataclasses, datetime as dt
 from decimal import Decimal
-from . import names, periods
+from . import direction, names, periods
 from .periods import Range
 from .template import Template
 
@@ -110,6 +110,15 @@ def slug(s: str) -> str:
 
 
 # ---------------------------------------------------------------- one document against one item
+def type_for_matching(doc: Document, job: Job) -> tuple[str | None, str]:
+    """The type a document is matched on (v4.1): the model's type, re-pointed by direction.derive from the CHECKED issuer and addressee only.
+    A type this changes never completes anything by itself: evaluate() marks the document type_from_direction, so a person confirms it."""
+    def checked(n):
+        f = doc.fields.get(n)
+        return f.text if f is not None and f.status in OK_FIELD and f.text else None
+    return direction.derive(doc.doc_type, checked("issuer"), checked("addressed_to"), job.client_names)
+
+
 def readings(f: Field | None) -> list[dt.date]:
     if f is None or f.date is None: return []
     if f.status in ("confirmed", "corrected"): return [f.date]          # a person settled it
@@ -269,9 +278,11 @@ def item_result(t, it, sha, key, account, accounts, job, facts, read, unread, un
         linked |= {dk for (ik, dk), l in latest_link.items() if ik != key and ik.split("@")[0] == it["key"] and l.action == "accept" and l.item_sha == sha}
     if kind != "reviewer_assigned":
         for doc in read:
-            if doc.id in linked or doc.doc_type not in it["doc_types"]: continue
+            typ, _ = type_for_matching(doc, job)
+            if doc.id in linked or typ not in it["doc_types"]: continue
             a = assess(doc, it, job)
             probs = list(a["problems"])
+            if typ != doc.doc_type: probs.append("type_from_direction")      # the model said otherwise: a person confirms, never automatic
             if multi_account: probs.append("statement_needs_account")
             entry = {"document": doc.id, "filename": doc.filename, "problems": probs,
                      "coverage": a["coverage"].iso() if a["coverage"] else None}

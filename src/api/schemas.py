@@ -109,7 +109,7 @@ class LinkCreate(_Strict):
 
 
 # ---------------------------------------------------------------- extraction review and policy (M4)
-FIELD_NAMES = Literal["document_date", "total", "counterparty", "addressed_to", "period_start", "period_end"]
+FIELD_NAMES = Literal["document_date", "total", "counterparty", "issuer", "addressed_to", "period_start", "period_end"]
 
 
 class ReviewChange(_Strict):
@@ -142,7 +142,7 @@ class ReviewChange(_Strict):
         if self.action == "correct":
             if self.field in dates and self.date is None: raise ValueError(f"{self.field} needs a date")
             if self.field == "total" and (self.amount is None or self.currency is None): raise ValueError("total needs amount and currency")
-            if self.field in ("counterparty", "addressed_to") and self.text is None: raise ValueError(f"{self.field} needs text")
+            if self.field in ("counterparty", "issuer", "addressed_to") and self.text is None: raise ValueError(f"{self.field} needs text")
         given = [k for k in ("date", "amount", "currency", "text") if getattr(self, k) is not None]
         allowed = {"date"} if self.field in dates else {"amount", "currency"} if self.field == "total" else {"text"}
         if self.action != "correct" and given: raise ValueError(f"{self.action} takes no value")

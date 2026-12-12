@@ -33,7 +33,7 @@ def run_dev(tmp, run_id="dev_v1__v3__fake"):
 def test_a_v3_run_records_what_approval_needs_and_reconciles(v3env, fake):
     d, rep, rows = run_dev(v3env)
     m, mt = rep["meta"], rep["metrics"]
-    assert (m["schema_version"], m["prompt"]["system_sha256"], m["endpoint"], m["model_ids"], m["provider_name"]) == (3, prompt.PROMPT_SHA256, "loopback_test", "gemini-3.5-flash-lite", "gemini")
+    assert (m["schema_version"], m["prompt"]["system_sha256"], m["endpoint"], m["model_ids"], m["provider_name"]) == (prompt.SCHEMA_VERSION, prompt.PROMPT_SHA256, "loopback_test", "gemini-3.5-flash-lite", "gemini")
     assert m["dataset"]["name"] == "dev_v1" and m["final"] is False and m["evidence_kind"] == "live"
     assert mt["reconciliation"]["ok"] and mt["counts"]["manifest_total"] == 126
     assert "evidence" in mt and sum(mt["evidence"]["states"].values()) == mt["evidence"]["documents"]
@@ -70,7 +70,7 @@ def test_a_v3_run_rescores_identically(v3env, monkeypatch):
 
 def test_a_hallucinating_model_is_never_auto_accepted(v3env, fake):
     lie = {"doc_type": "purchase_invoice", "fields": {"document_date": {"text": "01/05/2025", "page": 1, "quote": "Date: 01/05/2025"}, "total": {"text": "£999.99", "page": 1, "quote": "Total £999.99"},
-           "counterparty": {"text": "Invented Ltd", "page": 1, "quote": "Invented Ltd"}, "addressed_to": None, "period_start": None, "period_end": None}, "vat_number_present": True,
+           "counterparty": {"text": "Invented Ltd", "page": 1, "quote": "Invented Ltd"}, "issuer": None, "addressed_to": None, "period_start": None, "period_end": None}, "vat_number_present": True,
            "confidence": {"document_date": 1, "total": 1, "counterparty": 1}}
     fake.script = [("reply", json.dumps(lie))] * 200
     d, rep, rows = run_dev(v3env, "dev_v1__v3__liar")

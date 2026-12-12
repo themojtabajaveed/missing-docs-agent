@@ -66,7 +66,9 @@ def test_ambiguous_and_unverified_labels_are_queued_not_claimed_as_reviewed(ms):
         assert set(queued) == flagged
         assert all(r["status"] == "unreviewed" and r["agreed_label"] == "" for r in queued.values())      # nobody has reviewed them; the files say so
         assert all(d["review"]["status"] != "double_reviewed" for d in m["docs"])
-    assert all(d["review"]["status"] == "needs_double_review" for d in ms["dev_v1"]["docs"] if d["category"] == "ambiguous_date")
+    # an ambiguous date stays queued for double review; a rewritten sales invoice (v4.1) awaits the owner and keeps that status underneath
+    assert all(d["review"]["status"] == "needs_double_review" or (d["review"]["status"] == "awaiting_owner_approval" and d["review"]["previous"]["status"] == "needs_double_review")
+               for d in ms["dev_v1"]["docs"] if d["category"] == "ambiguous_date")
 
 
 def test_label_consistency_rules_catch_bad_labels(ms):
@@ -146,7 +148,9 @@ def test_schema_rejects_non_json_and_missing_keys():
 
 def test_reviewed_label_corrections_are_recorded_on_the_document_and_the_manifest(ms):
     dev = ms["dev_v1"]; by = {d["id"]: d for d in dev["docs"]}
-    assert dev["manifest_version"] == 2 and [c["id"] for c in dev["label_changes"][0]["changes"]] == ["dev-111", "dev-113"]
+    assert dev["manifest_version"] == 3 and [c["id"] for c in dev["label_changes"][0]["changes"]] == ["dev-111", "dev-113"]
+    prop = dev["label_changes"][1]                     # v3: the v4.1 sales-invoice rewrite; the owner decided its 42 rewritten documents, not its purchase issuer labels
+    assert prop["manifest_version"] == 3 and prop["status"] == "awaiting_owner_approval" and "decided_by" not in prop and len(prop["rewritten_documents"]) == 42
     for i, name in (("dev-111", "Luigi's Corner"), ("dev-113", "Odeon Riverside")):
         d = by[i]
         assert d["labels"]["counterparty"] == name and d["labels"]["doc_type"] == "other" and d["labels"]["issue"] == "not_a_business_doc"
@@ -158,13 +162,31 @@ def test_reviewed_label_corrections_are_recorded_on_the_document_and_the_manifes
     assert held["heldout-221"]["labels"]["counterparty"] is None, "a property is not a business"
     assert [d["id"] for d in ms["heldout_v1"]["docs"] if d["review"]["status"] == "reviewer_corrected"] == ["heldout-219"]
     assert all(d["review"]["status"] != "reviewer_corrected" for d in ms["regression_v1"]["docs"]), "no decision covers the regression set"
+    reg = ms["regression_v1"]
+    assert reg["manifest_version"] == 2 and reg["label_changes"][0]["status"] == "awaiting_owner_approval" and len(reg["label_changes"][0]["rewritten_documents"]) == 19
+    decision = {"decided_by": "the owner (the operator named in src/public/business.py)", "decided_on": "2026-12-10"}
+    for m in (dev, reg):
+        entry = m["label_changes"][-1]; ids = {r["id"] for r in entry["rewritten_documents"]}
+        # the owner's decision (10 Dec 2026) covers exactly the rewritten sales invoices: no document awaits any more, each carries the decision
+        assert not any(d["review"]["status"] == "awaiting_owner_approval" for d in m["docs"])
+        assert {d["id"] for d in m["docs"] if "issuer_rewrite" in d["review"]} == ids
+        assert all({k: d["review"]["issuer_rewrite"][k] for k in decision} == decision for d in m["docs"] if d["id"] in ids)
+        assert all({k: r[k] for k in decision} == decision for r in entry["rewritten_documents"])
+        # the purchase issuer labels were not part of it: that part of the record still awaits the owner
+        assert entry["status"] == "awaiting_owner_approval" and "decided_by" not in entry and all(isinstance(i, str) for i in entry["issuer_label_added"])
 
 
-@pytest.mark.parametrize("name,sha", [("dev_v1", "7a159017f7ddee2c"), ("heldout_v1", "fd7b2c7ad7232c78")])
-def test_the_manifest_a_run_was_made_on_is_archived_byte_for_byte(name, sha):
+@pytest.mark.parametrize("name,sha,version", [("dev_v1", "7a159017f7ddee2c", 1), ("heldout_v1", "fd7b2c7ad7232c78", 1), ("dev_v1", "d536dfea97925c08", 2),
+                                              ("regression_v1", "caa3da41b0ee426c", 1)])
+def test_the_manifest_a_run_was_made_on_is_archived_byte_for_byte(name, sha, version):
     m = manifest.load(ROOT / f"data/eval/manifests/history/{name}@{sha}.json")
-    assert m["manifest_version"] == 1 and m["content_sha256"].startswith(sha) and manifest.content_sha256(m["docs"]) == m["content_sha256"]
-    assert manifest.validate(m) == []
+    assert m["manifest_version"] == version and m["content_sha256"].startswith(sha) and manifest.content_sha256(m["docs"]) == m["content_sha256"]
+    assert manifest.validate(m, check_files=False) == []
+    # the files: every one still matches, except exactly the sales invoices v4.1 rewrote (their old bytes are in git history, not in the tree)
+    rewritten = {r["id"] for r in (manifest.load(ROOT / f"data/eval/manifests/{name}.json").get("label_changes") or [{}])[-1].get("rewritten_documents", [])}
+    mismatched = {p.split(":")[0] for p in manifest.validate(m) if "sha256 mismatch" in p or "byte size" in p}
+    assert mismatched == ({d["id"] for d in m["docs"] if (d.get("labels") or {}).get("doc_type") == "sales_invoice"} & rewritten if name != "heldout_v1" else set())
+    assert all("sha256 mismatch" in p or "byte size" in p for p in manifest.validate(m))
 
 
 def test_a_run_is_rescored_against_the_labels_it_was_made_on_and_never_silently_against_others(tmp_path):

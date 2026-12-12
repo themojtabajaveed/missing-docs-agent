@@ -74,7 +74,7 @@ def test_a_text_pdf_is_extracted_with_every_field_verified_against_its_own_text(
     uid = send(env, api, X.text_pdf(INVOICE))
     assert env.drain_extraction(fake.url) == ["extracted"]
     state, reason, doc_type, version, cfg, sha, schema, flags = res(env, uid)
-    assert (state, doc_type, version, str(cfg), sha, schema, flags) == ("extracted", "purchase_invoice", 2, str(ready), prompt.PROMPT_SHA256, 3, [])
+    assert (state, doc_type, version, str(cfg), sha, schema, flags) == ("extracted", "purchase_invoice", 2, str(ready), prompt.PROMPT_SHA256, prompt.SCHEMA_VERSION, [])
     f = fields(env, uid)
     assert f["total"]["status"] == "verified" and f["total"]["amount"] == Decimal("1234.50") and f["total"]["currency"] == "GBP" and f["total"]["text"] == "£1,234.50"
     assert f["document_date"]["date"].isoformat() == "2026-02-13" and f["document_date"]["quote"] == "Invoice date: 13/02/2026" and f["document_date"]["page"] == 1
@@ -111,7 +111,7 @@ def test_an_amount_with_no_currency_goes_to_review_never_assumed_gbp(env, api, f
 
 def test_a_hallucinated_amount_is_caught_by_the_documents_own_text(env, api, fake, ready):
     uid = send(env, api, X.text_pdf(INVOICE))
-    lie = {"doc_type": "purchase_invoice", "fields": {"document_date": None, "counterparty": None, "addressed_to": None, "period_start": None, "period_end": None,
+    lie = {"doc_type": "purchase_invoice", "fields": {"document_date": None, "counterparty": None, "issuer": None, "addressed_to": None, "period_start": None, "period_end": None,
            "total": {"text": "£1,284.50", "page": 1, "quote": "Total due: £1,284.50"}}, "vat_number_present": True, "confidence": {"total": 0.99}}
     fake.script = [("reply", json.dumps(lie))]
     assert env.drain_extraction(fake.url) == ["needs_review"]
