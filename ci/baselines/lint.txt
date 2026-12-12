@@ -8,6 +8,7 @@
 #   python scripts/ci_quality_gate.py lint --update
 #
 # ledger | 2026-12-12 | +1383 -0 = 1383 | pre-CI findings in main when the gate arrived (PR #75)
+# ledger | 2026-12-12 | +26 -9 = 1400 | pre-CI findings inherited from PR #72 (claude/a-v4-3-issuer-counterparty), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
 scripts/a11y_audit.py | C408 | base = dict(form_secret=b"a" * 32, pages_burst=100_000, pages_per_minute=1_000_000, per_ip_pilot_per_hour=10_000)
 scripts/a11y_audit.py | C408 | live = dict(database_url="postgresql://fake.invalid/db", operator_name=business.OPERATOR_NAME, contact_email=business.CONTACT_EMAIL)
 scripts/a11y_audit.py | E401 | import argparse, itertools, json, pathlib, socket, sys, threading, time

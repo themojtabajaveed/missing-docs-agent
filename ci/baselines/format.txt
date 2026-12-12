@@ -8,6 +8,7 @@
 #   python scripts/ci_quality_gate.py format --update
 #
 # ledger | 2026-12-12 | +203 -0 = 203 | pre-CI findings in main when the gate arrived (PR #75)
+# ledger | 2026-12-12 | +3 -0 = 206 | pre-CI findings inherited from PR #72 (claude/a-v4-3-issuer-counterparty), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
 scripts/a11y_audit.py
 scripts/apply_schema.py
 scripts/build_demo_snapshot.py
