@@ -2,6 +2,6 @@
 # file as a constraint (requirements-dev.lock directly; the others through requirements-dev.lock), so a recompile can never fall back below a fix.
 # Raise a floor when pip-audit reports a new advisory; remove one only when the package itself is removed.
 pillow>=13.0.0             # 42 advisories in 12.3.0 (PYSEC-2026-4326..4343, CVE-2026-112390..112900 and others); pillow decodes uploaded images
-pypdf>=7.3.1,<8           # 16 advisories in 6.20.0 (CVE-2026-113786..119209); pypdf parses uploaded PDFs. Kept on 6.x: the fix line, not a major upgrade
+pypdf>=7.3.1,<8            # 16 advisories in 6.20.0 (CVE-2026-113786..119209); pypdf parses uploaded PDFs. 7.x by the owner's decision (2026-12-12), merged only with the suite green on 7.3.1
 certifi>=2026.10.18        # PYSEC-2026-4320 in 2026.7.22
 opentelemetry-api>=1.45.2  # CVE-2026-126360 in 1.45.1
