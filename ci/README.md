@@ -4,7 +4,7 @@
 
 | Job | What fails it |
 |---|---|
-| **Lint, format, types, security** (Python 3.12) | Any **new** finding from ruff (lint), `ruff format` (format), mypy (types) or bandit (code security, medium severity and confidence and above), against the baselines below. Also any known vulnerability that `pip-audit` finds in a lockfile (`requirements-dev.lock`, `requirements.lock`, `requirements-public.txt`, `requirements-ci.lock`). |
+| **Lint, format, types, security** (Python 3.12) | Any **new** finding from ruff (lint), `ruff format` (format), mypy (types) or bandit (code security, medium severity and confidence and above), against the baselines below. Also any known vulnerability that `pip-audit` finds in a lockfile (`requirements-dev.lock`, `requirements.lock`, `requirements-public.txt`, `requirements-ci.lock`), and any lockfile that no longer matches the input it is compiled from. |
 | **Tests** (Python 3.12 and 3.13) | Any failing or erroring test. The whole suite runs, as root, with PostgreSQL 16 server binaries, ClamAV with signatures under 3 days old, and Playwright's Chromium. Coverage of `src/` is measured on 3.12 and shown in the run summary; the reports are kept for 14 days. |
 
 ## Why the suite runs as root
@@ -43,7 +43,7 @@ Tests may import pytest fixtures and the checklist builders with `*`.
 
 - **Hash-pinned tools:** every tool CI uses is pinned with hashes in `requirements-ci.lock`, which is compiled against `requirements-dev.lock` so shared packages stay at the versions the tests run on.
 - **Security floors:** `requirements-security-floor.txt` holds the minimum versions that close known vulnerabilities, and the lockfiles are compiled with it. It was added when `pip-audit` first ran, finding advisories in pillow, pypdf, certifi and opentelemetry-api.
-- **Dependabot** (`.github/dependabot.yml`) opens grouped weekly updates for pip and for GitHub Actions. It does not read the `.lock` files, so recompile those with the commands in their headers.
+- **Dependabot** (`.github/dependabot.yml`) opens grouped weekly updates for pip and for GitHub Actions. It does not read the `.lock` files, so its pip pull requests fail the **Lockfiles match their inputs** check (`scripts/check_locks.py`) until the locks are recompiled on the branch with the commands in their headers; only then does a green run test the versions it proposes. pypdf is held on 6.x: the reason is in `.github/dependabot.yml`.
 
 ## Code scanning
 

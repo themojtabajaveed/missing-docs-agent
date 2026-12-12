@@ -51,7 +51,10 @@ jobs:
           python -m venv "$VENV"
           echo "$VENV/bin" >> "$GITHUB_PATH"
           "$VENV/bin/pip" install --require-hashes -r requirements-dev.lock -r requirements-ci.lock
+      - name: Lockfiles match their inputs
+        run: python scripts/check_locks.py
       - name: Lint (ruff)
+        if: ${{ !cancelled() }}
         run: python scripts/ci_quality_gate.py lint
       - name: Format (ruff format)
         if: ${{ !cancelled() }}
