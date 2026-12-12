@@ -16,6 +16,8 @@ difference. The recording is scanned for tokens and keys before it is written. N
 the fixtures' synthetic data."""
 import datetime as dt, hashlib, json, pathlib, re, shutil, sys, tempfile, uuid
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+# The owner's approved statement for the v4.3 draft config, verbatim: a demo replay approval, never a product approval.
+DEMO_REPLAY_APPROVAL = 'DEMO REPLAY APPROVAL, NOT A PRODUCT APPROVAL: for the v4.3 draft config (run 20261210T033204Z), given only in the throwaway database of the demo script that built it.'
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 OUT = ROOT / "src" / "public" / "demo_snapshot"
 NS = uuid.UUID("6f1c3a52-5d0e-4c3e-9a7e-2b8d6c0f4e11")                       # deterministic ids: the same case gets the same ids on every build
@@ -266,8 +268,8 @@ def main() -> int:
         try:
             with S.transaction(svc, "mda_service", S.Identity(S.SYSTEM_PRINCIPAL), switch_role=False) as cur: store.publish_builtins(cur)
             xops.approve_config(svc, provider="gemini", model="gemini-3.5-flash-lite", key_env="GEMINI_API_KEY", supports_pdf=True, supports_images=True,
-                                report_path=ROOT / "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z/report.json",
-                                approved_by="local demo, re-applying the reviewer's approval of the named run")
+                                report_path=ROOT / "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T033204Z/report.json",
+                                approved_by=DEMO_REPLAY_APPROVAL)
         finally: svc.close()
         T = seed.tenant_id("alder")
         b = Builder(env, T, seed.user_id("alder", "admin"), seed.user_id("alder", "reviewer"))

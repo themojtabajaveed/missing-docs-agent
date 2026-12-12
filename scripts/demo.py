@@ -33,6 +33,8 @@ evidence), the model is the loopback fake provider (tests/fake_provider.py), and
 (there is no identity provider yet, R28). Bound to 127.0.0.1 only."""
 import argparse, datetime as dt, json, os, pathlib, shutil, sys, tempfile, threading, time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+# The owner's approved statement for the v4.3 draft config, verbatim: a demo replay approval, never a product approval.
+DEMO_REPLAY_APPROVAL = 'DEMO REPLAY APPROVAL, NOT A PRODUCT APPROVAL: for the v4.3 draft config (run 20261210T033204Z), given only in the throwaway database of the demo script that built it.'
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
 
 
@@ -171,8 +173,8 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
     try:
         with S.transaction(svc, "mda_service", S.Identity(S.SYSTEM_PRINCIPAL), switch_role=False) as cur: store.publish_builtins(cur)
         cfg = xops.approve_config(svc, provider="gemini", model="gemini-3.5-flash-lite", key_env="GEMINI_API_KEY", supports_pdf=True, supports_images=True,
-                                  report_path=ROOT / "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z/report.json",
-                                  approved_by="local demo, re-applying the reviewer's approval of the named run")["config_id"]
+                                  report_path=ROOT / "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T033204Z/report.json",
+                                  approved_by=DEMO_REPLAY_APPROVAL)["config_id"]
     finally: svc.close()
     T = seed.tenant_id("alder")
     H = lambda who="reviewer": M.bearer(seed.user_id("alder", who))
