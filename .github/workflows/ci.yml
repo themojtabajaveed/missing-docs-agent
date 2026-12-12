@@ -1,5 +1,5 @@
-# Continuous integration. Private repository on the metered free tier, so: one run per commit, superseded runs cancelled, dependencies cached,
-# coverage measured once. Nothing here deploys, publishes or holds a credential: the token is read-only and actions are pinned to commit SHAs.
+# Continuous integration. Private repository on the metered free tier, so: superseded runs are cancelled, dependencies cached, coverage
+# measured once. Every push and every pull request runs; the pull request run is the one that tests the merge result. Nothing here deploys, publishes or holds a credential: the token is read-only and actions are pinned to commit SHAs.
 #
 #   quality   lint, format, types and security (bandit) held to ci/baselines (scripts/ci_quality_gate.py), and pip-audit on every lockfile
 #   tests     the whole suite on Python 3.12 (the project's version, .python-version) and 3.13, with what it needs: PostgreSQL 16 server
@@ -25,12 +25,13 @@ env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
   PYTHONUNBUFFERED: "1"
   FORCE_COLOR: "1"
+  # Outside the checkout (the repository tracks .venv as a link to a developer's path) and outside /home/runner, so that a user namespace
+  # created by the sandbox tests (`unshare -r`) can still execute it: namespace root has no override on files owned by the unmapped runner.
+  VENV: /opt/ci-venv
 
 jobs:
   quality:
     name: Lint, format, types, security
-    # a pull request from a branch of this repository is the same commit its push already tested: run once
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -46,9 +47,10 @@ jobs:
             requirements-ci.lock
       - name: Install the locked tools (hash-checked)
         run: |
-          python -m venv "$RUNNER_TEMP/venv"
-          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r requirements-dev.lock -r requirements-ci.lock
+          sudo install -d -o "$(id -u)" -g "$(id -g)" "$VENV"
+          python -m venv "$VENV"
+          echo "$VENV/bin" >> "$GITHUB_PATH"
+          "$VENV/bin/pip" install --require-hashes -r requirements-dev.lock -r requirements-ci.lock
       - name: Lint (ruff)
         run: python scripts/ci_quality_gate.py lint
       - name: Format (ruff format)
@@ -71,7 +73,6 @@ jobs:
 
   tests:
     name: Tests (Python ${{ matrix.python }})
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
@@ -97,10 +98,10 @@ jobs:
             requirements-ci.lock
       - name: Install the locked dependencies (hash-checked)
         run: |
-          # the repository tracks .venv as a link to a developer's path, so the environment lives outside the checkout
-          python -m venv "$RUNNER_TEMP/venv"
-          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r requirements-dev.lock -r requirements-ci.lock
+          sudo install -d -o "$(id -u)" -g "$(id -g)" "$VENV"
+          python -m venv "$VENV"
+          echo "$VENV/bin" >> "$GITHUB_PATH"
+          "$VENV/bin/pip" install --require-hashes -r requirements-dev.lock -r requirements-ci.lock
 
       - name: PostgreSQL 16 server binaries
         run: |
@@ -108,7 +109,7 @@ jobs:
           if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
             sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q postgresql-16
           fi
-          sudo systemctl stop postgresql 2>/dev/null || true
+          for u in postgresql; do if systemctl is-active --quiet "$u"; then sudo systemctl stop "$u"; fi; done
           /usr/lib/postgresql/16/bin/postgres --version
           echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
 
@@ -116,7 +117,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends clamav clamav-daemon
-          sudo systemctl stop clamav-freshclam clamav-daemon 2>/dev/null || true
+          for u in clamav-freshclam clamav-daemon; do if systemctl is-active --quiet "$u"; then sudo systemctl stop "$u"; fi; done
       - name: Date for the signature cache
         id: day
         run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
@@ -148,7 +149,20 @@ jobs:
       - name: Playwright's Chromium and its system libraries
         run: |
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then python -m playwright install chromium; fi
-          sudo "$RUNNER_TEMP/venv/bin/python" -m playwright install-deps chromium
+          sudo "$VENV/bin/python" -m playwright install-deps chromium
+
+      - name: Reachable from a user namespace
+        run: |
+          # test_a_parser_that_cannot_drop_root_refuses_to_run runs `unshare -r python` against the checkout's src. Inside that namespace only
+          # root is mapped, so every directory on the way must be searchable by others. Grant search (not listing) where it is missing, then
+          # prove it: the interpreter starts and reads the sandbox source as namespace root.
+          probe() { sudo unshare -r "$VENV/bin/python" -c 'import pathlib, sys; pathlib.Path(sys.argv[1]).read_bytes()' "$GITHUB_WORKSPACE/src/intake/sandbox.py"; }
+          if ! probe; then
+            d="$GITHUB_WORKSPACE"
+            while [ "$d" != "/" ]; do sudo chmod o+x "$d"; d="$(dirname "$d")"; done
+            namei -l "$GITHUB_WORKSPACE/src/intake/sandbox.py"
+            probe
+          fi
 
       - name: Test suite
         run: |
@@ -158,12 +172,12 @@ jobs:
           cov=()
           if [ "${{ matrix.coverage }}" = "true" ]; then cov=(--cov --cov-report=xml:reports/coverage.xml --cov-report=term); fi
           sudo --preserve-env=PATH,PLAYWRIGHT_BROWSERS_PATH,PYTHONUNBUFFERED,FORCE_COLOR \
-            "$RUNNER_TEMP/venv/bin/python" -m pytest tests -p no:cacheprovider -q -rs --durations=25 \
+            "$VENV/bin/python" -m pytest tests -p no:cacheprovider -q -rs --durations=25 \
             --junitxml=reports/junit-py${{ matrix.python }}.xml "${cov[@]}"
       - name: Coverage summary
         if: ${{ matrix.coverage && !cancelled() }}
         run: |
-          sudo chown -R runner:runner reports .coverage* 2>/dev/null || true
+          if [ -d reports ]; then sudo chown -R "$(id -u):$(id -g)" reports; fi
           if [ -f reports/coverage.xml ]; then
             python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
           import xml.etree.ElementTree as ET

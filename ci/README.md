@@ -1,6 +1,6 @@
 # Continuous integration
 
-`.github/workflows/ci.yml` runs on every push and every pull request. A pull request from a branch of this repository is the same commit its push already tested, so it is not run twice. A newer push cancels the run it supersedes. Nothing deploys, publishes or holds a write credential.
+`.github/workflows/ci.yml` runs on every push and every pull request. The pull request run tests the merge result, which the push run cannot. A newer push or pull request update cancels the run it supersedes. Nothing deploys, publishes or holds a write credential.
 
 | Job | What fails it |
 |---|---|
