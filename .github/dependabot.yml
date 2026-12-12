@@ -1,0 +1,24 @@
+# Dependency update pull requests, weekly. Version updates only (security alerts need GitHub Advanced Security on a private repository); CI's
+# pip-audit job is what blocks a known-vulnerable pin. Updates are grouped to keep the pull requests, and the Actions minutes they use, few.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      python-minor-and-patch:
+        update-types: ["minor", "patch"]
+    labels: ["dependencies"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns: ["*"]
+    labels: ["dependencies"]
