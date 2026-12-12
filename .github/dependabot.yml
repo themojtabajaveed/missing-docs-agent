@@ -15,13 +15,6 @@ updates:
       python-minor-and-patch:
         update-types: ["minor", "patch"]
     labels: ["dependencies"]
-    ignore:
-      # pypdf stays on 6.x, by decision (December 2026), not by neglect. 6.21.4 carries the fixes for every advisory pip-audit knows of.
-      # pypdf 7.0 removes PdfWriter.add_js, which tests/intake_fixtures.py uses to build the JavaScript-bearing PDF that proves the intake
-      # rejects active content. Moving to 7.x means porting that fixture and re-checking every hostile-PDF verdict, as a change of its own.
-      # Lift this when that is done, or at once if an advisory lands that 6.x does not fix (pip-audit will fail CI when it does).
-      - dependency-name: pypdf
-        versions: [">=7"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

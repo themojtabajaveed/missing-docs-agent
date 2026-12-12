@@ -143,16 +143,33 @@ jobs:
           sudo chown -R runner:runner /home/runner/clamav-db
           clamscan --version
 
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(python -c 'from importlib.metadata import version; print(version("playwright"))')" >> "$GITHUB_OUTPUT"
+      # Restored and saved explicitly, keyed on the Playwright version alone: the implicit post-job save ran after the suite (as root) and
+      # failed on a directory the runner user could not read, so every run downloaded Chromium again. Now the save happens straight after a
+      # fresh install, with the tree made readable first, and nothing that runs as root comes before it.
       - name: Restore Playwright's Chromium
         id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /home/runner/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('requirements-dev.lock') }}
-      - name: Playwright's Chromium and its system libraries
+          key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install Playwright's Chromium (cache miss)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
         run: |
-          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then python -m playwright install chromium; fi
-          sudo "$VENV/bin/python" -m playwright install-deps chromium
+          python -m playwright install chromium
+          unreadable="$(find "$PLAYWRIGHT_BROWSERS_PATH" ! -readable | head -5)"
+          if [ -n "$unreadable" ]; then echo "made readable for the cache archive:"; echo "$unreadable"; fi
+          chmod -R u+rwX,go+rX "$PLAYWRIGHT_BROWSERS_PATH"
+      - name: Save Playwright's Chromium (cache miss)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /home/runner/ms-playwright
+          key: ${{ steps.pw-cache.outputs.cache-primary-key }}
+      - name: Chromium's system libraries
+        run: sudo "$VENV/bin/python" -m playwright install-deps chromium
 
       - name: Reachable from a user namespace
         run: |
