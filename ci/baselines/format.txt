@@ -9,10 +9,13 @@
 #
 # ledger | 2026-12-12 | +203 -0 = 203 | pre-CI findings in main when the gate arrived (PR #75)
 # ledger | 2026-12-12 | +3 -0 = 206 | pre-CI findings inherited from PR #72 (claude/a-v4-3-issuer-counterparty), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
+# ledger | 2026-12-12 | +16 -0 = 222 | pre-CI findings inherited from PR #73 (docsdue/firm-demo-v4-3), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
 scripts/a11y_audit.py
 scripts/apply_schema.py
 scripts/build_demo_snapshot.py
 scripts/build_favicons.py
+scripts/build_firm_demo_pack.py
+scripts/build_firm_sample_demo.py
 scripts/build_sample_demo.py
 scripts/capture_product_shots.py
 scripts/capture_site_shots.py
@@ -36,7 +39,10 @@ scripts/m6_audit.py
 scripts/m7_audit.py
 scripts/m8_audit.py
 scripts/m9_audit.py
+scripts/record_firm_demo.py
 scripts/render_messy.py
+scripts/run_sample_demonstration.py
+scripts/run_sample_real_read.py
 scripts/sample_cases.py
 scripts/ux_check.py
 scripts/warmup.py
@@ -128,6 +134,12 @@ src/requirements/periods.py
 src/requirements/safety.py
 src/requirements/store.py
 src/requirements/template.py
+src/sample_run/__main__.py
+src/sample_run/firm_demo.py
+src/sample_run/guard.py
+src/sample_run/reader.py
+src/sample_run/report.py
+src/sample_run/run.py
 src/validate.py
 tests/checklist_support.py
 tests/clamav_support.py
@@ -161,6 +173,7 @@ tests/test_dispatch.py
 tests/test_drafts_api.py
 tests/test_drafts_db.py
 tests/test_engine.py
+tests/test_engine_coverage_explanation.py
 tests/test_evalkit_manifest.py
 tests/test_evalkit_metrics.py
 tests/test_evalkit_v3.py
@@ -170,6 +183,7 @@ tests/test_extraction_db.py
 tests/test_extraction_units.py
 tests/test_extraction_worker.py
 tests/test_fallback.py
+tests/test_firm_demo.py
 tests/test_handoff_api.py
 tests/test_handoff_db.py
 tests/test_handoff_links.py
@@ -206,7 +220,10 @@ tests/test_review_queue.py
 tests/test_review_ui_browser.py
 tests/test_sample_demo.py
 tests/test_sample_demo_browser.py
+tests/test_sample_demonstration.py
 tests/test_sample_labels_browser.py
+tests/test_sample_real_read_guard.py
+tests/test_sample_run.py
 tests/test_scanner_clamav.py
 tests/test_send_races.py
 tests/test_staff_edge_browser.py

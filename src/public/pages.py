@@ -11,8 +11,9 @@ from . import business
 
 BANNER = "Synthetic data. Not for real client documents."
 NOTICE_VERSION = business.LEGAL_VERSION                    # the privacy notice's version, stored with each pilot request
-# the hands-on sample demo (/demo): these two sentences are shown exactly as written, and tests compare them character for character
+# the hands-on sample demo (/demo): these three sentences are shown exactly as written, and tests compare them character for character
 DEMO_BANNER = "Interactive demo using sample data. Changes reset. No real documents or emails."
+DEMO_DRAFT = "This demo runs on a draft of the prompt that has not been signed off yet, so the answers are a demonstration and not the released product."
 UPLOAD_REFUSAL = "To try it with your own files, contact us."
 CLOSED = {"switched_off": "Pilot requests are closed at the moment.",
           "operator_not_set": "Pilot requests open once the operator's name and contact address are published in the privacy notice.",

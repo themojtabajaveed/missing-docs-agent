@@ -104,7 +104,7 @@ Example output:
                             bank_statements:missing (months missing: 2026-03); credit_notes:missing (none received)
 
 ## Continuous integration
-Every push and pull request runs `.github/workflows/ci.yml`: lint, format, types and a code security scan. The code is **not** clean under those four: each holds pre-CI findings in a committed, dated baseline (1383 lint, 203 unformatted files, 68 type errors, 57 reviewed security findings), which new code may not add to and which is to be burned down, `pip-audit` on every lockfile, and the whole test suite on Python 3.12 and 3.13 with PostgreSQL 16, ClamAV and Chromium. See [`ci/README.md`](ci/README.md).
+Every push and pull request runs `.github/workflows/ci.yml`: lint, format, types and a code security scan. The code is **not** clean under those four: each holds pre-CI findings in a committed, dated baseline (1458 lint, 222 unformatted files, 90 type errors, 57 reviewed security findings: what main held when the gate arrived, plus what PRs #72 and #73 brought in, each acceptance dated in its file's ledger), which new code may not add to and which is to be burned down, `pip-audit` on every lockfile, and the whole test suite on Python 3.12 and 3.13 with PostgreSQL 16, ClamAV and Chromium. See [`ci/README.md`](ci/README.md).
 
 ## Data sources
 - Record requirements: public gov.uk guidance (links in each rules file and below)
@@ -214,6 +214,35 @@ Sources used for the rules:
 - **The pilot form** stays closed until `DATABASE_URL` is set (see `.env.example`). Who runs the site, the contact address and the hosting are constants in `src/public/business.py`; the legal pages (privacy, terms, cookies, refunds) are drafts in `src/public/legal.py`, not yet reviewed by a solicitor. The SQL is in `db/public/`. Read requests with `python -m public.pilot list` (from `src/`).
 - **Deploying** is the founder's manual step, after approval: `docs/DEPLOY_DEMO.md` (`render.yaml` and `requirements-public.txt` are ready; nothing has been deployed). Before recording, wake it with `python scripts/warmup.py <url>`.
 - More: ADR-016 and `docs/milestones/M10.md`.
+
+## Running a sample for a firm
+
+A private sample run for one firm that has agreed to a pilot: a few example documents in, one HTML report out, opened on your own computer. It is not part of the public site, nothing is hosted, and nothing is sent. The report shows the checklist for the period, which documents match an item, which are missing, from the wrong period or unsupported (with the reason for each), a chase email DRAFT for a person to review, and what a person must check. Every page carries the banner "Sample run on fictional or anonymised examples. Not a client record. Nothing is sent."
+
+**The rule: real client records never go in the folder.** Only fictional examples, or examples anonymised before they reach us: no real names you would not publish, no real bank details, no real addresses. The tool refuses the whole run, writes no report and says which file and which line, if a file's name or text looks like a sort code (12-34-56, or six digits after "sort code"), an eight-digit account number or a UK IBAN. It never prints the number. It cannot prove a file is fictional, so a person checks every file before running it. A date written 01-04-26 looks like a sort code, and an eight-digit reference looks like an account number: write dates in full (1 April 2026) and shorten references.
+
+Steps (from the repository root, with the virtualenv from `make setup`):
+
+1. **Make a folder for the run outside the repository**, for example `~/sample-runs/firm-a/`, with an `input/` folder inside. Put at most 20 example documents in `input/`: PDF with a text layer, or CSV. A Word or Excel file, an archive or a password-protected PDF is refused by the same intake checks as the product. A photo or a scan is listed for a person to read: the sample run has no image reader.
+2. **Check every file by eye** before going further: fictional or anonymised, nothing real.
+3. **Write `checklist.yaml`** beside `input/`. Copy `artifacts/firm_sample_run/checklist.yaml` and change it: `template` (a built-in template, `vat_quarterly`, `ltd_year_end` or `sole_trader_sa`, or a path to a template YAML), `client` (the made-up name on the examples), `period` (`start` and `end` as YYYY-MM-DD), `facts` (answers to the template's questions; any left out become questions in the report), `practice`, and `recipient`, which must be a made-up address on a reserved domain such as `name@client.example.test`.
+4. **Run it:**
+   `PYTHONPATH=src .venv/bin/python -m sample_run --checklist ~/sample-runs/firm-a/checklist.yaml --documents ~/sample-runs/firm-a/input --out ~/sample-runs/firm-a/report.html`
+   Exit code 0 means the report was written; 2 means the run was refused, with each reason printed; 1 means something else failed.
+   If it prints a WARNING naming files the guard could not read (a photo, a scan or a refused file), a person checks those files by eye: the guard only screens text it can read.
+5. **Open `report.html`** in a browser and read "What a person must check" first. It loads nothing from the internet and runs no script.
+6. **Send the firm only the report**, after a person at our end has read it. The chase email in it is a DRAFT: this kit cannot send email, and the firm decides whether to use it.
+
+How it decides: each file goes through the product's own intake checks and sandboxed text reading. A simple label reader (not a model) finds labelled values such as "Invoice date:" or "Statement period:", and the product's verifier keeps only values confirmed against the document's own words. The product's checklist engine and chase composer, unchanged, do the rest. Under the product's default policy a person accepts every document, so a document that passes every check is shown as matching an item, waiting for a person. The example in `artifacts/firm_sample_run/` (six made-up documents for a made-up bakery, with its report and screenshots) is rebuilt by `make firm-sample-demo`. Tests: `tests/test_sample_run.py`.
+
+## The firm demonstration (prompt v4.3, made-up pack)
+
+`make firm-demo` runs a local demonstration for a UK firm: twelve made-up documents for one VAT quarter in; present, missing and needs a
+human look out, read by prompt v4.3, with the measured limits printed **before** any result (four-field accuracy with its denominator, silent
+errors, provider errors, the like-for-like baseline of prompt v3 on the same files and labels, and the two October v3 figures with the
+label set each was scored on). It replays the one recorded
+reading of the pack: no network, no key, no cost. `make firm-demo LIVE=1` reads the pack again with Gemini. It reads only the made-up pack.
+v4.3 is a draft prompt and has not passed the product's approval gate. Details, the pack and the recording: `docs/firm_demo/README.md`.
 
 ## Companies House and Supabase (built, not yet run live)
 Both need keys you create yourself. Keys live only in environment variables; never commit them.

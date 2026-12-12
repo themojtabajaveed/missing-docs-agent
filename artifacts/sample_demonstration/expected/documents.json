@@ -1,0 +1,246 @@
+{
+ "documents": [
+  {
+   "checked": {
+    "doc_type": "purchase_invoice",
+    "fields": {
+     "counterparty": {
+      "flags": [],
+      "status": "verified"
+     },
+     "document_date": {
+      "flags": [],
+      "status": "verified"
+     },
+     "issuer": {
+      "flags": [],
+      "status": "verified"
+     },
+     "total": {
+      "flags": [],
+      "status": "verified"
+     }
+    },
+    "state": "extracted"
+   },
+   "duplicate_of": null,
+   "engine_state": {
+    "extraction": "extracted",
+    "upload": "clean"
+   },
+   "file": "invoice-flour-feb-2026.pdf",
+   "id": "doc-01",
+   "intake": {
+    "accepted": true,
+    "kind": "pdf",
+    "reason": null
+   },
+   "provider_reply": {
+    "doc_type": "purchase_invoice",
+    "fields": {
+     "counterparty": "Invoice",
+     "document_date": "14 February 2026",
+     "issuer": "Millstone Flour Co (sample)",
+     "total": "£318.40"
+    }
+   },
+   "sha256": "40fb2ed4168c8f83cc3350d80f083c4942b0abdadea9d3b30b125ae90fe7e4e2",
+   "text_pages": 1
+  },
+  {
+   "checked": {
+    "doc_type": "purchase_invoice",
+    "fields": {
+     "counterparty": {
+      "flags": [],
+      "status": "verified"
+     },
+     "document_date": {
+      "flags": [],
+      "status": "verified"
+     },
+     "issuer": {
+      "flags": [],
+      "status": "verified"
+     },
+     "total": {
+      "flags": [],
+      "status": "verified"
+     }
+    },
+    "state": "extracted"
+   },
+   "duplicate_of": null,
+   "engine_state": {
+    "extraction": "extracted",
+    "upload": "clean"
+   },
+   "file": "invoice-oven-service-nov-2025.pdf",
+   "id": "doc-02",
+   "intake": {
+    "accepted": true,
+    "kind": "pdf",
+    "reason": null
+   },
+   "provider_reply": {
+    "doc_type": "purchase_invoice",
+    "fields": {
+     "counterparty": "Invoice",
+     "document_date": "3 November 2025",
+     "issuer": "Ovenwise Engineers (sample)",
+     "total": "£216.00"
+    }
+   },
+   "sha256": "9481ba93b03648a672c460fab6835cf562adeb2f2b233494b53bca790846185f",
+   "text_pages": 1
+  },
+  {
+   "checked": {
+    "doc_type": "purchase_invoice",
+    "fields": {
+     "counterparty": {
+      "flags": [],
+      "status": "verified"
+     },
+     "document_date": {
+      "flags": [],
+      "status": "verified"
+     },
+     "issuer": {
+      "flags": [],
+      "status": "verified"
+     },
+     "total": {
+      "flags": [],
+      "status": "verified"
+     }
+    },
+    "state": "extracted"
+   },
+   "duplicate_of": null,
+   "engine_state": {
+    "extraction": "extracted",
+    "upload": "clean"
+   },
+   "file": "invoice-van-hire-mar-2026.pdf",
+   "id": "doc-03",
+   "intake": {
+    "accepted": true,
+    "kind": "pdf",
+    "reason": null
+   },
+   "provider_reply": {
+    "doc_type": "purchase_invoice",
+    "fields": {
+     "counterparty": "Invoice",
+     "document_date": "9 March 2026",
+     "issuer": "Roadline Vans (sample)",
+     "total": "£144.00"
+    }
+   },
+   "sha256": "24a7a56da6558101739dbe8474e23a13a03f8e04c4cdf457dfaa3831b9851078",
+   "text_pages": 1
+  },
+  {
+   "checked": {
+    "doc_type": "bank_statement",
+    "fields": {
+     "counterparty": {
+      "flags": [],
+      "status": "verified"
+     },
+     "period_end": {
+      "flags": [],
+      "status": "verified"
+     },
+     "period_start": {
+      "flags": [],
+      "status": "verified"
+     }
+    },
+    "state": "extracted"
+   },
+   "duplicate_of": null,
+   "engine_state": {
+    "extraction": "extracted",
+    "upload": "clean"
+   },
+   "file": "statement-jan-feb-2026.pdf",
+   "id": "doc-04",
+   "intake": {
+    "accepted": true,
+    "kind": "pdf",
+    "reason": null
+   },
+   "provider_reply": {
+    "doc_type": "bank_statement",
+    "fields": {
+     "counterparty": "Bank statement",
+     "period_end": "28 February 2026",
+     "period_start": "1 January 2026"
+    }
+   },
+   "sha256": "b4396e870436e4ba5c55fdc2d612308edc636991bd8e4e3b0b7c0f1123ff92a9",
+   "text_pages": 1
+  },
+  {
+   "checked": {
+    "doc_type": "bank_statement",
+    "fields": {
+     "counterparty": {
+      "flags": [],
+      "status": "verified"
+     },
+     "period_end": {
+      "flags": [],
+      "status": "verified"
+     },
+     "period_start": {
+      "flags": [],
+      "status": "verified"
+     }
+    },
+    "state": "extracted"
+   },
+   "duplicate_of": null,
+   "engine_state": {
+    "extraction": "extracted",
+    "upload": "clean"
+   },
+   "file": "statement-jan-mar-2025.pdf",
+   "id": "doc-05",
+   "intake": {
+    "accepted": true,
+    "kind": "pdf",
+    "reason": null
+   },
+   "provider_reply": {
+    "doc_type": "bank_statement",
+    "fields": {
+     "counterparty": "Bank statement",
+     "period_end": "31 March 2025",
+     "period_start": "1 January 2025"
+    }
+   },
+   "sha256": "deec6ce40637bf62bf759622d08c714f3b106ab8f134ec706e3c232adcc66331",
+   "text_pages": 1
+  },
+  {
+   "duplicate_of": null,
+   "engine_state": {
+    "extraction": null,
+    "upload": "rejected"
+   },
+   "file": "supplier-order-form.docx",
+   "id": "doc-06",
+   "intake": {
+    "accepted": false,
+    "kind": null,
+    "reason": "archive_refused"
+   },
+   "sha256": "b72d7745311125d0cd4b3c726418590f18275ecb13c04146efd7c31e61d33267",
+   "text_pages": null
+  }
+ ],
+ "label": "Sample data: made-up documents for a made-up business, read by a fake provider (not a model). Not a client record. Nothing is sent."
+}

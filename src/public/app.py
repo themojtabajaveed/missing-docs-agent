@@ -160,9 +160,12 @@ def demo_shell(built_at: str | None, sample: bool = False) -> bytes:
     as_of = (f'<span class="demo-tools-date">Sample dataset built on <time datetime="{built_at[:10]}">{pages.uk_date(built_at)}</time>.</span>'
              if built_at else "")
     n = escape(product.NAME)
-    # the banner is exactly pages.DEMO_BANNER and nothing else; the demo's two controls sit in their own bar under it. "Upload documents" is a
+    # the banner is exactly pages.DEMO_BANNER and nothing else; under it, in the same region and above every answer, the one draft line
+    # (pages.DEMO_DRAFT). The demo's two controls sit in their own bar under that. "Upload documents" is a
     # plain button, never a file input: it accepts no file and says so (app.js); "Reset demo" clears this tab's changes (they live in memory only)
-    banner = (f'<p class="demo-banner" role="region" aria-label="About this demo">{escape(pages.DEMO_BANNER)}</p>\n'
+    banner = (f'<div class="demo-banner-block" role="region" aria-label="About this demo">'
+              f'<p class="demo-banner">{escape(pages.DEMO_BANNER)}</p>'
+              f'<p class="demo-banner-draft">{escape(pages.DEMO_DRAFT)}</p></div>\n'
               f'<div class="demo-tools" role="region" aria-label="Demo controls">'
               f'<button type="button" id="demo-upload" data-nav-only aria-describedby="demo-upload-msg" data-refusal="{escape(pages.UPLOAD_REFUSAL)}">Upload documents</button>'
               f'<button type="button" id="demo-reset" data-nav-only>Reset demo</button>{as_of}<a href="/">About {n}</a>'
@@ -174,7 +177,7 @@ def demo_shell(built_at: str | None, sample: bool = False) -> bytes:
                .replace("Synthetic demo data · runs on this machine only · the system never sends email: you send an approved chase from your own mailbox",
                         "Sample data only · changes stay in this tab and reset · the system never sends email: in the real product a person sends an approved chase from their own mailbox"
                         + '<span aria-hidden="true"> · </span>' + business.legal_links()))
-    for must in ('name="mda-demo"', escape(pages.DEMO_BANNER), 'id="demo-upload"', 'id="demo-reset"', f"{n} demo",
+    for must in ('name="mda-demo"', escape(pages.DEMO_BANNER), escape(pages.DEMO_DRAFT), 'id="demo-upload"', 'id="demo-reset"', f"{n} demo",
                  "changes stay in this tab and reset · the system never sends email"):
         if must not in out: raise RuntimeError(f"the review shell changed; the demo shell lacks {must!r}")
     return out.encode()

@@ -9,6 +9,7 @@
 #
 # ledger | 2026-12-12 | +1383 -0 = 1383 | pre-CI findings in main when the gate arrived (PR #75)
 # ledger | 2026-12-12 | +26 -9 = 1400 | pre-CI findings inherited from PR #72 (claude/a-v4-3-issuer-counterparty), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
+# ledger | 2026-12-12 | +58 -0 = 1458 | pre-CI findings inherited from PR #73 (docsdue/firm-demo-v4-3), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
 scripts/a11y_audit.py | C408 | base = dict(form_secret=b"a" * 32, pages_burst=100_000, pages_per_minute=1_000_000, per_ip_pilot_per_hour=10_000)
 scripts/a11y_audit.py | C408 | live = dict(database_url="postgresql://fake.invalid/db", operator_name=business.OPERATOR_NAME, contact_email=business.CONTACT_EMAIL)
 scripts/a11y_audit.py | E401 | import argparse, itertools, json, pathlib, socket, sys, threading, time
@@ -24,6 +25,11 @@ scripts/build_favicons.py | B905 | pts.append(tuple((1 - t) ** 3 * a + 3 * (1 - 
 scripts/build_favicons.py | E401 | import pathlib, re, sys
 scripts/build_favicons.py | I001 | import brand                                                                           # noqa: E402
 scripts/build_favicons.py | I001 | import pathlib, re, sys
+scripts/build_firm_demo_pack.py | E401 | import io, json, pathlib, random, sys, zipfile
+scripts/build_firm_demo_pack.py | E741 | for i, l in enumerate(lines): d.text((36 + r.randint(-5, 5), 36 + 32 * i + r.randint(-3, 3)), l, fill=(28, 28, 62), font=font)
+scripts/build_firm_demo_pack.py | I001 | import io, json, pathlib, random, sys, zipfile
+scripts/build_firm_sample_demo.py | E401 | import io, pathlib, sys, zipfile
+scripts/build_firm_sample_demo.py | I001 | import io, pathlib, sys, zipfile
 scripts/build_sample_demo.py | E401 | import datetime as dt, hashlib, json, pathlib, re, shutil, sys, tempfile, uuid
 scripts/build_sample_demo.py | E401 | import demo, sample_cases as SC
 scripts/build_sample_demo.py | E741 | steps = sorted([("link", l.seq, l) for l in case.links] + [("decision", d.seq, d) for d in case.decisions], key=lambda x: x[1])
@@ -357,10 +363,26 @@ scripts/m9_audit.py | E401 | import argparse, concurrent.futures as cf, json, os
 scripts/m9_audit.py | E741 | if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
 scripts/m9_audit.py | I001 | import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, sys, tempfile
 scripts/m9_audit.py | I001 | import intake_fixtures as X
+scripts/record_firm_demo.py | E401 | import argparse, datetime as dt, json, os, pathlib, subprocess, sys, time
+scripts/record_firm_demo.py | I001 | from extraction import prompt, providers                                   # noqa: E402
+scripts/record_firm_demo.py | I001 | import argparse, datetime as dt, json, os, pathlib, subprocess, sys, time
+scripts/record_firm_demo.py | UP017 | def now() -> str: return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+scripts/record_firm_demo.py | UP017 | run.run(F.PACK / "checklist.yaml", F.PACK / "input", dt.datetime.now(dt.timezone.utc).date(), read_file=reader)
 scripts/render_messy.py | E401 | import pathlib, random
 scripts/render_messy.py | E741 | for i, l in enumerate(lines): d.text((50, 50 + 34 * i), l, fill=(30, 30, 30), font=f)
 scripts/render_messy.py | E741 | for l in lines: c.drawString(60, y, l); y -= 18
 scripts/render_messy.py | I001 | import pathlib, random
+scripts/run_sample_demonstration.py | E401 | import datetime as dt, hashlib, json, pathlib, sys
+scripts/run_sample_demonstration.py | I001 | import datetime as dt, hashlib, json, pathlib, sys
+scripts/run_sample_demonstration.py | I001 | import httpx                                                          # noqa: E402
+scripts/run_sample_real_read.py | B905 | for f, d in zip(readable, per_doc): d["file"] = f.filename
+scripts/run_sample_real_read.py | B905 | if any(c > d for c, d in zip(caps, (MAX_CALLS, MAX_INPUT_TOKENS, MAX_OUTPUT_TOKENS))):
+scripts/run_sample_real_read.py | E401 | import argparse, copy, dataclasses, datetime as dt, hashlib, json, os, pathlib, sys, types
+scripts/run_sample_real_read.py | I001 | import argparse, copy, dataclasses, datetime as dt, hashlib, json, os, pathlib, sys, types
+scripts/run_sample_real_read.py | I001 | import httpx                                                          # noqa: E402
+scripts/run_sample_real_read.py | UP017 | "finished_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}),
+scripts/run_sample_real_read.py | UP017 | day = dt.datetime.now(dt.timezone.utc).date()
+scripts/run_sample_real_read.py | UP017 | per_doc, started = [], dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 scripts/sample_cases.py | C408 | return dict(docs=(CS.inv("p1", D(2026, 2, 3), status="needs_review"),))
 scripts/sample_cases.py | C408 | return dict(docs=(CS.pending("u3", state="failed_recoverable"),), reason="all_providers_failed:malformed_json")
 scripts/sample_cases.py | E401 | import csv, dataclasses, datetime as dt, pathlib, sys
@@ -759,6 +781,24 @@ src/requirements/store.py | E741 | tuple(E.Link(**l) for l in inp["links"]), tup
 src/requirements/store.py | I001 | import datetime as dt, json
 src/requirements/template.py | E401 | import copy, dataclasses, hashlib, json, pathlib, re
 src/requirements/template.py | I001 | import copy, dataclasses, hashlib, json, pathlib, re
+src/sample_run/__main__.py | E401 | import argparse, datetime as dt, pathlib, sys
+src/sample_run/__main__.py | I001 | import argparse, datetime as dt, pathlib, sys
+src/sample_run/firm_demo.py | B023 | tick = lambda n: "✓" if ck.get(n) else "not checked"
+src/sample_run/firm_demo.py | E401 | import argparse, datetime as dt, hashlib, json, os, pathlib, sys, time, textwrap
+src/sample_run/firm_demo.py | F841 | a = M["v43"]
+src/sample_run/firm_demo.py | I001 | import argparse, datetime as dt, hashlib, json, os, pathlib, sys, time, textwrap
+src/sample_run/firm_demo.py | UP017 | live, today = LiveReader(adapter), dt.datetime.now(dt.timezone.utc).date()
+src/sample_run/guard.py | E401 | import dataclasses, re
+src/sample_run/guard.py | I001 | import dataclasses, re
+src/sample_run/reader.py | C420 | fields = {k: None for k in FIELDS}
+src/sample_run/reader.py | E401 | import json, re
+src/sample_run/reader.py | I001 | import json, re
+src/sample_run/report.py | C402 | g = dict((k, (t, tone)) for k, t, tone in GROUPS)[r["group"]]
+src/sample_run/report.py | E401 | import base64, pathlib, re
+src/sample_run/report.py | E401 | import brand, product
+src/sample_run/report.py | I001 | import base64, pathlib, re
+src/sample_run/run.py | E401 | import dataclasses, datetime as dt, hashlib, json, pathlib, re
+src/sample_run/run.py | I001 | import dataclasses, datetime as dt, hashlib, json, pathlib, re
 src/validate.py | I001 | import re
 tests/checklist_support.py | I001 | import datetime as dt
 tests/checklist_support.py | RUF021 | return next(i for i in result["items"] if i["key"] == key or i["item"] == key and "@" in i["key"] and key == i["item"])
@@ -1004,6 +1044,9 @@ tests/test_engine.py | E402 | import engine
 tests/test_engine.py | I001 | import engine
 tests/test_engine.py | I001 | import json, pathlib, sys
 tests/test_engine.py | RUF059 | p, e = load("ltd02"); assert "loan_agreement" in {d["doc_type"] for d in e["present"]}
+tests/test_engine_coverage_explanation.py | E401 | import datetime as dt, pathlib, sys
+tests/test_engine_coverage_explanation.py | I001 | from requirements import engine as E, template as T                      # noqa: E402
+tests/test_engine_coverage_explanation.py | I001 | import datetime as dt, pathlib, sys
 tests/test_evalkit_manifest.py | B905 | for a, b in zip(fresh["docs"], old["docs"]):
 tests/test_evalkit_manifest.py | E401 | import copy, json, pathlib, shutil, sys
 tests/test_evalkit_manifest.py | E741 | assert any(l["date"] is None and l["issue"] == "none" for l in lab) and any(l["total"] is None and l["issue"] == "none" for l in lab)
@@ -1100,6 +1143,10 @@ tests/test_extraction_worker.py | RUF059 | state, reason, doc_type, version, cfg
 tests/test_fallback.py | E401 | import sys, pathlib, json, os
 tests/test_fallback.py | I001 | import providers
 tests/test_fallback.py | I001 | import sys, pathlib, json, os
+tests/test_firm_demo.py | E401 | import copy, json, pathlib, re, subprocess, sys
+tests/test_firm_demo.py | I001 | from extraction import prompt                                         # noqa: E402
+tests/test_firm_demo.py | I001 | import copy, json, pathlib, re, subprocess, sys
+tests/test_firm_demo.py | RUF015 | on = [x for x in json.loads((ROOT / "evals/m4/measurements.json").read_text())["rows"] if x["run_id"].endswith("20261210T082813Z")][0]["files_on"]
 tests/test_handoff_api.py | I001 | import pytest
 tests/test_handoff_api.py | RUF059 | api, jid, c = world
 tests/test_handoff_api.py | RUF059 | api, jid, c = world
@@ -1337,14 +1384,26 @@ tests/test_review_ui_browser.py | RUF059 | base, jid, j2, api = rich
 tests/test_review_ui_browser.py | RUF059 | ctx, net = guarded(browser, "desktop")
 tests/test_review_ui_browser.py | RUF100 | from test_staff_ui_browser import ui, browser, axe, no_sideways, H, CID, HOSTILE          # noqa: F401 (fixtures)
 tests/test_sample_demo.py | E401 | import json, pathlib, re, uuid
+tests/test_sample_demo.py | E401 | import sample_cases as SC, build_sample_demo as B
 tests/test_sample_demo.py | I001 | import json, pathlib, re, uuid
+tests/test_sample_demo.py | I001 | import sample_cases as SC, build_sample_demo as B
 tests/test_sample_demo_browser.py | E401 | import itertools, json, pathlib, socket, threading, time
 tests/test_sample_demo_browser.py | I001 | import pytest
 tests/test_sample_demo_browser.py | RUF100 | from test_staff_ui_browser import browser, axe, no_sideways                    # noqa: F401 (fixtures)
+tests/test_sample_demonstration.py | E401 | import json, pathlib, re, socket, subprocess, sys
+tests/test_sample_demonstration.py | E741 | lines = [l for l in (a / "MANIFEST.txt").read_text().splitlines() if re.match(r"^[0-9a-f]{64}  ", l)]
+tests/test_sample_demonstration.py | E741 | named = {l[66:]: l[:64] for l in lines}
+tests/test_sample_demonstration.py | I001 | import datetime as dt
+tests/test_sample_demonstration.py | I001 | import json, pathlib, re, socket, subprocess, sys
 tests/test_sample_labels_browser.py | E401 | import json, pathlib
 tests/test_sample_labels_browser.py | I001 | import json, pathlib
 tests/test_sample_labels_browser.py | RUF100 | from test_sample_demo_browser import public                                       # noqa: F401 (fixture)
 tests/test_sample_labels_browser.py | RUF100 | from test_staff_ui_browser import browser, no_sideways                           # noqa: F401 (fixtures)
+tests/test_sample_real_read_guard.py | E401 | import json, pathlib, socket, subprocess, sys
+tests/test_sample_real_read_guard.py | I001 | import json, pathlib, socket, subprocess, sys
+tests/test_sample_run.py | E401 | import datetime as dt, html as H, pathlib, re, shutil, subprocess, sys
+tests/test_sample_run.py | I001 | import datetime as dt, html as H, pathlib, re, shutil, subprocess, sys
+tests/test_sample_run.py | I001 | import io
 tests/test_scanner_clamav.py | C402 | data = dict((n, f) for n, f, *_ in X.FIXTURES)[name]()
 tests/test_scanner_clamav.py | I001 | import datetime as dt
 tests/test_scanner_clamav.py | UP017 | assert engine.count("/") == 1 and dt.datetime.now(dt.timezone.utc) - built < dt.timedelta(days=3)
