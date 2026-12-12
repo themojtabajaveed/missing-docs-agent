@@ -1,0 +1,40 @@
+# Tool settings only: this repository is not packaged, and pytest keeps its command-line settings (Makefile, CI), so nothing here changes how
+# the code or the tests run. CI (.github/workflows/ci.yml) holds lint, format and types to scripts/ci_quality_gate.py's committed baselines:
+# anything new must pass these rules in full; existing findings are recorded in ci/baselines/ and may only shrink.
+
+[tool.ruff]
+target-version = "py312"
+line-length = 160
+extend-exclude = ["data", "artifacts", "outputs", "evals", "n8n"]
+
+[tool.ruff.lint]
+# pyflakes, real-error and import rules, bugbear, comprehensions, pyupgrade and ruff's own correctness rules
+select = ["E4", "E7", "E9", "F", "W", "B", "C4", "PLE", "UP", "RUF", "I"]
+ignore = [
+  "E701", "E702", "E731",  # the house style: one-line `if x: return y`, `a; b`, and named lambdas are deliberate, not defects
+  "B008",                  # FastAPI's `Depends(...)` in a parameter default is the framework's own idiom
+]
+
+[tool.ruff.lint.per-file-ignores]
+# pytest fixtures are shared by importing them, which pyflakes reads as unused or redefined; checklist_support is a builder module imported with *
+"tests/**" = ["F401", "F811", "F403", "F405"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+explicit_package_bases = true
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+precision = 1
+
+[tool.bandit]
+exclude_dirs = ["tests", "data", "artifacts", "outputs", "evals"]
