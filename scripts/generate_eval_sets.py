@@ -212,7 +212,7 @@ class Splitter:
         r, cfg = self.r, self.cfg
         kind, client = KINDS[i % 3], cfg["client"]
         vat = r.random() < 0.25
-        flags, review, printed, reason = {}, "generator_by_construction", None, None
+        flags, review, printed = {}, "generator_by_construction", None
         def text(**kw):
             L, p = self.lines(kind, *fields, to=kw.pop("to", client), vat=vat, issuer=issuer, **kw); return L, p
         if cat == "junk":

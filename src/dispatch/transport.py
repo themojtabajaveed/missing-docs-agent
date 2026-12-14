@@ -49,7 +49,7 @@ class FakeTransport:
             r = httpx.post(f"{self.url}/v1/messages", headers=self._h(), json={"to": to, "subject": subject, "text": text, "idempotency_key": idempotency_key}, timeout=self.timeout)
         except (httpx.TimeoutException, httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError) as e:
             return Outcome("unknown", detail=type(e).__name__)                    # it may have arrived: reconcile, do not resend
-        except httpx.ConnectError as e:
+        except httpx.ConnectError:
             return Outcome("retry", detail="connect_error", retry_after=30)       # nothing reached the provider
         if r.status_code in (200, 202):
             try: mid = r.json()["id"]

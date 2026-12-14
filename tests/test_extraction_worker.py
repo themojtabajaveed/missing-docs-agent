@@ -168,7 +168,7 @@ def test_no_policy_means_no_call_and_a_visible_reason(env, api, fake):
 
 def test_a_config_approved_for_another_prompt_is_not_used_the_eval_gate(env, api, fake):
     cid = approve(env, sha="0" * 64); policy(env, [cid])
-    uid = send(env, api, X.text_pdf(INVOICE))
+    send(env, api, X.text_pdf(INVOICE))
     assert env.drain_extraction(fake.url) == ["failed:no_approved_config_for_this_prompt"] and fake.requests == []
 
 

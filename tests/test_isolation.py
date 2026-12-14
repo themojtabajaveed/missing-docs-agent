@@ -344,7 +344,6 @@ def test_service_role_paths(env):
     sysid = S.SYSTEM_PRINCIPAL
     def svc(q, params=(), actor=sysid, tenant=TA): return db(env, q, params, actor=actor, tenant=tenant, as_service=True)
     in_b, in_a = {"actor": sysid, "tenant": TB, "as_service": True}, {"actor": sysid, "tenant": TA, "as_service": True}
-    oid = uuid.uuid4()
     # reading: only inside the tenant named in the request context
     own = svc("SELECT DISTINCT tenant_id FROM mda.clients")
     assert own[0] == "rows" and {str(r[0]) for r in own[1]} == {str(TA)}

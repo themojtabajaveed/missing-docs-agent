@@ -65,7 +65,7 @@ def test_a_decision_binds_exactly_the_draft_and_there_is_one_per_version(env, wo
 def test_an_older_version_cannot_be_decided(env, world):
     api, jid, _c = world
     d = draft(api, jid)
-    v2 = api.post(f"/v1/tenants/{TA}/drafts/{d['id']}/versions", headers=M.bearer(REV), json={"version": 1, "subject": d["subject"], "body": d["body"] + "\nThanks."}).json()
+    api.post(f"/v1/tenants/{TA}/drafts/{d['id']}/versions", headers=M.bearer(REV), json={"version": 1, "subject": d["subject"], "body": d["body"] + "\nThanks."}).json()
     job, _v, _snap, cv, to, _subj, _body, sha, _items = row(env, d["id"])
     assert db(env, DEC, (str(TA), str(job), d["id"], "approve", sha, to, cv, None), actor=REV, tenant=TA) == ("error", "40001")
 

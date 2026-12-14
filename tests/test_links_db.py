@@ -202,6 +202,6 @@ def test_a_link_revoked_or_expired_while_the_file_arrives_cannot_commit(env):
 
 def test_status_shows_only_the_files_sent_through_this_link(env):
     t1, _ = make_link(env); t2, _ = make_link(env)
-    a, b = add(env, t1)[1][0][0], add(env, t2)[1][0][0]
+    a, _b = add(env, t1)[1][0][0], add(env, t2)[1][0][0]
     rows = client(env, "SELECT upload_id, state FROM mda.link_status(%s, NULL)", (h(t1),))[1]
     assert [str(r[0]) for r in rows] == [str(a)] and rows[0][1] == "quarantined"

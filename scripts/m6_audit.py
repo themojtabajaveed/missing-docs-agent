@@ -95,7 +95,7 @@ def cmd_lifecycle(a):
             http("approving a message other than the one read is refused", "post", D(d2["id"], "/approvals"), 409, json={"message_sha256": "e" * 64, "checklist_version": d2["checklist_version"]})
             http("a read-only member cannot approve", "post", D(d2["id"], "/approvals"), 403, tok("readonly"), json={"message_sha256": d2["message_sha256"], "checklist_version": d2["checklist_version"]})
             http("an admin without MFA cannot approve", "post", D(d2["id"], "/approvals"), 403, tok("admin", mfa=False), json={"message_sha256": d2["message_sha256"], "checklist_version": d2["checklist_version"]})
-            a2 = http("the reviewer approves this exact message", "post", D(d2["id"], "/approvals"), 201, json={"message_sha256": d2["message_sha256"], "checklist_version": d2["checklist_version"]}, show=dsum)
+            http("the reviewer approves this exact message", "post", D(d2["id"], "/approvals"), 201, json={"message_sha256": d2["message_sha256"], "checklist_version": d2["checklist_version"]}, show=dsum)
             http("a second approval of the same version is a conflict", "post", D(d2["id"], "/approvals"), 409, tok("admin"), json={"message_sha256": d2["message_sha256"], "checklist_version": d2["checklist_version"]})
             http("a document arrives after approval", "post", J("/uploads"), 202, params={"filename": "statement-feb.pdf"}, content=X.text_pdf([stmt("1 February 2026", "28 February 2026")]), show=lambda b: b["state"])
             st = http("the approval is now stale", "get", D(d2["id"]), 200, show=dsum)
@@ -116,7 +116,7 @@ def cmd_lifecycle(a):
         http("another practice cannot see the draft", "get", D(d3["id"]), 404, tok("admin", "brindle"))
         tl = http("the job's timeline", "get", J("/timeline"), 200, show=lambda b: [e["kind"] + ": " + e["text"] for e in b["items"]][-8:])
         expect(any("not sent by the system" in e["text"] for e in tl["items"]), "the timeline records the export, not a send")
-        board = http("the board, outstanding", "get", f"/v1/tenants/{T}/board", 200, params={"view": "all"}, show=lambda b: [(x["title"], x["checklist"] and x["checklist"]["summary"], x["latest_draft"]) for x in b["items"] if x["title"] == "VAT Q1 2026"])
+        http("the board, outstanding", "get", f"/v1/tenants/{T}/board", 200, params={"view": "all"}, show=lambda b: [(x["title"], x["checklist"] and x["checklist"]["summary"], x["latest_draft"]) for x in b["items"] if x["title"] == "VAT Q1 2026"])
         paths = sorted({getattr(r, "path", "") for r in env.app().routes})
         sends = [p for p in paths if "send" in p.lower()]
         expect(all("send-intents" in p or "send-allowlist" in p or p.endswith("/send-report") for p in sends), "no route sends anything here (M7's send-intent routes refuse while sending is off; M8's send-report only records what staff say)")

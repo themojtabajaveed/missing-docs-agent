@@ -332,7 +332,7 @@ def test_live_runs_ignore_out_dir_and_ledger_overrides(tmp_path, monkeypatch, ca
     real_runs, real_led = tmp_path / "real_runs", tmp_path / "real_ledger.json"
     monkeypatch.setattr(runner, "ROOT", root); monkeypatch.setattr(runner, "RUNS", real_runs); monkeypatch.setattr(ledger, "LEDGER", real_led)
     monkeypatch.setattr(runner, "check_live_dataset", lambda m, p: None)                                      # the frozen check has its own tests above
-    rep = runner.run(m, "m.json", Oracle(m), "gemini:fake", "live", "L1", out_dir=tmp_path / "elsewhere", ledger_path=tmp_path / "elsewhere.json", final=True)
+    runner.run(m, "m.json", Oracle(m), "gemini:fake", "live", "L1", out_dir=tmp_path / "elsewhere", ledger_path=tmp_path / "elsewhere.json", final=True)
     assert (real_runs / "L1" / "raw.jsonl").exists() and not (tmp_path / "elsewhere").exists() and not (tmp_path / "elsewhere.json").exists()
     assert [e["run_id"] for e in ledger.load(real_led)] == ["L1"]                                             # the held-out look is in the committed ledger
     err = capsys.readouterr().err; assert "out_dir is ignored for live runs" in err and "ledger_path is ignored for live runs" in err

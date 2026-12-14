@@ -47,7 +47,6 @@ def _safe(n, assigns, seen=frozenset()) -> bool:
         return n.id in assigns and all(_safe(v, assigns, seen | {n.id}) for v in assigns[n.id])
     if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add): return _safe(n.left, assigns, seen) and _safe(n.right, assigns, seen)
     if isinstance(n, ast.Call):
-        root = None; f = n
         # sql.SQL("...").format(...) / sql.Identifier(x) chains: rooted in psycopg2.sql and the SQL text itself constant
         node = n
         while isinstance(node, (ast.Call, ast.Attribute)):

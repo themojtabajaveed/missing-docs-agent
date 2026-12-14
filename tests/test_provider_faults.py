@@ -187,7 +187,7 @@ def test_the_tenant_daily_budget_stops_calls_and_says_why(env, api, fake):
 
 def test_the_job_daily_budget_spans_documents(env, api, fake):
     cid = approve(env); policy(env, [cid], max_calls_per_job_day=1)
-    a = send(env, api, X.text_pdf(INVOICE)); b = send(env, api, X.text_pdf([["OTHER LTD", "Total due: £5.00"]]))
+    send(env, api, X.text_pdf(INVOICE)); send(env, api, X.text_pdf([["OTHER LTD", "Total due: £5.00"]]))
     out, _ = drain(env, fake)
     assert sorted(out) == ["extracted", "failed:budget_exhausted"] and len(fake.requests) == 1
 

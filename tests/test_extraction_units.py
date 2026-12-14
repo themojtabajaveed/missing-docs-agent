@@ -418,6 +418,6 @@ def test_the_chain_uses_only_the_configs_it_is_given():
 
 def test_when_every_config_is_resting_the_reason_says_so_and_nothing_is_called():
     a = Scripted(CFG, [GOOD])
-    log, state = [], {}
+    log = []
     res = chain.run([a], TEXT_DOC, reserve=lambda c: True, record=log.append, blocked=lambda c: True, rng=random.Random(1))
     assert not res.ok and res.reason == "all_configs_resting" and a.calls == 0 and log[0].outcome == "skipped_blocked"

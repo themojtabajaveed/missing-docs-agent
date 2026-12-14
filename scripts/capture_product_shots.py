@@ -38,7 +38,6 @@ def main() -> int:
     from public import app as P
     from public.settings import Settings
     snap = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
-    q = snap["responses"][f"/v1/tenants/{snap['tenant_id']}/queue"]["json"]["items"]
     cases = {c["id"]: c["job_id"] for c in snap.get("cases", [])}
     wrong_period = cases["DD-06"]                                                   # the sample case: a statement and invoice from the wrong year
     drafted = cases["DD-03"]                                                        # its chase draft is made and approved in the tab, as a visitor would

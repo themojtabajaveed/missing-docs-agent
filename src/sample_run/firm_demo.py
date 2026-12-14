@@ -327,7 +327,6 @@ def sections(result: dict) -> dict:
 
 
 def mode_line(mode: str, rec: dict | None, M: dict) -> list[str]:
-    a = M["v43"]
     reader = (f"Reader: prompt {prompt.PROMPT_VERSION} (sha256 {prompt.PROMPT_SHA256[:12]}) on {MODEL_ID}. Draft prompt, not yet approved by the "
               "product's own approval gate.")
     if mode == "replay":

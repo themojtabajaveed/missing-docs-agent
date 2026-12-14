@@ -40,7 +40,7 @@ def cmd_lifecycle(a):
 
     from mdb import seed
     out, failures, steps = [], [], [0]
-    T, TB = seed.tenant_id("alder"), seed.tenant_id("brindle")
+    T = seed.tenant_id("alder")
     CID = seed.client_id("alder", seed.CLIENTS[0][1])
     tok = lambda who, practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)
     c = M.new_cluster()
@@ -106,10 +106,10 @@ def cmd_lifecycle(a):
             b = http(f"the client uploads {name}", "post", J("/uploads"), 202, params={"filename": name}, content=X.text_pdf([lines]))
             return b["id"]
         stmt = lambda a, b: ["NORTHGATE BANK PLC", f"Statement date: {b}", "Billed to: Fenwick Bakery Ltd", f"Statement period: {a} to {b}", "Balance: £1,000.00"]
-        jan = up(stmt("1 January 2026", "31 January 2026"), "statement-jan.pdf")
-        mar = up(stmt("1 March 2026", "31 March 2026"), "statement-mar.pdf")
+        up(stmt("1 January 2026", "31 January 2026"), "statement-jan.pdf")
+        up(stmt("1 March 2026", "31 March 2026"), "statement-mar.pdf")
         inv = up(["ACME SUPPLIES LTD", "Invoice date: 14 February 2026", "Billed to: Fenwick Bakery Ltd", "Total due: £120.00", "VAT number: GB123456789"], "invoice-feb.pdf")
-        old = up(["ACME SUPPLIES LTD", "Invoice date: 14 December 2025", "Billed to: Fenwick Bakery Ltd", "Total due: £80.00"], "invoice-dec-2025.pdf")
+        up(["ACME SUPPLIES LTD", "Invoice date: 14 December 2025", "Billed to: Fenwick Bakery Ltd", "Total due: £80.00"], "invoice-dec-2025.pdf")
         other = up(["ACME SUPPLIES LTD", "Invoice date: 20 February 2026", "Billed to: Ridgeway Plumbing Ltd", "Total due: £55.00"], "invoice-other-client.pdf")
         ck = http("while files are still in quarantine nothing is chased", "get", J("/requirements"), 200, show=summary)
         expect(item(ck, "sales_invoices")["state"] == "unclear" and "documents_still_being_read" in item(ck, "sales_invoices")["reasons"], "receipt is not a chase: unread files hold missing items at unclear")
@@ -140,8 +140,8 @@ def cmd_lifecycle(a):
             expect(item(ck, "purchase_invoices")["state"] == "complete", "confirmed by a practitioner: complete")
             ck = http("no sales this quarter: waived, with a reason", "post", J("/requirements/decisions"), 200,
                       json={"item_key": "sales_invoices", "action": "waive", "reason": "client made no sales this quarter (dormant)", "checklist_version": ck["checklist_version"]}, show=summary)
-            feb = up(stmt("1 February 2026", "28 February 2026"), "statement-feb.pdf")
-            dup = up(stmt("1 February 2026", "28 February 2026") + ["(copy)"], "statement-feb-copy.pdf")
+            up(stmt("1 February 2026", "28 February 2026"), "statement-feb.pdf")
+            up(stmt("1 February 2026", "28 February 2026") + ["(copy)"], "statement-feb-copy.pdf")
             env.drain(); env.drain_extraction(fake.url); steps[0] += 1; out.append("\n# workers ran again")
             ck = http("all three statements are in; a person has not looked at them yet", "get", J("/requirements"), 200, show=summary)
             expect(item(ck, "bank_statements@main_current_account")["state"] == "unclear", "with the default policy, statements waiting for review keep the item unclear, never complete")

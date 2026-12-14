@@ -64,7 +64,7 @@ def write(p, text): p.parent.mkdir(parents=True, exist_ok=True); p.write_text(te
 def main():
     for c in CLIENTS:
         d = OUT / c["id"]; d.mkdir(parents=True, exist_ok=True)
-        present, expected_missing, ledger = [], [], []
+        present, expected_missing = [], []
         vat = c["type"] == "vat_quarterly" or c["flags"].get("vat_scheme")
         # bank statements
         for (y, m) in months(c["start"], c["n"]):
