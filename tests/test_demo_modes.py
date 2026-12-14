@@ -7,6 +7,7 @@ apply are lowered or skipped, and listed), PostgreSQL found where macOS puts it,
 macOS is simulated on Linux by a stub that runs before the sandbox child: no os.unshare / CLONE_*, setrlimit(RLIMIT_AS) refused with the exact error
 the founder's Mac gave ("current limit exceeds maximum limit"), and a CPU hard limit below what the sandbox asks for."""
 
+import ast
 import dataclasses
 import json
 import os
@@ -272,7 +273,11 @@ def test_without_the_switch_the_parser_child_gets_only_lang(tmp_path, monkeypatc
     for k, v in SHELL.items():
         monkeypatch.setenv(k, v)
     assert child_env(tmp_path) == {"LANG": "C.UTF-8"}, "the deployed spawn environment, whatever the shell holds"
-    assert 'env={"LANG": "C.UTF-8"}, cwd="/"' in (ROOT / "src/intake/sandbox.py").read_text(), "sandbox.py's spawn environment is unchanged"
+    spawns = [
+        n for n in ast.walk(ast.parse((ROOT / "src/intake/sandbox.py").read_text())) if isinstance(n, ast.Call) and ast.unparse(n.func) == "subprocess.run"
+    ]
+    spawned = [{k.arg: ast.literal_eval(k.value) for k in c.keywords if k.arg in ("env", "cwd")} for c in spawns]
+    assert spawned == [{"env": {"LANG": "C.UTF-8"}, "cwd": "/"}], "sandbox.py's spawn environment is unchanged"  # the code, not its layout
 
 
 def test_with_the_switch_dyld_library_path_and_nothing_else_reaches_the_parser(tmp_path, monkeypatch):
