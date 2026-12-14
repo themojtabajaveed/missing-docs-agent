@@ -7,7 +7,7 @@
   negative-check  plant defects one at a time in a copy of the tree; each must make a named test fail (with an unmutated control first)
   verify          check every deliverable and that the evidence says what M10 claims; scan the snapshot and the evidence for secrets"""
 import argparse, concurrent.futures as cf, json, os, pathlib, re, secrets, shutil, socket, subprocess, sys, threading, time
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 import product  # noqa: E402

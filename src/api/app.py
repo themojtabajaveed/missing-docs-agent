@@ -164,20 +164,20 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     @app.get("/v1/tenants/{tid}/clients")
     def list_clients(tid: uuid.UUID, pg=Depends(page), p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {CLIENT_COLS} FROM mda.clients WHERE tenant_id = %s ORDER BY lower(name), id LIMIT %s OFFSET %s", (str(tid), pg[0], pg[1]))
+            cur.execute(sql.SQL("SELECT {} FROM mda.clients WHERE tenant_id = %s ORDER BY lower(name), id LIMIT %s OFFSET %s").format(sql.SQL(CLIENT_COLS)), (str(tid), pg[0], pg[1]))
             return {"items": rows(cur)}
 
     @app.post("/v1/tenants/{tid}/clients", status_code=201)
     def create_client(tid: uuid.UUID, body: ClientCreate, p: Principal = Depends(auth)):
         with tenant(p, tid, "write") as cur:
-            cur.execute(f"INSERT INTO mda.clients (tenant_id, name, reference, contact_email) VALUES (%s, %s, %s, %s) RETURNING {CLIENT_COLS}",
+            cur.execute(sql.SQL("INSERT INTO mda.clients (tenant_id, name, reference, contact_email) VALUES (%s, %s, %s, %s) RETURNING {}").format(sql.SQL(CLIENT_COLS)),
                         (str(tid), body.name, body.reference, body.contact_email))
             return one(cur)
 
     @app.get("/v1/tenants/{tid}/clients/{cid}")
     def get_client(tid: uuid.UUID, cid: uuid.UUID, p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {CLIENT_COLS} FROM mda.clients WHERE tenant_id = %s AND id = %s", (str(tid), str(cid)))
+            cur.execute(sql.SQL("SELECT {} FROM mda.clients WHERE tenant_id = %s AND id = %s").format(sql.SQL(CLIENT_COLS)), (str(tid), str(cid)))
             r = one(cur)
         if r is None: raise err(404, "not_found")
         return r
@@ -199,21 +199,21 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     @app.get("/v1/tenants/{tid}/jobs")
     def list_jobs(tid: uuid.UUID, client_id: uuid.UUID | None = None, pg=Depends(page), p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {JOB_COLS} FROM mda.jobs WHERE tenant_id = %s AND (%s::uuid IS NULL OR client_id = %s::uuid) ORDER BY period_start DESC, id LIMIT %s OFFSET %s",
+            cur.execute(sql.SQL("SELECT {} FROM mda.jobs WHERE tenant_id = %s AND (%s::uuid IS NULL OR client_id = %s::uuid) ORDER BY period_start DESC, id LIMIT %s OFFSET %s").format(sql.SQL(JOB_COLS)),
                         (str(tid), str(client_id) if client_id else None, str(client_id) if client_id else None, pg[0], pg[1]))
             return {"items": rows(cur)}
 
     @app.post("/v1/tenants/{tid}/jobs", status_code=201)
     def create_job(tid: uuid.UUID, body: JobCreate, p: Principal = Depends(auth)):
         with tenant(p, tid, "write") as cur:
-            cur.execute(f"INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end, status) VALUES (%s, %s, %s, %s, %s, %s) RETURNING {JOB_COLS}",
+            cur.execute(sql.SQL("INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end, status) VALUES (%s, %s, %s, %s, %s, %s) RETURNING {}").format(sql.SQL(JOB_COLS)),
                         (str(tid), str(body.client_id), body.title, body.period_start, body.period_end, body.status))
             return one(cur)
 
     @app.get("/v1/tenants/{tid}/jobs/{jid}")
     def get_job(tid: uuid.UUID, jid: uuid.UUID, p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {JOB_COLS} FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
+            cur.execute(sql.SQL("SELECT {} FROM mda.jobs WHERE tenant_id = %s AND id = %s").format(sql.SQL(JOB_COLS)), (str(tid), str(jid)))
             r = one(cur)
             if r is None: raise err(404, "not_found")
             return {**r, "delivery": job_delivery(cur, tid, jid)}
@@ -228,9 +228,9 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     def search(tid: uuid.UUID, q: str = Query(..., min_length=1, max_length=100), p: Principal = Depends(auth)):
         pat = like_pattern(q.strip())
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {CLIENT_COLS} FROM mda.clients WHERE tenant_id = %s AND (lower(name) LIKE lower(%s) ESCAPE '\\' OR lower(coalesce(reference, '')) LIKE lower(%s) ESCAPE '\\') ORDER BY lower(name) LIMIT 50", (str(tid), pat, pat))
+            cur.execute(sql.SQL("SELECT {} FROM mda.clients WHERE tenant_id = %s AND (lower(name) LIKE lower(%s) ESCAPE '\\' OR lower(coalesce(reference, '')) LIKE lower(%s) ESCAPE '\\') ORDER BY lower(name) LIMIT 50").format(sql.SQL(CLIENT_COLS)), (str(tid), pat, pat))
             clients = rows(cur)
-            cur.execute(f"SELECT {JOB_COLS} FROM mda.jobs WHERE tenant_id = %s AND lower(title) LIKE lower(%s) ESCAPE '\\' ORDER BY period_start DESC LIMIT 50", (str(tid), pat))
+            cur.execute(sql.SQL("SELECT {} FROM mda.jobs WHERE tenant_id = %s AND lower(title) LIKE lower(%s) ESCAPE '\\' ORDER BY period_start DESC LIMIT 50").format(sql.SQL(JOB_COLS)), (str(tid), pat))
             jobs = rows(cur)
         return {"clients": clients, "jobs": jobs}
 
@@ -259,7 +259,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
 
     def _existing_upload(p, tid, jid, sha):
         with tenant(p, tid, "write") as cur:
-            cur.execute(f"SELECT {UPLOAD_COLS} FROM mda.uploads WHERE tenant_id = %s AND job_id = %s AND sha256 = %s", (str(tid), str(jid), sha))
+            cur.execute(sql.SQL("SELECT {} FROM mda.uploads WHERE tenant_id = %s AND job_id = %s AND sha256 = %s").format(sql.SQL(UPLOAD_COLS)), (str(tid), str(jid), sha))
             return one(cur)
 
     def _store_upload(tid, jid, filename, content_type, data, p):
@@ -273,8 +273,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         try:
             with tenant(p, tid, "write") as cur:
                 _upload_preflight(cur, tid, jid)                 # again, inside the writing transaction: this check is the authoritative one
-                cur.execute(f"""INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256, quarantine_key)
-                                VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING {UPLOAD_COLS}""",
+                cur.execute(sql.SQL("""INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256, quarantine_key)
+                                VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING {}""").format(sql.SQL(UPLOAD_COLS)),
                             (str(uid), str(tid), str(jid), filename, content_type, len(data), sha, f"{tid}/{uid}"))
                 row = one(cur)
                 quarantine.put(tid, uid, data); written = True
@@ -311,7 +311,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     @app.get("/v1/tenants/{tid}/uploads/{uid}")
     def get_upload(tid: uuid.UUID, uid: uuid.UUID, p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {UPLOAD_COLS} FROM mda.uploads WHERE tenant_id = %s AND id = %s", (str(tid), str(uid)))
+            cur.execute(sql.SQL("SELECT {} FROM mda.uploads WHERE tenant_id = %s AND id = %s").format(sql.SQL(UPLOAD_COLS)), (str(tid), str(uid)))
             r = one(cur)
         if r is None: raise err(404, "not_found")
         return present_upload(r)
@@ -319,13 +319,13 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     @app.get("/v1/tenants/{tid}/jobs/{jid}/uploads")
     def list_uploads(tid: uuid.UUID, jid: uuid.UUID, pg=Depends(page), p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {UPLOAD_COLS} FROM mda.uploads WHERE tenant_id = %s AND job_id = %s ORDER BY created_at, id LIMIT %s OFFSET %s", (str(tid), str(jid), pg[0], pg[1]))
+            cur.execute(sql.SQL("SELECT {} FROM mda.uploads WHERE tenant_id = %s AND job_id = %s ORDER BY created_at, id LIMIT %s OFFSET %s").format(sql.SQL(UPLOAD_COLS)), (str(tid), str(jid), pg[0], pg[1]))
             return {"items": [present_upload(r) for r in rows(cur)]}
 
     @app.get("/v1/tenants/{tid}/jobs/{jid}/objects")
     def list_objects(tid: uuid.UUID, jid: uuid.UUID, pg=Depends(page), p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {OBJECT_COLS} FROM mda.storage_objects WHERE tenant_id = %s AND job_id = %s ORDER BY created_at, id LIMIT %s OFFSET %s", (str(tid), str(jid), pg[0], pg[1]))
+            cur.execute(sql.SQL("SELECT {} FROM mda.storage_objects WHERE tenant_id = %s AND job_id = %s ORDER BY created_at, id LIMIT %s OFFSET %s").format(sql.SQL(OBJECT_COLS)), (str(tid), str(jid), pg[0], pg[1]))
             return {"items": rows(cur)}
 
     @app.get("/v1/tenants/{tid}/objects/{oid}")
@@ -353,7 +353,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             cur.execute("SELECT preview_status, preview_pages, preview_reason FROM mda.uploads WHERE tenant_id = %s AND id = %s", (str(tid), str(uid)))
             u = one(cur)
             if u is None: raise err(404, "not_found")
-            cur.execute(f"SELECT {PREVIEW_COLS} FROM mda.document_previews WHERE tenant_id = %s AND upload_id = %s ORDER BY page", (str(tid), str(uid)))
+            cur.execute(sql.SQL("SELECT {} FROM mda.document_previews WHERE tenant_id = %s AND upload_id = %s ORDER BY page").format(sql.SQL(PREVIEW_COLS)), (str(tid), str(uid)))
             return {"status": u["preview_status"], "pages": u["preview_pages"], "reason": u["preview_reason"], "items": rows(cur)}
 
     @app.get("/v1/tenants/{tid}/uploads/{uid}/previews/{pg}")
@@ -397,8 +397,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             if remaining < 1: raise err(409, "too_many_files")
             max_files = body.max_files if body.max_files is not None else remaining
             if max_files > remaining: raise HTTPException(409, detail={"error": "too_many_files", "message": f"This job can take {remaining} more files."})
-            cur.execute(f"""INSERT INTO mda.upload_links (tenant_id, job_id, token_hash, expires_at, max_files, code_salt, code_hash)
-                            VALUES (%s, %s, %s, now() + make_interval(days => %s), %s, %s, %s) RETURNING {LINK_COLS}""",
+            cur.execute(sql.SQL("""INSERT INTO mda.upload_links (tenant_id, job_id, token_hash, expires_at, max_files, code_salt, code_hash)
+                            VALUES (%s, %s, %s, now() + make_interval(days => %s), %s, %s, %s) RETURNING {}""").format(sql.SQL(LINK_COLS)),
                         (str(tid), str(jid), client_pages.token_hash(token), body.expires_in_days, max_files, salt, hashlib.sha256(salt + code.encode()).digest() if code else None))
             row = link_status(one(cur))
         path = f"/u/{token}"
@@ -408,13 +408,13 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     @app.get("/v1/tenants/{tid}/jobs/{jid}/links")
     def list_links(tid: uuid.UUID, jid: uuid.UUID, p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {LINK_COLS} FROM mda.upload_links WHERE tenant_id = %s AND job_id = %s ORDER BY created_at DESC, id", (str(tid), str(jid)))
+            cur.execute(sql.SQL("SELECT {} FROM mda.upload_links WHERE tenant_id = %s AND job_id = %s ORDER BY created_at DESC, id").format(sql.SQL(LINK_COLS)), (str(tid), str(jid)))
             return {"items": [link_status(r) for r in rows(cur)]}
 
     @app.post("/v1/tenants/{tid}/links/{lid}/revoke")
     def revoke_link(tid: uuid.UUID, lid: uuid.UUID, p: Principal = Depends(auth)):
         with tenant(p, tid, "write") as cur:
-            cur.execute(f"UPDATE mda.upload_links SET revoked_at = now() WHERE tenant_id = %s AND id = %s AND revoked_at IS NULL RETURNING {LINK_COLS}", (str(tid), str(lid)))
+            cur.execute(sql.SQL("UPDATE mda.upload_links SET revoked_at = now() WHERE tenant_id = %s AND id = %s AND revoked_at IS NULL RETURNING {}").format(sql.SQL(LINK_COLS)), (str(tid), str(lid)))
             r = one(cur)
         if r is None: raise err(404, "not_found")
         return link_status(r)
@@ -451,7 +451,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                            WHERE r.tenant_id = %s AND r.upload_id = %s""", (str(tid), str(uid)))
             r = one(cur)
             if r is None: raise err(404, "not_found")
-            cur.execute(f"SELECT {FIELD_COLS} FROM mda.extraction_fields WHERE tenant_id = %s AND upload_id = %s ORDER BY name", (str(tid), str(uid)))
+            cur.execute(sql.SQL("SELECT {} FROM mda.extraction_fields WHERE tenant_id = %s AND upload_id = %s ORDER BY name").format(sql.SQL(FIELD_COLS)), (str(tid), str(uid)))
             fs = [present_field(f) for f in rows(cur)]
             cur.execute("SELECT outcome, count(*) AS n FROM mda.extraction_attempts WHERE tenant_id = %s AND upload_id = %s GROUP BY outcome ORDER BY outcome", (str(tid), str(uid)))
             att = {a["outcome"]: a["n"] for a in rows(cur)}
@@ -502,7 +502,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     @app.get("/v1/tenants/{tid}/extraction-policy")
     def get_policy(tid: uuid.UUID, p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {POLICY_COLS} FROM mda.tenant_extraction_policy WHERE tenant_id = %s", (str(tid),))
+            cur.execute(sql.SQL("SELECT {} FROM mda.tenant_extraction_policy WHERE tenant_id = %s").format(sql.SQL(POLICY_COLS)), (str(tid),))
             pol = one(cur)
             cur.execute("SELECT is_synthetic FROM mda.tenants WHERE id = %s", (str(tid),))
             purpose = "synthetic" if cur.fetchone()[0] else "real"
@@ -523,12 +523,12 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             if cur.fetchone()[0] != len(ids): raise err(422, "config_not_available")      # the database refuses it too (extraction_policy_guard)
             if cur_v is None:
                 if body.version not in (None, 0): raise err(409, "version_conflict")
-                cur.execute(f"""INSERT INTO mda.tenant_extraction_policy (tenant_id, config_ids, max_calls_per_document, max_calls_per_job_day, max_calls_per_tenant_day,
-                                deadline_seconds) VALUES (%s, %s::uuid[], %s, %s, %s, %s) RETURNING {POLICY_COLS}""", (str(tid), ids, *vals))
+                cur.execute(sql.SQL("""INSERT INTO mda.tenant_extraction_policy (tenant_id, config_ids, max_calls_per_document, max_calls_per_job_day, max_calls_per_tenant_day,
+                                deadline_seconds) VALUES (%s, %s::uuid[], %s, %s, %s, %s) RETURNING {}""").format(sql.SQL(POLICY_COLS)), (str(tid), ids, *vals))
             else:
                 if body.version != cur_v[0]: raise err(409, "version_conflict")
-                cur.execute(f"""UPDATE mda.tenant_extraction_policy SET config_ids = %s::uuid[], max_calls_per_document = %s, max_calls_per_job_day = %s,
-                                max_calls_per_tenant_day = %s, deadline_seconds = %s, version = %s WHERE tenant_id = %s RETURNING {POLICY_COLS}""",
+                cur.execute(sql.SQL("""UPDATE mda.tenant_extraction_policy SET config_ids = %s::uuid[], max_calls_per_document = %s, max_calls_per_job_day = %s,
+                                max_calls_per_tenant_day = %s, deadline_seconds = %s, version = %s WHERE tenant_id = %s RETURNING {}""").format(sql.SQL(POLICY_COLS)),
                             (ids, *vals, cur_v[0] + 1, str(tid)))
             return one(cur)
 
@@ -538,13 +538,13 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     @app.get("/v1/tenants/{tid}/requirement-templates")
     def list_templates(tid: uuid.UUID, p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {TEMPLATE_COLS} FROM mda.requirement_templates ORDER BY tenant_id NULLS FIRST, key, version DESC")
+            cur.execute(sql.SQL("SELECT {} FROM mda.requirement_templates ORDER BY tenant_id NULLS FIRST, key, version DESC").format(sql.SQL(TEMPLATE_COLS)))
             return {"items": rows(cur)}
 
     @app.get("/v1/tenants/{tid}/requirement-templates/{rid}")
     def get_template(tid: uuid.UUID, rid: uuid.UUID, p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {TEMPLATE_COLS}, content FROM mda.requirement_templates WHERE id = %s", (str(rid),))
+            cur.execute(sql.SQL("SELECT {}, content FROM mda.requirement_templates WHERE id = %s").format(sql.SQL(TEMPLATE_COLS)), (str(rid),))
             r = one(cur)
         if r is None: raise err(404, "not_found")
         return r
@@ -560,8 +560,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                 if cur.fetchone() is None: raise err(422, "invalid_reference")
             cur.execute("SELECT coalesce(max(version), 0) FROM mda.requirement_templates WHERE tenant_id = %s AND key = %s", (str(tid), t.key))
             v = cur.fetchone()[0] + 1
-            cur.execute(f"""INSERT INTO mda.requirement_templates (tenant_id, key, version, title, period_kind, supported_for_pilot, practitioner_reviewed, content, content_sha256, based_on)
-                            VALUES (%s, %s, %s, %s, %s, %s, false, %s::jsonb, %s, %s) RETURNING {TEMPLATE_COLS}""",
+            cur.execute(sql.SQL("""INSERT INTO mda.requirement_templates (tenant_id, key, version, title, period_kind, supported_for_pilot, practitioner_reviewed, content, content_sha256, based_on)
+                            VALUES (%s, %s, %s, %s, %s, %s, false, %s::jsonb, %s, %s) RETURNING {}""").format(sql.SQL(TEMPLATE_COLS)),
                         (str(tid), t.key, v, t.content["title"], t.content["period_kind"], t.content["supported_for_pilot"], json.dumps(t.content), t.sha256,
                          str(body.based_on) if body.based_on else None))
             return one(cur)
@@ -763,7 +763,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         """A draft with its decision and, for an approval, every reason it can no longer be used."""
         cur.execute("SELECT max(version) FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s", (str(tid), str(d["job_id"])))
         latest = cur.fetchone()[0]
-        cur.execute(f"SELECT {DECISION_COLS} FROM mda.draft_decisions WHERE tenant_id = %s AND draft_id = %s", (str(tid), str(d["id"])))
+        cur.execute(sql.SQL("SELECT {} FROM mda.draft_decisions WHERE tenant_id = %s AND draft_id = %s").format(sql.SQL(DECISION_COLS)), (str(tid), str(d["id"])))
         dec = one(cur)
         cur.execute("SELECT c.contact_email FROM mda.jobs j JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s AND j.id = %s", (str(tid), str(d["job_id"])))
         email = cur.fetchone()[0]
@@ -833,7 +833,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         return {"not_delivered": False, "draft_version": version, "text": None}
 
     def load_draft(cur, tid, did):
-        cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(did)))
+        cur.execute(sql.SQL("SELECT {} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s").format(sql.SQL(DRAFT_COLS)), (str(tid), str(did)))
         d = one(cur)
         if d is None: raise err(404, "not_found")
         return d
@@ -851,8 +851,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             except ValueError: raise HTTPException(409, detail={"error": "nothing_to_request", "message": "Nothing on the checklist is missing, so there is nothing to ask the client for."})
             cur.execute("SELECT coalesce(max(version), 0) + 1 FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s", (str(tid), str(jid)))
             v = cur.fetchone()[0]
-            cur.execute(f"""INSERT INTO mda.chase_drafts (tenant_id, job_id, version, snapshot_id, checklist_version, recipient, subject, body, items, origin)
-                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, 'generated') RETURNING {DRAFT_COLS}""",
+            cur.execute(sql.SQL("""INSERT INTO mda.chase_drafts (tenant_id, job_id, version, snapshot_id, checklist_version, recipient, subject, body, items, origin)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, 'generated') RETURNING {}""").format(sql.SQL(DRAFT_COLS)),
                         (str(tid), str(jid), v, ck["snapshot"]["id"], ck["checklist_version"], msg["recipient"], msg["subject"], msg["body"], json.dumps(msg["items"])))
             return draft_state(cur, tid, one(cur))
 
@@ -861,7 +861,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         with tenant(p, tid) as cur:
             cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
             if cur.fetchone() is None: raise err(404, "not_found")
-            cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s ORDER BY version DESC", (str(tid), str(jid)))
+            cur.execute(sql.SQL("SELECT {} FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s ORDER BY version DESC").format(sql.SQL(DRAFT_COLS)), (str(tid), str(jid)))
             return {"items": [draft_state(cur, tid, d) for d in rows(cur)]}
 
     @app.get("/v1/tenants/{tid}/drafts/{did}")
@@ -874,8 +874,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             d = load_draft(cur, tid, did)
             cur.execute("SELECT 1 FROM mda.job_checklists WHERE tenant_id = %s AND job_id = %s FOR UPDATE", (str(tid), str(d["job_id"])))
             if body.version != d["version"]: raise err(409, "version_conflict")
-            cur.execute(f"""INSERT INTO mda.chase_drafts (tenant_id, job_id, version, based_on, snapshot_id, checklist_version, recipient, subject, body, items, origin)
-                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, 'edited') RETURNING {DRAFT_COLS}""",
+            cur.execute(sql.SQL("""INSERT INTO mda.chase_drafts (tenant_id, job_id, version, based_on, snapshot_id, checklist_version, recipient, subject, body, items, origin)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, 'edited') RETURNING {}""").format(sql.SQL(DRAFT_COLS)),
                         (str(tid), str(d["job_id"]), d["version"] + 1, str(d["id"]), str(d["snapshot_id"]), d["checklist_version"], d["recipient"], body.subject, body.body, json.dumps(d["items"])))
             return draft_state(cur, tid, one(cur))
 
@@ -1049,7 +1049,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                 cur.execute("SELECT id, version FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s ORDER BY version DESC LIMIT 1", (str(tid), str(jid)))
                 d = cur.fetchone()
                 if d:
-                    cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(d[0])))
+                    cur.execute(sql.SQL("SELECT {} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s").format(sql.SQL(DRAFT_COLS)), (str(tid), str(d[0])))
                     st = draft_state(cur, tid, one(cur)); row["latest_draft"] = {"id": str(d[0]), "version": d[1], "status": st["status"], "handoff": st["handoff"]["outcome"]}
                 row["delivery"] = job_delivery(cur, tid, jid)
                 ck = row["checklist"]
@@ -1103,7 +1103,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                 cur.execute("SELECT id FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s ORDER BY version DESC LIMIT 1", (str(tid), str(jid)))
                 d = cur.fetchone(); latest = None
                 if d:
-                    cur.execute(f"SELECT {DRAFT_COLS} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(d[0])))
+                    cur.execute(sql.SQL("SELECT {} FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s").format(sql.SQL(DRAFT_COLS)), (str(tid), str(d[0])))
                     st = draft_state(cur, tid, one(cur))
                     latest = {"id": str(d[0]), "version": st["version"], "status": st["status"], "message_sha256": st["message_sha256"],
                               "handoff": {k: st["handoff"][k] for k in ("outcome", "opened_count", "system_send")}}
@@ -1191,7 +1191,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             st = draft_state(cur, tid, d)
             dec = st["decision"]
             if dec is not None:
-                cur.execute(f"SELECT {INTENT_COLS} FROM mda.send_intents WHERE tenant_id = %s AND decision_id = %s", (str(tid), str(dec["id"])))
+                cur.execute(sql.SQL("SELECT {} FROM mda.send_intents WHERE tenant_id = %s AND decision_id = %s").format(sql.SQL(INTENT_COLS)), (str(tid), str(dec["id"])))
                 existing = one(cur)
                 if existing: response.status_code = 200; return present_intent(existing)          # a double click is the same intent
             if st["status"] != "approved":
@@ -1202,11 +1202,11 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
                 raise HTTPException(409, detail={"error": "handed_off", "message": "This approval was handed to a person to send from their own mailbox. A system send would make a second message."})
             cur.execute("SELECT 1 FROM mda.send_allowlist WHERE tenant_id = %s AND address = lower(%s) AND revoked_at IS NULL", (str(tid), d["recipient"]))
             if cur.fetchone() is None: raise HTTPException(409, detail={"error": "not_allowlisted", "message": "This address is not on the practice's send allowlist (test transport only)."})
-            cur.execute(f"""INSERT INTO mda.send_intents (tenant_id, job_id, draft_id, decision_id, recipient, message_sha256, transport) VALUES (%s, %s, %s, %s, %s, %s, 'fake')
-                            ON CONFLICT (tenant_id, decision_id) DO NOTHING RETURNING {INTENT_COLS}""", (str(tid), str(d["job_id"]), str(did), str(dec["id"]), d["recipient"], d["message_sha256"]))
+            cur.execute(sql.SQL("""INSERT INTO mda.send_intents (tenant_id, job_id, draft_id, decision_id, recipient, message_sha256, transport) VALUES (%s, %s, %s, %s, %s, %s, 'fake')
+                            ON CONFLICT (tenant_id, decision_id) DO NOTHING RETURNING {}""").format(sql.SQL(INTENT_COLS)), (str(tid), str(d["job_id"]), str(did), str(dec["id"]), d["recipient"], d["message_sha256"]))
             r = one(cur)
             if r is None:
-                cur.execute(f"SELECT {INTENT_COLS} FROM mda.send_intents WHERE tenant_id = %s AND decision_id = %s", (str(tid), str(dec["id"])))
+                cur.execute(sql.SQL("SELECT {} FROM mda.send_intents WHERE tenant_id = %s AND decision_id = %s").format(sql.SQL(INTENT_COLS)), (str(tid), str(dec["id"])))
                 response.status_code = 200; return present_intent(one(cur))
             response.status_code = 201
             return present_intent(r)
@@ -1214,7 +1214,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     @app.get("/v1/tenants/{tid}/send-intents/{iid}")
     def get_send_intent(tid: uuid.UUID, iid: uuid.UUID, p: Principal = Depends(auth)):
         with tenant(p, tid) as cur:
-            cur.execute(f"SELECT {INTENT_COLS} FROM mda.send_intents WHERE tenant_id = %s AND id = %s", (str(tid), str(iid)))
+            cur.execute(sql.SQL("SELECT {} FROM mda.send_intents WHERE tenant_id = %s AND id = %s").format(sql.SQL(INTENT_COLS)), (str(tid), str(iid)))
             r = one(cur)
             if r is None: raise err(404, "not_found")
             cur.execute("SELECT provider_event_id, event_type, occurred_at, applied, received_at FROM mda.send_events WHERE tenant_id = %s AND intent_id = %s ORDER BY received_at", (str(tid), str(iid)))
@@ -1225,7 +1225,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         with tenant(p, tid) as cur:
             cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
             if cur.fetchone() is None: raise err(404, "not_found")
-            cur.execute(f"SELECT {INTENT_COLS} FROM mda.send_intents WHERE tenant_id = %s AND job_id = %s ORDER BY created_at DESC", (str(tid), str(jid)))
+            cur.execute(sql.SQL("SELECT {} FROM mda.send_intents WHERE tenant_id = %s AND job_id = %s ORDER BY created_at DESC").format(sql.SQL(INTENT_COLS)), (str(tid), str(jid)))
             return {"items": [present_intent(r) for r in rows(cur)], "send_mode": os.environ.get("MDA_SEND_MODE", "off")}
 
     @app.get("/v1/tenants/{tid}/send-allowlist")

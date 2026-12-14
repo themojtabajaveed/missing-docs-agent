@@ -2,7 +2,7 @@
 HTTP), mutation-based negative check, verify. Subcommands: lifecycle | negative-check | verify. Offline: a private PostgreSQL on a unix socket, clamd
 on a unix socket, the API on 127.0.0.1 only. Needs PostgreSQL 16 server binaries and ClamAV with signatures (scripts/setup_clamav.sh)."""
 import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]

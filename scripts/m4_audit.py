@@ -3,7 +3,7 @@ clamd, the real worker deployment, a fake provider in its own process on a loopb
 Subcommands: lifecycle | negative-check | verify. Offline: no key, no network, no model. The fake provider is NOT a model: nothing here measures
 extraction quality (that is a live run on dev_v1 with SCHEMA=v3, made by the founder with their own key)."""
 import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
