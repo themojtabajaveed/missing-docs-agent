@@ -54,7 +54,7 @@ class ClamdScanner:
                 buf += c
                 if len(buf) > 4096: raise ScannerUnavailable("bad_reply", "reply too long")
             return buf.rstrip(b"\0").decode("utf-8", "replace").strip()
-        except socket.timeout: raise ScannerUnavailable("timeout", f"{self.timeout:g} s") from None
+        except TimeoutError: raise ScannerUnavailable("timeout", f"{self.timeout:g} s") from None
         except ScannerUnavailable: raise
         except OSError as e: raise ScannerUnavailable("io_error", type(e).__name__) from None
         finally: s.close()

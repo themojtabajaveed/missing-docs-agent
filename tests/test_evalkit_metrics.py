@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import evalkit_support as S
 import providers
-from evalkit_support import *  # noqa: F401,F403  (builders)
+from evalkit_support import *  # builders
 
 from evalkit import ledger, manifest, metrics, runner
 from evalkit.oracle import Oracle
@@ -30,12 +30,12 @@ def hand_case():
     junk = L("other", None, None, None, None, "not_a_business_doc")
     add("d1", L()); ok("d1", S.reply(L()), 100, {"input_tokens": 10, "output_tokens": 5})
     add("d2", L(), printed="Acme (5YN)"); ok("d2", S.reply(L(), date="2025-05-02", counterparty="Acme (5YN)"), 200, {"input_tokens": 20, "output_tokens": 5})
-    add("d3", L(date=None)); ok("d3", S.reply(L(date=None), date="2025-06-01", confidence={k: 0.9 for k in ("doc_type", "date", "total", "counterparty")}), 300)      # confidently invents a date
+    add("d3", L(date=None)); ok("d3", S.reply(L(date=None), date="2025-06-01", confidence=dict.fromkeys(("doc_type", "date", "total", "counterparty"), 0.9)), 300)      # confidently invents a date
     add("d4", L(total=50.0)); ok("d4", S.reply(L(total=50.0), total=None), 400)
     add("d5", L(date="2023-01-01", issue="wrong_year")); ok("d5", S.reply(L(date="2023-01-01")))
     add("d6", L(to="Other Ltd (SYNTHETIC)", issue="wrong_client")); ok("d6", S.reply(L(), addressed_to=S.CLIENT))     # model reads the wrong name as the client
     add("d7", junk); ok("d7", S.reply(junk))
-    add("d8", junk); ok("d8", S.reply(junk, doc_type="sales_invoice", date="2025-06-01", total=5, counterparty="X", confidence={k: 0.9 for k in ("doc_type", "date", "total", "counterparty")}))
+    add("d8", junk); ok("d8", S.reply(junk, doc_type="sales_invoice", date="2025-06-01", total=5, counterparty="X", confidence=dict.fromkeys(("doc_type", "date", "total", "counterparty"), 0.9)))
     add("d9", L()); rows.append({"id": "d9", "call": "exception", "error": {"class": "timeout", "message": "slow"}, "latency_ms": 5000, "usage": None})
     add("d10", L()); rows.append({"id": "d10", "call": "ok", "raw_reply": "{not json", "latency_ms": None})
     add("d11", None, "unsupported", "empty_file"); rows.append({"id": "d11", "call": "preflight_refused", "preflight": {"ok": False, "reason": "empty_file"}})

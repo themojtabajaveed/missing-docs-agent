@@ -8,7 +8,7 @@ import datetime as dt
 
 import intake_fixtures as X
 import pytest
-from test_drafts_api import CID, EMAIL, D, H, J, approve, draft, fake, world  # noqa: F401 (fixtures)
+from test_drafts_api import CID, EMAIL, D, H, J, approve, draft, fake, world  # fixtures
 from test_handoff_api import hand, report
 from test_isolation import TA, TB
 

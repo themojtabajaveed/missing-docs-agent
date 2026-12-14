@@ -23,8 +23,8 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
-from extraction import prompt, providers  # noqa: E402
-from sample_run import firm_demo as F  # noqa: E402
+from extraction import prompt, providers
+from sample_run import firm_demo as F
 from sample_run import run
 
 COMMITTED = ["artifacts/firm_demo/pack", "src/extraction/prompt.py", "src/extraction/providers.py", "src/sample_run", "scripts/record_firm_demo.py",

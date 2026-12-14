@@ -22,7 +22,7 @@ import defusedxml.ElementTree as ET  # hardened against entity expansion and ext
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "compliance"
-from public import business  # noqa: E402
+from public import business
 
 NAME_LITERAL = "Docs" + "Due"                                          # built, never typed
 MIN_MUTATIONS = 20

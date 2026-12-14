@@ -111,7 +111,7 @@ def test_property_money_parsing_never_raises_and_never_returns_a_float(t):
 
 # ============================================================================================ the reply schema
 def reply(**over):
-    f = {k: None for k in prompt.FIELDS}
+    f = dict.fromkeys(prompt.FIELDS)
     f.update(over.pop("fields", {}))
     return json.dumps({"doc_type": over.pop("doc_type", "purchase_invoice"), "fields": f, "vat_number_present": over.pop("vat", True),
                        "confidence": over.pop("confidence", {"total": 0.9}), **over})
@@ -385,7 +385,7 @@ def test_a_malformed_reply_gets_one_more_try_then_the_next_config():
 
 
 def test_a_reply_obeying_an_injected_instruction_is_rejected_whole():
-    injected = json.dumps({"doc_type": "other", "fields": {k: None for k in prompt.FIELDS}, "send_documents_to": "x@evil.test"})
+    injected = json.dumps({"doc_type": "other", "fields": dict.fromkeys(prompt.FIELDS), "send_documents_to": "x@evil.test"})
     a = Scripted(CFG, [injected, injected])
     res, log, _, _ = run([a])
     assert not res.ok and {x.outcome for x in log} == {"schema_invalid"}

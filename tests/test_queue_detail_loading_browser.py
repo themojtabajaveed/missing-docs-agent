@@ -6,8 +6,8 @@ Each path holds the first row's extraction request and answers it before or afte
 the card must end with the values and no loading line, and the line may appear only while the request is still waiting."""
 import pytest
 from test_handoff_ui_browser import guarded
-from test_sample_demo_browser import public  # noqa: F401 (fixture)
-from test_staff_ui_browser import browser  # noqa: F401 (fixture)
+from test_sample_demo_browser import public  # fixture
+from test_staff_ui_browser import browser  # fixture
 from test_upload_page_browser import WIDTHS
 
 LOADING = "#pv-box .loading"

@@ -20,7 +20,7 @@ from public.settings import from_env
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-import build_favicons  # noqa: E402
+import build_favicons
 
 # the founder's numbers, as given on 16 Oct 2026 (the PNG master's pixels)
 COLOUR, TILE = "#24466B", "#F6F4EF"

@@ -62,7 +62,7 @@ def cmd_regression_offline(a):
     with tempfile.TemporaryDirectory() as t:
         res = {}
         for prov in PROVIDERS:
-            rc, out = ek("run", "--dataset", f"data/eval/manifests/regression_v1.json", "--provider", prov, "--out", t, "--run-id", f"reg_{prov}"); print(out.strip())
+            rc, out = ek("run", "--dataset", "data/eval/manifests/regression_v1.json", "--provider", prov, "--out", t, "--run-id", f"reg_{prov}"); print(out.strip())
             if rc: problems.append(f"{prov} run on regression_v1 exited {rc}"); continue
             res[prov] = metrics_of(pathlib.Path(t) / f"reg_{prov}")
         if "regex_baseline" in res:
@@ -166,7 +166,7 @@ def cmd_negative_check(a):
             undo = mutate() if mutate else None; r = run(*cmd); out = r.stdout + r.stderr
             ok = (r.returncode == 0) if want_rc == 0 else (r.returncode != 0 and needle in out)
             if undo: undo()
-            results.append({"case": label, "exit": r.returncode, "detected": ok, "expected_text": needle}); 
+            results.append({"case": label, "exit": r.returncode, "detected": ok, "expected_text": needle})
             if not ok: problems.append(f"not detected: {label} (exit {r.returncode}): {out.strip()[-200:]}")
     write("negative_check.json", {"ok": not problems, "problems": problems, "cases": results})
     print("negative-check-m1:", "PASS" if not problems else "FAIL", *problems); return 1 if problems else 0

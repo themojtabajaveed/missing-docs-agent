@@ -7,7 +7,7 @@ from mdb.store import ObjectStore
 
 
 class QuarantineWriter:
-    __slots__ = ("_put", "_delete")
+    __slots__ = ("_delete", "_put")
     _put: Callable[[uuid.UUID, uuid.UUID, bytes], str]
     _delete: Callable[[uuid.UUID, uuid.UUID], None]
 

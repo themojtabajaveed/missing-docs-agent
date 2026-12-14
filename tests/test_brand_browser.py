@@ -10,7 +10,7 @@ import time
 
 import pytest
 import uvicorn
-from test_staff_ui_browser import browser  # noqa: F401 (fixture)
+from test_staff_ui_browser import browser  # fixture
 
 import product
 from public import app as P

@@ -36,7 +36,7 @@ def test_success_resets_failure_count():
     assert f.calls == 3 and c.off_until.get("gem", 0) == 0
 
 def test_all_fail_raises_and_images_skip_text_only():
-    c = FallbackChain([Fake("a", 500)]);
+    c = FallbackChain([Fake("a", 500)])
     try: c.extract("s", "t"); assert False
     except RuntimeError: pass
     g = Fake("groq"); g.supports_images = False

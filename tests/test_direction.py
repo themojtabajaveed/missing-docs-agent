@@ -86,7 +86,7 @@ def test_the_eval_issue_rule_ties_a_sales_invoice_to_the_client_by_its_issuer():
 
 
 def reply(fields, typ="sales_invoice"):
-    full = {k: None for k in prompt.FIELDS} | fields
+    full = dict.fromkeys(prompt.FIELDS) | fields
     return xs.parse(__import__("json").dumps({"doc_type": typ, "fields": full, "vat_number_present": None, "confidence": {}}), 1).reply
 
 

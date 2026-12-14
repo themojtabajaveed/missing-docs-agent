@@ -98,7 +98,7 @@ def cmd_lifecycle(a):
                 if api.get("/healthz").status_code == 200: break
             except httpx.HTTPError: time.sleep(0.2)
         else: raise RuntimeError("the API server did not start")
-        out.append(f"\n# API server process started: uvicorn --factory api.app:app_from_env on 127.0.0.1 (separate process, real HTTP)")
+        out.append("\n# API server process started: uvicorn --factory api.app:app_from_env on 127.0.0.1 (separate process, real HTTP)")
         up = lambda job=J1: f"/v1/tenants/{T}/jobs/{job}/uploads"
         files = {"receipt.pdf": X.mini_pdf(pages=2), "photo.png": X.png(), "statement.csv": b'date,payee,amount\n2025-04-07,"=HYPERLINK(""http://x.test"")",-12.50\n2025-04-08,Bakery,3.20\n',
                  "invoice.pdf (EICAR test file)": X.EICAR, "receipts.zip": X.zip_bytes(), "locked.pdf": X.encrypted_pdf(),

@@ -21,8 +21,8 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src")]
-from extraction import prompt  # noqa: E402
-from sample_run import firm_demo as F  # noqa: E402
+from extraction import prompt
+from sample_run import firm_demo as F
 
 PY = sys.executable
 

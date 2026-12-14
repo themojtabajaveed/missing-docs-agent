@@ -14,7 +14,7 @@ import time
 import pytest
 import uvicorn
 from test_handoff_ui_browser import guarded
-from test_staff_ui_browser import axe, browser, no_sideways  # noqa: F401 (fixtures)
+from test_staff_ui_browser import axe, browser, no_sideways  # fixtures
 from test_upload_page_browser import WIDTHS
 
 from public import app as P

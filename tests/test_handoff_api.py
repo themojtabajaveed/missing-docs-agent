@@ -4,8 +4,8 @@ a bounce fails the chase and flags the job, and nothing is retried. Part of: mak
 import intake_fixtures as X
 import pytest
 from fake_mail_provider import emit
-from test_dispatch import SECRET, allow, approved, drain, intend, mail, on  # noqa: F401 (fixtures)
-from test_drafts_api import CID, EMAIL, D, H, J, approve, draft, fake, world  # noqa: F401 (fixtures)
+from test_dispatch import SECRET, allow, approved, drain, intend, mail, on  # fixtures
+from test_drafts_api import CID, EMAIL, D, H, J, approve, draft, fake, world  # fixtures
 from test_handoff_links import decode_gmail, decode_mailto
 from test_isolation import TA, TB, A, db
 

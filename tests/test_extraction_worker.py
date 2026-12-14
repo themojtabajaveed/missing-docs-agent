@@ -151,7 +151,7 @@ def test_injected_instructions_in_a_document_change_nothing(env, api, fake, read
 
 def test_a_reply_that_obeys_an_injection_is_refused_whole_and_the_file_stays_clean(env, api, fake, ready):
     uid = send(env, api, X.text_pdf(INVOICE))
-    obey = json.dumps({"doc_type": "other", "fields": {k: None for k in prompt.FIELDS}, "send_to": "evil@example.test", "vat_number_present": None})
+    obey = json.dumps({"doc_type": "other", "fields": dict.fromkeys(prompt.FIELDS), "send_to": "evil@example.test", "vat_number_present": None})
     fake.script = [("reply", obey), ("reply", obey)]
     assert env.drain_extraction(fake.url) == ["failed:all_providers_failed:schema_invalid"]
     assert attempts(env, uid) == ["schema_invalid", "schema_invalid"]

@@ -8,8 +8,8 @@ import pathlib
 
 import pytest
 from test_handoff_ui_browser import guarded
-from test_sample_demo_browser import public  # noqa: F401 (fixture)
-from test_staff_ui_browser import browser, no_sideways  # noqa: F401 (fixtures)
+from test_sample_demo_browser import public  # fixture
+from test_staff_ui_browser import browser, no_sideways  # fixtures
 from test_upload_page_browser import WIDTHS
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

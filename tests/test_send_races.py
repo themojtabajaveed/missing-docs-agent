@@ -10,8 +10,8 @@ import time
 import intake_fixtures as X
 import pytest
 from fake_mail_provider import emit
-from test_dispatch import SECRET, allow, approved, intend, mail, on  # noqa: F401 (fixtures)
-from test_drafts_api import EMAIL, H, J, fake, world  # noqa: F401 (fixtures)
+from test_dispatch import SECRET, allow, approved, intend, mail, on  # fixtures
+from test_drafts_api import EMAIL, H, J, fake, world  # fixtures
 from test_isolation import TA, db
 
 from dispatch.worker import Worker

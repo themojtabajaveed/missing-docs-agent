@@ -52,7 +52,7 @@ def _safe(n, assigns, seen=frozenset()) -> bool:
         node = n
         while isinstance(node, (ast.Call, ast.Attribute)):
             if isinstance(node, ast.Call):
-                if isinstance(node.func, ast.Attribute) and node.func.attr == "SQL" or (isinstance(node.func, ast.Name) and node.func.id == "SQL"):
+                if (isinstance(node.func, ast.Attribute) and node.func.attr == "SQL") or (isinstance(node.func, ast.Name) and node.func.id == "SQL"):
                     return all(_const_expr(a) for a in node.args)
                 if isinstance(node.func, ast.Attribute) and node.func.attr in ("Identifier", "Literal", "Placeholder"): return True
                 node = node.func

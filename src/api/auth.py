@@ -57,7 +57,7 @@ class StaticJwks:
 
     @classmethod
     def from_file(cls, path):
-        with open(path, "r", encoding="utf-8") as f: return cls(json.load(f))
+        with open(path, encoding="utf-8") as f: return cls(json.load(f))
 
     def key_for(self, kid: str):
         k = self._keys.get(kid)

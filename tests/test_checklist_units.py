@@ -5,7 +5,7 @@ import copy
 import datetime as dt
 
 import pytest
-from checklist_support import *  # noqa: F403 (builders)
+from checklist_support import *  # builders
 
 from requirements import engine as E
 from requirements import names

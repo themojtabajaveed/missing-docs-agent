@@ -73,7 +73,7 @@ def build_job(t, j, config):
 
 
 def score(t, dataset, config):
-    conf = {tr: {pr: 0 for pr in PRED} for tr in TRUTH}
+    conf = {tr: dict.fromkeys(PRED, 0) for tr in TRUTH}
     errors, false_complete, unknown_violations = [], [], []
     for j in dataset["jobs"]:
         r = E.evaluate(t, build_job(t, j, config))

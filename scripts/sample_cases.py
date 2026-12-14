@@ -21,12 +21,12 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
-import checklist_support as CS  # noqa: E402
+import checklist_support as CS
 
-from requirements import engine as E  # noqa: E402
+from requirements import engine as E
 from requirements import safety
 from requirements import template as T
-from requirements.periods import Range  # noqa: E402
+from requirements.periods import Range
 
 MANIFEST = ROOT / "docs" / "sample_demo" / "docsdue-fixture-test-manifest.csv"
 D = dt.date

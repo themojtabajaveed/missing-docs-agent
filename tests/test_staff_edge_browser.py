@@ -5,7 +5,7 @@ leaves the machine. Each of these failed on main before the fix (see the PR); th
 Not covered: the export link's release after 60 seconds (a timer; the download itself is covered by the M6 export test)."""
 import httpx
 from test_isolation import TA
-from test_staff_ui_browser import CID, H, axe, browser, no_sideways, open_job, signin, ui  # noqa: F401 (fixtures)
+from test_staff_ui_browser import CID, H, axe, browser, no_sideways, open_job, signin, ui  # fixtures
 from test_upload_page_browser import WIDTHS
 
 UNAUTHORIZED = '{"error":"unauthorized"}'

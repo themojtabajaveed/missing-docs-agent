@@ -5,7 +5,7 @@ import json
 
 import mda_support as M
 import pytest
-from test_drafts_api import EMAIL, approve, draft, fake, world  # noqa: F401 (fixtures)
+from test_drafts_api import EMAIL, approve, draft, fake, world  # fixtures
 from test_extraction_db import superuser
 from test_isolation import TA, TB, A, B, db, is_denied
 

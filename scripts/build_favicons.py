@@ -11,9 +11,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from PIL import Image, ImageDraw  # noqa: E402
+from PIL import Image, ImageDraw
 
-import brand  # noqa: E402
+import brand
 
 OUT = ROOT / "src/public/static/brand"
 SIZES = (16, 32)

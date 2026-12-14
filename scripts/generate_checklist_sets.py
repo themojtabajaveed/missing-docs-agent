@@ -18,8 +18,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from requirements import periods as P  # noqa: E402
-from requirements.engine import slug  # noqa: E402
+from requirements import periods as P
+from requirements.engine import slug
 
 OUT = ROOT / "data" / "checklist_eval"
 SETS = {"dev_v1": {"seed": 51001, "jobs": 40}, "heldout_v1": {"seed": 51002, "jobs": 120}}
@@ -69,7 +69,7 @@ def noisy(t, r, stats):
 
 
 class Gen:
-    def __init__(self, seed): self.r = random.Random(seed); self.n = 0; self.stats = {k: 0 for k in ("failed_read", "type_swap_same_item", "type_other", "name_damaged", "date_unchecked", "date_ambiguous", "checked_but_wrong", "name_unchecked")}
+    def __init__(self, seed): self.r = random.Random(seed); self.n = 0; self.stats = dict.fromkeys(("failed_read", "type_swap_same_item", "type_other", "name_damaged", "date_unchecked", "date_ambiguous", "checked_but_wrong", "name_unchecked"), 0)
 
     def doc(self, truth, valid_for, upload="clean"):
         self.n += 1

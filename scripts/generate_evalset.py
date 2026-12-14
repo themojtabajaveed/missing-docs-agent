@@ -67,5 +67,5 @@ for j in junk:
     n += 1; name = f"doc{n:02d}_other_junk"; (OUT / f"{name}.txt").write_text(MARK + "\n" + j + "\n")
     labels.append({"file": name + ".txt", "doc_type": "other", "date": None, "total": None, "counterparty": None, "addressed_to": None, "issue": "not_a_business_doc", "category": "junk"})
 (OUT / "labels.json").write_text(json.dumps({"synthetic": True, "client": CLIENT, "period": ["2025-04-06", "2026-04-05"], "docs": labels}, indent=2))
-print(len(labels), "labelled docs"); 
+print(len(labels), "labelled docs")
 import collections; print(dict(collections.Counter(l["category"] for l in labels)), dict(collections.Counter(l["issue"] for l in labels)))

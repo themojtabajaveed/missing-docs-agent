@@ -93,8 +93,8 @@ def cmd_lifecycle(a):
         clamd = Clamd(); base["MDA_CLAMD_SOCKET"] = clamd.socket
         out.append("\n# clamd started on a private unix socket")
         fake = start_fake()
-        out.append(f"\n# FAKE provider started in its own process on 127.0.0.1 (tests/fake_provider.py). It speaks the Gemini wire format and answers from the"
-                   f"\n# text it is sent; it is NOT a model. The worker reaches it only through MDA_PROVIDER_URL_GEMINI, which accepts loopback http and nothing else.")
+        out.append("\n# FAKE provider started in its own process on 127.0.0.1 (tests/fake_provider.py). It speaks the Gemini wire format and answers from the"
+                   "\n# text it is sent; it is NOT a model. The worker reaches it only through MDA_PROVIDER_URL_GEMINI, which accepts loopback http and nothing else.")
         port = _free_port()
         api_env = {**base, "MDA_DB_USER": "mda_authenticator", "MDA_DB_PASSWORD": pw["mda_authenticator"], "MDA_JWT_ISSUER": M.ISS, "MDA_JWT_AUDIENCE": M.AUD, "MDA_JWKS_FILE": str(jwks)}
         log_f = open(server_log, "w")

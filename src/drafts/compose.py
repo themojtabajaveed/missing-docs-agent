@@ -23,7 +23,7 @@ def compose(checklist: dict, client_name: str, practice_name: str, recipient: st
 
 def message_sha256(recipient: str, subject: str, body: str) -> str:
     """The same hash the database computes (migration 0009): exactly what would be sent."""
-    return hashlib.sha256(f"{recipient}\n{subject}\n{body}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{recipient}\n{subject}\n{body}".encode()).hexdigest()
 
 
 def staleness(draft: dict, latest_version: int, decision: dict | None, checklist_version: str, contact_email: str | None, approver_role: str | None,

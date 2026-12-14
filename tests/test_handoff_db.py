@@ -3,7 +3,7 @@ approved message exactly, one approval is never both handed off and sent by the 
 once, four-eyes is enforced by the database, nothing is rewritten, and a colleague's role and name are readable only inside the caller's own
 practice. Part of: make test-handoff."""
 import pytest
-from test_drafts_api import EMAIL, D, H, approve, draft, fake, world  # noqa: F401 (fixtures)
+from test_drafts_api import EMAIL, D, H, approve, draft, fake, world  # fixtures
 from test_extraction_db import superuser
 from test_isolation import TA, TB, A, B, db, is_denied
 

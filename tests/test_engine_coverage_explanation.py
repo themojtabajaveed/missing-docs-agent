@@ -9,9 +9,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from requirements import engine as E  # noqa: E402
+from requirements import engine as E
 from requirements import template as T
-from requirements.periods import Range  # noqa: E402
+from requirements.periods import Range
 
 CLIENT = "Harbour Lane Bakery Ltd"
 D = dt.date

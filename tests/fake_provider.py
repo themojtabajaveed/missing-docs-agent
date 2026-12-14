@@ -26,7 +26,7 @@ MODEL_IN_PATH = re.compile(r"/models/([^:/]+):generateContent$")
 
 
 def reader_reply(user_text: str, has_file: bool) -> dict:
-    fields = {k: None for k in ("document_date", "total", "counterparty", "issuer", "addressed_to", "period_start", "period_end")}
+    fields = dict.fromkeys(("document_date", "total", "counterparty", "issuer", "addressed_to", "period_start", "period_end"))
     pages = re.split(r"^=== Page (\d+) ===$", user_text, flags=re.M)
     by_page = [(int(pages[i]), pages[i + 1]) for i in range(1, len(pages) - 1, 2)] if len(pages) > 1 else []
     doc_type = "other"
@@ -60,7 +60,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
     def do_POST(self):
-        srv: "FakeProvider" = self.server.owner
+        srv: FakeProvider = self.server.owner
         n = int(self.headers.get("content-length") or 0)
         raw = self.rfile.read(n)
         try: body = json.loads(raw)

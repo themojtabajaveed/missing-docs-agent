@@ -10,7 +10,7 @@ import intake_fixtures as X
 import pytest
 from test_handoff_links import decode_gmail, decode_mailto
 from test_isolation import TA
-from test_staff_ui_browser import CID, H, axe, browser, no_sideways, open_job, signin, ui  # noqa: F401 (fixtures)
+from test_staff_ui_browser import CID, H, axe, browser, no_sideways, open_job, signin, ui  # fixtures
 from test_upload_page_browser import WIDTHS
 
 EMAIL = "accounts@fenwick-bakery.example.test"

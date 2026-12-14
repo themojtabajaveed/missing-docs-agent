@@ -23,7 +23,7 @@ from intake import sandbox
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-import demo  # noqa: E402
+import demo
 
 REAL_CHILD = sandbox.CHILD
 MAC_STUB = """import os, resource, runpy, sys

@@ -224,7 +224,7 @@ def cmd_audit(_):
     clean_docs = sum(1 for c in (ROOT / "data" / "synthetic_clients").iterdir() for d in json.loads((c / "expected.json").read_text())["present"] if "total" in d)
     reports = []
     for p in sorted((ROOT / "evals").glob("report_*.json")):
-        r = json.loads(p.read_text()); den = per_field if r["set"] == "evalset" else {k: clean_docs for k in FIELDS}
+        r = json.loads(p.read_text()); den = per_field if r["set"] == "evalset" else dict.fromkeys(FIELDS, clean_docs)
         implied = {k: (round(v * den[k]) if v is not None else None) for k, v in r["field_accuracy"].items()}
         consistent = all(v is None or abs(v * den[k] - implied[k]) < 0.03 for k, v in r["field_accuracy"].items())
         exceptions = [e for e in r.get("errors", []) if ": wrong " not in e]

@@ -24,7 +24,7 @@ import defusedxml.ElementTree as ET  # hardened against entity expansion and ext
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
-import product  # noqa: E402
+import product
 
 EVID = ROOT / "artifacts" / "milestones" / "M10"
 JUNIT = {"public_junit.xml": 50, "public_db_junit.xml": 7, "public_ui_junit.xml": 6}

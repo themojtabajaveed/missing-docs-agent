@@ -41,7 +41,7 @@ def run(docs=(), t=VAT, **kw): return E.evaluate(t, job(docs, **kw))
 
 
 def item(result, key):
-    return next(i for i in result["items"] if i["key"] == key or i["item"] == key and "@" in i["key"] and key == i["item"])
+    return next(i for i in result["items"] if i["key"] == key or (i["item"] == key and "@" in i["key"] and key == i["item"]))
 
 
 def states(result): return {i["key"]: i["state"] for i in result["items"]}

@@ -20,9 +20,9 @@ def _warm(cfg):
         from PIL import Image
         Image.init()
         import pypdf
-        import pypdf.filters  # noqa: F401
+        import pypdf.filters
         import pypdf.generic
-        import pypdfium2  # noqa: F401  (loads the PDFium shared library now, while it is readable)
+        import pypdfium2  # loads the PDFium shared library now, while it is readable
     except ImportError: pass
     return mod
 

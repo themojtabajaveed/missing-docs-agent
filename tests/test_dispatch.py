@@ -5,7 +5,7 @@ import intake_fixtures as X
 import mda_support as M
 import pytest
 from fake_mail_provider import FakeMailProvider, emit
-from test_drafts_api import EMAIL, D, H, J, approve, draft, fake, world  # noqa: F401 (fixtures)
+from test_drafts_api import EMAIL, D, H, J, approve, draft, fake, world  # fixtures
 from test_isolation import TA, TB, A
 
 from dispatch import transport as T

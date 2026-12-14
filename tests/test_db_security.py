@@ -393,7 +393,7 @@ def test_verify_audit_cli_exit_codes_and_head_output(env, monkeypatch, capsys):
     _tamper(env, f"UPDATE mda.audit_events SET detail = '{{\"edited\": 1}}'::jsonb WHERE chain = '{TA}' AND chain_seq = 2")
     assert AU.main(["verify"]) == 1
     out = capsys.readouterr().out
-    assert f"BAD  chain={TA}" in out.replace("BAD ", "BAD ") or f"BAD" in out
+    assert f"BAD  chain={TA}" in out.replace("BAD ", "BAD ") or "BAD" in out
     assert "first_bad_seq=2" in out and "OK   chain=" in out, out                  # the other chains still report OK
     monkeypatch.delenv("MDA_SERVICE_PASSWORD")
     assert AU.main(["verify"]) == 2 and "MDA_SERVICE_PASSWORD" in capsys.readouterr().err

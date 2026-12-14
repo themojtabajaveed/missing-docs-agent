@@ -18,7 +18,7 @@ import pytest
 import uvicorn
 from test_handoff_ui_browser import guarded
 from test_public_site import DISCLOSURE
-from test_staff_ui_browser import axe, browser, no_sideways  # noqa: F401 (fixtures)
+from test_staff_ui_browser import axe, browser, no_sideways  # fixtures
 from test_upload_page_browser import WIDTHS
 
 import product
@@ -228,7 +228,7 @@ def test_keyboard_first_palette_and_sheet_and_single_keys_can_be_turned_off(publ
         assert "Single-key shortcuts are off." in page.locator("#keys-hint").inner_text()
         page.reload(); page.wait_for_selector("ol#rows li[data-job]")
         before = sel(); page.keyboard.press("j"); assert sel() == before, "and they stay off after a reload"
-        page.locator(f"ol#rows li[data-selected='true'] .rowbtn").focus(); page.keyboard.press("ArrowDown"); assert sel() != before, "the arrows in the list stay on"
+        page.locator("ol#rows li[data-selected='true'] .rowbtn").focus(); page.keyboard.press("ArrowDown"); assert sel() != before, "the arrows in the list stay on"
         page.keyboard.press("Control+k"); page.wait_for_selector("dialog#palette[open]")
         page.keyboard.type("turn single"); page.keyboard.press("Enter")
         assert page.locator("dialog#palette[open]").count() == 0 and "Single-key shortcuts are on." in page.locator("#status").inner_text()

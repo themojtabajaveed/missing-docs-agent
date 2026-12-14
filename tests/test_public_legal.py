@@ -217,7 +217,7 @@ def test_no_tracked_file_holds_the_legal_name_or_the_personal_address(capsys):
     assert not name_hits, f"the operator's legal name is written in {name_hits}: write 'the owner' or 'the operator named in src/public/business.py'"
     with capsys.disabled():
         print(f"\n[personal identifiers] {len(files)} tracked files scanned: " + ", ".join(f"{n} {k}" for k, n in sorted(kinds.items())))
-        print(f"  personal address: 0; legal name outside src/public/business.py: 0; in the two exempt frozen records: "
+        print("  personal address: 0; legal name outside src/public/business.py: 0; in the two exempt frozen records: "
               + ", ".join(f"{r} {n}" for r, n in exempt_counts.items()))
         print(f"  PDF or docx text not extracted ({len(not_extracted)}; their bytes were still scanned): " + ("; ".join(not_extracted) or "none"))
 

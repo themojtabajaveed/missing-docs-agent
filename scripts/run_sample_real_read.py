@@ -38,15 +38,15 @@ import types
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
-import fake_provider  # noqa: E402 (the existing stand-in provider, loopback only)
-import httpx  # noqa: E402
-import run_sample_demonstration as demo  # noqa: E402 (its pack, output helpers and text formats, unchanged)
+import fake_provider  # the existing stand-in provider, loopback only
+import httpx
+import run_sample_demonstration as demo  # its pack, output helpers and text formats, unchanged
 
-from evalkit.v3 import KEY_ENV as V3_KEY_ENV  # noqa: E402 (the repository's convention for the Gemini key)
-from extraction import chain, prompt, providers  # noqa: E402
-from intake.sandbox import SandboxError  # noqa: E402
-from requirements.engine import long_date  # noqa: E402
-from sample_run import report, run  # noqa: E402
+from evalkit.v3 import KEY_ENV as V3_KEY_ENV  # the repository's convention for the Gemini key
+from extraction import chain, prompt, providers
+from intake.sandbox import SandboxError
+from requirements.engine import long_date
+from sample_run import report, run
 
 PACK = demo.PACK
 DEFAULT_OUT = ROOT / "outputs" / "sample_real_read"

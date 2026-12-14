@@ -19,7 +19,7 @@ from fake_provider import FakeProvider
 from test_handoff_links import decode_gmail
 from test_handoff_ui_browser import guarded
 from test_isolation import TA, A
-from test_staff_ui_browser import CID, HOSTILE, H, axe, browser, no_sideways, ui  # noqa: F401 (fixtures)
+from test_staff_ui_browser import CID, HOSTILE, H, axe, browser, no_sideways, ui  # fixtures
 from test_upload_page_browser import WIDTHS
 
 import product

@@ -18,7 +18,7 @@ import pytest
 import uvicorn
 from test_handoff_ui_browser import guarded
 from test_public_site import DISCLOSURE
-from test_staff_ui_browser import browser, no_sideways  # noqa: F401 (fixture)
+from test_staff_ui_browser import browser, no_sideways  # fixture
 from test_upload_page_browser import WIDTHS, axe_source
 
 from public import app as P
