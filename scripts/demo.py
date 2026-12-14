@@ -269,7 +269,7 @@ def _months(y: int, m: int, k: int) -> tuple[int, int]:
 
 
 def vat_quarter(stagger: int, back: int = 0, today: dt.date | None = None) -> dict:
-    """A VAT quarter of one stagger, named by its months as a practice names it ("Jul–Sep 2026"; "Q3" is ambiguous across staggers). back=0 is
+    """A VAT quarter of one stagger, named by its months as a practice names it ("Jul\u2013Sep 2026"; "Q3" is ambiguous across staggers). back=0 is
     the latest quarter that has ended before today, 1 the one before it, -1 the quarter in progress. Dated from the day the demo runs, so the
     dense practice's deadlines (period end + 1 month + 7 days) look like a real practice's on that day, whenever it is built."""
     today = today or dt.datetime.now(dt.UTC).date()
@@ -278,7 +278,7 @@ def vat_quarter(stagger: int, back: int = 0, today: dt.date | None = None) -> di
     y, m = _months(y, m, -3 * back)
     sy, sm = _months(y, m, -2)
     start, end = dt.date(sy, sm, 1), dt.date(*_months(y, m, 1), 1) - dt.timedelta(days=1)
-    name = f"{MONTHS[sm - 1][:3]}–{MONTHS[m - 1][:3]} {y}" if sy == y else f"{MONTHS[sm - 1][:3]} {sy}–{MONTHS[m - 1][:3]} {y}"
+    name = f"{MONTHS[sm - 1][:3]}\u2013{MONTHS[m - 1][:3]} {y}" if sy == y else f"{MONTHS[sm - 1][:3]} {sy}\u2013{MONTHS[m - 1][:3]} {y}"
     long = lambda d: f"{d.day} {MONTHS[d.month - 1]} {d.year}"
     return {"name": name, "start": start.isoformat(), "end": end.isoformat(), "a": long(start), "b": long(end),
             "month": [f"{MONTHS[mm - 1]} {yy}" for yy, mm in (_months(sy, sm, k) for k in (-1, 0, 1, 2))]}   # the month before, then its three months
@@ -298,9 +298,9 @@ def base_files(plan: str, short: str, q: dict, stmt, inv) -> list:
 
 
 # (client, reference, (stagger, back), owner, plan, days in that state: the job's synthetic history is moved this far back, see backdate()).
-# Dated from the day the demo runs (vat_quarter). On 14 Oct 2026, when the public snapshot was built: thirteen jobs on stagger 1's Jul–Sep
-# quarter (due 7 Nov), four on stagger 2's Aug–Oct quarter in progress (due 7 Dec; no documents dated after the build), and three genuinely
-# late: stagger 3's Jun–Aug (due 7 Oct) for the bounced chase and the client who has sent nothing in three weeks, and stagger 2's May–Jul
+# Dated from the day the demo runs (vat_quarter). On 14 Oct 2026, when the public snapshot was built: thirteen jobs on stagger 1's Jul-Sep
+# quarter (due 7 Nov), four on stagger 2's Aug-Oct quarter in progress (due 7 Dec; no documents dated after the build), and three genuinely
+# late: stagger 3's Jun-Aug (due 7 Oct) for the bounced chase and the client who has sent nothing in three weeks, and stagger 2's May-Jul
 # (due 7 Sep) for the client chased again with a line about the deadline. The review screen marks those three as overdue.
 LATEST, PREVIOUS_S2, IN_PROGRESS = (1, 0), (2, 0), (2, -1)
 DENSE = (

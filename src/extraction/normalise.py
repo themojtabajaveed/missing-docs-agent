@@ -86,11 +86,11 @@ class MoneyReading:
     flags: tuple = ()                         # ambiguous_amount | ambiguous_currency | currency_unknown | unparseable_amount | out_of_range
 
 
-NUM = r"[0-9][0-9 ,.'  ]*"
+NUM = "[0-9][0-9 ,.'\u00a0\u202f]*"
 
 
 def _number(s: str, currency: str | None, flags: list) -> tuple[Decimal | None, tuple]:
-    s = s.replace(" ", " ").replace(" ", " ").replace("'", "").strip()
+    s = s.replace("\u00a0", " ").replace("\u202f", " ").replace("'", "").strip()
     if " " in s:                                                     # '1 234,50' / '1 234.50': spaces group thousands
         if not re.fullmatch(r"\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?", s): return None, ()
         s = s.replace(" ", "")
@@ -135,7 +135,7 @@ def parse_money(text) -> MoneyReading:
         elif w.lower() in ("total", "due", "amount", "balance", "cr", "dr", "inc", "incl", "vat", "net", "gross"): pass
         else: return MoneyReading(None, None, (), ("unparseable_amount",))
     t = re.sub(r"[A-Za-z]+", " ", t).strip(" :")
-    if t.startswith("-") or t.startswith("−"): neg, t = True, t[1:].strip()
+    if t.startswith("-") or t.startswith("\u2212"): neg, t = True, t[1:].strip()
     if t.endswith("-"): neg, t = True, t[:-1].strip()
     if len(currencies) > 1: return MoneyReading(None, None, (), ("ambiguous_currency", "unparseable_amount"))
     cur = currencies.pop() if currencies else None
@@ -153,7 +153,7 @@ def parse_money(text) -> MoneyReading:
 def amounts_in(text: str) -> set[Decimal]:
     """Every amount a passage could mean (all readings), used to check that a reported total really is in the document."""
     out: set[Decimal] = set()
-    for m in re.finditer(r"\d[\d,.'  ]*", text or ""):
+    for m in re.finditer("\\d[\\d,.'\u00a0 ]*", text or ""):
         tok = m.group(0).strip(" ,.")
         for cut in {tok, tok.split(" ")[0]}:
             r = parse_money(cut)
@@ -163,5 +163,5 @@ def amounts_in(text: str) -> set[Decimal]:
 
 def squash(s: str) -> str:
     """Comparison form for quotes: case-folded, whitespace collapsed, typographic quotes and dashes unified."""
-    s = (s or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"').replace("–", "-").replace("—", "-")
+    s = (s or "").replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"').replace("\u2013", "-").replace("\u2014", "-")
     return re.sub(r"\s+", " ", s).strip().casefold()

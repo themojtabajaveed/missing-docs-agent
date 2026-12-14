@@ -82,7 +82,7 @@ def offered(row: dict, req: dict) -> list[dict]:
 
 def period_name(start: dt.date, end: dt.date) -> str:
     m = lambda d: d.strftime("%b")
-    return f"VAT {m(start)}–{m(end)} {end.year}" if start.year == end.year else f"VAT {m(start)} {start.year}–{m(end)} {end.year}"
+    return f"VAT {m(start)}\u2013{m(end)} {end.year}" if start.year == end.year else f"VAT {m(start)} {start.year}\u2013{m(end)} {end.year}"
 
 
 class Builder:
