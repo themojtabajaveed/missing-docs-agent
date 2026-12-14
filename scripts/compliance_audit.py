@@ -8,7 +8,7 @@ Evidence goes to artifacts/compliance/. Nothing here contacts any service, and n
 src/public/business.py and the display name is built at run time: tests/test_public_legal.py and tests/test_product_name.py fail if either is
 typed outside its one constant."""
 import argparse, concurrent.futures as cf, json, os, pathlib, shutil, subprocess, sys, tempfile
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "compliance"

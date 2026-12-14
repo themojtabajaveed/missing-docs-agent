@@ -1,7 +1,7 @@
 """M2 evidence and verification: lifecycle transcript (real CLIs on a real throwaway PostgreSQL), schema/role/policy dump, mutation-based negative check, verify.
 Subcommands: lifecycle | negative-check | verify.   Everything runs offline against a private, ephemeral database cluster on a unix socket."""
 import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, subprocess, sys, tempfile
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -189,7 +189,8 @@ def _junit_failures(path):
 
 def _copy_tree():
     d = pathlib.Path(tempfile.mkdtemp(prefix="m2neg-"))
-    os.chmod(d, 0o755)                     # since M3a the sandboxed parser runs as 'nobody' and must be able to read the copied code (mkdtemp makes 0700)
+    # mkdtemp makes it 0700, and that is enough: the sandboxed parser loads all its code while still root and only then drops to 'nobody'
+    # (src/intake/_child.py), so after the drop it needs nothing here; not being able to read the code is the point
     for p in ("src", "db", "tests", ".gitignore", "data", "evals/m1/approved_providers.json", "evals/m1/thresholds.json",     # data and evals: the M4 eval-kit tests
               "scripts/sample_cases.py", "docs/sample_demo/docsdue-fixture-test-manifest.csv",                              # the sample demo's case list and its manifest
               "render.yaml",                                                                                                  # the launch settings the public tests read

@@ -12,7 +12,7 @@
 Everything is written to artifacts/milestones/M0/. This script never calls a model provider and never touches the network.
 """
 import argparse, datetime as dt, hashlib, json, mimetypes, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "artifacts" / "milestones" / "M0"

@@ -88,6 +88,14 @@ def has_locale(name="C.UTF-8") -> bool:
     finally: locale.setlocale(locale.LC_COLLATE, old)
 
 
+def platform_tempdir() -> str:
+    """The platform's own temporary directory: what tempfile.gettempdir() returns when TMPDIR, TEMP and TMP are unset (/tmp on Linux and macOS).
+    macOS sets TMPDIR to a per-user path too long for a unix socket. The harness makes the cluster inside it with mkdtemp: a random name, mode 0700."""
+    import subprocess
+    probe = [sys.executable, "-I", "-c", "import tempfile; print(tempfile.gettempdir())"]
+    return subprocess.run(probe, env={}, capture_output=True, text=True, check=True, timeout=60).stdout.strip()
+
+
 def prepare_machine(env=os.environ, platform=sys.platform, euid=None, packaged_pg="/usr/lib/postgresql/*/bin/initdb") -> list[str]:
     """Switch on only: make this developer machine able to run the demo, and return one line per thing that differs from a deployment. Swaps the
     sandbox child for scripts/demo_sandbox_child.py (process-wide, demo process only), finds PostgreSQL 16 where macOS package managers put it,
@@ -100,7 +108,9 @@ def prepare_machine(env=os.environ, platform=sys.platform, euid=None, packaged_p
     sandbox.CHILD = DEMO_CHILD
     lines.append("sandbox child: scripts/demo_sandbox_child.py (the real parser child, with limits this machine cannot apply lowered or skipped, listed below)")
     if env.get(PASSTHROUGH):
-        d = pathlib.Path(tempfile.mkdtemp(prefix="mda-demo-child-")); os.chmod(d, 0o755)
+        # mkdtemp makes it 0700, which is all it needs: the sandbox starts the launcher as this same user, and the launcher execs the demo child
+        # before that child drops any privilege, so no other user ever reads this directory
+        d = pathlib.Path(tempfile.mkdtemp(prefix="mda-demo-child-"))
         launcher = d / "launch_demo_child.py"
         launcher.write_text(LAUNCHER.format(name=PASSTHROUGH, child=str(DEMO_CHILD), value=env[PASSTHROUGH])); os.chmod(launcher, 0o644)
         sandbox.CHILD = launcher
@@ -110,7 +120,8 @@ def prepare_machine(env=os.environ, platform=sys.platform, euid=None, packaged_p
             if (pathlib.Path(d) / "initdb").is_file():
                 env["PATH"] = d + os.pathsep + env.get("PATH", ""); lines.append(f"PostgreSQL: using {d}"); break
     if not env.get("MDA_PG_TMP") and len(tempfile.gettempdir()) > 40:
-        env["MDA_PG_TMP"] = "/tmp"; lines.append("PostgreSQL socket directory: /tmp (the default temporary directory is too long for a unix socket path)")
+        short = platform_tempdir()
+        env["MDA_PG_TMP"] = short; lines.append(f"PostgreSQL socket directory: {short} (the default temporary directory is too long for a unix socket path)")
     return lines
 
 

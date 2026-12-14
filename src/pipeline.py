@@ -31,7 +31,7 @@ def process(client_dir, provider="regex_baseline"):
         got = parsed.value
         flags = []
         if got["doc_type"].endswith("invoice") and not got.get("vat_number_present") and profile["client_type"] == "vat_quarterly": flags.append("no_vat_number")
-        key = hashlib.sha1(re.sub(r"\s+", " ", text or "").encode()).hexdigest()
+        key = hashlib.sha1(re.sub(r"\s+", " ", text or "").encode(), usedforsecurity=False).hexdigest()      # a duplicate-text key, not a security control
         if text and key in seen: flags.append("duplicate_of:" + seen[key])
         elif text: seen[key] = f.name
         low = [k for k, v in (got.get("confidence") or {}).items() if v < 0.6]

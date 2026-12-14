@@ -18,7 +18,7 @@ The code predates these tools, and the milestone negative checks (`scripts/m*_au
 - **A new finding fails the run.** That includes any finding in a new file.
 - **A baseline entry that no longer occurs also fails the run.** A fix must remove its entry, so between acceptances the baseline only shrinks.
 - **Entries are only ever added by an explicit acceptance.** `--update` refuses new findings unless given `--accept "reason"`, and records each acceptance as a dated ledger line at the top of the baseline file: `+added -removed = total | reason`. The check fails if the entries and the ledger disagree, so a hand edit is caught. Every run prints how many pre-CI findings remain.
-- **The baselines are debt, not a clean bill.** While any baseline has entries, the codebase is not clean under that gate. As of 2026-12-12: lint 1463, format 222 files, types 90, security 57 (all reviewed, below). Main held 1383, 203, 68 and 57 when the gate arrived; PRs #72, #73 and #74 added the rest, as their ledger lines record.
+- **The baselines are debt, not a clean bill.** While any baseline has entries, the codebase is not clean under that gate. As of 2026-12-12: lint 1463, format 222 files, types 90, security 57 (all reviewed, below). Main held 1383, 203, 68 and 57 when the gate arrived; PRs #72, #73 and #74 added the rest, as their ledger lines record. On 2026-12-14 the security baseline reached 0: every one of its 57 entries was fixed in the code, none excused with `nosec`.
 - **Entries ignore line numbers.** Each one is the file, the rule and the line of source (or the message), so an edit elsewhere in a file does not disturb it.
 
 ```
@@ -27,13 +27,13 @@ python scripts/ci_quality_gate.py lint --update   # after fixing findings: rewri
 python scripts/ci_quality_gate.py lint --update --accept "why"   # only to accept pre-CI findings, recorded in the ledger
 ```
 
-Every security finding was reviewed before it was first recorded (57 at the start):
+Every security finding was reviewed before it was first recorded (57 at the start), and each was then fixed (2026-12-14):
 
-- **36 SQL strings built with an f-string.** Each interpolates only a column-list constant (for example `CLIENT_COLS`), and every value is passed as a `%s` parameter.
-- **14 XML parses.** They read the repository's own JUnit reports.
-- **4 directory permissions of 0755.** The sandbox's `nobody` child must be able to read the code.
-- **A SHA-1 hash.** It spots duplicate documents, not for security.
-- **A temporary-directory check and a fixed localhost URL.**
+- **36 SQL strings built with an f-string.** Each interpolated only a column-list constant (for example `CLIENT_COLS`), and every value was passed as a `%s` parameter. They are now composed with `psycopg2.sql` (`sql.SQL("SELECT {} FROM ...").format(sql.SQL(CLIENT_COLS))`), rendering the same text.
+- **14 XML parses.** They read the repository's own JUnit reports, now with `defusedxml` (declared in `requirements-dev.txt`, where the audit scripts get their dependencies).
+- **4 directory permissions of 0755.** None was needed: the sandbox child loads its code as root before it drops to `nobody`, and the test cluster's directory now belongs to `postgres` at 0700, so no other local user can reach its trust-authenticated socket.
+- **A SHA-1 hash.** It spots duplicate documents, so it is now marked `usedforsecurity=False`.
+- **A fixed temporary directory and a URL fetch.** The demo asks the platform for its temporary directory; the warm-up script's opener speaks only HTTP and HTTPS.
 
 The rules themselves (`pyproject.toml`) are ruff's E4/E7/E9, F, W, B, C4, PLE, UP, RUF and I (import order), and mypy on `src/`. Two exceptions are deliberate:
 

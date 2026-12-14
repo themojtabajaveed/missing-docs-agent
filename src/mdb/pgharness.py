@@ -43,12 +43,15 @@ class Cluster:
 
     def init(self):
         if self.root_user:
-            os.chmod(self.base, 0o755)
-            self.data.mkdir(); self.sock.mkdir(); os.chmod(self.sock, 0o755)
+            # The server runs as 'postgres' and must pass through this directory to data/ and s/, which are its own: so the directory is its own
+            # too, at mkdtemp's 0700, and no other user may enter. The socket directory is postgres's alone: the cluster trusts local
+            # connections as 'postgres', so only the server and root (the harness and the tests) may reach the socket.
+            shutil.chown(self.base, "postgres", "postgres")
+            self.data.mkdir(); self.sock.mkdir(); os.chmod(self.sock, 0o700)
             shutil.chown(self.data, "postgres", "postgres"); os.chmod(self.data, 0o700)
             shutil.chown(self.sock, "postgres", "postgres")
         else:
-            self.data.mkdir(mode=0o700); self.sock.mkdir(mode=0o755)
+            self.data.mkdir(mode=0o700); self.sock.mkdir(mode=0o700)      # trusted local connections: this user's alone
         self._run([self.bin / "initdb", "-D", self.data, "-U", "postgres", "--auth-local=trust", "--auth-host=reject", "-E", "UTF8", "--locale=C.UTF-8", "-N"])
         # -N (no fsync at initdb) only speeds up the throwaway init; the server below runs with fsync ON so the restart/crash test is honest.
         hba = self.data / "pg_hba.conf"

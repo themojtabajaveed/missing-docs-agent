@@ -9,10 +9,19 @@ from urllib.parse import urlsplit
 PAGES = ("/", "/demo", "/review/static/app.js", "/v1/me")
 
 
+# urlopen's own opener also serves file:, ftp: and data: URLs. This one has only what fetching a web page needs (proxies from the environment,
+# HTTP and HTTPS, redirects, and 4xx/5xx raised as HTTPError), so any other scheme is refused by construction, a redirect included.
+OPENER = urllib.request.OpenerDirector()
+for _h in (urllib.request.ProxyHandler(), urllib.request.UnknownHandler(), urllib.request.HTTPHandler(), urllib.request.HTTPSHandler(),
+           urllib.request.HTTPDefaultErrorHandler(), urllib.request.HTTPRedirectHandler(), urllib.request.HTTPErrorProcessor()):
+    OPENER.add_handler(_h)
+
+
 def get(url, timeout=70):
+    if urlsplit(url).scheme not in ("https", "http"): raise ValueError(f"only http and https URLs are fetched, not {url!r}")
     req = urllib.request.Request(url, headers={"User-Agent": "docsdue-warmup/1"})
     t = time.monotonic()
-    with urllib.request.urlopen(req, timeout=timeout) as r: return r.status, r.read(), time.monotonic() - t
+    with OPENER.open(req, timeout=timeout) as r: return r.status, r.read(), time.monotonic() - t
 
 
 def main(argv) -> int:
