@@ -6,6 +6,7 @@ import sys
 import zipfile
 
 sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src"))
+sys.path.insert(0, str(ROOT / "src" / "extract"))                 # `providers` is src/extract's flat module; importing evalkit adds this path too
 import providers
 from PIL import Image, ImageDraw
 from reportlab.lib import pdfencrypt
