@@ -2,15 +2,17 @@
 questions, the practice's acceptance policy, people's links and decisions with a version check, template upgrades that keep only decisions on
 identical items, and the usual boundaries (roles, other practices, malformed requests). Part of: make test-checklist."""
 import copy
-import pytest
+
 import intake_fixtures as X
 import mda_support as M
+import pytest
 from fake_provider import FakeProvider
-from mdb import seed
-from requirements import template as T
 from test_checklist_db import publish
 from test_extraction_worker import approve, policy
 from test_isolation import TA, TB, A, B
+
+from mdb import seed
+from requirements import template as T
 
 H = lambda who="reviewer", practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)
 CID = seed.client_id(A, seed.CLIENTS[0][1])

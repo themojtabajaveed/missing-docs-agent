@@ -8,7 +8,9 @@ Field outcome for one document and one field (truth vs prediction):
   wrong_value     both present, different        hallucinated  truth null, answered missed         truth present, answered null
 """
 import math
-import validate                      # src/validate.py, put on sys.path by evalkit/__init__
+
+import validate  # src/validate.py, put on sys.path by evalkit/__init__
+
 from . import schema
 
 FIELDS = ("doc_type", "date", "total", "counterparty")
@@ -87,24 +89,24 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
         elif i not in ids: problems.append(f"result row for a document not in the manifest: {i}")
         else: by_id[i] = r
     per, field_counts = [], {f: dict.fromkeys(OUTCOMES, 0) for f in FIELDS}
-    printed_counts = dict.fromkeys(OUTCOMES, 0); vat = dict(correct=0, wrong=0)
+    printed_counts = dict.fromkeys(OUTCOMES, 0); vat = {"correct": 0, "wrong": 0}
     issuer_counts, issuer_errors = dict.fromkeys(OUTCOMES, 0), []   # v4.1: an EXTRA field, reported on its own; never part of "all four fields"
-    confusion = {t: dict.fromkeys(ISSUE_CLASSES + ("no_prediction",), 0) for t in ISSUE_CLASSES}
+    confusion = {t: dict.fromkeys((*ISSUE_CLASSES, "no_prediction"), 0) for t in ISSUE_CLASSES}
     for d in docs:
         row = by_id.get(d["id"])
         if row is None:
-            problems.append(f"no result row for {d['id']}"); row = dict(call="exception", error=dict(**{"class": "no_result_row"}, message="the run produced no row for this document"))
+            problems.append(f"no result row for {d['id']}"); row = {"call": "exception", "error": dict(**{"class": "no_result_row"}, message="the run produced no row for this document")}
         sent = row.get("sent_sha256")
         if sent is not None and sent != d["sha256"]: problems.append(f"{d['id']}: bytes handed to the provider (sha256 {sent[:12]}) differ from the manifest ({d['sha256'][:12]})")
         status, reason, detail, pred = classify(row)
-        rec = dict(id=d["id"], category=d["category"], expected=d["expected_outcome"], status=status, reason=reason, detail=detail, auto_accepted=False, silent_error=False)
+        rec = {"id": d["id"], "category": d["category"], "expected": d["expected_outcome"], "status": status, "reason": reason, "detail": detail, "auto_accepted": False, "silent_error": False}
         if d["expected_outcome"] == "extract":
             lab, answered = d["labels"], status == "processed"
             rec["outcomes"] = {f: field_outcome(f, lab[f], (pred or {}).get(f), answered) for f in FIELDS}
             for f in FIELDS: field_counts[f][rec["outcomes"][f]] += 1
             if "issuer" in lab:
                 o = field_outcome("counterparty", lab["issuer"], (pred or {}).get("issuer"), answered); issuer_counts[o] += 1
-                if o in ("wrong_value", "hallucinated", "missed"): issuer_errors.append(dict(id=d["id"], outcome=o, truth=lab["issuer"], predicted=(pred or {}).get("issuer")))
+                if o in ("wrong_value", "hallucinated", "missed"): issuer_errors.append({"id": d["id"], "outcome": o, "truth": lab["issuer"], "predicted": (pred or {}).get("issuer")})
             printed = d.get("counterparty_printed", lab["counterparty"])
             printed_counts[field_outcome("counterparty", printed, (pred or {}).get("counterparty"), answered)] += 1
             if answered and "vat_number_present" in lab and "vat_number_present" in pred: vat["correct" if pred["vat_number_present"] == lab["vat_number_present"] else "wrong"] += 1
@@ -121,7 +123,7 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
                 rec["auto_accepted"] = True
                 # founder rule (M1 review): a document whose own content is ambiguous is "unclear" and must never be auto-completed, even if the model's reading happens to match the label
                 rec["silent_error"] = (not rec["all_fields_correct"]) or issue_pred != truth_issue or rec["ambiguous"]
-            rec["field_errors"] = [dict(field=f, outcome=o, truth=lab[f], predicted=(pred or {}).get(f)) for f, o in rec["outcomes"].items() if o in ("wrong_value", "hallucinated", "missed")]
+            rec["field_errors"] = [{"field": f, "outcome": o, "truth": lab[f], "predicted": (pred or {}).get(f)} for f, o in rec["outcomes"].items() if o in ("wrong_value", "hallucinated", "missed")]
         else:
             rec["unsupported_reason_expected"] = d.get("unsupported_reason")
         per.append(rec)
@@ -137,30 +139,30 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
 
     def acc(counts):
         k = counts["correct_value"] + counts["correct_null"]       # failures are never correct, so the same numerator serves both denominators
-        return dict(correct=k, end_to_end=rate(k, n_ext), end_to_end_ci95=wilson(k, n_ext), conditional=rate(k, n_proc), conditional_ci95=wilson(k, n_proc))
+        return {"correct": k, "end_to_end": rate(k, n_ext), "end_to_end_ci95": wilson(k, n_ext), "conditional": rate(k, n_proc), "conditional_ci95": wilson(k, n_proc)}
     fields = {}
     for f in FIELDS:
         c = field_counts[f]
         truth_null = sum(1 for d in docs if d["expected_outcome"] == "extract" and d["labels"][f] is None)
         fields[f] = dict(counts=c, n_truth_null=truth_null, n_truth_value=n_ext - truth_null, **acc(c),
-                         hallucination_rate_conditional=rate(c["hallucinated"], sum(1 for r, d in zip(per, docs) if d["expected_outcome"] == "extract" and r["status"] == "processed" and d["labels"][f] is None)))
+                         hallucination_rate_conditional=rate(c["hallucinated"], sum(1 for r, d in zip(per, docs, strict=False) if d["expected_outcome"] == "extract" and r["status"] == "processed" and d["labels"][f] is None)))
     fields["counterparty_as_printed"] = dict(counts=printed_counts, **acc(printed_counts),
                                              note="truth = the string actually printed in the file where it differs from the label (OCR-damaged supplier names); secondary view, the label-based row is primary")
     allok = sum(r.get("all_fields_correct", False) for r in ext)
-    all_fields = dict(correct=allok, end_to_end=rate(allok, n_ext), end_to_end_ci95=wilson(allok, n_ext), conditional=rate(allok, n_proc), conditional_ci95=wilson(allok, n_proc))
+    all_fields = {"correct": allok, "end_to_end": rate(allok, n_ext), "end_to_end_ci95": wilson(allok, n_ext), "conditional": rate(allok, n_proc), "conditional_ci95": wilson(allok, n_proc)}
 
     issues = {}
     for c in ISSUE_CLASSES:
         tp = confusion[c][c]; pred_c = sum(confusion[t][c] for t in ISSUE_CLASSES); truth_c = sum(confusion[c].values()); truth_c_proc = truth_c - confusion[c]["no_prediction"]
-        issues[c] = dict(tp=tp, predicted=pred_c, truth=truth_c, precision=rate(tp, pred_c), recall_end_to_end=rate(tp, truth_c), recall_conditional=rate(tp, truth_c_proc))
+        issues[c] = {"tp": tp, "predicted": pred_c, "truth": truth_c, "precision": rate(tp, pred_c), "recall_end_to_end": rate(tp, truth_c), "recall_conditional": rate(tp, truth_c_proc)}
     bad_proc = sum(sum(v for k, v in confusion[t].items() if k != "no_prediction") for t in ISSUE_CLASSES if t != "none")
     missed_none = sum(confusion[t]["none"] for t in ISSUE_CLASSES if t != "none")
     false_alarm = sum(v for k, v in confusion["none"].items() if k not in ("none", "no_prediction"))
     good_proc = sum(v for k, v in confusion["none"].items() if k != "no_prediction")
-    issue_summary = dict(confusion=confusion, per_class=issues,
-                         accuracy_conditional=rate(sum(confusion[c][c] for c in ISSUE_CLASSES), n_proc), accuracy_end_to_end=rate(sum(confusion[c][c] for c in ISSUE_CLASSES), n_ext),
-                         issue_missed_as_none=dict(count=missed_none, of=bad_proc, rate=rate(missed_none, bad_proc), note="a document with a real problem (wrong year/client/not a business doc) that the system called fine; processed documents only"),
-                         false_alarm=dict(count=false_alarm, of=good_proc, rate=rate(false_alarm, good_proc)))
+    issue_summary = {"confusion": confusion, "per_class": issues,
+                         "accuracy_conditional": rate(sum(confusion[c][c] for c in ISSUE_CLASSES), n_proc), "accuracy_end_to_end": rate(sum(confusion[c][c] for c in ISSUE_CLASSES), n_ext),
+                         "issue_missed_as_none": {"count": missed_none, "of": bad_proc, "rate": rate(missed_none, bad_proc), "note": "a document with a real problem (wrong year/client/not a business doc) that the system called fine; processed documents only"},
+                         "false_alarm": {"count": false_alarm, "of": good_proc, "rate": rate(false_alarm, good_proc)}}
 
     acc_n = sum(r["auto_accepted"] for r in per); silent = sum(r["silent_error"] for r in per)
     v3_rows = [by_id[d["id"]] for d in docs if d["id"] in by_id and by_id[d["id"]].get("v3")]
@@ -172,29 +174,29 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
             for name, f in (r["v3"].get("fields") or {}).items():
                 fst.setdefault(name, {}); fst[name][f["status"]] = fst[name].get(f["status"], 0) + 1
                 for fl in f["flags"]: flags[fl] = flags.get(fl, 0) + 1
-        evidence = dict(documents=len(v3_rows), states=st, field_statuses=fst, flags=dict(sorted(flags.items(), key=lambda kv: -kv[1])),
-                        auto_accepted_ids=sorted(r["id"] for r in per if r["auto_accepted"]),
-                        rule="a value is verified only if its quote is on the cited page of the document's own text, contains the value, and the value reads one way")
+        evidence = {"documents": len(v3_rows), "states": st, "field_statuses": fst, "flags": dict(sorted(flags.items(), key=lambda kv: -kv[1])),
+                        "auto_accepted_ids": sorted(r["id"] for r in per if r["auto_accepted"]),
+                        "rule": "a value is verified only if its quote is on the cited page of the document's own text, contains the value, and the value reads one way"}
     amb = [r for r in per if r.get("ambiguous")]
-    review = dict(tau=tau, auto_accepted=acc_n, ambiguous_unclear=dict(docs=len(amb), auto_accepted=sum(r["auto_accepted"] for r in amb), rule="documents flagged ambiguous in the manifest are 'unclear': auto-accepting one counts as a silent error even if the value matches"), needs_review=n_total - acc_n, review_rate=rate(n_total - acc_n, n_total), silent_errors=silent,
-                  silent_error_rate_of_auto_accepted=rate(silent, acc_n), silent_error_rate_of_all=rate(silent, n_total),
-                  definition=("auto-accepted (v3) = every reported value verified against the document's own text (state 'extracted'), doc_type not 'other', issue check says none; "
+    review = {"tau": tau, "auto_accepted": acc_n, "ambiguous_unclear": {"docs": len(amb), "auto_accepted": sum(r["auto_accepted"] for r in amb), "rule": "documents flagged ambiguous in the manifest are 'unclear': auto-accepting one counts as a silent error even if the value matches"}, "needs_review": n_total - acc_n, "review_rate": rate(n_total - acc_n, n_total), "silent_errors": silent,
+                  "silent_error_rate_of_auto_accepted": rate(silent, acc_n), "silent_error_rate_of_all": rate(silent, n_total),
+                  "definition": ("auto-accepted (v3) = every reported value verified against the document's own text (state 'extracted'), doc_type not 'other', issue check says none; "
                               "confidence is not used. " if v3_rows else "auto-accepted = processed, doc_type not 'other', date/total/counterparty all non-null, issue check says none, min confidence >= tau; ")
-                             + "everything else (incl. failures and refusals) goes to a person. silent error = auto-accepted but any field wrong or issue wrong")
+                             + "everything else (incl. failures and refusals) goes to a person. silent error = auto-accepted but any field wrong or issue wrong"}
 
     called = [by_id[d["id"]] for d in docs if d["id"] in by_id and by_id[d["id"]].get("latency_ms") is not None]      # one row per document: a duplicate row never adds latency, tokens or cost
     lat = sorted(r["latency_ms"] for r in called)
-    latency = dict(n=len(lat), p50_ms=percentile(lat, 50), p95_ms=percentile(lat, 95), max_ms=lat[-1] if lat else None, mean_ms=round(sum(lat) / len(lat), 1) if lat else None)
+    latency = {"n": len(lat), "p50_ms": percentile(lat, 50), "p95_ms": percentile(lat, 95), "max_ms": lat[-1] if lat else None, "mean_ms": round(sum(lat) / len(lat), 1) if lat else None}
     used = [r["usage"] for r in called if r.get("usage")]
     tin = sum(u.get("input_tokens") or 0 for u in used); tout = sum(u.get("output_tokens") or 0 for u in used)
-    cost = dict(calls=len(called), calls_with_usage=len(used), input_tokens=tin, output_tokens=tout, usd=None, complete=len(used) == len(called) and len(called) > 0,
-                note="no prices supplied: cost not computed (nothing is invented)")
+    cost = {"calls": len(called), "calls_with_usage": len(used), "input_tokens": tin, "output_tokens": tout, "usd": None, "complete": len(used) == len(called) and len(called) > 0,
+                "note": "no prices supplied: cost not computed (nothing is invented)"}
     if prices:
         cost.update(usd=round(tin * prices["input_per_mtok_usd"] / 1e6 + tout * prices["output_per_mtok_usd"] / 1e6, 6), note="computed from the supplied prices over calls that reported usage" + ("" if cost["complete"] else "; INCOMPLETE: some calls reported no usage"))
 
     cats = {}
     for r in per:
-        c = cats.setdefault(r["category"], dict(n=0, processed=0, failed=0, unsupported=0, all_fields_correct=0, expected_extract=0))
+        c = cats.setdefault(r["category"], {"n": 0, "processed": 0, "failed": 0, "unsupported": 0, "all_fields_correct": 0, "expected_extract": 0})
         c["n"] += 1; c[r["status"]] += 1; c["expected_extract"] += r["expected"] == "extract"; c["all_fields_correct"] += bool(r.get("all_fields_correct"))
     for c in cats.values(): c["all_fields_accuracy_end_to_end"] = rate(c["all_fields_correct"], c["expected_extract"])
 
@@ -204,14 +206,14 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
                   unexpectedly_unsupported=sum(r["status"] == "unsupported" for r in ext),
                   expected_unsupported_handled_correctly=handled, expected_unsupported_not_refused_or_wrong_reason=len(uns) - handled, reasons=reasons)
     return dict(schema_version=SCHEMA_VERSION, counts=counts,
-                reconciliation=dict(ok=not problems, problems=problems, identity=f"processed {statuses['processed']} + failed {statuses['failed']} + unsupported {statuses['unsupported']} = {sum(statuses.values())} vs manifest total {n_total}"),
-                processing_coverage=dict(processed=n_proc, of=n_ext, rate=rate(n_proc, n_ext), ci95=wilson(n_proc, n_ext)),
+                reconciliation={"ok": not problems, "problems": problems, "identity": f"processed {statuses['processed']} + failed {statuses['failed']} + unsupported {statuses['unsupported']} = {sum(statuses.values())} vs manifest total {n_total}"},
+                processing_coverage={"processed": n_proc, "of": n_ext, "rate": rate(n_proc, n_ext), "ci95": wilson(n_proc, n_ext)},
                 fields=fields, all_fields=all_fields,
-                **({"issuer_extra": dict(labelled=sum(issuer_counts.values()), outcomes=issuer_counts, correct=issuer_counts["correct_value"] + issuer_counts["correct_null"],
-                                         end_to_end=rate(issuer_counts["correct_value"] + issuer_counts["correct_null"], sum(issuer_counts.values())), errors=issuer_errors,
-                                         note="issuer is scored only where the manifest labels it, and is not one of the four fields")} if sum(issuer_counts.values()) else {}),
+                **({"issuer_extra": {"labelled": sum(issuer_counts.values()), "outcomes": issuer_counts, "correct": issuer_counts["correct_value"] + issuer_counts["correct_null"],
+                                         "end_to_end": rate(issuer_counts["correct_value"] + issuer_counts["correct_null"], sum(issuer_counts.values())), "errors": issuer_errors,
+                                         "note": "issuer is scored only where the manifest labels it, and is not one of the four fields"}} if sum(issuer_counts.values()) else {}),
                 issues=issue_summary, review=review, **({"evidence": evidence} if evidence else {}), latency=latency, tokens_and_cost=cost, by_category=cats,
-                failures=[dict(id=r["id"], category=r["category"], status=r["status"], reason=r["reason"], expected=r["expected"], detail=r["detail"]) for r in per if r["status"] != "processed"],
+                failures=[{"id": r["id"], "category": r["category"], "status": r["status"], "reason": r["reason"], "expected": r["expected"], "detail": r["detail"]} for r in per if r["status"] != "processed"],
                 field_errors=[dict(id=r["id"], category=r["category"], **e) for r in ext for e in r.get("field_errors", [])],
-                issue_errors=[dict(id=r["id"], category=r["category"], truth=r["issue_truth"], predicted=r["issue_pred"]) for r in ext if r["status"] == "processed" and r["issue_truth"] != r["issue_pred"]],
+                issue_errors=[{"id": r["id"], "category": r["category"], "truth": r["issue_truth"], "predicted": r["issue_pred"]} for r in ext if r["status"] == "processed" and r["issue_truth"] != r["issue_pred"]],
                 silent_error_ids=[r["id"] for r in per if r["silent_error"]])

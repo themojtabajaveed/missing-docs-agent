@@ -1,7 +1,15 @@
 """Throwaway real PostgreSQL cluster for tests: unix socket only (listen_addresses=''), scram-sha-256 for every role except the
 bootstrap superuser, which is trusted on this private socket only. Nothing here is used outside tests and `make` targets.
 Fails loudly if the PostgreSQL server binaries are missing (no silent skip: a skipped isolation test is not evidence)."""
-import glob, os, pathlib, secrets, shutil, subprocess, tempfile, time
+import glob
+import os
+import pathlib
+import secrets
+import shutil
+import subprocess
+import tempfile
+import time
+
 import psycopg2
 import psycopg2.sql
 
@@ -36,7 +44,7 @@ class Cluster:
     # -- process control -------------------------------------------------------------------------------------------------
     def _run(self, args, check=True, env=None, **kw):
         cmd = [str(a) for a in args]
-        if self.root_user: cmd = ["runuser", "-u", "postgres", "--"] + cmd     # postgres refuses to run as root
+        if self.root_user: cmd = ["runuser", "-u", "postgres", "--", *cmd]     # postgres refuses to run as root
         r = subprocess.run(cmd, capture_output=True, text=True, env=env, **kw)
         if check and r.returncode != 0: raise HarnessError(f"{pathlib.Path(str(args[0])).name} failed ({r.returncode}): {r.stderr.strip()[:600]}")
         return r

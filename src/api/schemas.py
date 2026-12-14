@@ -1,6 +1,10 @@
 """Request bodies. Strict: unknown fields are rejected, text is trimmed, control characters and oversized values are refused before any SQL runs."""
-import datetime as dt, re, unicodedata, uuid
+import datetime as dt
+import re
+import unicodedata
+import uuid
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, StrictBool, StrictStr, field_validator, model_validator
 
 _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s]{2,}$")

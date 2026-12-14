@@ -1,6 +1,11 @@
-import sys, json, pathlib
-ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src" / "companies_house")); sys.path.insert(0, str(ROOT / "src" / "checklist"))
-import ch, engine
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src" / "companies_house")); sys.path.insert(0, str(ROOT / "src" / "checklist"))
+import ch
+import engine
+
 FIX = json.loads((ROOT / "tests/fixtures/ch_company_example.json").read_text())
 class Resp:
     def __init__(s, code, body=None): s.status_code, s._b = code, body or {}
@@ -23,7 +28,7 @@ def test_non_march_year_end_drives_checklist():
     fx = json.loads(json.dumps(FIX)); a = fx["accounts"]; a["next_accounts"].update(period_start_on="2025-07-01", period_end_on="2026-06-30")
     s = ch.summarise(fx); p = ch.apply_to_profile(json.loads((ROOT / "data/synthetic_clients/ltd01/profile.json").read_text()), s)
     assert p["first_period"] == "2025-07" and p["months"] == 12
-    docs = [dict(doc_type="bank_statement", period=f"2025-{m:02d}") for m in range(7, 13)] + [dict(doc_type="bank_statement", period=f"2026-{m:02d}") for m in range(1, 4)]
-    r = {x["rule"]: x for x in engine.run(p, docs + [dict(doc_type="sales_invoice"), dict(doc_type="purchase_invoice"), dict(doc_type="prior_accounts"), dict(doc_type="dividend_voucher")])}
+    docs = [{"doc_type": "bank_statement", "period": f"2025-{m:02d}"} for m in range(7, 13)] + [{"doc_type": "bank_statement", "period": f"2026-{m:02d}"} for m in range(1, 4)]
+    r = {x["rule"]: x for x in engine.run(p, [*docs, {"doc_type": "sales_invoice"}, {"doc_type": "purchase_invoice"}, {"doc_type": "prior_accounts"}, {"doc_type": "dividend_voucher"}])}
     assert r["bank_statements"]["status"] == "missing" and "2026-04" in r["bank_statements"]["detail"] and "2026-06" in r["bank_statements"]["detail"]
 if __name__ == "__main__": test_summary_and_auth_shape(); test_errors(); test_non_march_year_end_drives_checklist(); print("ok companies house")

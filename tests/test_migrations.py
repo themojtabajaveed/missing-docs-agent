@@ -1,10 +1,17 @@
 """Migration runner and schema lifecycle against a real PostgreSQL. Run: make migrate-test
 Covers: upgrade, idempotence, failed-migration atomicity, drift, database-ahead-of-code, concurrent runners, rollback + forward recovery on
 disposable data, destructive-down guard, production guard, provisioning refusals."""
-import itertools, pathlib, shutil, threading
-import psycopg2, pytest
+import itertools
+import pathlib
+import shutil
+import threading
+
 import mda_support as M
-from mdb import migrate, roles, seed, session as S
+import psycopg2
+import pytest
+
+from mdb import migrate, roles, seed
+from mdb import session as S
 from mdb.migrate import MigrationError, Migrator, load_migrations
 from mdb.store import LocalObjectStore
 
@@ -109,7 +116,7 @@ def test_edited_migration_is_refused_as_drift(cluster, bare, tmp_path):
     d = _copy_dir(tmp_path, 4)
     c = admin(cluster, bare); Migrator(c, d).up()
     (d / "0003_clients_jobs.up.sql").write_text((d / "0003_clients_jobs.up.sql").read_text() + "\n-- sneaky edit\n")
-    with pytest.raises(MigrationError, match="DRIFT.*0003"): Migrator(c, d).status()
+    with pytest.raises(MigrationError, match=r"DRIFT.*0003"): Migrator(c, d).status()
     with pytest.raises(MigrationError, match="DRIFT"): Migrator(c, d).up()
 
 
@@ -117,7 +124,7 @@ def test_edited_down_script_is_refused_as_drift(cluster, bare, tmp_path):
     d = _copy_dir(tmp_path, 4)
     c = admin(cluster, bare); Migrator(c, d).up()
     (d / "0004_storage_objects.down.sql").write_text("DROP TABLE mda.storage_objects CASCADE;\n")
-    with pytest.raises(MigrationError, match="DRIFT.*down"): Migrator(c, d).down(3, confirm=True)
+    with pytest.raises(MigrationError, match=r"DRIFT.*down"): Migrator(c, d).down(3, confirm=True)
 
 
 def test_database_ahead_of_code_is_refused(cluster, bare, tmp_path):

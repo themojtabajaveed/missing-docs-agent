@@ -3,8 +3,14 @@ Client under test: 'Evalset Client (SYNTHETIC)', accounting period 2025-04-06 ..
 Each doc has ground-truth labels incl. an `issue` the system should catch:
   none | wrong_year (date outside the period) | wrong_client (addressed to someone else) | not_a_business_doc
 Formats: clean, british_text_date, numeric_date, ocr_noise (handwritten/photo-like errors), plus PNG renders of some."""
-import json, random, pathlib, datetime as dt
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import collections
+import datetime as dt
+import json
+import pathlib
+import random
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
 random.seed(2026)
 ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = ROOT / "data" / "evalset"; OUT.mkdir(parents=True, exist_ok=True)
 CLIENT = "Evalset Client (SYNTHETIC)"; OTHER = "Someone Else Ltd (SYNTHETIC)"
@@ -35,7 +41,7 @@ def fmt_doc(kind, fmt, date, total, cp, to):
 def render(text, path):
     f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 22); lines = text.splitlines()
     img = Image.new("RGB", (820, 110 + 36 * len(lines)), (238, 232, 218)); d = ImageDraw.Draw(img)
-    for i, l in enumerate(lines): d.text((40 + random.randint(-6, 6), 40 + 36 * i + random.randint(-3, 3)), l, fill=(25, 25, 60), font=f)   # wobbly baseline
+    for i, line in enumerate(lines): d.text((40 + random.randint(-6, 6), 40 + 36 * i + random.randint(-3, 3)), line, fill=(25, 25, 60), font=f)   # wobbly baseline
     img = img.rotate(random.uniform(-9, 9), expand=True, fillcolor=(70, 70, 70)).filter(ImageFilter.GaussianBlur(random.uniform(0.8, 1.6))); img.save(path)
 labels = []; n = 0
 def add(kind, fmt, year_shift=0, to=CLIENT, issue="none", png=False):
@@ -46,8 +52,8 @@ def add(kind, fmt, year_shift=0, to=CLIENT, issue="none", png=False):
     if png: render(text, OUT / f"{name}.png")
     else: (OUT / f"{name}.txt").write_text(text)
     sale = kind == "sales_invoice"
-    labels.append(dict(file=name + (".png" if png else ".txt"), doc_type=kind, date=date.isoformat(), total=total, counterparty=cp, issuer=to if sale else cp,
-                       addressed_to=cp if sale else to, issue=issue, category=fmt + ("_img" if png else "")))
+    labels.append({"file": name + (".png" if png else ".txt"), "doc_type": kind, "date": date.isoformat(), "total": total, "counterparty": cp, "issuer": to if sale else cp,
+                       "addressed_to": cp if sale else to, "issue": issue, "category": fmt + ("_img" if png else "")})
 kinds = ["sales_invoice", "purchase_invoice", "purchase_receipt"]
 for i in range(8): add(kinds[i % 3], "clean")
 for i in range(7): add(kinds[i % 3], "british_text_date")
@@ -60,7 +66,7 @@ junk = ["Takeaway menu - Mango Tree Thai (SYN)\nPad thai 9.50\nGreen curry 10.50
         "Holiday booking confirmation - Costa del Sol (SYN)\nPersonal, not business", "Gym membership reminder (SYN) - personal"]
 for j in junk:
     n += 1; name = f"doc{n:02d}_other_junk"; (OUT / f"{name}.txt").write_text(MARK + "\n" + j + "\n")
-    labels.append(dict(file=name + ".txt", doc_type="other", date=None, total=None, counterparty=None, addressed_to=None, issue="not_a_business_doc", category="junk"))
-(OUT / "labels.json").write_text(json.dumps(dict(synthetic=True, client=CLIENT, period=["2025-04-06", "2026-04-05"], docs=labels), indent=2))
-print(len(labels), "labelled docs"); 
-import collections; print(dict(collections.Counter(l["category"] for l in labels)), dict(collections.Counter(l["issue"] for l in labels)))
+    labels.append({"file": name + ".txt", "doc_type": "other", "date": None, "total": None, "counterparty": None, "addressed_to": None, "issue": "not_a_business_doc", "category": "junk"})
+(OUT / "labels.json").write_text(json.dumps({"synthetic": True, "client": CLIENT, "period": ["2025-04-06", "2026-04-05"], "docs": labels}, indent=2))
+print(len(labels), "labelled docs")
+print(dict(collections.Counter(lab["category"] for lab in labels)), dict(collections.Counter(lab["issue"] for lab in labels)))

@@ -4,12 +4,22 @@ Accessibility is checked with axe-core, pinned and committed under tests/vendor 
 critical violation on any page, at phone width (390 px) and desktop width. Also: every control reachable by keyboard with a visible focus ring, no
 horizontal scrolling at 390 px, the whole flow working with JavaScript switched OFF, and the page's CSP actually stopping an injected script.
 Writes screenshots and the axe results when MDA_BROWSER_OUT is set (make test-upload-page points it at artifacts/milestones/M3b/browser/)."""
-import hashlib, json, os, pathlib, socket, threading, time
-import httpx, pytest, uvicorn
+import hashlib
+import json
+import os
+import pathlib
+import socket
+import threading
+import time
+
+import httpx
 import intake_fixtures as X
 import mda_support as M
+import pytest
+import uvicorn
+from test_isolation import A_JOB, TA, A
+
 from mdb import seed
-from test_isolation import TA, A, A_JOB
 
 VENDOR = pathlib.Path(__file__).resolve().parent / "vendor" / "axe-core-4.10.3"
 OUT = pathlib.Path(os.environ["MDA_BROWSER_OUT"]) if os.environ.get("MDA_BROWSER_OUT") else None

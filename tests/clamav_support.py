@@ -1,6 +1,11 @@
 """A private clamd for the tests: its own config and unix socket in a temp directory, the system signature database (installed and refreshed by
 scripts/setup_clamav.sh). Missing clamd or signatures is a FAILURE of the scanner tests, never a skip: a skipped scanner test is not evidence."""
-import pathlib, shutil, socket, subprocess, tempfile, time
+import pathlib
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
 
 DB_DIR = "/var/lib/clamav"
 

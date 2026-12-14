@@ -14,7 +14,16 @@ The checklist on every screen is then the real engine's answer (src/requirements
 checks each recorded checklist against the engine's own result for the fixture (scripts/sample_cases.py Case.expected) and stops on any
 difference. The recording is scanned for tokens and keys before it is written. Nothing here is real: every client, document and reason is
 the fixtures' synthetic data."""
-import datetime as dt, hashlib, json, pathlib, re, shutil, sys, tempfile, uuid
+import datetime as dt
+import hashlib
+import json
+import pathlib
+import re
+import shutil
+import sys
+import tempfile
+import uuid
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 # The API answers only under an approved model config. This build approves one inside its own throwaway database, which it deletes when done.
 # That approval is a demo replay approval and nothing more: the same statement goes into the snapshot's metadata.
@@ -73,7 +82,7 @@ def offered(row: dict, req: dict) -> list[dict]:
 
 def period_name(start: dt.date, end: dt.date) -> str:
     m = lambda d: d.strftime("%b")
-    return f"VAT {m(start)}–{m(end)} {end.year}" if start.year == end.year else f"VAT {m(start)} {start.year}–{m(end)} {end.year}"
+    return f"VAT {m(start)}\u2013{m(end)} {end.year}" if start.year == end.year else f"VAT {m(start)} {start.year}\u2013{m(end)} {end.year}"
 
 
 class Builder:
@@ -105,7 +114,7 @@ class Builder:
         docs = {d.id: str(uuid.uuid4()) for d in case.docs}
         self.documents(case, jid, docs)
         refused = []
-        steps = sorted([("link", l.seq, l) for l in case.links] + [("decision", d.seq, d) for d in case.decisions], key=lambda x: x[1])
+        steps = sorted([("link", link.seq, link) for link in case.links] + [("decision", d.seq, d) for d in case.decisions], key=lambda x: x[1])
         for kind, _, x in steps:
             if kind == "link":
                 self.call("POST", f"/jobs/{jid}/requirements/links", {"item_key": x.item, "upload_id": docs[x.document], "action": x.action, "reason": x.reason,
@@ -169,7 +178,7 @@ class Builder:
             with a.cursor() as cur:
                 cur.execute("SET session_replication_role = replica")          # this transaction only: the intake triggers would refuse a stated outcome
                 cur.execute("SELECT id FROM mda.model_configs ORDER BY created_at LIMIT 1"); cfg = cur.fetchone()[0]
-                now, who, T, cfg = dt.datetime.now(dt.timezone.utc), str(self.reviewer), str(self.T), str(cfg)
+                now, who, T, cfg = dt.datetime.now(dt.UTC), str(self.reviewer), str(self.T), str(cfg)
                 for d in case.docs:
                     uid = ids[d.id]; sha = hashlib.sha256(f"{case.id}/{jid}/{d.id}".encode()).hexdigest()
                     obj = str(uuid.uuid4()) if d.upload_state == "clean" else None
@@ -271,18 +280,21 @@ def check(case, got: dict) -> list[str]:
 
 
 def main() -> int:
-    import demo, sample_cases as SC
+    import demo
     import mda_support as M
-    from mdb import seed, session as S
-    from requirements import store
+    import sample_cases as SC
+    from build_demo_snapshot import SECRET, VISITOR_ID, record
+
     from extraction import ops as xops
-    from build_demo_snapshot import record, SECRET, VISITOR_ID
+    from mdb import seed
+    from mdb import session as S
+    from requirements import store
     work = pathlib.Path(tempfile.mkdtemp(prefix="mda-sample-"))
     c = env = None
     try:
         off = demo.no_netns()
         if off: work, _ = demo.resolve_workdir(work)
-        c, note = demo.demo_cluster(off)
+        c, _note = demo.demo_cluster(off)
         env = M.build_database(c, "sample", work / "store", seed_jobs=False)
         svc = env.conn("mda_service")
         try:
@@ -317,7 +329,7 @@ def main() -> int:
     cases_index = [{"id": x.id, "job_id": seeded[x.id]["job"], "client": x.client, "group": x.group, "scenario": x.row["scenario"],
                     "expected_behavior": x.row["expected_behavior"], "source": x.source, "known_limit": x.known_limit,
                     "refused_by_api": seeded[x.id]["refused"], "contact_email": contact(x.client), "tree": trees[x.id]} for x in cases]
-    index = {"format": 2, "kind": "sample_cases", "built_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(cases),
+    index = {"format": 2, "kind": "sample_cases", "built_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(cases),
              "note": "Synthetic sample cases, each built from one fixture named in docs/sample_demo/docsdue-fixture-test-manifest.csv and recorded from the real "
                      "API. Read-only; nothing here is real.",
              "approval": {"statement": DEMO_REPLAY_APPROVAL, "eval_run_id": cfg["eval_run_id"], "eval_report_sha256": cfg["eval_report_sha256"],

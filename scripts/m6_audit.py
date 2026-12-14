@@ -5,8 +5,19 @@
   demo-check      runs `python scripts/demo.py --check` (the local end-to-end demo builds, serves the screen and answers)
   negative-check  plant defects one at a time in a copy of the tree; each must make a named test fail (with an unmutated control first)
   verify          check every deliverable and that the evidence says what M6 claims"""
-import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+import argparse
+import concurrent.futures as cf
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M6"
@@ -24,9 +35,11 @@ def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
     from fake_provider import FakeProvider
-    from mdb import seed
     from test_checklist_db import publish
-    from test_extraction_worker import approve as approve_config, policy
+    from test_extraction_worker import approve as approve_config
+    from test_extraction_worker import policy
+
+    from mdb import seed
     out, failures, steps = [], [], [0]
     T = seed.tenant_id("alder"); CID = seed.client_id("alder", seed.CLIENTS[0][1])
     tok = lambda who="reviewer", practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)
@@ -74,7 +87,7 @@ def cmd_lifecycle(a):
                       "reason": "client confirmed one purchase", "checklist_version": ck["checklist_version"]}, show=lambda b: b["summary"])
             http("a draft needs the current checklist version", "post", J("/drafts"), 409, json={"checklist_version": "0" * 64})
             d1 = http("make a draft from the checklist", "post", J("/drafts"), 201, json={"checklist_version": ck["checklist_version"]}, show=dsum)
-            out.append("  draft text:\n" + "\n".join("    | " + l for l in d1["body"].splitlines()))
+            out.append("  draft text:\n" + "\n".join("    | " + line for line in d1["body"].splitlines()))
             expect([i["key"] for i in d1["items"]] == [i["key"] for i in ck["items"] if i["state"] == "missing"], "the draft asks for exactly the missing items")
             expect("1 February 2026 to 28 February 2026" in d1["body"] and "purchase" not in d1["body"].lower(), "it names the missing days and not what is complete")
             d2 = http("edit: a new immutable version", "post", D(d1["id"], "/versions"), 201, json={"version": 1, "subject": d1["subject"], "body": d1["body"] + "\nMany thanks."}, show=dsum)
@@ -82,7 +95,7 @@ def cmd_lifecycle(a):
             http("approving a message other than the one read is refused", "post", D(d2["id"], "/approvals"), 409, json={"message_sha256": "e" * 64, "checklist_version": d2["checklist_version"]})
             http("a read-only member cannot approve", "post", D(d2["id"], "/approvals"), 403, tok("readonly"), json={"message_sha256": d2["message_sha256"], "checklist_version": d2["checklist_version"]})
             http("an admin without MFA cannot approve", "post", D(d2["id"], "/approvals"), 403, tok("admin", mfa=False), json={"message_sha256": d2["message_sha256"], "checklist_version": d2["checklist_version"]})
-            a2 = http("the reviewer approves this exact message", "post", D(d2["id"], "/approvals"), 201, json={"message_sha256": d2["message_sha256"], "checklist_version": d2["checklist_version"]}, show=dsum)
+            http("the reviewer approves this exact message", "post", D(d2["id"], "/approvals"), 201, json={"message_sha256": d2["message_sha256"], "checklist_version": d2["checklist_version"]}, show=dsum)
             http("a second approval of the same version is a conflict", "post", D(d2["id"], "/approvals"), 409, tok("admin"), json={"message_sha256": d2["message_sha256"], "checklist_version": d2["checklist_version"]})
             http("a document arrives after approval", "post", J("/uploads"), 202, params={"filename": "statement-feb.pdf"}, content=X.text_pdf([stmt("1 February 2026", "28 February 2026")]), show=lambda b: b["state"])
             st = http("the approval is now stale", "get", D(d2["id"]), 200, show=dsum)
@@ -103,7 +116,7 @@ def cmd_lifecycle(a):
         http("another practice cannot see the draft", "get", D(d3["id"]), 404, tok("admin", "brindle"))
         tl = http("the job's timeline", "get", J("/timeline"), 200, show=lambda b: [e["kind"] + ": " + e["text"] for e in b["items"]][-8:])
         expect(any("not sent by the system" in e["text"] for e in tl["items"]), "the timeline records the export, not a send")
-        board = http("the board, outstanding", "get", f"/v1/tenants/{T}/board", 200, params={"view": "all"}, show=lambda b: [(x["title"], x["checklist"] and x["checklist"]["summary"], x["latest_draft"]) for x in b["items"] if x["title"] == "VAT Q1 2026"])
+        http("the board, outstanding", "get", f"/v1/tenants/{T}/board", 200, params={"view": "all"}, show=lambda b: [(x["title"], x["checklist"] and x["checklist"]["summary"], x["latest_draft"]) for x in b["items"] if x["title"] == "VAT Q1 2026"])
         paths = sorted({getattr(r, "path", "") for r in env.app().routes})
         sends = [p for p in paths if "send" in p.lower()]
         expect(all("send-intents" in p or "send-allowlist" in p or p.endswith("/send-report") for p in sends), "no route sends anything here (M7's send-intent routes refuse while sending is off; M8's send-report only records what staff say)")
@@ -128,17 +141,17 @@ def cmd_demo_check(a):
         env = {k: v for k, v in os.environ.items() if k not in ("MDA_DEMO_NO_NETNS", "MDA_DEMO_CONTACT_EMAIL")}
         if mode: env["MDA_DEMO_NO_NETNS"] = mode
         r = subprocess.run([sys.executable, str(ROOT / "scripts" / "demo.py"), "--check", "--port", "8797"], capture_output=True, text=True, cwd=ROOT, timeout=900, env=env)
-        text = "\n".join(l for l in (r.stdout + r.stderr).splitlines() if not l.startswith("applying ") and "Deprecation" not in l and "testclient" not in l)
+        text = "\n".join(line for line in (r.stdout + r.stderr).splitlines() if not line.startswith("applying ") and "Deprecation" not in line and "testclient" not in line)
         parts.append(f"$ {'MDA_DEMO_NO_NETNS=1 ' if mode else ''}python scripts/demo.py --check\n{text}\nexit status: {r.returncode}\n"); rcs.append(r.returncode)
     write("demo_check.txt", "\n".join(parts))
     print(f"demo check: {'PASS' if not any(rcs) else 'FAIL'} (isolation required: {rcs[0]}; MDA_DEMO_NO_NETNS=1: {rcs[1]})")
     return 1 if any(rcs) else 0
 
 
-def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+def M(name, file, old, new, tests, expect): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect}
 
 
-def ML(name, file, pairs, tests, expect): return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect)
+def ML(name, file, pairs, tests, expect): return {"name": name, "file": file, "old": [a for a, _ in pairs], "new": [b for _, b in pairs], "tests": tests, "expect": expect}
 
 
 CO, AP, MG, JS, SP = "src/drafts/compose.py", "src/api/app.py", "db/migrations/0009_drafts.up.sql", "src/api/static/staff/app.js", "src/api/staff_pages.py"
@@ -157,7 +170,7 @@ MUT = [
                 raise HTTPException(409, detail={"error": "contact_changed"''', '''            if False:
                 raise HTTPException(409, detail={"error": "contact_changed"''', [TA_], ["contact_change"]),
     M("api: a stale approval can be exported", AP, 'if st["status"] != "approved":\n                raise HTTPException(409, detail={"error": "not_exportable"', 'if st["status"] not in ("approved", "approval_stale"):\n                raise HTTPException(409, detail={"error": "not_exportable"', [TA_, TU], ["arriving_after", "contact_change", "edit_is_a_new_version", "goes_stale"]),
-    M("api: drafting from an empty outstanding list", AP, 'except ValueError: raise HTTPException(409, detail={"error": "nothing_to_request"', 'except ValueError: msg = {"recipient": email, "subject": "x" * 5, "body": "y" * 20, "items": [{"key": "none"}]}\n            if False: raise HTTPException(409, detail={"error": "nothing_to_request"', [TA_], ["nothing_to_request"]),
+    M("api: drafting from an empty outstanding list", AP, 'except ValueError as exc: raise HTTPException(409, detail={"error": "nothing_to_request"', 'except ValueError as exc: msg = {"recipient": email, "subject": "x" * 5, "body": "y" * 20, "items": [{"key": "none"}]}\n            if False: raise HTTPException(409, detail={"error": "nothing_to_request"', [TA_], ["nothing_to_request"]),
     M("api: a draft without the current checklist version", AP, '''            locked_inputs(cur, tid, jid, body.checklist_version)
             ck = req_store.compute(cur, tid, jid, True)''', '''            ck = req_store.compute(cur, tid, jid, True)''', [TA_], ["current_checklist_version"]),
     M("api: the timeline answers for another practice's job", AP, '''            cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", a)
@@ -184,14 +197,14 @@ def cmd_negative_check(a):
     d = m2._copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M6_NEG_ONLY")
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     import m4_audit as m4
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M6_NEG_WORKERS", "3"))) as ex: results = list(ex.map(m4._run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m6: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -238,11 +251,11 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps", "## Verified", "## Human acceptance still to do"):
         if h not in m6: problems.append(f"docs/milestones/M6.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m6)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "ADR-012" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-012 is missing from docs/DECISIONS.md")
     risks = (ROOT / "docs/RISK_REGISTER.md").read_text()
     for r in ("R5", "R20"):
-        row = next((l for l in risks.splitlines() if l.startswith(f"| {r} |")), "")
+        row = next((line for line in risks.splitlines() if line.startswith(f"| {r} |")), "")
         if "M6" not in row: problems.append(f"docs/RISK_REGISTER.md: {r} is not updated for M6")
     readme = (ROOT / "README.md").read_text()
     for t in ("make verify-m6", "scripts/demo.py"):
@@ -254,7 +267,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m6:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

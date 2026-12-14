@@ -12,12 +12,19 @@ It refuses unless the pack, the prompt and the demo code are committed and uncha
 with. The key comes from GEMINI_API_KEY in the environment (in a cloud session the egress proxy injects it); it is never written anywhere.
 
 Exit codes: 0 recorded; 2 refused before any call; 1 something else failed (the attempt line stays: the one attempt was used)."""
-import argparse, datetime as dt, json, os, pathlib, subprocess, sys, time
+import argparse
+import datetime as dt
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
-from extraction import prompt, providers                                   # noqa: E402
-from sample_run import firm_demo as F, run                                 # noqa: E402
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(1, str(ROOT / "tests"))
+from extraction import prompt, providers
+from sample_run import firm_demo as F
+from sample_run import run
 
 COMMITTED = ["artifacts/firm_demo/pack", "src/extraction/prompt.py", "src/extraction/providers.py", "src/sample_run", "scripts/record_firm_demo.py",
              "scripts/build_firm_demo_pack.py"]
@@ -26,7 +33,7 @@ COMMITTED = ["artifacts/firm_demo/pack", "src/extraction/prompt.py", "src/extrac
 def git(*a) -> str: return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def now() -> str: return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+def now() -> str: return dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
 
 
 def record(out: pathlib.Path, env: dict, fake: bool) -> dict:
@@ -48,7 +55,7 @@ def record(out: pathlib.Path, env: dict, fake: bool) -> dict:
     attempts.write_text(json.dumps({"attempt": 1, "started_utc": start, "commit": commit, "endpoint": endpoint, "fake": fake}) + "\n", encoding="utf-8")
     reader, t0 = F.LiveReader(adapter), time.monotonic()
     try:
-        run.run(F.PACK / "checklist.yaml", F.PACK / "input", dt.datetime.now(dt.timezone.utc).date(), read_file=reader)
+        run.run(F.PACK / "checklist.yaml", F.PACK / "input", dt.datetime.now(dt.UTC).date(), read_file=reader)
     finally:
         adapter.close()
     seconds = time.monotonic() - t0

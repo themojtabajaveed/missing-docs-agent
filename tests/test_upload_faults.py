@@ -2,17 +2,26 @@
 Real crashes (a separate process killed with os._exit at a chosen point: tests/fault_driver.py), a lost client connection, a lost response, an
 unavailable scanner or sandbox, stale signatures, damaged quarantine copies, competing and re-delivered work, lost leases and a database restart.
 The invariant every test checks: no upload is lost, none is processed twice, none is released without passing every check."""
-import os, pathlib, subprocess, sys, threading, time, uuid
-import pytest
+import os
+import pathlib
+import subprocess
+import sys
+import threading
+import time
+import uuid
+
 import intake_fixtures as X
 import mda_support as M
+import pytest
+from test_intake_scanner import FakeDaemon
+from test_isolation import A_JOB, TA, A
+
 from intake import ops
 from intake.sandbox import SandboxError
 from intake.scanner import ClamdScanner
 from intake.worker import INTAKE_WORKER, released_object_id
-from mdb import seed, session as S
-from test_intake_scanner import FakeDaemon
-from test_isolation import TA, A, A_JOB
+from mdb import seed
+from mdb import session as S
 
 REV = seed.user_id(A, "reviewer")
 H = lambda: M.bearer(REV)
@@ -198,7 +207,7 @@ def test_stale_signatures_count_as_no_scanner(env, api, tmp_path):
     d = FakeDaemon(tmp_path / "clamd.sock")
     try:
         uid = upload(env, api)
-        stale = ClamdScanner(d.path, timeout=2, now=lambda: dt.datetime(2026, 11, 30, tzinfo=dt.timezone.utc))
+        stale = ClamdScanner(d.path, timeout=2, now=lambda: dt.datetime(2026, 11, 30, tzinfo=dt.UTC))
         assert env.drain(stale) == ["retry:scan_unavailable"] and state(env, uid) == ("quarantined", None)
     finally: d.close()
 

@@ -17,13 +17,23 @@ Honesty rules this module keeps (each has a test in tests/test_firm_demo.py):
   - the pack tally compares what was read with what each document actually says (artifacts/firm_demo/pack/answer_key.json), with the same
     comparison code as the evaluation, and prints every error it finds, including an issuer given as the counterparty
   - it adds no check of its own: nothing here changes what the product decides"""
-import argparse, datetime as dt, hashlib, json, os, pathlib, sys, time, textwrap
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import pathlib
+import sys
+import textwrap
+import time
+
 import product
-from extraction import prompt, providers
 from evalkit.metrics import field_outcome, norm_name
 from evalkit.v3 import to_v2
+from extraction import prompt, providers
 from requirements import direction
 from requirements.engine import long_date
+
 from . import report, run
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -317,7 +327,6 @@ def sections(result: dict) -> dict:
 
 
 def mode_line(mode: str, rec: dict | None, M: dict) -> list[str]:
-    a = M["v43"]
     reader = (f"Reader: prompt {prompt.PROMPT_VERSION} (sha256 {prompt.PROMPT_SHA256[:12]}) on {MODEL_ID}. Draft prompt, not yet approved by the "
               "product's own approval gate.")
     if mode == "replay":
@@ -352,7 +361,7 @@ def terminal(result, rows, T, S, M, mode, rec, notes, out_path, timing) -> str:
         f, p = r["file"], r["pred"]
         if not f.accepted or p is None: continue
         ck = r.get("checked", {})
-        tick = lambda n: "✓" if ck.get(n) else "not checked"
+        tick = lambda n, ck=ck: "✓" if ck.get(n) else "not checked"
         L.append(wrap(f"{f.filename} [{r['form']}]: read as {KIND_WORDS.get(p['doc_type'], p['doc_type'])}; issued by {p.get('issuer') or 'nothing read'} "
                       f"({tick('issuer')}); billed to {p.get('addressed_to') or 'nothing read'} ({tick('addressed_to')}); other party "
                       f"{p.get('counterparty') or 'nothing read'} ({tick('counterparty')}); direction: {DIRECTION_WORDS.get(r['direction'], r['direction'])}.", "    ", "  - "))
@@ -424,7 +433,7 @@ def demo(out: pathlib.Path, mode: str = "replay", pack: pathlib.Path = PACK, rec
         if not (env.get(KEY_ENV) or "").strip(): raise Refused([f"{KEY_ENV} is not set: nothing was sent. Set it in this shell for the one run."])
         adapter = providers.adapter(CFG, env)
         if adapter.url != providers.OFFICIAL["gemini"]: raise Refused(["Live mode reads only through the provider's official endpoint."])
-        live, today = LiveReader(adapter), dt.datetime.now(dt.timezone.utc).date()
+        live, today = LiveReader(adapter), dt.datetime.now(dt.UTC).date()
         read_file, entries = live, live.entries                          # the reader appends to this list as the run reads
     try:
         result = run.run(pack / "checklist.yaml", pack / "input", today, read_file=read_file)

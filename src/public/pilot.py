@@ -5,7 +5,17 @@ only, never what a visitor typed.
   python -m public.pilot list                       newest first (needs DATABASE_URL)
   python -m public.pilot export --csv               CSV on stdout; cells that a spreadsheet would run as a formula are written as text
   python -m public.pilot purge --older-than-days N  delete requests older than N days (the privacy notice's retention)"""
-import argparse, csv, hashlib, hmac, logging, os, re, sys, time, unicodedata
+import argparse
+import csv
+import hashlib
+import hmac
+import logging
+import os
+import re
+import sys
+import time
+import unicodedata
+
 from .settings import EMAIL
 
 log = logging.getLogger("docsdue.pilot")

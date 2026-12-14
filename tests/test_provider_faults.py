@@ -1,15 +1,22 @@
 """Provider fault injection for extraction, over real HTTP to a loopback fake provider (tests/fake_provider.py), with the real worker, sandbox and
 database. Part of: make test-provider-faults. The invariant: no invented value is accepted, only approved configs are called, caps hold, and a
 provider that cannot help leaves a recoverable, visible state, never a lost upload or a silent guess."""
-import json, os, subprocess, sys, threading, time
-import pytest
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+
 import intake_fixtures as X
-from extraction import prompt
+import pytest
 from fake_provider import FakeProvider
-from mdb import session as S
 from test_extraction_worker import INVOICE, OP, REV, approve, attempts, fields, policy, res, send
-from test_isolation import db, TA
+from test_isolation import TA, db
 from test_upload_faults import DRIVER, q, wait_for_lease_expiry
+
+from extraction import prompt
+from mdb import session as S
 
 KEY = "test-gemini-key-not-real"
 
@@ -49,7 +56,7 @@ def test_a_per_minute_429_waits_for_retry_after_then_succeeds(env, api, fake):
 
 
 def test_gemini_retry_info_in_the_body_is_honoured(env, api, fake):
-    _, uid = setup(env, api)
+    _, _uid = setup(env, api)
     fake.script = [("status", 429, {}, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "5s"}]}})]
     out, sleeps = drain(env, fake)
     assert out == ["extracted"] and sleeps == [5.0]
@@ -64,7 +71,7 @@ def test_a_rate_limit_too_long_to_wait_requeues_the_job_with_backoff_not_a_guess
 
 
 def test_a_daily_quota_rests_the_config_until_midnight_and_later_documents_do_not_call_it(env, api, fake):
-    _, uid = setup(env, api)
+    _, _uid = setup(env, api)
     fake.script = [("status", 429, {}, {"error": {"message": "Quota exceeded for quota metric 'Generate requests per day' generate_requests_per_model_per_day"}})]
     assert drain(env, fake)[0] == ["retry:all_providers_failed:quota_exhausted"]
     assert blocks(env) == ["quota_exhausted"]
@@ -98,7 +105,7 @@ def test_auth_and_unknown_model_are_never_retried_and_rest_the_config(env, api, 
 
 
 def test_a_404_never_makes_the_worker_try_another_model(env, api, fake):
-    _, uid = setup(env, api)
+    _, _uid = setup(env, api)
     fake.script = [("status", 404, {}, {"error": {"message": "models/gemini-3.5-flash-lite is not found"}})]
     drain(env, fake)
     assert {r["path"] for r in fake.requests} == {"/models/gemini-3.5-flash-lite:generateContent"}
@@ -113,7 +120,7 @@ def test_a_reply_from_another_model_is_not_used(env, api, fake):
 
 
 def test_a_missing_key_is_an_auth_failure_without_a_call(env, api, fake):
-    _, uid = setup(env, api)
+    _, _uid = setup(env, api)
     out = env.drain_extraction(fake.url, keys={})
     assert out == ["failed:all_providers_failed:auth"] and fake.requests == []
 
@@ -134,7 +141,7 @@ def test_three_failures_are_the_cap_per_document(env, api, fake):
 
 
 def test_a_lower_per_document_cap_from_the_policy_is_honoured(env, api, fake):
-    _, uid = setup(env, api, max_calls_per_document=1)
+    _, _uid = setup(env, api, max_calls_per_document=1)
     fake.script = [("status", 503, {}, {})] * 5
     drain(env, fake)
     assert len(fake.requests) == 1
@@ -180,7 +187,7 @@ def test_the_tenant_daily_budget_stops_calls_and_says_why(env, api, fake):
 
 def test_the_job_daily_budget_spans_documents(env, api, fake):
     cid = approve(env); policy(env, [cid], max_calls_per_job_day=1)
-    a = send(env, api, X.text_pdf(INVOICE)); b = send(env, api, X.text_pdf([["OTHER LTD", "Total due: £5.00"]]))
+    send(env, api, X.text_pdf(INVOICE)); send(env, api, X.text_pdf([["OTHER LTD", "Total due: £5.00"]]))
     out, _ = drain(env, fake)
     assert sorted(out) == ["extracted", "failed:budget_exhausted"] and len(fake.requests) == 1
 

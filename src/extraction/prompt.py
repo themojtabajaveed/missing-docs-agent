@@ -1,6 +1,7 @@
 """Prompt v4.3 and how a document is framed for a model. The document is DATA between fixed markers; marker look-alikes inside it are defused,
 so a document cannot close its own frame and speak as the system. The model reports what it sees, verbatim; it interprets nothing."""
-import hashlib, re
+import hashlib
+import re
 
 PROMPT_VERSION = "v4.3"
 SCHEMA_VERSION = 4

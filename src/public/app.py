@@ -5,15 +5,22 @@ no uploads, no client links, no workers, no model provider, no outbound connecti
 Every response passes through Guard (a plain ASGI middleware): safe headers, the maintenance switch, allowed methods, a 16 KiB body limit (on
 Content-Length and while streaming) and per-IP rate limits. Logs carry the method, a sanitised path, the status and the time taken, never a
 request body or what a visitor typed."""
-import json, logging, pathlib, re, time
+import json
+import logging
+import pathlib
+import re
+import time
 from html import escape
 from urllib.parse import parse_qs
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
 import product
 from api import review_pages, shells
+
 from . import business, legal, pages, pilot
 from .limits import Buckets, client_ip
 from .settings import Settings

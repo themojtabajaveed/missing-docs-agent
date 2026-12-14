@@ -5,11 +5,14 @@ and they smear. These PNGs keep the same shapes, uniformly scaled, at 75% of the
 its counter and the completing square stay apart in a browser tab. Drawn with Pillow from brand.D_BODY and brand.SQUARE (the one curve flattened
 finely), 8x supersampled and area-averaged down: deterministic, no browser. The site never imports this: the PNGs are committed in src/public/static/brand/
 and served from the static registry. tests/test_brand.py redraws them and compares."""
-import pathlib, re, sys
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-import brand                                                                           # noqa: E402
-from PIL import Image, ImageDraw                                                       # noqa: E402
+import pathlib
+import re
+import sys
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src"))
+from PIL import Image, ImageDraw
+
+import brand
 
 OUT = ROOT / "src/public/static/brand"
 SIZES = (16, 32)
@@ -29,7 +32,7 @@ def outline(path: str = brand.D_BODY, steps: int = 400) -> list[tuple[float, flo
             p0, p1, p2, p3 = (x, y), (n[0], n[1]), (n[2], n[3]), (n[4], n[5])
             for i in range(1, steps + 1):
                 t = i / steps
-                pts.append(tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3)))
+                pts.append(tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3, strict=False)))
             x, y = p3
     return pts
 

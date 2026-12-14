@@ -1,7 +1,11 @@
 """Offline tests for FallbackChain fail-fast and circuit breaker (no API keys, no network). Run: python tests/test_chain.py"""
-import sys, pathlib, json
+import json
+import pathlib
+import sys
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src" / "extract"))
-from providers import FallbackChain, ProviderError, Provider, Gemini
+from providers import FallbackChain, Gemini, Provider, ProviderError
+
 
 class Fake(Provider):
     supports_images = True
@@ -32,17 +36,20 @@ def test_success_resets_failure_count():
     assert f.calls == 3 and c.off_until.get("gem", 0) == 0
 
 def test_all_fail_raises_and_images_skip_text_only():
-    c = FallbackChain([Fake("a", 500)]);
-    try: c.extract("s", "t"); assert False
+    c = FallbackChain([Fake("a", 500)])
+    try: c.extract("s", "t"); raise AssertionError()
     except RuntimeError: pass
     g = Fake("groq"); g.supports_images = False
     c2 = FallbackChain([g])
-    try: c2.extract("s", None, b"x", "image/png"); assert False
+    try: c2.extract("s", None, b"x", "image/png"); raise AssertionError()
     except RuntimeError: pass
 
 def test_gemini_is_pinned_and_never_swaps_its_model(monkeypatch_env=None):
     """R8: a 404 is an error, not a cue to list models and pick another one; an unpinned name is refused."""
-    import os, providers, pytest
+    import os
+
+    import providers
+    import pytest
     os.environ["GEMINI_API_KEY"] = "test"
     class R:
         def __init__(s, code, data): s.status_code, s.data, s.text = code, data, ""

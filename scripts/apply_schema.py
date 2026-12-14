@@ -4,8 +4,12 @@ Needs the direct/pooler connection string from Supabase: Project Settings > Data
   python scripts/apply_schema.py            # applies
   python scripts/apply_schema.py --check    # lists the tables that exist, changes nothing
 The password never goes in the repo or in chat."""
-import os, sys, pathlib
+import os
+import pathlib
+import sys
+
 import psycopg2
+
 url = os.environ.get("SUPABASE_DB_URL") or sys.exit("SUPABASE_DB_URL is not set (see the docstring)")
 sql = (pathlib.Path(__file__).resolve().parent.parent / "db_schema.sql").read_text()
 conn = psycopg2.connect(url, connect_timeout=15)

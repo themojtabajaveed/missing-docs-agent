@@ -6,8 +6,19 @@
   negative-check      corrupt a throwaway copy seven ways and require each corruption to be detected
   verify              check every M1 deliverable and cross-check docs against code and evidence
 Evidence is written to artifacts/milestones/M1/."""
-import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+import argparse
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 EVID = ROOT / "artifacts" / "milestones" / "M1"
@@ -51,7 +62,7 @@ def cmd_regression_offline(a):
     with tempfile.TemporaryDirectory() as t:
         res = {}
         for prov in PROVIDERS:
-            rc, out = ek("run", "--dataset", f"data/eval/manifests/regression_v1.json", "--provider", prov, "--out", t, "--run-id", f"reg_{prov}"); print(out.strip())
+            rc, out = ek("run", "--dataset", "data/eval/manifests/regression_v1.json", "--provider", prov, "--out", t, "--run-id", f"reg_{prov}"); print(out.strip())
             if rc: problems.append(f"{prov} run on regression_v1 exited {rc}"); continue
             res[prov] = metrics_of(pathlib.Path(t) / f"reg_{prov}")
         if "regex_baseline" in res:
@@ -60,8 +71,8 @@ def cmd_regression_offline(a):
         if "oracle" in res:
             o = res["oracle"]
             if o["all_fields"]["end_to_end"] != 1.0 or o["processing_coverage"]["rate"] != 1.0 or not o["reconciliation"]["ok"]: problems.append("oracle self-test on the regression set is not 100%: some documents' bytes did not reach the adapter intact")
-        write("regression_offline.json", dict(ok=not problems, problems=problems, kinds={p: dict(all_fields_end_to_end=r["all_fields"]["end_to_end"], coverage=r["processing_coverage"]["rate"], reconciled=r["reconciliation"]["ok"]) for p, r in res.items()},
-                                              note="offline evidence: regex baseline (not AI) and oracle (harness self-test). No live provider was called"))
+        write("regression_offline.json", {"ok": not problems, "problems": problems, "kinds": {p: {"all_fields_end_to_end": r["all_fields"]["end_to_end"], "coverage": r["processing_coverage"]["rate"], "reconciled": r["reconciliation"]["ok"]} for p, r in res.items()},
+                                              "note": "offline evidence: regex baseline (not AI) and oracle (harness self-test). No live provider was called"})
     print("eval-regression-offline:", "PASS" if not problems else "FAIL", *problems, sep="\n  " if problems else " ")
     return 1 if problems else 0
 
@@ -95,8 +106,8 @@ def cmd_floor_check(a):
                 rc2, out2 = ek("run", "--dataset", f"data/eval/manifests/{ds}.json", "--provider", prov, "--out", t, "--run-id", "fresh", "--ledger", str(pathlib.Path(t) / "ledger.json"), *(["--final"] if ds == "heldout_v1" else []))
                 same = rc2 == 0 and stable(metrics_of(pathlib.Path(t) / "fresh")) == stable(metrics_of(rd))
                 if not same: problems.append(f"{rd.name}: a fresh execution does not reproduce the committed metrics ({out2.strip()[-200:]})")
-            rows.append(dict(run=rd.name, rescore_identical=ok, fresh_run_identical=same))
-    write("floor_check.json", dict(ok=not problems, problems=problems, runs=rows))
+            rows.append({"run": rd.name, "rescore_identical": ok, "fresh_run_identical": same})
+    write("floor_check.json", {"ok": not problems, "problems": problems, "runs": rows})
     print("floor-check:", "PASS" if not problems else "FAIL", *problems, sep="\n  " if problems else " ")
     return 1 if problems else 0
 
@@ -155,9 +166,9 @@ def cmd_negative_check(a):
             undo = mutate() if mutate else None; r = run(*cmd); out = r.stdout + r.stderr
             ok = (r.returncode == 0) if want_rc == 0 else (r.returncode != 0 and needle in out)
             if undo: undo()
-            results.append(dict(case=label, exit=r.returncode, detected=ok, expected_text=needle)); 
+            results.append({"case": label, "exit": r.returncode, "detected": ok, "expected_text": needle})
             if not ok: problems.append(f"not detected: {label} (exit {r.returncode}): {out.strip()[-200:]}")
-    write("negative_check.json", dict(ok=not problems, problems=problems, cases=results))
+    write("negative_check.json", {"ok": not problems, "problems": problems, "cases": results})
     print("negative-check-m1:", "PASS" if not problems else "FAIL", *problems); return 1 if problems else 0
 
 
@@ -212,14 +223,14 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps"):
         if h not in m1: problems.append(f"docs/milestones/M1.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m1)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     for p in list(EVID.rglob("*")) + list(RUNS.rglob("*")):
         if p.is_file() and re.search(r"AIza[0-9A-Za-z_\-]{20,}|gsk_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_\-]{20,}", p.read_text(errors="ignore")): problems.append(f"credential-like string in {p.relative_to(ROOT)}")
     return finish(problems)
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m1:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

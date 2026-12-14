@@ -2,7 +2,20 @@
 (real CLIs, a real API server process started WITHOUT an access log, a real clamd, a client and staff over real HTTP), mutation-based negative check,
 verify. Subcommands: lifecycle | negative-check | verify. Offline: a private PostgreSQL on a unix socket, clamd on a unix socket, the API on 127.0.0.1.
 Every link token and access code is replaced by <token>/<code> in the transcript; verify checks that none survived."""
-import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -30,6 +43,7 @@ def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
     from clamav_support import Clamd
+
     from mdb import seed
     from mdb.pgharness import Cluster
     out, failures, steps, secrets_seen = [], [], [0], []
@@ -224,7 +238,7 @@ def cmd_lifecycle(a):
     leaked = [i for i, s in enumerate(secrets_seen) if s in log_text]
     out.append(f"\n\n# API server log: {len(log_text.splitlines())} lines; link tokens or access codes found in it: {len(leaked)}")
     if leaked: failures.append("a link token or access code reached the server log")
-    text = "# M3b lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, " + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
+    text = "# M3b lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, " + dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
     for s in secrets_seen: text = text.replace(s, "<code>" if len(s) == 8 else "<token>")
     for k, v in pw.items():
         if v in text: failures.append(f"the transcript contains the {k} secret")
@@ -232,13 +246,13 @@ def cmd_lifecycle(a):
     text = text.replace(str(c.sock), "<socket-dir>").replace(str(work), "<work-dir>")
     write("lifecycle_transcript.txt", text)
     shutil.rmtree(work, ignore_errors=True)
-    write("lifecycle.json", dict(ok=not failures, problems=failures, steps=steps[0]))
+    write("lifecycle.json", {"ok": not failures, "problems": failures, "steps": steps[0]})
     print(f"lifecycle: {'PASS' if not failures else 'FAIL'} ({steps[0]} steps)"); [print("  -", f) for f in failures]
     return 1 if failures else 0
 
 
 # ============================================================================================ negative check
-def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=None)
+def M(name, file, old, new, tests, expect): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect, "count": None}
 
 
 MG, CP, PV, SB, W, AP = "db/migrations/0006_links_previews.up.sql", "src/api/client_pages.py", "src/intake/preview.py", "src/intake/sandbox.py", "src/intake/worker.py", "src/api/app.py"
@@ -312,13 +326,13 @@ def cmd_negative_check(a):
     d = m2._copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M3B_NEG_ONLY")
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M3B_NEG_WORKERS", "4"))) as ex: results = list(ex.map(m2._run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m3b: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -374,7 +388,7 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps", "## Verified"):
         if h not in m3: problems.append(f"docs/milestones/M3b.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m3)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "ADR-009" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-009 is missing from docs/DECISIONS.md")
     risks = (ROOT / "docs/RISK_REGISTER.md").read_text()
     for r in ("R36", "R37", "R38"):
@@ -389,7 +403,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m3b:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

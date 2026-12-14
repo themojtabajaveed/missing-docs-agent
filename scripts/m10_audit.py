@@ -6,11 +6,25 @@
                   then purge. Synthetic data; no outbound connection; nothing is deployed. Writes lifecycle_transcript.txt.
   negative-check  plant defects one at a time in a copy of the tree; each must make a named test fail (with an unmutated control first)
   verify          check every deliverable and that the evidence says what M10 claims; scan the snapshot and the evidence for secrets"""
-import argparse, concurrent.futures as cf, json, os, pathlib, re, secrets, shutil, socket, subprocess, sys, threading, time
+import argparse
+import concurrent.futures as cf
+import json
+import os
+import pathlib
+import re
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
-import product  # noqa: E402
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(1, str(ROOT / "tests")); sys.path.insert(2, str(ROOT / "scripts"))
+import product
+
 EVID = ROOT / "artifacts" / "milestones" / "M10"
 JUNIT = {"public_junit.xml": 50, "public_db_junit.xml": 7, "public_ui_junit.xml": 6}
 MIN_MUTATIONS = 31
@@ -26,9 +40,13 @@ def write(name, data):
 
 
 def cmd_lifecycle(a):
-    import httpx, psycopg2, uvicorn
+    import httpx
     import mda_support as M
-    from public import app as P, pages
+    import psycopg2
+    import uvicorn
+
+    from public import app as P
+    from public import pages
     from public.settings import Settings
     out, failures, steps = [], [], [0]
     c = M.new_cluster()
@@ -136,7 +154,7 @@ def cmd_lifecycle(a):
     return 1 if failures else 0
 
 
-def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+def M(name, file, old, new, tests, expect): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect}
 
 
 AP, PG, PI, SE, LI, JS = ("src/public/" + f for f in ("app.py", "pages.py", "pilot.py", "settings.py", "limits.py", "../api/static/review/app.js"))
@@ -244,8 +262,8 @@ MUT = [
     M("sample: Reset keeps the decisions", JS, "    S.sandbox = {}; S.q = null; S.docs = {}; S.picked.clear();", "    S.q = null; S.docs = {}; S.picked.clear();", [TSB], ["reset_puts_it_back"]),
     M("sample: the known-limit case is not labelled in the queue", JS, 'h("span", { class: "chip limit", "data-known-limit": "", text: "Known limit" })', "null", [TSB], ["known_limit_case_is_labelled"]),
     M("sample: deadlines are counted against fixture periods", JS, "    for (const r of q.items) { r.due_date = null; r.due_rule = null; }\n", "", [TSB], ["no_deadline_is_counted"]),
-    M("sample: a case not built from its fixture", "scripts/sample_cases.py", '    return dict(docs=(CS.inv("p1", D(2026, 2, 3), status="needs_review"),))',
-      '    return dict(docs=(CS.inv("p1", D(2026, 2, 3)),))', [TSD], ["built_from_its_fixture"]),
+    M("sample: a case not built from its fixture", "scripts/sample_cases.py", '    return {"docs": (CS.inv("p1", D(2026, 2, 3), status="needs_review"),)}',
+      '    return {"docs": (CS.inv("p1", D(2026, 2, 3)),)}', [TSD], ["built_from_its_fixture"]),
     M("ui: Undo puts nothing back", JS, "    Object.assign(S, f); S.sel = 0; await queue(true);", "    S.sel = 0; await queue(true);", [TU], ["undo_is_offered"]),
     M("ui: the undo toast never goes away", JS, "S.toastTimer = setTimeout(() => toast(null), TOAST_MS);", "S.toastTimer = 0;", [TU], ["undo_is_offered"]),
     M("ui: an undo outlives the screen it was made on", JS, "    if (S.undo && S.undoAt !== location.hash) toast(null);\n", "", [TU], ["undo_is_offered"]),
@@ -260,13 +278,13 @@ def cmd_negative_check(a):
     d = m2._copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M10_NEG_ONLY")
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M10_NEG_WORKERS", "3"))) as ex: results = list(ex.map(m4._run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m10: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -315,7 +333,7 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## What is proven and what is not", "## Routes and behaviour", "## Security findings", "## Known gaps", "## Verified", "## Founder's next manual steps"):
         if h not in m10: problems.append(f"docs/milestones/M10.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+(.*?)\n## ", m10, re.S)                # the section up to the next heading (items may have sub-bullets)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     plain = re.sub(r"(?i)not (yet )?deployed|not production-ready|never (deployed|production)|no deployment|nothing (is|was) deployed|before (you )?deploy\w*|deploy(s|ed|ing)? (it )?(later|by hand)", "", m10)
     if re.search(r"(?i)\bis (now )?(live|deployed)\b|\bin production\b|\bproduction-ready\b", plain): problems.append("docs/milestones/M10.md claims a deployment or production readiness")
     if "ADR-016" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-016 is missing from docs/DECISIONS.md")
@@ -332,7 +350,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m10:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

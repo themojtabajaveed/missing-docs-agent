@@ -5,12 +5,14 @@ READ-ONLY endpoints over HTTP as the real database roles: GET /queue and GET /dr
 never for another practice, write nothing at all (every table's row count is unchanged), and report the proof chain of one exact message without
 claiming that opening is sending or that a report is a receipt."""
 import datetime as dt
-import pytest
+
 import intake_fixtures as X
-from api import queue as Q
-from test_drafts_api import world, fake, draft, approve, H, J, D, EMAIL, CID          # noqa: F401 (fixtures)
+import pytest
+from test_drafts_api import CID, EMAIL, D, H, J, approve, draft, fake, world  # fixtures
 from test_handoff_api import hand, report
 from test_isolation import TA, TB
+
+from api import queue as Q
 
 QURL = f"/v1/tenants/{TA}/queue"
 
@@ -98,7 +100,7 @@ def test_initials_and_the_sort_order():
 
 
 def test_age_counts_from_the_event_that_started_the_state():
-    now = dt.datetime(2026, 10, 13, 12, tzinfo=dt.timezone.utc)
+    now = dt.datetime(2026, 10, 13, 12, tzinfo=dt.UTC)
     ago = lambda d: now - dt.timedelta(days=d, hours=1)
     ev = {"job_created": ago(30), "document": ago(5), "latest_upload": ago(2), "draft_created": ago(4), "approved": ago(3), "first_opened": ago(9),
           "last_report": ago(1), "last_activity": ago(0)}
@@ -154,7 +156,7 @@ def test_the_queue_follows_a_job_through_every_lane_on_the_real_api(world):
 
 
 def test_a_document_that_needs_a_person_is_the_exception_shown(env, world, fake):
-    api, jid, c = world
+    api, jid, _c = world
     assert api.post(f"/v1/tenants/{TA}/clients/{CID}/aliases", headers=H("admin"), json={"alias": "Fenwick Bakery Ltd"}).status_code == 201
     lines = ["ACME SUPPLIES LTD", "Invoice date: 14 December 2025", "Billed to: Fenwick Bakery Ltd", "Total due: £80.00"]
     assert api.post(J(jid, "/uploads"), params={"filename": "invoice-dec.pdf"}, headers=H(), content=X.text_pdf([lines])).status_code == 202
@@ -185,7 +187,7 @@ def shift(env, table, row_id, days):
 
 
 def test_the_two_views_write_nothing_and_any_member_may_read_them(env, world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid); approve(api, d); hand(api, d)
     before = counts(env)
     for who in ("reviewer", "admin", "readonly"):
@@ -195,7 +197,7 @@ def test_the_two_views_write_nothing_and_any_member_may_read_them(env, world):
 
 
 def test_another_practice_and_a_stranger_see_nothing(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
     assert api.get(f"/v1/tenants/{TB}/queue", headers=H()).status_code == 404
     assert api.get(f"/v1/tenants/{TB}/drafts/{d['id']}/proof-chain", headers=H()).status_code == 404
@@ -206,7 +208,7 @@ def test_another_practice_and_a_stranger_see_nothing(world):
 
 
 def test_the_proof_chain_of_one_exact_message(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
     ch = api.get(D(d["id"], "/proof-chain"), headers=H()).json()
     assert [s["step"] for s in ch["steps"]] == ["draft", "approved", "opened", "reported_sent"] and ch["sent_by_system"] is False
@@ -229,7 +231,7 @@ def test_the_proof_chain_of_one_exact_message(world):
 
 
 def test_an_edit_breaks_the_chain_back_to_a_new_draft(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid); approve(api, d)
     v2 = api.post(D(d["id"], "/versions"), headers=H(), json={"version": d["version"], "subject": d["subject"], "body": d["body"] + "\nThanks again."})
     assert v2.status_code == 201, v2.text

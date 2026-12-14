@@ -1,6 +1,10 @@
 """Strict validation of a model's extraction reply. A reply that fails here is a FAILURE with a reason, never a silently skipped or guessed document."""
-import datetime as dt, json, math, re
+import datetime as dt
+import json
+import math
+import re
 from dataclasses import dataclass
+
 from prompt import DOC_TYPES
 
 REQUIRED_KEYS = ("doc_type", "date", "total", "counterparty")

@@ -1,6 +1,12 @@
-import sys, json, pathlib
-ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src")); sys.path.insert(0, str(ROOT / "src" / "checklist"))
-import pipeline, engine
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(0, str(ROOT / "src" / "checklist"))
+import engine
+
+import pipeline
+
 
 def test_pipeline_matches_ground_truth_checklist():
     """With the clean-text baseline extractor, the full pipeline must reach the same verdicts as the ground-truth run."""

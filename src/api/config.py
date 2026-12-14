@@ -1,5 +1,7 @@
 """Runtime settings, read once from the environment. Secrets are never printed: repr() and error messages name variables, not values."""
-import dataclasses, os, pathlib
+import dataclasses
+import os
+import pathlib
 
 
 class ConfigError(RuntimeError): pass

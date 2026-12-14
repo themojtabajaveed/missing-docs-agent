@@ -1,10 +1,17 @@
 """Datasets, manifests, input pre-flight and output schema. Offline. Run: make eval-metrics-test"""
-import copy, json, pathlib, shutil, sys
+import copy
+import json
+import pathlib
+import shutil
+import sys
+
 import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 import evalkit_support as S
-from evalkit import inputs, manifest, schema
 import generate_eval_sets as G
+
+from evalkit import inputs, manifest, schema
 
 ROOT = S.ROOT
 NAMES = ("regression_v1", "dev_v1", "heldout_v1")
@@ -51,8 +58,8 @@ def test_required_input_variety_is_present(ms, name):
     assert max(d["pages"] for d in docs if d["modality"] == "pdf") > 1                  # multipage
     assert any(d["category"] == "pdf_scanned" and d["modality"] == "pdf" for d in docs)
     lab = [d["labels"] for d in docs if d["expected_outcome"] == "extract"]
-    assert any(l["date"] is None and l["issue"] == "none" for l in lab) and any(l["total"] is None and l["issue"] == "none" for l in lab)
-    assert {l["issue"] for l in lab} == set(manifest.ISSUES)
+    assert any(entry["date"] is None and entry["issue"] == "none" for entry in lab) and any(entry["total"] is None and entry["issue"] == "none" for entry in lab)
+    assert {entry["issue"] for entry in lab} == set(manifest.ISSUES)
     assert any(d["flags"].get("ambiguous_fields") == ["date"] for d in docs)
     reasons = {d["unsupported_reason"] for d in docs if d["expected_outcome"] == "unsupported"}
     assert {"corrupt_file", "unsupported_type", "encrypted_pdf", "too_many_pages"} <= reasons
@@ -93,7 +100,7 @@ def test_generator_reproduces_labels_text_and_pdf_bytes(ms, tmp_path):
     for key, name in (("dev", "dev_v1"), ("heldout", "heldout_v1")):
         fresh = G.build_split(key, tmp_path); old = ms[name]
         assert len(fresh["docs"]) == len(old["docs"])
-        for a, b in zip(fresh["docs"], old["docs"]):
+        for a, b in zip(fresh["docs"], old["docs"], strict=False):
             assert {k: a.get(k) for k in ("id", "path", "category", "expected_outcome", "labels", "flags", "review", "unsupported_reason", "counterparty_printed")} == \
                    {k: b.get(k) for k in ("id", "path", "category", "expected_outcome", "labels", "flags", "review", "unsupported_reason", "counterparty_printed")}
             if a["format"] in ("txt", "pdf", "docx"): assert a["sha256"] == b["sha256"], a["path"]

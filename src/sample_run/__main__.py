@@ -1,8 +1,13 @@
 """PYTHONPATH=src python -m sample_run --checklist DEFINITION.yaml --documents FOLDER --out REPORT.html [--as-of YYYY-MM-DD]
 
 Exit codes: 0 the report was written; 2 the run was refused (each reason is printed, and no report is written); 1 something else failed."""
-import argparse, datetime as dt, pathlib, sys
+import argparse
+import datetime as dt
+import pathlib
+import sys
+
 from intake.sandbox import SandboxError
+
 from . import report, run
 
 

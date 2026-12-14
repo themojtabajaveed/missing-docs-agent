@@ -7,7 +7,8 @@ What it can detect (it cannot prove a file is fictional; a person checks that be
   iban            a UK IBAN, GB plus two check digits, a four-letter bank code and fourteen digits (spaces allowed)
 A date written 01-04-26 has the shape of a sort code and an eight-digit reference has the shape of an account number: write dates in full
 (1 April 2026) and shorten references in the examples. A refusal is never silenced; it is fixed in the file."""
-import dataclasses, re
+import dataclasses
+import re
 
 PATTERNS = (
     ("sort_code", re.compile(r"(?<![\d-])\d{2}([- ])\d{2}\1\d{2}(?![\d-])")),

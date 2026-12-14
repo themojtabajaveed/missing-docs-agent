@@ -1,7 +1,10 @@
 """Intake format validation (src/intake/formats.py), by content only. Part of: make test-intake. No database, no network."""
-import csv, io
-import pytest
+import csv
+import io
+
 import intake_fixtures as X
+import pytest
+
 from intake import formats as F
 from intake.csvsafe import safe_intake_cell
 
@@ -30,14 +33,14 @@ def test_type_is_decided_by_content_not_by_name_or_declared_type():
 
 
 def test_released_csv_has_every_formula_cell_neutralised_and_nothing_else_changed():
-    data = dict((n, f) for n, f, *_ in X.FIXTURES)["csv_with_formula_cells"]()
+    data = {n: f for n, f, *_ in X.FIXTURES}["csv_with_formula_cells"]()
     v = F.inspect(data)
     assert v.ok and v.formula_cells == 3
     out = list(csv.reader(io.StringIO(F.release(v, data).decode())))
     src = list(csv.reader(io.StringIO(data.decode())))
     assert [len(r) for r in out] == [len(r) for r in src]
-    for a, b in zip(out, src):
-        for x, y in zip(a, b): assert x == safe_intake_cell(y) and not x.startswith(("=", "+", "@"))
+    for a, b in zip(out, src, strict=False):
+        for x, y in zip(a, b, strict=False): assert x == safe_intake_cell(y) and not x.startswith(("=", "+", "@"))
 
 
 def test_pdf_png_jpeg_and_formula_free_csv_are_released_byte_for_byte():

@@ -17,14 +17,15 @@ Passwords come from the environment (MDA_AUTHENTICATOR_PASSWORD, MDA_SERVICE_PAS
   mda_linkdef        NOLOGIN; owns the link functions (resolve, unlock, add upload, status) with narrow column grants
   mda_review         NOLOGIN; owns the extraction review function (corrections and confirmations, checked against the version the reviewer saw)
 None is a superuser, none has BYPASSRLS, none can create roles or databases."""
-import os, sys
-import psycopg2
+import os
+import sys
+
 from psycopg2 import sql
 
 LOGIN_ROLES = ("mda_authenticator", "mda_service")
 NOLOGIN_ROLES = ("mda_authenticated", "mda_anon", "mda_policy", "mda_audit", "mda_queue", "mda_link", "mda_linkdef", "mda_review")
 OWNER = "mda_owner"
-ALL_ROLES = (OWNER,) + LOGIN_ROLES + NOLOGIN_ROLES
+ALL_ROLES = (OWNER, *LOGIN_ROLES, *NOLOGIN_ROLES)
 MIN_PASSWORD = 24
 ENV_VARS = {"mda_authenticator": "MDA_AUTHENTICATOR_PASSWORD", "mda_service": "MDA_SERVICE_PASSWORD"}
 IGNORED_ENV = ("MDA_OWNER_PASSWORD",)          # an owner login was once optional; it no longer exists, so the variable is reported and ignored

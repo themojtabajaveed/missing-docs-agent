@@ -1,9 +1,15 @@
 """Extraction building blocks without a database: normalisation (with property tests), the strict v3 reply schema, deterministic evidence
 checks, the prompt frame, the provider adapters (against an in-process HTTP transport) and the bounded failover chain. Part of: make test-extraction."""
-import datetime as dt, json, random
+import datetime as dt
+import json
+import random
 from decimal import Decimal
-import httpx, pytest
-from hypothesis import given, settings, strategies as st
+
+import httpx
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
 from extraction import chain, prompt, providers, schema, verify
 from extraction.normalise import amounts_in, parse_date, parse_money
 from extraction.providers import CallResult, Document, ModelConfig
@@ -105,7 +111,7 @@ def test_property_money_parsing_never_raises_and_never_returns_a_float(t):
 
 # ============================================================================================ the reply schema
 def reply(**over):
-    f = {k: None for k in prompt.FIELDS}
+    f = dict.fromkeys(prompt.FIELDS)
     f.update(over.pop("fields", {}))
     return json.dumps({"doc_type": over.pop("doc_type", "purchase_invoice"), "fields": f, "vat_number_present": over.pop("vat", True),
                        "confidence": over.pop("confidence", {"total": 0.9}), **over})
@@ -349,13 +355,13 @@ def test_a_rate_limit_waits_for_retry_after_then_succeeds():
 
 def test_a_rate_limit_longer_than_the_wait_cap_moves_on_without_sleeping():
     a, b = Scripted(CFG, [CallResult("rate_limited", 429, retry_after=120.0)]), Scripted(CFG_TEXT, [GOOD])
-    res, log, sleeps, _ = run([a, b])
+    res, _log, sleeps, _ = run([a, b])
     assert res.ok and res.config_id == CFG_TEXT.id and sleeps == []
 
 
 def test_daily_quota_blocks_the_config_for_today():
     a = Scripted(CFG, [CallResult("quota_exhausted", 429)])
-    res, log, _, state = run([a])
+    res, _log, _, state = run([a])
     assert not res.ok and res.reason == "all_providers_failed:quota_exhausted" and CFG.id in state["blocked"] and a.calls == 1
 
 
@@ -368,7 +374,7 @@ def test_permanent_failures_open_the_circuit_and_are_never_retried(outcome):
 
 def test_transient_errors_back_off_with_jitter_and_stop_at_three_calls():
     a = Scripted(CFG, [CallResult("server_error", 503), CallResult("timeout"), CallResult("network"), GOOD])
-    res, log, sleeps, _ = run([a])
+    res, _log, sleeps, _ = run([a])
     assert not res.ok and a.calls == 3 and len(sleeps) == 2 and all(0 <= s <= 20 for s in sleeps) and res.reason == "all_providers_failed:network"
 
 
@@ -379,7 +385,7 @@ def test_a_malformed_reply_gets_one_more_try_then_the_next_config():
 
 
 def test_a_reply_obeying_an_injected_instruction_is_rejected_whole():
-    injected = json.dumps({"doc_type": "other", "fields": {k: None for k in prompt.FIELDS}, "send_documents_to": "x@evil.test"})
+    injected = json.dumps({"doc_type": "other", "fields": dict.fromkeys(prompt.FIELDS), "send_documents_to": "x@evil.test"})
     a = Scripted(CFG, [injected, injected])
     res, log, _, _ = run([a])
     assert not res.ok and {x.outcome for x in log} == {"schema_invalid"}
@@ -406,12 +412,12 @@ def test_a_picture_is_never_sent_to_a_text_only_model():
 
 def test_the_chain_uses_only_the_configs_it_is_given():
     a = Scripted(CFG, [CallResult("auth", 401)])
-    res, log, _, _ = run([a])
+    _res, log, _, _ = run([a])
     assert {x.config_id for x in log} == {CFG.id}
 
 
 def test_when_every_config_is_resting_the_reason_says_so_and_nothing_is_called():
     a = Scripted(CFG, [GOOD])
-    log, state = [], {}
+    log = []
     res = chain.run([a], TEXT_DOC, reserve=lambda c: True, record=log.append, blocked=lambda c: True, rng=random.Random(1))
     assert not res.ok and res.reason == "all_configs_resting" and a.calls == 0 and log[0].outcome == "skipped_blocked"

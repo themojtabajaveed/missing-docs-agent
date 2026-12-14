@@ -3,11 +3,13 @@
 Every demo screen (review queue, clients, chase drafts, history, evidence review, chase draft) shows a visible label that starts "Sample data",
 the chase draft's checklist source card carries its own short "Sample data" label, the proof chain keeps its "(SYNTHETIC)" names after an
 approval, and no screen scrolls sideways. The label comes from app.js (sampleLabel) and appears only in the public demo."""
-import json, pathlib
+import json
+import pathlib
+
 import pytest
-from test_sample_demo_browser import public                                       # noqa: F401 (fixture)
-from test_staff_ui_browser import browser, no_sideways                           # noqa: F401 (fixtures)
 from test_handoff_ui_browser import guarded
+from test_sample_demo_browser import public  # fixture
+from test_staff_ui_browser import browser, no_sideways  # fixtures
 from test_upload_page_browser import WIDTHS
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

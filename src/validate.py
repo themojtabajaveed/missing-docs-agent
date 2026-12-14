@@ -1,5 +1,7 @@
 """Rule-based checks on an extraction. Deterministic; the AI only reads, these decide what to flag."""
 import re
+
+
 def norm(s): return re.sub(r"[^a-z0-9]", "", (s or "").lower().replace("(synthetic)", "").replace("(syn)", ""))
 def issues(ext, client_name, period):
     """ext: extraction dict. period: (start_iso, end_iso). Returns one of none|wrong_year|wrong_client|not_a_business_doc (first match wins)."""

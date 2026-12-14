@@ -1,9 +1,21 @@
 """Runner: hand every manifest document to a provider, record exactly what happened to each one, then score from that record.
 Nothing is skipped silently: unsupported inputs, provider limits, timeouts, HTTP errors, malformed JSON and schema violations each become a row with a reason.
 A run directory is written once and never overwritten: raw.jsonl (per-document record), run.json (what was run), report.json / report.md (scores)."""
-import datetime as dt, hashlib, json, os, pathlib, platform, re, subprocess, sys, time
+import datetime as dt
+import hashlib
+import json
+import os
+import pathlib
+import platform
+import re
+import subprocess
+import sys
+import time
+
+import prompt
+import providers
+
 from . import ROOT, inputs, ledger, manifest, metrics
-import prompt, providers
 
 RUNS = ROOT / "evals" / "m1" / "runs"
 THRESHOLDS = ROOT / "evals" / "m1" / "thresholds.json"
@@ -66,7 +78,7 @@ def build_provider(spec, m):
         from .oracle import Oracle
         return Oracle(m)
     try: return providers.get_chain(spec)
-    except KeyError as e: raise SystemExit(f"missing credential: environment variable {e.args[0]} is not set (name only; values are never printed)")
+    except KeyError as e: raise SystemExit(f"missing credential: environment variable {e.args[0]} is not set (name only; values are never printed)") from e
 
 
 def _reset_usage(provider):
@@ -78,8 +90,8 @@ def _reset_usage(provider):
 def run_one(d, provider, root, live_sleep=0.0):
     data = (pathlib.Path(root) / d["path"]).read_bytes()
     pf = inputs.check_bytes(data)
-    row = dict(id=d["id"], call=None, preflight=dict(ok=pf.ok, modality=pf.modality, mime=pf.mime, pages=pf.pages, reason=pf.reason, detail=pf.detail),
-               sent_sha256=None, bytes_sent=None, mime_sent=None, raw_reply=None, error=None, latency_ms=None, usage=None, events=[], provider_used=None)
+    row = {"id": d["id"], "call": None, "preflight": {"ok": pf.ok, "modality": pf.modality, "mime": pf.mime, "pages": pf.pages, "reason": pf.reason, "detail": pf.detail},
+               "sent_sha256": None, "bytes_sent": None, "mime_sent": None, "raw_reply": None, "error": None, "latency_ms": None, "usage": None, "events": [], "provider_used": None}
     if not pf.ok: row["call"] = "preflight_refused"; return row
     if pf.modality == "text": text, image, mime = data.decode("utf-8"), None, None; sent = text.encode("utf-8")
     else: text, image, mime, sent = IMAGE_PROMPT, data, pf.mime, data
@@ -109,18 +121,18 @@ def _git():
         sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
         ignore = [f":(exclude){x}" for x in ("artifacts", "evals/m1/runs", "evals/m1/snapshots", "evals/m1/heldout_ledger.json", "evals/m1/legacy_eval_hashes.json")]   # generated evidence is not code
         dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", ".", *ignore], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip())
-        return dict(commit=sha, dirty=dirty)
-    except Exception: return dict(commit=None, dirty=None)
+        return {"commit": sha, "dirty": dirty}
+    except Exception: return {"commit": None, "dirty": None}
 
 
 def make_meta(m, dataset_path, spec, kind, provider, run_id, tau, tau_source, final, repeat_reason):
-    return dict(run_id=run_id, created_utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), evidence_kind=kind,
-                provider_spec=spec, provider_name=provider.name, model_ids=getattr(provider, "model", None),
-                prompt=dict(version=prompt.PROMPT_VERSION, system_sha256=PROMPT_SHA256),
-                dataset=dict(name=m["name"], split=m["split"], manifest_path=str(dataset_path), manifest_version=m["manifest_version"], content_sha256=m["content_sha256"],
-                             samples=len(m["docs"]), client=m["client"], period=m["period"], label_provenance=m["label_provenance"], synthetic=m["synthetic"]),
-                threshold=dict(auto_accept_min_confidence=tau, source=tau_source), final=final, repeat_reason=repeat_reason,
-                code=_git(), python=platform.python_version())
+    return {"run_id": run_id, "created_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "evidence_kind": kind,
+                "provider_spec": spec, "provider_name": provider.name, "model_ids": getattr(provider, "model", None),
+                "prompt": {"version": prompt.PROMPT_VERSION, "system_sha256": PROMPT_SHA256},
+                "dataset": {"name": m["name"], "split": m["split"], "manifest_path": str(dataset_path), "manifest_version": m["manifest_version"], "content_sha256": m["content_sha256"],
+                             "samples": len(m["docs"]), "client": m["client"], "period": m["period"], "label_provenance": m["label_provenance"], "synthetic": m["synthetic"]},
+                "threshold": {"auto_accept_min_confidence": tau, "source": tau_source}, "final": final, "repeat_reason": repeat_reason,
+                "code": _git(), "python": platform.python_version()}
 
 
 def check_live_dataset(m, dataset_path):
@@ -175,13 +187,13 @@ def run(m, dataset_path, provider, spec, kind, run_id, out_dir=None, root=ROOT, 
             if kind == "live" and i % 10 == 0: log(f"  {i}/{len(m['docs'])} documents")
     if v3: meta.update(v3mod().meta_extra(provider))
     (run_dir / "run.json").write_text(json.dumps(meta, indent=1, sort_keys=True) + "\n")
-    rep = dict(meta=meta, metrics=metrics.score(m, rows, tau, prices))
+    rep = {"meta": meta, "metrics": metrics.score(m, rows, tau, prices)}
     (run_dir / "report.json").write_text(json.dumps(rep, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
     (run_dir / "report.md").write_text(report_mod.to_markdown(rep))
     if final:
         mt = rep["metrics"]
         ledger.record(ledger_path, ledger.entry(run_id, m["content_sha256"], spec, meta["model_ids"], psha, kind, repeat_reason, prev,
-                                               dict(all_fields_end_to_end=mt["all_fields"]["end_to_end"], coverage=mt["processing_coverage"]["rate"], samples=len(m["docs"]))))
+                                               {"all_fields_end_to_end": mt["all_fields"]["end_to_end"], "coverage": mt["processing_coverage"]["rate"], "samples": len(m["docs"])}))
     return rep
 
 
@@ -201,7 +213,7 @@ def rescore(run_dir, root=ROOT):
         m = manifest.load(old) if old.is_file() else None
         if m is None or manifest.content_sha256(m["docs"]) != meta["dataset"]["content_sha256"]:
             return False, "the manifest changed since this run was made (content_sha256 differs, and no archived manifest has the run's hash)"
-    rows = [json.loads(l) for l in (run_dir / "raw.jsonl").read_text().splitlines() if l.strip()]
+    rows = [json.loads(line) for line in (run_dir / "raw.jsonl").read_text().splitlines() if line.strip()]
     fresh = metrics.score(m, rows, meta["threshold"]["auto_accept_min_confidence"], meta.get("prices"))
     if json.loads(json.dumps(fresh, sort_keys=True)) == json.loads(json.dumps(stored["metrics"], sort_keys=True)): return True, f"IDENTICAL: metrics recomputed from {len(rows)} raw rows equal the stored report"
     diff = [k for k in fresh if json.loads(json.dumps(fresh[k], sort_keys=True)) != json.loads(json.dumps(stored["metrics"].get(k), sort_keys=True))]

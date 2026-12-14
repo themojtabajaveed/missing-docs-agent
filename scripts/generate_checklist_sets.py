@@ -8,14 +8,20 @@ unanswered ('unknown'). For a bank-statement item 'present' means valid statemen
 
   python scripts/generate_checklist_sets.py            write data/checklist_eval/{dev_v1,heldout_v1}.json (refuses to change a frozen set)
   python scripts/generate_checklist_sets.py --freeze   (re)write data/checklist_eval/FROZEN.json"""
-import argparse, datetime as dt, hashlib, json, pathlib, random, sys
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-from requirements import periods as P                                                                     # noqa: E402
-from requirements.engine import slug                                                                      # noqa: E402
+import argparse
+import datetime as dt
+import hashlib
+import json
+import pathlib
+import random
+import sys
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src"))
+from requirements import periods as P
+from requirements.engine import slug
 
 OUT = ROOT / "data" / "checklist_eval"
-SETS = {"dev_v1": dict(seed=51001, jobs=40), "heldout_v1": dict(seed=51002, jobs=120)}
+SETS = {"dev_v1": {"seed": 51001, "jobs": 40}, "heldout_v1": {"seed": 51002, "jobs": 120}}
 CLIENTS = ["Marlowe Trading Ltd (SYN)", "Ashdown Bakery Ltd (SYN)", "Kestrel Joinery (SYN)", "Pemberton & Rye Ltd (SYN)", "Quarry Lane Dental (SYN)"]
 OTHERS = ["Ridgeway Plumbing Ltd (SYN)", "Orchard Lane Cafe Ltd (SYN)", "Bramwell Print Ltd (SYN)"]
 SUPPLIERS = ["Halden Tools (SYN)", "Corvin Stationery (SYN)", "Greystone Telecom (SYN)"]
@@ -62,7 +68,7 @@ def noisy(t, r, stats):
 
 
 class Gen:
-    def __init__(self, seed): self.r = random.Random(seed); self.n = 0; self.stats = {k: 0 for k in ("failed_read", "type_swap_same_item", "type_other", "name_damaged", "date_unchecked", "date_ambiguous", "checked_but_wrong", "name_unchecked")}
+    def __init__(self, seed): self.r = random.Random(seed); self.n = 0; self.stats = dict.fromkeys(("failed_read", "type_swap_same_item", "type_other", "name_damaged", "date_unchecked", "date_ambiguous", "checked_but_wrong", "name_unchecked"), 0)
 
     def doc(self, truth, valid_for, upload="clean"):
         self.n += 1
@@ -92,7 +98,7 @@ class Gen:
         if sch < 0.85: facts["vat_scheme"] = "standard" if sch < 0.7 else "flat_rate"
         # ---- bank statements, per account
         units = [f"bank_statements@{slug(a)}" for a in accounts] if "bank_accounts" in facts else ["bank_statements"]
-        for u, acct in zip(units, accounts):
+        for u, acct in zip(units, accounts, strict=False):
             pattern = r.choice(["full_one", "full_monthly", "missing_month", "day_gap", "none", "overlap", "out_only", "wrong_client_only"])
             ranges, valid = [], True
             months = [P.Range(P.add_months(p.start, k), P.month_end(P.add_months(p.start, k))) for k in range(3)]

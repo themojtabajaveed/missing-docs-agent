@@ -4,8 +4,10 @@ third party, nothing fetched from another origin. Data comes only from the JSON 
 sessionStorage). Every string from a document or a client is inserted as text. Nothing here sends a message: an approved chase is handed to the
 accountant, who sends it from their own mailbox. The M6 staff screen (/staff) stays as the fallback."""
 import pathlib
+
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, Response
+
 from .shells import fill
 
 HERE = pathlib.Path(__file__).resolve().parent / "static" / "review"

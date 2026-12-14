@@ -5,7 +5,9 @@ issuer is the business on the "From" / "Supplier" line (or the bank); the counte
 customer billed on a sales invoice, never the issuer. The reply then goes through the product's strict parser
 (extraction.schema.parse) and verifier (extraction.verify.check), which decide whether each value is verified against the document's words.
 A value it cannot find is null, and a document whose kind it cannot tell is "other": both go to a person. It never guesses."""
-import json, re
+import json
+import re
+
 from extraction.prompt import FIELDS
 from requirements import names
 

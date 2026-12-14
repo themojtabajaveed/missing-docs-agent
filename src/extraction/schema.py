@@ -1,7 +1,10 @@
 """Strict parse of a v3 reply. Anything outside the contract is a FAILURE with a reason (malformed_json | not_an_object | schema_invalid),
 never a partly-used reply: unknown keys (a model obeying an injected instruction tends to add some), wrong types, oversize text, pages
 outside the document, a quote that does not contain its text."""
-import dataclasses, json, math
+import dataclasses
+import json
+import math
+
 from .prompt import DOC_TYPES, FIELDS
 
 MAX_TEXT, MAX_QUOTE, MAX_REPLY = 200, 400, 64 * 1024

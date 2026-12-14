@@ -2,11 +2,12 @@
 Only the intake worker opens quarantined bytes, and only to scan them and hand them to the sandbox (tests/test_static_guards.py enforces both)."""
 import uuid
 from collections.abc import Callable
+
 from mdb.store import ObjectStore
 
 
 class QuarantineWriter:
-    __slots__ = ("_put", "_delete")
+    __slots__ = ("_delete", "_put")
     _put: Callable[[uuid.UUID, uuid.UUID, bytes], str]
     _delete: Callable[[uuid.UUID, uuid.UUID], None]
 

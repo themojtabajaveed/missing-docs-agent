@@ -7,9 +7,17 @@
   list-configs     every config, approved or retired, with its evidence
   retire-config    retire one (final; tenants' policies stop using it at once)
   health           the extraction queue: counts per state, the oldest due job, expired leases (no names, no content)"""
-import argparse, hashlib, json, pathlib, sys, uuid
+import argparse
+import hashlib
+import json
+import pathlib
+import sys
+import uuid
+
 import psycopg2
+
 from mdb.session import SYSTEM_PRINCIPAL, Identity, transaction
+
 from . import prompt
 
 
@@ -59,7 +67,7 @@ def list_configs(svc_conn) -> list[dict]:
         cur.execute("""SELECT id, provider, model_id, key_env, prompt_version, schema_version, purpose, status, eval_run_id, test_endpoint, approved_by, created_at, retired_at
                        FROM mda.model_configs ORDER BY created_at""")
         cols = [d.name for d in cur.description]
-        return [dict(zip(cols, r)) for r in cur.fetchall()]
+        return [dict(zip(cols, r, strict=False)) for r in cur.fetchall()]
 
 
 def retire_config(svc_conn, config_id: uuid.UUID) -> dict:
@@ -98,7 +106,7 @@ def main(argv=None) -> int:
         elif a.cmd == "list-configs": out = list_configs(conn)
         elif a.cmd == "retire-config":
             try: cid = uuid.UUID(a.id)
-            except ValueError: raise OpsError("--id must be a UUID")
+            except ValueError as exc: raise OpsError("--id must be a UUID") from exc
             out = retire_config(conn, cid)
         else: out = health(conn)
     except OpsError as e:

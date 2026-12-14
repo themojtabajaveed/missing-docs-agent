@@ -13,32 +13,39 @@ A test can script the next answers (`FakeProvider.script`) with:
   ("truncate",)                           send half a JSON body and close
 Every request is kept in `requests` (path, headers without the key value, parsed body) for assertions.
 Run standalone:  python tests/fake_provider.py --port 0   (prints the port; script with --script JSON)."""
-import argparse, http.server, json, re, socket, sys, threading, time
+import argparse
+import http.server
+import json
+import re
+import socket
+import sys
+import threading
+import time
 
 MODEL_IN_PATH = re.compile(r"/models/([^:/]+):generateContent$")
 
 
 def reader_reply(user_text: str, has_file: bool) -> dict:
-    fields = {k: None for k in ("document_date", "total", "counterparty", "issuer", "addressed_to", "period_start", "period_end")}
+    fields = dict.fromkeys(("document_date", "total", "counterparty", "issuer", "addressed_to", "period_start", "period_end"))
     pages = re.split(r"^=== Page (\d+) ===$", user_text, flags=re.M)
     by_page = [(int(pages[i]), pages[i + 1]) for i in range(1, len(pages) - 1, 2)] if len(pages) > 1 else []
     doc_type = "other"
     for no, text in by_page:
-        lines = [l.strip() for l in text.strip().splitlines() if l.strip() and not l.startswith("<<<")]
+        lines = [line.strip() for line in text.strip().splitlines() if line.strip() and not line.startswith("<<<")]
         first = lines[1] if lines and "," in lines[0] and len(lines) > 1 else lines[0] if lines else ""        # skip a CSV header line
         if no == 1 and first and fields["counterparty"] is None and not re.search(r"\d|,", first): fields["counterparty"] = {"text": first, "page": no, "quote": first}
-        for l in lines:
-            low = l.lower()
-            m = re.match(r"(?:invoice date|date|receipt date|statement date)\s*[:,]\s*(.+)$", l, re.I)
-            if m and fields["document_date"] is None: fields["document_date"] = {"text": m[1].strip(), "page": no, "quote": l}
-            m = re.match(r"(?:total due|total|amount due|balance)\s*[:,]\s*(.+)$", l, re.I)
-            if m and fields["total"] is None: fields["total"] = {"text": m[1].strip(), "page": no, "quote": l}
-            m = re.match(r"(?:supplier|from)\s*:\s*(.+)$", l, re.I)
-            if m and fields["issuer"] is None: fields["issuer"] = {"text": m[1].strip(), "page": no, "quote": l}
-            m = re.match(r"billed to\s*:\s*(.+)$", l, re.I)
-            if m and fields["addressed_to"] is None: fields["addressed_to"] = {"text": m[1].strip(), "page": no, "quote": l}
-            m = re.match(r"statement period\s*[:,]?\s*(.+?) to (.+)$", l, re.I)
-            if m: fields["period_start"] = {"text": m[1].strip(), "page": no, "quote": l}; fields["period_end"] = {"text": m[2].strip(), "page": no, "quote": l}
+        for line in lines:
+            low = line.lower()
+            m = re.match(r"(?:invoice date|date|receipt date|statement date)\s*[:,]\s*(.+)$", line, re.I)
+            if m and fields["document_date"] is None: fields["document_date"] = {"text": m[1].strip(), "page": no, "quote": line}
+            m = re.match(r"(?:total due|total|amount due|balance)\s*[:,]\s*(.+)$", line, re.I)
+            if m and fields["total"] is None: fields["total"] = {"text": m[1].strip(), "page": no, "quote": line}
+            m = re.match(r"(?:supplier|from)\s*:\s*(.+)$", line, re.I)
+            if m and fields["issuer"] is None: fields["issuer"] = {"text": m[1].strip(), "page": no, "quote": line}
+            m = re.match(r"billed to\s*:\s*(.+)$", line, re.I)
+            if m and fields["addressed_to"] is None: fields["addressed_to"] = {"text": m[1].strip(), "page": no, "quote": line}
+            m = re.match(r"statement period\s*[:,]?\s*(.+?) to (.+)$", line, re.I)
+            if m: fields["period_start"] = {"text": m[1].strip(), "page": no, "quote": line}; fields["period_end"] = {"text": m[2].strip(), "page": no, "quote": line}
             if "invoice" in low and doc_type == "other": doc_type = "purchase_invoice"
             if "statement" in low: doc_type = "bank_statement"
             if "receipt" in low and doc_type == "other": doc_type = "purchase_receipt"
@@ -53,7 +60,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
     def do_POST(self):
-        srv: "FakeProvider" = self.server.owner
+        srv: FakeProvider = self.server.owner
         n = int(self.headers.get("content-length") or 0)
         raw = self.rfile.read(n)
         try: body = json.loads(raw)

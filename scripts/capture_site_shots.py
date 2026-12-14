@@ -7,7 +7,14 @@ instance per state that needs different settings (open form, closed form, a fail
 drives Chromium through: landing, demo queue / clients / evidence review / chase draft / waking up, pilot form (empty, errors, thanks,
 failure, closed), privacy, 404, 429, 500 and 503. Nothing leaves the machine; every request to another host is refused. --src points at
 another checkout's src/ (used to capture the BEFORE state from the M10 branch with this same script)."""
-import argparse, itertools, json, pathlib, socket, sys, threading, time
+import argparse
+import itertools
+import json
+import pathlib
+import socket
+import sys
+import threading
+import time
 
 WIDTHS = {"390": {"width": 390, "height": 844}, "1024": {"width": 1024, "height": 768}, "1280": {"width": 1280, "height": 900}, "1440": {"width": 1440, "height": 900}}
 
@@ -19,7 +26,9 @@ def main(argv=None) -> int:
     sys.path.insert(0, a.src)
     import uvicorn
     from playwright.sync_api import sync_playwright
-    from public import app as P, pages
+
+    from public import app as P
+    from public import pages
     from public.settings import Settings
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     snap = json.loads((pathlib.Path(a.src) / "public" / "demo_snapshot" / "index.json").read_text())
@@ -36,8 +45,8 @@ def main(argv=None) -> int:
     servers = []
 
     def serve(store=None, **kw):
-        base = dict(database_url="postgresql://capture.invalid/db", operator_name="Example Operator (capture)", contact_email="privacy@example.test",
-                    form_secret=b"c" * 32, pages_burst=5000, pages_per_minute=60000, per_ip_pilot_per_hour=1000)
+        base = {"database_url": "postgresql://capture.invalid/db", "operator_name": "Example Operator (capture)", "contact_email": "privacy@example.test",
+                    "form_secret": b"c" * 32, "pages_burst": 5000, "pages_per_minute": 60000, "per_ip_pilot_per_hour": 1000}
         ticks = itertools.count()
         app = P.create_public_app(Settings(**{**base, **kw}), store=store or Store(), clock=lambda: time.time() + 5 * next(ticks))
         s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
@@ -56,12 +65,13 @@ def main(argv=None) -> int:
         with sync_playwright() as p:
             b = p.chromium.launch()
             only = [o for o in a.only.split(",") if o]
+            held = []                                                     # /v1/me requests parked for the waking shot
             for wname, vp in ((w, WIDTHS[w]) for w in a.widths.split(",")):
                 ctx = b.new_context(viewport=vp, device_scale_factor=1)
                 ctx.route("**/*", lambda route: route.continue_() if route.request.url.startswith("http://127.0.0.1:") else route.abort())
                 page = ctx.new_page()
 
-                def shot(name):
+                def shot(name, page=page, wname=wname):          # bound per viewport
                     if only and not any(name.startswith(o) for o in only): return
                     page.wait_for_timeout(250)
                     # decoded pictures only: a full-page capture can otherwise paint a loaded picture as an empty frame
@@ -75,7 +85,7 @@ def main(argv=None) -> int:
                 page.goto(main_url + "/demo#/clients"); page.wait_for_selector("#client-rows li[data-client]"); shot("demo-clients")
                 page.goto(main_url + f"/demo#/job/{wrong_period}/review"); page.wait_for_selector("text=Structured chase facts"); page.wait_for_timeout(400); shot("demo-review")
                 page.goto(main_url + f"/demo#/job/{ready}/draft"); page.wait_for_selector("#chain .steps, section.casenote"); shot("demo-draft")
-                held = []
+                held.clear()
                 page.route("**/v1/me", lambda route: held.append(route))
                 page.goto(main_url + "/demo", wait_until="domcontentloaded"); page.wait_for_selector("text=Waking up the demo server", timeout=10_000); shot("demo-waking")
                 for r in held: r.continue_()

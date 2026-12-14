@@ -7,7 +7,12 @@ the first), and inputs over the size, page or pixel limits. Nothing is ever exec
 
 `inspect()` parses untrusted bytes, so production code runs it only inside the sandbox (src/intake/sandbox.py), never in the API process.
 The image and PDF primitives are shared with the evaluation pre-flight (src/evalkit/inputs.py), whose refusal reasons and details they reproduce exactly."""
-import csv, dataclasses, io, logging, re
+import csv
+import dataclasses
+import io
+import logging
+import re
+
 from .csvsafe import safe_intake_cell
 
 logging.getLogger("pypdf").setLevel(logging.CRITICAL)      # parse warnings on hostile files are noise; the refusal reason is returned instead
@@ -161,7 +166,7 @@ def polyglot(kind: str, data: bytes) -> str | None:
         if b"\x7fELF" in data: return "ELF executable inside"
         return None
     low = data.lower()
-    for sig, what in _FOREIGN + [(b"%pdf-", "PDF document")]:
+    for sig, what in [*_FOREIGN, (b"%pdf-", "PDF document")]:
         if low.find(sig, 1) >= 0: return f"{what} inside"
     if kind == "png":
         end = _png_end(data)

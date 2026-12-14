@@ -6,10 +6,19 @@ Two fictional practices ('alder' = A, 'brindle' = B) are attacked from every dir
          with the identity a hostile or buggy API could present. This proves the database refuses even if the API checks were bypassed.
 Every attempt is recorded in the matrix written to artifacts/milestones/M2/isolation_matrix.json (when MDA_MATRIX_OUT is set), and
 `make verify-m2` fails if any required actor x operation x layer cell is missing or any attempt was not denied."""
-import datetime as dt, hashlib, json, os, pathlib, uuid
-import psycopg2, pytest
+import datetime as dt
+import hashlib
+import json
+import os
+import pathlib
+import uuid
+
 import mda_support as M
-from mdb import session as S, seed
+import psycopg2
+import pytest
+
+from mdb import seed
+from mdb import session as S
 from mdb.store import LocalObjectStore, ObjectNotFound, StoreError
 
 A, B = "alder", "brindle"
@@ -18,7 +27,7 @@ B_CLIENT, A_CLIENT = seed.client_id(B, "FB01"), seed.client_id(A, "FB01")
 B_JOB, A_JOB = seed.job_id(B, "FB01", 1), seed.job_id(A, "FB01", 1)
 B_OBJ, A_OBJ = seed.object_id(B), seed.object_id(A)
 B_NAMES = ("[brindle]", "brindle")
-NOW = lambda: dt.datetime.now(dt.timezone.utc)
+NOW = lambda: dt.datetime.now(dt.UTC)
 
 RECORDS: list[dict] = []
 CONTROLS: dict[str, dict] = {}      # positive controls: the SAME statement/request run by a legitimate member of the tenant that owns the data
@@ -202,7 +211,7 @@ def test_api_cross_tenant_substitution(env, api, actor, who):
 
 @pytest.mark.parametrize("actor,who", [("cross_tenant_reviewer", "reviewer"), ("cross_tenant_admin", "admin")])
 def test_db_cross_tenant_substitution(env, actor, who):
-    before = snapshot(env); a = seed.user_id(A, who); owner = dict(actor=seed.user_id(B, "admin"), tenant=TB); oid = uuid.uuid4()
+    before = snapshot(env); a = seed.user_id(A, who); owner = {"actor": seed.user_id(B, "admin"), "tenant": TB}; oid = uuid.uuid4()
     for ctx_name, ctx_tenant in (("own context", TA), ("forged context B", TB), ("no context", None)):
         probes = [
             ("read", "SELECT id FROM mda.clients WHERE id = %s", (str(B_CLIENT),)), ("read", "SELECT id FROM mda.jobs WHERE id = %s", (str(B_JOB),)),
@@ -261,7 +270,7 @@ def test_anonymous_api(env, api):
 
 
 def test_anonymous_db(env):
-    before = snapshot(env); owner = dict(actor=seed.user_id(A, "admin"), tenant=TA)
+    before = snapshot(env); owner = {"actor": seed.user_id(A, "admin"), "tenant": TA}
     probes = [("read", "SELECT id FROM mda.clients WHERE id = %s", (str(A_CLIENT),)), ("list", "SELECT id FROM mda.tenants", ()), ("list", "SELECT id FROM mda.audit_events", ()),
               ("search", "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'", ()), ("download", "SELECT object_key FROM mda.storage_objects", ()),
               ("export", "SELECT count(*) FROM mda.jobs", ()), ("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TA),)),
@@ -281,7 +290,7 @@ def test_anonymous_db(env):
 # ============================================================================================ revoked member
 def test_revoked_member_api_and_db(env, api):
     who = "revoked"; h, adm = H(who), H("admin")
-    a = seed.user_id(A, who); owner = dict(actor=seed.user_id(A, "admin"), tenant=TA)
+    a = seed.user_id(A, who); owner = {"actor": seed.user_id(A, "admin"), "tenant": TA}
     # database part first: its controls are rolled back, and the API controls below rename client data that some of these probes search for
     before = snapshot(env)
     for op, q, params in [("read", "SELECT id FROM mda.clients WHERE id = %s", (str(A_CLIENT),)), ("list", "SELECT id FROM mda.clients", ()), ("search", "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'", ()),
@@ -301,7 +310,7 @@ def test_revoked_member_api_and_db(env, api):
 # ============================================================================================ read-only member
 def test_read_only_api_and_db(env, api):
     h, adm, rev = H("readonly"), H("admin"), H("reviewer")
-    a = seed.user_id(A, "readonly"); admin = dict(actor=seed.user_id(A, "admin"), tenant=TA); oid = uuid.uuid4()
+    a = seed.user_id(A, "readonly"); admin = {"actor": seed.user_id(A, "admin"), "tenant": TA}; oid = uuid.uuid4()
     before = snapshot(env)
     for op, q, params in [("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TA),)), ("write", "UPDATE mda.clients SET name = 'x'", ()),
                           ("write", "UPDATE mda.jobs SET status = 'closed'", ()), ("write", "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, 'x', '2025-01-01', '2025-12-31')", (str(TA), str(A_CLIENT))),
@@ -334,8 +343,7 @@ def test_read_only_api_and_db(env, api):
 def test_service_role_paths(env):
     sysid = S.SYSTEM_PRINCIPAL
     def svc(q, params=(), actor=sysid, tenant=TA): return db(env, q, params, actor=actor, tenant=tenant, as_service=True)
-    in_b, in_a = dict(actor=sysid, tenant=TB, as_service=True), dict(actor=sysid, tenant=TA, as_service=True)
-    oid = uuid.uuid4()
+    in_b, in_a = {"actor": sysid, "tenant": TB, "as_service": True}, {"actor": sysid, "tenant": TA, "as_service": True}
     # reading: only inside the tenant named in the request context
     own = svc("SELECT DISTINCT tenant_id FROM mda.clients")
     assert own[0] == "rows" and {str(r[0]) for r in own[1]} == {str(TA)}
@@ -346,7 +354,7 @@ def test_service_role_paths(env):
              ("write", "UPDATE mda.memberships SET revoked_at = now() WHERE tenant_id = %s AND revoked_at IS NULL", (str(TB),))]
     ctls = [control_db(env, q, params, "service, context B", **in_b) for _, q, params in cross]       # the same statement is fine for the service when the context IS tenant B
     before = snapshot(env)
-    for (op, q, params), ctl in zip(cross, ctls):
+    for (op, q, params), ctl in zip(cross, ctls, strict=False):
         res = svc(q, params)
         record("service", op, "db", "context A: " + q[:60], is_denied(res), res, ctl)
     # no tenant in the context: no tenant data at all
@@ -372,7 +380,7 @@ def test_service_role_paths(env):
 
 def test_service_role_is_not_reachable_from_the_api(env):
     """The API cannot be configured to log in as the service role, and a staff token can never act as a service principal."""
-    from api.config import Settings, ConfigError
+    from api.config import ConfigError, Settings
     e = {"MDA_DB_HOST": "/x", "MDA_DB_NAME": "d", "MDA_DB_USER": "mda_service", "MDA_DB_PASSWORD": "p" * 30, "MDA_JWT_ISSUER": M.ISS, "MDA_JWT_AUDIENCE": M.AUD, "MDA_JWKS_FILE": "/k", "MDA_STORE_DIR": "/s"}
     with pytest.raises(ConfigError, match="mda_authenticator"): Settings.from_env(e)
     api = env.client()
@@ -465,7 +473,7 @@ def test_store_put_leaves_no_temp_files_and_is_write_once(tmp_path):
 def test_audit_log_is_append_only_for_every_role(env):
     before = snapshot(env)
     adm = seed.user_id(A, "admin")
-    for who, kw in (("authenticated", dict(actor=adm, tenant=TA)), ("service", dict(actor=S.SYSTEM_PRINCIPAL, tenant=TA, as_service=True))):
+    for who, kw in (("authenticated", {"actor": adm, "tenant": TA}), ("service", {"actor": S.SYSTEM_PRINCIPAL, "tenant": TA, "as_service": True})):
         for q in ("UPDATE mda.audit_events SET action = 'tampered.event'", "DELETE FROM mda.audit_events", "TRUNCATE mda.audit_events",
                   "INSERT INTO mda.audit_events (actor_id, action, entity_type) VALUES (%s, 'forged.event', 'clients')"):
             res = db(env, q, (str(adm),) if "%s" in q else (), **kw)

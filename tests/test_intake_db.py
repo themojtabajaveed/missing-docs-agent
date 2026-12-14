@@ -1,15 +1,20 @@
 """Intake guarantees enforced by the DATABASE, checked as the real runtime roles (src: db/migrations/0005_intake.up.sql). Part of: make test-intake.
 The document state machine, the queue, the per-job file limit, who may touch what, and that staff can no longer create a downloadable file directly."""
-import threading, uuid
-import psycopg2, pytest
-from mdb import seed, session as S
+import threading
+import uuid
+
+import psycopg2
+import pytest
+from test_isolation import A_JOB, B_JOB, NOW, TA, TB, A, db
+
 from intake.worker import INTAKE_WORKER
-from test_isolation import db, TA, TB, A, A_JOB, B_JOB, NOW
+from mdb import seed
+from mdb import session as S
 
 REV, ADM, RO = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), seed.user_id(A, "readonly")
 INS = ("INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256, quarantine_key) "
        "VALUES (%s, %s, %s, 'f.pdf', 'application/pdf', 10, %s, %s)")
-SVC = dict(actor=INTAKE_WORKER, tenant=TA, as_service=True)
+SVC = {"actor": INTAKE_WORKER, "tenant": TA, "as_service": True}
 
 
 def new_upload(env, job=A_JOB, sha=None, actor=REV, tenant=TA):
@@ -119,7 +124,7 @@ def test_a_clean_upload_must_be_released_into_its_own_job(env):
 
 def test_uploads_cannot_be_deleted_by_anyone(env):
     uid = new_upload(env)
-    for kw in (dict(actor=ADM, tenant=TA), SVC):
+    for kw in ({"actor": ADM, "tenant": TA}, SVC):
         assert db(env, "DELETE FROM mda.uploads WHERE id = %s", (str(uid),), **kw)[0] == "error"
         assert db(env, "DELETE FROM mda.intake_jobs WHERE upload_id = %s", (str(uid),), **kw)[0] == "error"
 

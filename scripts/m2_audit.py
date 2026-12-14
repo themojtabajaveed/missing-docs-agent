@@ -1,6 +1,17 @@
 """M2 evidence and verification: lifecycle transcript (real CLIs on a real throwaway PostgreSQL), schema/role/policy dump, mutation-based negative check, verify.
 Subcommands: lifecycle | negative-check | verify.   Everything runs offline against a private, ephemeral database cluster on a unix socket."""
-import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -86,7 +97,7 @@ def cmd_lifecycle(a):
         table("migrations applied", "SELECT version, name, left(up_sha256, 12) AS up_sha, applied_by FROM mda_migrations.applied ORDER BY 1")
         conn.close()
         out.append("\n\n########## SCHEMA, ROLES AND POLICIES AS THEY EXIST AFTER THE LIFECYCLE ##########" + "\n".join(dump))
-        text = "# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), " + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
+        text = "# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), " + dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
         for k, v in pw.items():
             if v in text: failures.append(f"the transcript contains the {k} secret")
         text = text.replace(str(c.sock), "<socket-dir>").replace(store, "<store-dir>")
@@ -94,12 +105,12 @@ def cmd_lifecycle(a):
         shutil.rmtree(store, ignore_errors=True)
     finally: c.destroy()
     print("lifecycle:", "PASS" if not failures else "FAIL"); [print("  -", f) for f in failures]
-    write("lifecycle.json", dict(ok=not failures, problems=failures))
+    write("lifecycle.json", {"ok": not failures, "problems": failures})
     return 1 if failures else 0
 
 
 # ============================================================================================ negative check: break the controls on purpose, require the tests to notice
-def M(name, file, old, new, tests, expect, count=None): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=count)
+def M(name, file, old, new, tests, expect, count=None): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect, "count": count}
 
 
 MUT = [
@@ -215,11 +226,11 @@ def _run_mutation(m):
     d = _copy_tree()
     try:
         f = d / m["file"]; text = f.read_text()
-        if m["old"] not in text: return dict(name=m["name"], applied=False, detected=False, note="mutation pattern not found: the negative check itself is stale", failing=[])
+        if m["old"] not in text: return {"name": m["name"], "applied": False, "detected": False, "note": "mutation pattern not found: the negative check itself is stale", "failing": []}
         f.write_text(text.replace(m["old"], m["new"]))
         rc, n, bad = _pytest(d, m["tests"], m["expect"])
         hit = [b for b in bad if (not m["expect"]) or any(e in b for e in m["expect"])]
-        return dict(name=m["name"], file=m["file"], applied=True, detected=bool(hit) and rc != 0, tests_run=n, failing=sorted(bad)[:8], failing_total=len(bad))
+        return {"name": m["name"], "file": m["file"], "applied": True, "detected": bool(hit) and rc != 0, "tests_run": n, "failing": sorted(bad)[:8], "failing_total": len(bad)}
     finally: shutil.rmtree(d, ignore_errors=True)
 
 
@@ -230,13 +241,13 @@ def cmd_negative_check(a):
     try:
         rc, n, bad = _pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M2_NEG_ONLY")           # development aid: run only mutations whose name contains this text; never writes the committed evidence
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M2_NEG_WORKERS", "4"))) as ex: results = list(ex.map(_run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m2: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -290,7 +301,7 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps"):
         if h not in m2: problems.append(f"docs/milestones/M2.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m2)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "ADR-007" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-007 is missing from docs/DECISIONS.md")
     risks = (ROOT / "docs/RISK_REGISTER.md").read_text()
     for r in ("R26", "R27", "R28", "R29"):
@@ -302,7 +313,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m2:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

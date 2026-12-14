@@ -31,8 +31,8 @@ def to_markdown(rep, max_errors=40):
     a = mt["all_fields"]
     L += ["", f"**All four fields correct:** {a['correct']}/{c['expected_extract']} end-to-end = **{pct(a['end_to_end'])}**{ci(a['end_to_end_ci95'])}; conditional on processed = {pct(a['conditional'])}.", "",
           "## Issue detection (wrong year / wrong client / not a business document)", "", "Rows are the true issue, columns the predicted one (from the rule check on the extraction).", "",
-          "| true \\ predicted | " + " | ".join(list(metrics.ISSUE_CLASSES) + ["no_prediction"]) + " |", "|---|" + "---|" * (len(metrics.ISSUE_CLASSES) + 1)]
-    for t, row in mt["issues"]["confusion"].items(): L.append(f"| {t} | " + " | ".join(str(row[k]) for k in list(metrics.ISSUE_CLASSES) + ["no_prediction"]) + " |")
+          "| true \\ predicted | " + " | ".join([*list(metrics.ISSUE_CLASSES), "no_prediction"]) + " |", "|---|" + "---|" * (len(metrics.ISSUE_CLASSES) + 1)]
+    for t, row in mt["issues"]["confusion"].items(): L.append(f"| {t} | " + " | ".join(str(row[k]) for k in [*list(metrics.ISSUE_CLASSES), "no_prediction"]) + " |")
     L += ["", "| class | TP | predicted | truth | precision | recall (end-to-end) | recall (conditional) |", "|---|---|---|---|---|---|---|"]
     for t, v in mt["issues"]["per_class"].items(): L.append(f"| {t} | {v['tp']} | {v['predicted']} | {v['truth']} | {pct(v['precision'])} | {pct(v['recall_end_to_end'])} | {pct(v['recall_conditional'])} |")
     im, fa = mt["issues"]["issue_missed_as_none"], mt["issues"]["false_alarm"]

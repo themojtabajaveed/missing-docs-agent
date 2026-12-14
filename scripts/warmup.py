@@ -3,7 +3,11 @@
   python scripts/warmup.py https://<your-service>.onrender.com        pings /healthz until it answers (up to 3 minutes), then /readyz and the
                                                                         demo pages, and prints how long each took. Read-only: it sends no form.
 Uses only the standard library; sends no cookies and no credentials."""
-import json, sys, time, urllib.error, urllib.request
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
 from urllib.parse import urlsplit
 
 PAGES = ("/", "/demo", "/review/static/app.js", "/v1/me")

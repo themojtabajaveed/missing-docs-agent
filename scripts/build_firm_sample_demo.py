@@ -6,7 +6,11 @@ Every name, business, date and amount here is invented; no real bank identifier 
 codes). The PDFs are written with reportlab's invariant mode, so the same script always writes the same bytes. The six documents show each
 outcome the report has: a statement that matches but leaves a gap, a statement from the wrong year, an invoice that matches, an invoice from
 the wrong period, an invoice billed to a different business, and a Word file the intake checks refuse."""
-import io, pathlib, sys, zipfile
+import io
+import pathlib
+import sys
+import zipfile
+
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 

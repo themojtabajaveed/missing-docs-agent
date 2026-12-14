@@ -5,16 +5,29 @@ including errors; the footer's demo disclosure (and no banner above the header) 
 every visitor; the pilot form's validation, honeypot, time token, closed states, success and failure states; rate limits and the proxy rule;
 body and method limits; and the abuse cases of docs/milestones/M10_PLAN.md section 10 (oversized, malformed, injection, CRLF, path traversal,
 enumeration, repeated posts, open redirect, SSRF, log injection). It also proves the app opens no outbound connection and reads no key."""
-import collections, datetime as dt, hashlib, html, json, logging, pathlib, re, socket, subprocess, sys
+import collections
+import datetime as dt
+import hashlib
+import html
+import json
+import logging
+import pathlib
+import re
+import socket
+import subprocess
+import sys
+
 import pytest
 from fastapi.testclient import TestClient
-from public import app as P, business, pages, pilot
+
+from public import app as P
+from public import business, pages, pilot
 from public.settings import NotPublicDemo, Settings, from_env
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
 T = SNAP["tenant_id"]
-OPEN = dict(database_url="postgresql://fake.invalid/db", operator_name="Example Operator (test)", contact_email="privacy@example.test", form_secret=b"k" * 32)
+OPEN = {"database_url": "postgresql://fake.invalid/db", "operator_name": "Example Operator (test)", "contact_email": "privacy@example.test", "form_secret": b"k" * 32}
 
 
 class Clock:
@@ -262,8 +275,8 @@ def test_the_time_token_refuses_bots_old_forms_and_forgeries():
 
 
 def test_closed_states_collect_nothing():
-    for kw, text in ((dict(database_url=None), "nowhere safe to store"), (dict(operator_name=None), "operator's name and contact address"),
-                     (dict(contact_email=None), "operator's name and contact address"), (dict(pilot_form=False), "closed at the moment")):
+    for kw, text in (({"database_url": None}, "nowhere safe to store"), ({"operator_name": None}, "operator's name and contact address"),
+                     ({"contact_email": None}, "operator's name and contact address"), ({"pilot_form": False}, "closed at the moment")):
         c, st, _ = site(**kw)
         page = html.unescape(c.get("/pilot").text)
         assert text in page and "<form" not in page, kw
@@ -369,7 +382,7 @@ def test_pages_and_the_form_are_rate_limited_per_address():
 
 
 def test_behind_the_proxy_the_last_forwarded_address_counts_and_cannot_be_spoofed():
-    c, st, _ = site(trust_proxy=True)
+    c, _st, _ = site(trust_proxy=True)
     for i in range(5): assert post(c, good(c), headers={"x-forwarded-for": f"10.9.9.{i}, 203.0.113.7"}).status_code == 303
     assert post(c, good(c), headers={"x-forwarded-for": "1.2.3.4, 203.0.113.7"}).status_code == 429, "a fake first entry does not buy a fresh bucket"
     assert post(c, good(c), headers={"x-forwarded-for": "203.0.113.8"}).status_code == 303
@@ -483,7 +496,7 @@ def test_logs_carry_no_submitted_text_and_cannot_be_forged(caplog):
 
 
 def test_errors_are_friendly_pages_without_internals():
-    c, _, app = site()
+    c, _, _app = site()
     r = c.get("/nope")
     assert r.status_code == 404 and "Page not found" in r.text and DISCLOSURE in r.text
     assert c.get("/v1/tenants/nope").json() == {"error": "not_found"}
@@ -637,7 +650,8 @@ def test_the_trust_page_says_exactly_what_the_site_does_stores_and_logs():
 
 # ============================================================================================ identity (UX P2.2)
 def test_the_favicon_is_the_symbol_and_pages_describe_themselves():
-    import brand, product
+    import brand
+    import product
     c, _, _ = site()
     r = c.get("/favicon.svg")
     assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and r.text == brand.favicon_svg() and "<text" not in r.text
@@ -699,9 +713,9 @@ def test_at_launch_no_route_accepts_a_file_and_the_pilot_form_is_off():
     assert "<form" not in page and not re.search(r'type\s*=\s*["\']?file', page, re.I)
     demo = c.get("/demo").text
     assert not re.search(r'<input[^>]*type\s*=\s*["\']?file|enctype|multipart', demo, re.I), "the demo shell has no file input or upload form"
-    probe = ("import sys, public.app as P, public.settings as S; P.create_public_app(S.from_env(%r)); "
+    probe = (f"import sys, public.app as P, public.settings as S; P.create_public_app(S.from_env({LAUNCH_ENV!r})); "
              "print(sorted(m for m in sys.modules if m.split('.')[0] in ('intake', 'extract', 'extraction', 'pipeline') "
-             "or m in ('api.app', 'api.client_pages', 'api.staff_pages', 'api.db', 'mdb') or 'clam' in m.lower()))") % LAUNCH_ENV           # intake.scanner is the ClamAV client
+             "or m in ('api.app', 'api.client_pages', 'api.staff_pages', 'api.db', 'mdb') or 'clam' in m.lower()))")           # intake.scanner is the ClamAV client
     out = subprocess.run([sys.executable, "-c", probe], cwd=ROOT / "src", capture_output=True, text=True, check=True).stdout.strip()
     assert out == "[]", f"the public app loads upload or scanning code: {out}"
 
@@ -712,14 +726,13 @@ def test_a_long_visit_at_the_launch_limits_never_meets_429_but_a_flood_and_the_f
     flooding pages is still refused, and the pilot form keeps its own limit of 5 an hour."""
     app = frozen_limits(P.create_public_app(from_env({**LAUNCH_ENV, "DOCSDUE_FORM_SECRET": "k" * 40})))      # no refill: the whole visit spends one burst
     c = TestClient(app, raise_server_exceptions=False)
-    assets = ["/static/public.css", "/review/static/app.css", "/review/static/app.js"] + sorted(
-        set(re.findall(r'url\("(/review/static/fonts/[^"]+)"\)', c.get("/review/static/app.css").text)))
+    assets = ["/static/public.css", "/review/static/app.css", "/review/static/app.js", *sorted(set(re.findall(r'url\("(/review/static/fonts/[^"]+)"\)', c.get("/review/static/app.css").text)))]
     q = SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]["items"]
     tour = []
-    for page in ("/", "/trust", "/privacy", "/cookies", "/terms", "/refunds", "/accessibility", "/pilot", "/demo"): tour += [page] + assets
+    for page in ("/", "/trust", "/privacy", "/cookies", "/terms", "/refunds", "/accessibility", "/pilot", "/demo"): tour += [page, *assets]
     tour += ["/demo/cases.json", "/v1/me", f"/v1/tenants/{T}/queue"]
     for _ in range(2):                                                    # every case, then back over them all
-        for row in q: tour += [f"/v1/tenants/{T}/queue", f"/v1/tenants/{T}/jobs/{row['id']}/requirements"] + assets[:3]
+        for row in q: tour += [f"/v1/tenants/{T}/queue", f"/v1/tenants/{T}/jobs/{row['id']}/requirements", *assets[:3]]
     codes = collections.Counter(c.get(p).status_code for p in tour)
     assert len(tour) > 300 and codes[429] == 0 and codes[200] == len(tour), (len(tour), codes)
     flood = [c.get("/privacy").status_code for _ in range(Settings().pages_burst + 50)]

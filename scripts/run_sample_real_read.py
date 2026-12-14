@@ -25,18 +25,27 @@ countTokens and to report thoughtsTokenCount), so the guards can be tested offli
 
 Exit codes: 0 the run completed; 3 the cost guard stopped the run (outputs and ledger written); 2 refused before any call (no key, a cap above
 its default in real mode, or the sample run's own refusal); 1 the document sandbox could not run."""
-import argparse, copy, dataclasses, datetime as dt, hashlib, json, os, pathlib, sys, types
+import argparse
+import copy
+import dataclasses
+import datetime as dt
+import hashlib
+import json
+import os
+import pathlib
+import sys
+import types
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
-import httpx                                                          # noqa: E402
-import fake_provider                                                  # noqa: E402 (the existing stand-in provider, loopback only)
-import run_sample_demonstration as demo                               # noqa: E402 (its pack, output helpers and text formats, unchanged)
-from extraction import chain, prompt, providers                      # noqa: E402
-from evalkit.v3 import KEY_ENV as V3_KEY_ENV                          # noqa: E402 (the repository's convention for the Gemini key)
-from intake.sandbox import SandboxError                               # noqa: E402
-from requirements.engine import long_date                             # noqa: E402
-from sample_run import report, run                                    # noqa: E402
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(1, str(ROOT / "tests")); sys.path.insert(2, str(ROOT / "scripts"))
+import fake_provider  # the existing stand-in provider, loopback only
+import httpx
+import run_sample_demonstration as demo  # its pack, output helpers and text formats, unchanged
+
+from evalkit.v3 import KEY_ENV as V3_KEY_ENV  # the repository's convention for the Gemini key
+from extraction import chain, prompt, providers
+from intake.sandbox import SandboxError
+from requirements.engine import long_date
+from sample_run import report, run
 
 PACK = demo.PACK
 DEFAULT_OUT = ROOT / "outputs" / "sample_real_read"
@@ -239,7 +248,7 @@ def attempt_json(a) -> dict: return dataclasses.asdict(a)
 
 
 def build(out: pathlib.Path, mode: str, caps: tuple, key: str, fake_url: str | None = None) -> dict:
-    day = dt.datetime.now(dt.timezone.utc).date()
+    day = dt.datetime.now(dt.UTC).date()
     label = labels(mode, day)
     cfg = REAL_CFG if mode == "real" else FAKE_CFG
     # an explicit environment: in real mode no URL override can reach the adapter, so it can only talk to the official endpoint
@@ -249,7 +258,7 @@ def build(out: pathlib.Path, mode: str, caps: tuple, key: str, fake_url: str | N
     if mode == "real" and base != providers.OFFICIAL["gemini"]: raise SystemExit("real mode must use the official endpoint")
     guard = Guard(ledger, base, key, httpx.HTTPTransport())          # an explicit transport: no proxy from the environment
     adapter = providers.adapter(cfg, env, transport=guard)
-    per_doc, started = [], dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    per_doc, started = [], dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
 
     def read(pages, client_names):
         guard.reading += 1
@@ -269,7 +278,7 @@ def build(out: pathlib.Path, mode: str, caps: tuple, key: str, fake_url: str | N
         if ledger.stop_reason:                                        # the label never claims more reading than happened
             label += f" The cost guard stopped this run early ({ledger.stop_reason}), so some documents were not read."
         side = {"budget_ledger.json": demo.dump({**ledger.to_json(label, mode, guard.count_requests), "started_utc": started,
-                                                  "finished_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}),
+                                                  "finished_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds")}),
                 "provider_raw.json": demo.dump({"label": label, "note": "every provider reply as received; the key is never recorded", "exchanges": guard.raw})}
         if result is not None or guard.raw or ledger.entries:           # the ledger and the raw replies are kept whatever happened after a call
             out.mkdir(parents=True, exist_ok=True)
@@ -277,7 +286,7 @@ def build(out: pathlib.Path, mode: str, caps: tuple, key: str, fake_url: str | N
 
     readable = [f for f in result["files"] if f.accepted and not f.duplicate_of and f.pages is not None]
     assert len(readable) == len(per_doc), "one reading per readable document"
-    for f, d in zip(readable, per_doc): d["file"] = f.filename
+    for f, d in zip(readable, per_doc, strict=False): d["file"] = f.filename
     row = demo.queue_row(result)
     banner = f'<p class="demo-banner sr-banner" role="note" data-banner>{report.e(report.BANNER)}</p>'
     html = report.build(result)
@@ -333,7 +342,7 @@ def main(argv=None) -> int:
             print(f"REFUSED: {KEY_ENV} is not set, so nothing was sent to any provider and nothing was written. Set it in this shell for the one run "
                   "(never in a file in the repository) and run again.", file=sys.stderr)
             return 2
-        if any(c > d for c, d in zip(caps, (MAX_CALLS, MAX_INPUT_TOKENS, MAX_OUTPUT_TOKENS))):
+        if any(c > d for c, d in zip(caps, (MAX_CALLS, MAX_INPUT_TOKENS, MAX_OUTPUT_TOKENS), strict=False)):
             print(f"REFUSED: in real mode the caps can be lowered, never raised above {MAX_CALLS} calls, {MAX_INPUT_TOKENS} input tokens and "
                   f"{MAX_OUTPUT_TOKENS} output tokens. Nothing was sent.", file=sys.stderr)
             return 2

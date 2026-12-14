@@ -2,11 +2,16 @@
  * no SQL is ever assembled from variable text in src/api, src/mdb or src/intake (the database trusts identity set by the API, so injection must be impossible)
  * the service/owner database credentials are unreachable from the API code, the dashboard and any browser-deliverable asset
  * API responses, logs and settings never contain secrets, tokens, SQL or file-system paths."""
-import ast, pathlib, re, subprocess
-import pytest
+import ast
+import pathlib
+import re
+import subprocess
+
 import mda_support as M
+import pytest
+from test_isolation import A_CLIENT, A_JOB, A_OBJ, TA, TB
+
 from mdb import seed
-from test_isolation import TA, TB, A_CLIENT, A_JOB, A_OBJ
 
 ROOT = M.ROOT
 SCOPES = ("src/api", "src/mdb", "src/intake")
@@ -42,12 +47,11 @@ def _safe(n, assigns, seen=frozenset()) -> bool:
         return n.id in assigns and all(_safe(v, assigns, seen | {n.id}) for v in assigns[n.id])
     if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add): return _safe(n.left, assigns, seen) and _safe(n.right, assigns, seen)
     if isinstance(n, ast.Call):
-        root = None; f = n
         # sql.SQL("...").format(...) / sql.Identifier(x) chains: rooted in psycopg2.sql and the SQL text itself constant
         node = n
         while isinstance(node, (ast.Call, ast.Attribute)):
             if isinstance(node, ast.Call):
-                if isinstance(node.func, ast.Attribute) and node.func.attr == "SQL" or (isinstance(node.func, ast.Name) and node.func.id == "SQL"):
+                if (isinstance(node.func, ast.Attribute) and node.func.attr == "SQL") or (isinstance(node.func, ast.Name) and node.func.id == "SQL"):
                     return all(_const_expr(a) for a in node.args)
                 if isinstance(node.func, ast.Attribute) and node.func.attr in ("Identifier", "Literal", "Placeholder"): return True
                 node = node.func
@@ -152,7 +156,7 @@ def test_responses_and_logs_contain_no_secrets_tokens_sql_or_paths(env, caplog):
     secrets = [env.cluster.passwords["mda_authenticator"], env.cluster.passwords["mda_service"], str(env.cluster.sock), str(env.store_dir), "PRIVATE KEY", "Traceback", "psycopg2", "mda_service", "mda_owner", "app.actor_id"]
     for s in secrets: assert s not in blob, f"response leaked {s!r}"
     log = "\n".join(r.getMessage() for r in caplog.records if r.name.startswith("mda"))        # the application's own log records (the test client logs its own URLs)
-    for s in secrets + [tok, tok.split(".")[1], tok.split(".")[2], "secretquery123", "Authorization"]: assert s not in log, f"log leaked {s!r}"
+    for s in [*secrets, tok, tok.split(".")[1], tok.split(".")[2], "secretquery123", "Authorization"]: assert s not in log, f"log leaked {s!r}"
     assert "request id=" in log, "request logging is on (method, route template, status, timing)"
 
 

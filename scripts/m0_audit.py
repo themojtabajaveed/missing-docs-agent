@@ -11,7 +11,21 @@
 
 Everything is written to artifacts/milestones/M0/. This script never calls a model provider and never touches the network.
 """
-import argparse, datetime as dt, hashlib, json, mimetypes, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time
+import argparse
+import datetime as dt
+import hashlib
+import json
+import mimetypes
+import os
+import pathlib
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -46,7 +60,7 @@ M2_DB_TESTS = ("test_migrations", "test_isolation", "test_db_security", "test_ap
 
 
 def now():
-    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    return dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
 
 
 def git(*args):
@@ -54,9 +68,9 @@ def git(*args):
 
 
 def repo_state():
-    porcelain = [l for l in git("status", "--porcelain").stdout.splitlines() if not l[3:].startswith("artifacts/")]
-    return dict(commit=git("rev-parse", "HEAD").stdout.strip(), branch=git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip(),
-                dirty=bool(porcelain), dirty_paths=[l[3:] for l in porcelain][:50])
+    porcelain = [line for line in git("status", "--porcelain").stdout.splitlines() if not line[3:].startswith("artifacts/")]
+    return {"commit": git("rev-parse", "HEAD").stdout.strip(), "branch": git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip(),
+                "dirty": bool(porcelain), "dirty_paths": [line[3:] for line in porcelain][:50]}
 
 
 def write_json(name, obj):
@@ -94,12 +108,12 @@ def run(cmd, cwd, env, isolate, log_name):
     t0 = time.monotonic()
     p = subprocess.run(full, cwd=cwd, env=env, capture_output=True, text=True)
     (OUT / log_name).write_text(f"$ {' '.join(full)}\n(exit {p.returncode})\n\n--- stdout ---\n{p.stdout}\n--- stderr ---\n{p.stderr}")
-    return dict(command=" ".join(full), exit_code=p.returncode, seconds=round(time.monotonic() - t0, 2), log=log_name), p
+    return {"command": " ".join(full), "exit_code": p.returncode, "seconds": round(time.monotonic() - t0, 2), "log": log_name}, p
 
 
 def junit_counts(path):
     root = ET.parse(path).getroot()
-    c = dict(tests=0, passed=0, failed=0, errors=0, skipped=0, xfailed=0)
+    c = {"tests": 0, "passed": 0, "failed": 0, "errors": 0, "skipped": 0, "xfailed": 0}
     for tc in root.iter("testcase"):
         c["tests"] += 1
         kinds = {ch.tag: ch for ch in tc if ch.tag in ("failure", "error", "skipped")}
@@ -113,10 +127,10 @@ def junit_counts(path):
 
 
 def eval_summary(d):
-    return dict(docs=d.get("docs"), field_accuracy=d.get("field_accuracy"), issue_detection_accuracy=d.get("issue_detection_accuracy"),
-                by_category={k: [v["correct"], v["total"]] for k, v in d.get("by_category", {}).items()},
-                not_evaluated=len(d["not_evaluated"]) if "not_evaluated" in d else "key absent (older report schema)",
-                answered_by=d.get("answered_by", "key absent (older report schema)"))
+    return {"docs": d.get("docs"), "field_accuracy": d.get("field_accuracy"), "issue_detection_accuracy": d.get("issue_detection_accuracy"),
+                "by_category": {k: [v["correct"], v["total"]] for k, v in d.get("by_category", {}).items()},
+                "not_evaluated": len(d["not_evaluated"]) if "not_evaluated" in d else "key absent (older report schema)",
+                "answered_by": d.get("answered_by", "key absent (older report schema)")}
 
 
 def baseline_ok(steps, counts):
@@ -142,32 +156,32 @@ def cmd_baseline(_):
         # Existing offline pytest suite, unchanged.
         # The PostgreSQL-backed M2 suites need server binaries and their own throwaway cluster (and `unshare -rn` cannot switch to the postgres user): they run under `make verify-m2`.
         ignore = [f"--ignore=tests/{t}.py" for t in M2_DB_TESTS]
-        s, p = run([py, "-m", "pytest", "tests", *ignore, "-q", "-p", "no:cacheprovider", f"--junitxml={OUT / 'baseline_junit.xml'}"], tmp, env, isolate, "baseline_pytest.txt")
+        s, _p = run([py, "-m", "pytest", "tests", *ignore, "-q", "-p", "no:cacheprovider", f"--junitxml={OUT / 'baseline_junit.xml'}"], tmp, env, isolate, "baseline_pytest.txt")
         steps.append(s)
         ver = subprocess.run([py, "-m", "pytest", "--version"], capture_output=True, text=True)
         # Offline evals and engine CLI, using the commands documented in the README.
-        for name, cmd, log in (("clean", ["--set", "clean"], "baseline_eval_clean.txt"), ("evalset", ["--set", "evalset"], "baseline_eval_evalset.txt")):
-            s, p = run([py, "src/extract/run_eval.py", *cmd, "--provider", "regex_baseline"], tmp, env, isolate, log); steps.append(s)
-        s, p = run([py, "src/checklist/engine.py"], tmp, env, isolate, "baseline_engine_cli.txt"); steps.append(s)
+        for _name, cmd, log in (("clean", ["--set", "clean"], "baseline_eval_clean.txt"), ("evalset", ["--set", "evalset"], "baseline_eval_evalset.txt")):
+            s, _p = run([py, "src/extract/run_eval.py", *cmd, "--provider", "regex_baseline"], tmp, env, isolate, log); steps.append(s)
+        s, _p = run([py, "src/checklist/engine.py"], tmp, env, isolate, "baseline_engine_cli.txt"); steps.append(s)
         drift = {}
         for name, d in committed.items():
             if "regex_baseline" not in name:
                 continue
             fresh = json.loads((tmp / "evals" / name).read_text())
-            drift[name] = dict(committed=eval_summary(d), regenerated_from_current_code=eval_summary(fresh), identical_summary=eval_summary(d) == eval_summary(fresh))
+            drift[name] = {"committed": eval_summary(d), "regenerated_from_current_code": eval_summary(fresh), "identical_summary": eval_summary(d) == eval_summary(fresh)}
         try: counts = junit_counts(OUT / "baseline_junit.xml")
-        except (OSError, ET.ParseError): counts = dict(tests=0, passed=0, failed=0, errors=0, skipped=0, xfailed=0, junit_missing_or_unreadable=True)
+        except (OSError, ET.ParseError): counts = {"tests": 0, "passed": 0, "failed": 0, "errors": 0, "skipped": 0, "xfailed": 0, "junit_missing_or_unreadable": True}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    write_json("baseline_eval_drift.json", dict(
-        note="Offline regex evals regenerated from current code vs the committed report JSON. Differences are recorded, not edited away. "
+    write_json("baseline_eval_drift.json", {
+        "note": "Offline regex evals regenerated from current code vs the committed report JSON. Differences are recorded, not edited away. "
              "Committed evals/*.json were NOT modified (this ran in a throwaway copy).",
-        report_md_reproducible_from_committed_json=report_md_reproducible, reports=drift))
-    result = dict(milestone="M0", started_utc=started, finished_utc=now(), repo=state, python=platform.python_version(), platform=platform.platform(),
-                  pytest=ver.stdout.strip() or ver.stderr.strip(), network_isolated=isolate, env_vars_scrubbed_count=len(set(os.environ) - set(env)),   # count only: host variable names are not recorded in the repo
-                  working_copy="throwaway copy of the working tree (artifacts/ excluded)", steps=steps, tests=counts,
-                  failed_steps=[x["command"] for x in steps if x["exit_code"] != 0],
-                  ok=baseline_ok(steps, counts))
+        "report_md_reproducible_from_committed_json": report_md_reproducible, "reports": drift})
+    result = {"milestone": "M0", "started_utc": started, "finished_utc": now(), "repo": state, "python": platform.python_version(), "platform": platform.platform(),
+                  "pytest": ver.stdout.strip() or ver.stderr.strip(), "network_isolated": isolate, "env_vars_scrubbed_count": len(set(os.environ) - set(env)),   # count only: host variable names are not recorded in the repo
+                  "working_copy": "throwaway copy of the working tree (artifacts/ excluded)", "steps": steps, "tests": counts,
+                  "failed_steps": [x["command"] for x in steps if x["exit_code"] != 0],
+                  "ok": baseline_ok(steps, counts)}
     write_json("baseline.json", result)
     print(json.dumps({k: result[k] for k in ("ok", "tests", "network_isolated", "python")}, indent=2))
     if not result["ok"]:
@@ -185,39 +199,40 @@ def sniff(data):
 def collect_tests():
     p = subprocess.run([sys.executable, "-m", "pytest", "tests", "--collect-only", "-q", "-p", "no:cacheprovider"], cwd=ROOT, capture_output=True, text=True,
                        env={**scrubbed_env(), "PYTHONDONTWRITEBYTECODE": "1"})
-    return [l.strip() for l in p.stdout.splitlines() if "::" in l], p.returncode
+    return [line.strip() for line in p.stdout.splitlines() if "::" in line], p.returncode
 
 
 def cmd_audit(_):
     OUT.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(ROOT / "src" / "extract"))
-    import providers, prompt                      # imports only; no provider is instantiated, no network
+    import prompt  # imports only; no provider is instantiated, no network
+    import providers
     ev = ROOT / "data" / "evalset"
     labels = json.loads((ev / "labels.json").read_text()); docs = labels["docs"]
     manifest, mismatches = [], []
     for d in docs:
         raw = (ev / d["file"]).read_bytes(); sniffed = sniff(raw); declared = mimetypes.guess_type(d["file"])[0] or "none"
-        text, img, mime = providers.load_input(ev / d["file"])
+        _text, img, mime = providers.load_input(ev / d["file"])
         modality = "image-bytes" if img is not None else "text"
         if sniffed != (mime if img is not None else "text/plain"): mismatches.append(d["file"])
-        manifest.append(dict(file=d["file"], sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw), category=d["category"], issue=d["issue"],
-                             declared_mime=declared, sniffed_mime=sniffed, loader_sends=modality, loader_mime=mime,
-                             labelled_fields={k: d.get(k) is not None for k in FIELDS}))
-    write_json("eval_manifest.json", dict(dataset="data/evalset", labels_sha256=hashlib.sha256((ev / "labels.json").read_bytes()).hexdigest(),
-                                         client=labels["client"], period=labels["period"], docs=manifest))
+        manifest.append({"file": d["file"], "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw), "category": d["category"], "issue": d["issue"],
+                             "declared_mime": declared, "sniffed_mime": sniffed, "loader_sends": modality, "loader_mime": mime,
+                             "labelled_fields": {k: d.get(k) is not None for k in FIELDS}})
+    write_json("eval_manifest.json", {"dataset": "data/evalset", "labels_sha256": hashlib.sha256((ev / "labels.json").read_bytes()).hexdigest(),
+                                         "client": labels["client"], "period": labels["period"], "docs": manifest})
     per_field = {k: sum(d.get(k) is not None for d in docs) for k in FIELDS}
     clean_docs = sum(1 for c in (ROOT / "data" / "synthetic_clients").iterdir() for d in json.loads((c / "expected.json").read_text())["present"] if "total" in d)
     reports = []
     for p in sorted((ROOT / "evals").glob("report_*.json")):
-        r = json.loads(p.read_text()); den = per_field if r["set"] == "evalset" else {k: clean_docs for k in FIELDS}
+        r = json.loads(p.read_text()); den = per_field if r["set"] == "evalset" else dict.fromkeys(FIELDS, clean_docs)
         implied = {k: (round(v * den[k]) if v is not None else None) for k, v in r["field_accuracy"].items()}
         consistent = all(v is None or abs(v * den[k] - implied[k]) < 0.03 for k, v in r["field_accuracy"].items())
         exceptions = [e for e in r.get("errors", []) if ": wrong " not in e]
-        reports.append(dict(file=p.name, provider=r["provider"], model=r.get("model"), set=r["set"], docs_recorded=r["docs"], denominators_from_labels=den,
-                            implied_correct_per_field=implied, accuracy_matches_integer_counts=consistent, answered_by=r.get("answered_by", "absent"),
-                            image_docs_unsupported_listed=len(r["not_evaluated"]) if "not_evaluated" in r else "absent (older report schema; no unsupported-input accounting)",
-                            exception_errors=len(exceptions), miss_errors=len(r.get("errors", [])) - len(exceptions),
-                            category_total=sum(v["total"] for v in r["by_category"].values())))
+        reports.append({"file": p.name, "provider": r["provider"], "model": r.get("model"), "set": r["set"], "docs_recorded": r["docs"], "denominators_from_labels": den,
+                            "implied_correct_per_field": implied, "accuracy_matches_integer_counts": consistent, "answered_by": r.get("answered_by", "absent"),
+                            "image_docs_unsupported_listed": len(r["not_evaluated"]) if "not_evaluated" in r else "absent (older report schema; no unsupported-input accounting)",
+                            "exception_errors": len(exceptions), "miss_errors": len(r.get("errors", [])) - len(exceptions),
+                            "category_total": sum(v["total"] for v in r["by_category"].values())})
     md = (ROOT / "evals" / "REPORT.md").read_text()
     sections = re.findall(r"^## (\w+) set, inputs=(\w+): (.+?) \[(.+?)\]$", md, re.M)
     json_providers = {(r["set"], r["provider"]) for r in reports}
@@ -231,20 +246,20 @@ def cmd_audit(_):
     tests, rc = collect_tests()
     (OUT / "tests_collected.txt").write_text("\n".join(tests) + "\n")
     suffixes = sorted({pathlib.Path(m["file"]).suffix for m in manifest})
-    write_json("audit.json", dict(
-        generated_utc=now(), repo=repo_state(),
-        evalset=dict(attempted=len(docs), per_field_label_denominators=per_field, null_label_docs=[d["file"] for d in docs if d.get("total") is None],
-                     by_category={c: sum(d["category"] == c for d in docs) for c in sorted({d["category"] for d in docs})},
-                     by_issue={c: sum(d["issue"] == c for d in docs) for c in sorted({d["issue"] for d in docs})},
-                     extensions=suffixes, image_files=sum(m["loader_sends"] == "image-bytes" for m in manifest),
-                     pdf_files=sum(m["sniffed_mime"] == "application/pdf" for m in manifest),
-                     sniffed_vs_loader_mismatches=mismatches),
-        clean_pack=dict(documents_with_totals=clean_docs),
-        committed_reports=reports,
-        report_md_sections_without_raw_json=unbacked,
-        rule_doc_types_outside_extractor_vocabulary=rule_gaps,
-        loader_policy="providers.load_input sends bytes for .png/.jpg/.jpeg/.pdf by file suffix and ignores the --inputs flag; the evalset branch of run_eval reads labelled files directly",
-        tests_collected=len(tests), collect_exit_code=rc))
+    write_json("audit.json", {
+        "generated_utc": now(), "repo": repo_state(),
+        "evalset": {"attempted": len(docs), "per_field_label_denominators": per_field, "null_label_docs": [d["file"] for d in docs if d.get("total") is None],
+                     "by_category": {c: sum(d["category"] == c for d in docs) for c in sorted({d["category"] for d in docs})},
+                     "by_issue": {c: sum(d["issue"] == c for d in docs) for c in sorted({d["issue"] for d in docs})},
+                     "extensions": suffixes, "image_files": sum(m["loader_sends"] == "image-bytes" for m in manifest),
+                     "pdf_files": sum(m["sniffed_mime"] == "application/pdf" for m in manifest),
+                     "sniffed_vs_loader_mismatches": mismatches},
+        "clean_pack": {"documents_with_totals": clean_docs},
+        "committed_reports": reports,
+        "report_md_sections_without_raw_json": unbacked,
+        "rule_doc_types_outside_extractor_vocabulary": rule_gaps,
+        "loader_policy": "providers.load_input sends bytes for .png/.jpg/.jpeg/.pdf by file suffix and ignores the --inputs flag; the evalset branch of run_eval reads labelled files directly",
+        "tests_collected": len(tests), "collect_exit_code": rc})
     print(f"audit written: {len(docs)} docs, {sum(m['loader_sends'] == 'image-bytes' for m in manifest)} sent as image bytes, "
           f"{len(tests)} tests collected, unbacked REPORT.md sections: {unbacked}")
 
@@ -266,7 +281,7 @@ def cmd_negative_check(_):
             text = text.replace(a, b, 1)
         st.write_text(text)
         # This file is the very thing being produced, so the copy needs a stand-in or verify would stop at "missing deliverable" before reaching the planted errors.
-        (tmp / "artifacts" / "milestones" / "M0" / "negative_check.json").write_text(json.dumps(dict(ok=True, stand_in_for_the_copy=True)))
+        (tmp / "artifacts" / "milestones" / "M0" / "negative_check.json").write_text(json.dumps({"ok": True, "stand_in_for_the_copy": True}))
         bj = tmp / "artifacts" / "milestones" / "M0" / "baseline.json"; b = json.loads(bj.read_text()); b["ok"] = False; bj.write_text(json.dumps(b))
         p = subprocess.run([sys.executable, "scripts/m0_audit.py", "verify"], cwd=tmp, env=scrubbed_env(), capture_output=True, text=True)
         problems = json.loads((tmp / "artifacts" / "milestones" / "M0" / "verify.json").read_text())["problems"]
@@ -276,9 +291,9 @@ def cmd_negative_check(_):
                 "failed_baseline": "baseline.json says the baseline failed"}
     detected = {k: any(v in x for x in problems) for k, v in expected.items()}
     ok = p.returncode == 1 and all(detected.values())
-    write_json("negative_check.json", dict(generated_utc=now(), ok=ok, verify_exit_code=p.returncode, expected_detections=detected, problems_reported=problems,
-                                          note="Problems not listed in expected_detections (e.g. 'baseline commit is not an ancestor') come from the copy having no .git; they are irrelevant here."))
-    print(json.dumps(dict(ok=ok, verify_exit_code=p.returncode, detected=detected), indent=2))
+    write_json("negative_check.json", {"generated_utc": now(), "ok": ok, "verify_exit_code": p.returncode, "expected_detections": detected, "problems_reported": problems,
+                                          "note": "Problems not listed in expected_detections (e.g. 'baseline commit is not an ancestor') come from the copy having no .git; they are irrelevant here."})
+    print(json.dumps({"ok": ok, "verify_exit_code": p.returncode, "detected": detected}, indent=2))
     if not ok: sys.exit(1)
 
 
@@ -312,11 +327,11 @@ def cmd_verify(_):
         exists = bool(list(ROOT.glob(tok))) if "*" in tok else (ROOT / tok.rstrip("/")).exists()
         if not exists: problems.append(f"STATUS.md cites a path that does not exist: {tok}")
     m = re.search(r"^## (?:\d+\. )?Gap matrix\n(.*?)(?=^## |\Z)", status, re.M | re.S)
-    rows = [l for l in (m.group(1).splitlines() if m else []) if l.startswith("|") and not re.match(r"^\|[\s:-]+\|", l)][1:]
+    rows = [line for line in (m.group(1).splitlines() if m else []) if line.startswith("|") and not re.match(r"^\|[\s:-]+\|", line)][1:]
     if len(rows) < 15: problems.append(f"gap matrix has only {len(rows)} rows")
-    for l in rows:
-        cells = [c.strip() for c in l.strip().strip("|").split("|")]
-        if len(cells) != 5: problems.append(f"gap matrix row does not have 5 columns: {l[:60]}"); continue
+    for line in rows:
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 5: problems.append(f"gap matrix row does not have 5 columns: {line[:60]}"); continue
         comp, st, paths, tests, _n = cells
         if st not in STATUS_VALUES: problems.append(f"gap matrix status '{st}' not in {sorted(STATUS_VALUES)} for {comp}")
         if st == "tested" and not TEST_TOKEN.search(tests): problems.append(f"'{comp}' is marked tested but cites no test ID")
@@ -338,7 +353,7 @@ def cmd_verify(_):
 
 def finish(problems, notes, base=None, audit=None):
     ok = not problems
-    write_json("verify.json", dict(generated_utc=now(), ok=ok, problems=problems, notes=notes))
+    write_json("verify.json", {"generated_utc": now(), "ok": ok, "problems": problems, "notes": notes})
     lines = ["# M0 verification summary", "", f"Result: **{'PASS' if ok else 'FAIL'}** (generated {now()})", ""]
     if base:
         t = base["tests"]

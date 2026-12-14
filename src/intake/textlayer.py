@@ -4,7 +4,9 @@ and what every reported quote is checked against, so it must be the document's o
   CSV   the released (already neutralised) file as one page of text, at most 100,000 characters.
   PNG/JPEG  no text layer (no OCR in M4): no pages.
 Text is normalised to NFC with control characters other than tab and newline removed."""
-import re, unicodedata
+import re
+import unicodedata
+
 from .formats import Verdict, sniff
 
 MAX_PAGES, PAGE_CHARS, CSV_CHARS = 20, 20_000, 100_000

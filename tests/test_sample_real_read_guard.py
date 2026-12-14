@@ -3,7 +3,12 @@
 Proves: (a) with tiny caps the run stops with budget_exhausted, no generation call passes a cap, and the ledger shows the reservations that
 refused further calls; (b) with ample caps the run completes and every call reconciles (reserved >= actual, the released difference recorded,
 thoughtsTokenCount counted as output); (c) in real mode a missing GEMINI_API_KEY exits 2 before any connection is opened."""
-import json, pathlib, socket, subprocess, sys
+import json
+import pathlib
+import socket
+import subprocess
+import sys
+
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

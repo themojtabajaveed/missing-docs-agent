@@ -25,7 +25,12 @@ A historical-record block in Markdown:
     ...
     <!-- /historical-record -->
 """
-import hashlib, json, pathlib, re, subprocess
+import hashlib
+import json
+import pathlib
+import re
+import subprocess
+
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -197,7 +202,7 @@ def test_a_rows_whose_files_are_on_another_branch_agree_with_that_commit():
     bad = []
     for r in away:
         c, d = r["files_on"]["commit"], f"{RUNS.relative_to(ROOT)}/{r['run_id']}"
-        read = lambda name: subprocess.run(["git", "show", f"{c}:{d}/{name}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        read = lambda name, c=c, d=d: subprocess.run(["git", "show", f"{c}:{d}/{name}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
         bad += check_row(r, read)
     fail("Index rows disagreeing with the commit their files are on", bad)
 
@@ -206,16 +211,16 @@ def test_a_rows_whose_files_are_on_another_branch_agree_with_that_commit():
 @pytest.mark.parametrize("source", SOURCES)
 def test_b_every_nn_of_116_figure_names_its_manifest(source):
     fail("A figure NN/116 with no manifest sha256 on its line",
-         [show(w, l) for w, l, reason in SOURCES[source]() if reason is None and FIGURE_116.search(l) and not manifests_on(l)])
+         [show(w, text) for w, text, reason in SOURCES[source]() if reason is None and FIGURE_116.search(text) and not manifests_on(text)])
 
 
 @pytest.mark.parametrize("source", SOURCES)
 def test_c_two_manifests_on_a_line_only_when_comparable_or_not_compared(source, capsys):
     bad, ok = [], []
-    for w, l, _ in SOURCES[source]():
-        if len(manifests_on(l)) < 2: continue
-        allowed, basis = comparable(l)
-        (ok if allowed else bad).append(f"{show(w, l)}\n      basis: {basis}")
+    for w, text, _ in SOURCES[source]():
+        if len(manifests_on(text)) < 2: continue
+        allowed, basis = comparable(text)
+        (ok if allowed else bad).append(f"{show(w, text)}\n      basis: {basis}")
     with capsys.disabled():
         print(f"\nLines permitted to name two manifests, {source} ({len(ok)}):", *(ok or ["  none"]), sep="\n")
     fail("Two manifests on one line, neither comparable nor marked not compared", bad)
@@ -224,11 +229,11 @@ def test_c_two_manifests_on_a_line_only_when_comparable_or_not_compared(source, 
 @pytest.mark.parametrize("source", SOURCES)
 def test_d_level_with_and_its_kin_need_two_comparable_manifests(source, capsys):
     bad, ok = [], []
-    for w, l, _ in SOURCES[source]():
-        if not (LEVEL.search(l) and ANY_FIGURE.search(l)): continue
-        if len(manifests_on(l)) < 2: bad.append(f"{show(w, l)}\n      basis: names fewer than two manifests"); continue
-        allowed, basis = comparable(l)
-        (ok if allowed else bad).append(f"{show(w, l)}\n      basis: {basis}")
+    for w, text, _ in SOURCES[source]():
+        if not (LEVEL.search(text) and ANY_FIGURE.search(text)): continue
+        if len(manifests_on(text)) < 2: bad.append(f"{show(w, text)}\n      basis: names fewer than two manifests"); continue
+        allowed, basis = comparable(text)
+        (ok if allowed else bad).append(f"{show(w, text)}\n      basis: {basis}")
     with capsys.disabled():
         print(f"\nLines permitted to say level with / same as / matches / holds, {source} ({len(ok)}):", *(ok or ["  none"]), sep="\n")
     fail('"level with", "same as the baseline", "matches the baseline" or "holds" beside a figure, without two comparable manifests', bad)

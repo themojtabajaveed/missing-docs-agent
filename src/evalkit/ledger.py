@@ -1,7 +1,10 @@
 """Held-out ledger: a held-out manifest is scored once per (manifest hash, provider spec, prompt hash).
 A repeat is allowed only with a written reason, which is recorded. This is a speed bump against tuning on the release set, not a lock: the file is
 committed, so a quiet repeat shows up in review."""
-import datetime as dt, json, pathlib
+import datetime as dt
+import json
+import pathlib
+
 from . import ROOT
 
 LEDGER = ROOT / "evals" / "m1" / "heldout_ledger.json"
@@ -31,5 +34,5 @@ def record(path, entry):
 
 
 def entry(run_id, content_sha256, spec, model_ids, prompt_sha256, kind, repeat_reason, prev, headline):
-    return dict(run_id=run_id, created_utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), content_sha256=content_sha256, provider_spec=spec, model_ids=model_ids,
-                prompt_sha256=prompt_sha256, kind=kind, repeat_reason=repeat_reason, repeat_of=[e["run_id"] for e in prev], headline=headline)
+    return {"run_id": run_id, "created_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "content_sha256": content_sha256, "provider_spec": spec, "model_ids": model_ids,
+                "prompt_sha256": prompt_sha256, "kind": kind, "repeat_reason": repeat_reason, "repeat_of": [e["run_id"] for e in prev], "headline": headline}

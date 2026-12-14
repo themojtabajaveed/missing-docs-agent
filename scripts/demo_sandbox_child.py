@@ -9,7 +9,11 @@ each line, so the evidence says exactly which limits did not hold on this machin
 
   python -I demo_sandbox_child.py CONFIG_JSON           as the sandbox child (untrusted bytes on stdin), exactly like _child.py
   python -I demo_sandbox_child.py --probe CONFIG_JSON   apply the limits, print a JSON list of what was lowered or not enforced, and exit"""
-import json, pathlib, resource, runpy, sys
+import json
+import pathlib
+import resource
+import runpy
+import sys
 
 REAL = pathlib.Path(__file__).resolve().parents[1] / "src" / "intake" / "_child.py"
 NAMES = {resource.RLIMIT_AS: "RLIMIT_AS (memory)", resource.RLIMIT_CPU: "RLIMIT_CPU (CPU seconds)", resource.RLIMIT_FSIZE: "RLIMIT_FSIZE (file size)",

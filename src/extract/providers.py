@@ -1,6 +1,12 @@
 """Provider-agnostic LLM layer. Pick provider/model in config.yaml or env; code elsewhere never changes.
 API keys come from environment variables only (GEMINI_API_KEY, GROQ_API_KEY, OPENAI_API_KEY). Never hard-code or commit keys."""
-import os, json, base64, time, httpx
+import base64
+import json
+import os
+import time
+
+import httpx
+
 
 class ProviderError(RuntimeError):
     def __init__(self, status, msg): super().__init__(msg); self.status = status
@@ -91,7 +97,7 @@ class Gemini(Provider):
             raise ProviderError(r.status_code, f"HTTP {r.status_code} model={self.model}: {r.text[:200]}")
         data = r.json()
         u = data.get("usageMetadata") or {}
-        self.last_usage = dict(input_tokens=u.get("promptTokenCount"), output_tokens=u.get("candidatesTokenCount")) if u else None
+        self.last_usage = {"input_tokens": u.get("promptTokenCount"), "output_tokens": u.get("candidatesTokenCount")} if u else None
         return data["candidates"][0]["content"]["parts"][0]["text"]
 
 class OpenAICompat(Provider):
@@ -111,12 +117,13 @@ class OpenAICompat(Provider):
         if r.status_code >= 400: raise ProviderError(r.status_code, f"HTTP {r.status_code}: {r.text[:200]}")
         data = r.json()
         u = data.get("usage") or {}
-        self.last_usage = dict(input_tokens=u.get("prompt_tokens"), output_tokens=u.get("completion_tokens")) if u else None
+        self.last_usage = {"input_tokens": u.get("prompt_tokens"), "output_tokens": u.get("completion_tokens")} if u else None
         return data["choices"][0]["message"]["content"]
 
 def load_input(path):
     """Return (text, image_bytes, mime) for a document file. Images/PDFs go to the model as inline data."""
-    import pathlib, mimetypes
+    import mimetypes
+    import pathlib
     p = pathlib.Path(path); mime = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
     if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".pdf"): return None, p.read_bytes(), mime
     return p.read_text(), None, None
@@ -169,15 +176,15 @@ class FallbackChain(Provider):
         last = None
         for p in self.providers:
             if image is not None and not p.supports_mime(mime):
-                self.events.append(dict(skipped=p.name, reason=f"no support for {mime}")); continue
+                self.events.append({"skipped": p.name, "reason": f"no support for {mime}"}); continue
             if getattr(p, "unavailable_reason", None):
-                self.events.append(dict(skipped=p.name, reason=p.unavailable_reason)); continue
+                self.events.append({"skipped": p.name, "reason": p.unavailable_reason}); continue
             if self.off_until.get(p.name, 0) > self.now():
-                self.events.append(dict(skipped=p.name, reason="circuit open")); continue
+                self.events.append({"skipped": p.name, "reason": "circuit open"}); continue
             try:
                 out = p.extract(system, text, image, mime); json.loads(out); self.last_used, self._last_provider = p.name, p; self.fails[p.name] = 0; return out
             except Exception as e:
-                last = e; self.events.append(dict(failed=p.name, error=f"{type(e).__name__}: {str(e)[:200]}"))
+                last = e; self.events.append({"failed": p.name, "error": f"{type(e).__name__}: {str(e)[:200]}"})
                 self.fails[p.name] = self.fails.get(p.name, 0) + 1
                 st = getattr(e, "status", None)
                 if st in (404, 401, 403) and self.fails[p.name] >= 2: self.off_until[p.name] = float("inf")

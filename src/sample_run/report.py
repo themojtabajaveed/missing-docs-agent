@@ -3,9 +3,13 @@
 
 The banner BANNER is shown at the top and the bottom of the report and, when printed, at the top of every page. The chase draft is marked
 DRAFT and NOT SENT wherever it appears; this kit has no way to send it."""
-import base64, pathlib, re
+import base64
+import pathlib
+import re
 from html import escape as e
-import brand, product
+
+import brand
+import product
 from intake.formats import REASONS
 from requirements.engine import ENGINE_VERSION, PROBLEM_TEXT, long_date
 
@@ -174,7 +178,7 @@ def build(result: dict, top_html: str = "", notes: dict | None = None, title: st
                          for c in f.verified.candidates if c.status != "absent")
             kind = f'<dt>Kind</dt><dd>{e(TYPE_TEXT.get(f.verified.doc_type, f.verified.doc_type.replace("_", " ")))}</dd>'
             fields = f'<dl class="sr-fields">{kind}{dl}</dl>'
-        g = dict((k, (t, tone)) for k, t, tone in GROUPS)[r["group"]]
+        g = {k: (t, tone) for k, t, tone in GROUPS}[r["group"]]
         return (f'<li class="sr-card" data-file="{e(f.filename)}" data-group="{r["group"]}"><h3>{e(f.filename)} {chip(*g)}</h3>'
                 + "".join(f'<p class="sr-flag" data-note>{e(x)}</p>' for x in notes.get(f.id, ()))
                 + "".join(f"<p>{e(x)}</p>" for x in r["lines"]) + fields + "</li>")

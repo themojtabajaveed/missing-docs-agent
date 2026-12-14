@@ -16,15 +16,26 @@
   retry     environmental failures (scanner, sandbox, store, database) re-queue the job with exponential backoff; after max_attempts the job is dead
             and the upload is needs_attention, visible to staff with its reason, until an operator retries it (python -m intake.ops retry).
 Logs carry ids and reason codes only: never file names or content."""
-import argparse, dataclasses, hashlib, logging, os, socket, sys, threading, time, uuid
+import argparse
+import dataclasses
+import hashlib
+import logging
+import os
+import socket
+import sys
+import threading
+import uuid
+
 import psycopg2
 from psycopg2 import sql
+
 from mdb.session import Identity, transaction
 from mdb.store import ObjectNotFound, ObjectStore, StoreError, object_key
+
 from . import sandbox
 from .formats import Verdict
-from .scanner import Scanner, ScannerUnavailable
 from .sandbox import SandboxError
+from .scanner import Scanner, ScannerUnavailable
 
 log = logging.getLogger("mda.intake")
 INTAKE_WORKER = uuid.UUID("00000000-0000-4000-8000-000000000002")
@@ -133,18 +144,18 @@ class Worker:
                 self._finish(cur, c); self._decide(cur, c, "duplicate", duplicate_of=dup[0]); return "duplicate"
         try: data = self.quarantine.get(c.tenant_id, c.upload_id)
         except ObjectNotFound: return self._give_up(c, "quarantine_missing")
-        except StoreError: raise Retry("quarantine_unreadable")
+        except StoreError as exc: raise Retry("quarantine_unreadable") from exc
         if hashlib.sha256(data).hexdigest() != sha or len(data) != size: return self._give_up(c, "quarantine_corrupt")
         try: scan = self.scanner.scan(data)
         except ScannerUnavailable as e:
-            log.warning("job=%s scanner unavailable: %s", c.job_id, e.kind); raise Retry("scan_unavailable")
+            log.warning("job=%s scanner unavailable: %s", c.job_id, e.kind); raise Retry("scan_unavailable") from e
         if scan.verdict == "infected":
             with self._tx(c.tenant_id) as cur:
                 self._finish(cur, c); self._decide(cur, c, "rejected", reason="malware_detected", scan_engine=scan.engine, scan_signature=scan.signature)
             return "rejected:malware_detected"
         try: v, released = self.inspect(data)
         except SandboxError as e:
-            log.warning("job=%s sandbox unavailable: %s", c.job_id, e.kind); raise Retry("sandbox_unavailable")
+            log.warning("job=%s sandbox unavailable: %s", c.job_id, e.kind); raise Retry("sandbox_unavailable") from e
         if not v.ok:
             with self._tx(c.tenant_id) as cur:
                 self._finish(cur, c); self._decide(cur, c, "rejected", reason=v.reason, scan_engine=scan.engine)
@@ -207,7 +218,7 @@ class Worker:
         if cur.rowcount != 1: raise LostLease()
 
     def _decide(self, cur, c: Claim, state, **cols):
-        names = ["state"] + list(cols)
+        names = ["state", *list(cols)]
         if not set(names) <= DECISION_COLUMNS: raise ValueError(f"not a decision column: {sorted(set(names) - DECISION_COLUMNS)}")
         q = sql.SQL("UPDATE mda.uploads SET {} WHERE tenant_id = %s AND id = %s AND state = 'quarantined'").format(
             sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(n)) for n in names))
@@ -237,6 +248,7 @@ def main(argv=None) -> int:
     MDA_STORE_DIR, MDA_CLAMD_SOCKET, and the key variables the approved model configs name (e.g. GEMINI_API_KEY)."""
     from mdb.conn import ConfigError, service_connection_from_env
     from mdb.store import LocalObjectStore
+
     from .scanner import ClamdScanner
     ap = argparse.ArgumentParser(prog="intake.worker", description=main.__doc__)
     ap.add_argument("--once", action="store_true", help="process the jobs that are due now, then exit")
@@ -252,7 +264,7 @@ def main(argv=None) -> int:
         sandbox.self_test()                                                # a host that cannot sandbox correctly takes no jobs at all
     except (ConfigError, psycopg2.Error, sandbox.SelfTestFailed) as e:
         print(f"REFUSED: {e if not isinstance(e, psycopg2.Error) else type(e).__name__}", file=sys.stderr); return 2
-    from extraction.worker import Worker as ExtractionWorker              # one worker deployment runs intake and extraction (ADR-010)
+    from extraction.worker import Worker as ExtractionWorker  # one worker deployment runs intake and extraction (ADR-010)
     w = Worker(service_connection_from_env, LocalObjectStore(q), LocalObjectStore(s), ClamdScanner(sock))
     x = ExtractionWorker(service_connection_from_env, LocalObjectStore(s))
     counts: dict[str, int] = {}; xcounts: dict[str, int] = {}

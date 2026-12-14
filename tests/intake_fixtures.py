@@ -1,6 +1,13 @@
 """Synthetic intake fixtures, built in code (nothing hostile is committed as a file). Each one names the outcome the intake must reach.
 Used by the format tests, the sandbox tests and the end-to-end intake matrix (artifacts/milestones/M3a/intake_matrix.json)."""
-import gzip, io, pathlib, sys, tarfile, zipfile, zlib
+import gzip
+import io
+import pathlib
+import sys
+import tarfile
+import zipfile
+import zlib
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 EICAR = rb"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"     # the industry-standard harmless antivirus test string
@@ -31,7 +38,7 @@ def text_pdf(pages):
     kids = []
     for lines in pages:
         esc = lambda t: t.encode("cp1252").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
-        body = b"BT /F1 11 Tf 14 TL 50 790 Td " + b" ".join(b"(" + esc(l) + b") Tj T*" for l in lines) + b" ET"
+        body = b"BT /F1 11 Tf 14 TL 50 790 Td " + b" ".join(b"(" + esc(line) + b") Tj T*" for line in lines) + b" ET"
         objs.append(b"<< /Length %d >>\nstream\n" % len(body) + body + b"\nendstream")
         content_no = len(objs)
         objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>" % content_no)

@@ -4,9 +4,13 @@ deliberately modest: the product is a demo on a fixed fictional dataset; it is n
 
 The product pictures on the landing page are real screenshots of the demo screens (scripts/capture_product_shots.py), not mock-ups; their
 sizes and descriptions come from static/shots/manifest.json. The product's name comes from product.NAME, read at render time."""
-import json, pathlib
+import json
+import pathlib
 from html import escape as e
-import brand, product
+
+import brand
+import product
+
 from . import business
 
 NOTICE_VERSION = business.LEGAL_VERSION                    # the privacy notice's version, stored with each pilot request
@@ -170,7 +174,7 @@ def pilot_form(token: str, closed: str | None = None, errors: dict | None = None
         return (f'<div class="field{" has-error" if err else ""}"><label for="{name}">{label}{"" if required else " <span class=\"optional\">(optional)</span>"}</label>'
                 + (f'<p class="hint" id="{name}-hint">{hint}</p>' if hint else "")
                 + (f'<p class="error" id="{name}-error"><span class="visually-hidden">Error: </span>{e(err)}</p>' if err else "") + ctrl + "</div>")
-    summary = (f'<div class="flag summary" role="alert" tabindex="-1" autofocus><h2 class="summary-title">Please check the form.</h2><ul>'
+    summary = ('<div class="flag summary" role="alert" tabindex="-1" autofocus><h2 class="summary-title">Please check the form.</h2><ul>'
                + "".join(f'<li><a href="#{k}">{e(m)}</a></li>' for k, m in errs.items() if k != "_form") + "</ul></div>") if errs else ""
     fail = f'<div class="flag" role="alert"><p>{e(failure)}</p></div>' if failure else ""
     consent_err = errs.get("consent")

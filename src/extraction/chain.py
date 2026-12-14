@@ -13,7 +13,10 @@ Per outcome:
   bad_request               this input cannot go to this config, next config
 A config that cannot take the input (a picture to a text-only model) is SKIPPED without a call: there is never a call with no document.
 If nothing produced a valid reply, the result says why; the caller keeps the upload and shows a recoverable state."""
-import dataclasses, random, time
+import dataclasses
+import random
+import time
+
 from . import prompt, schema
 from .providers import Adapter, CallResult, Document
 

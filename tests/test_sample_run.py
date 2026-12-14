@@ -5,9 +5,18 @@ Proves: the demo input builds the committed example report exactly; every docume
 own intake checks, verifier and checklist engine; the banner is at the top and the bottom and repeats on printed pages; the chase draft is
 marked DRAFT and NOT SENT and is exactly drafts.compose's text; the report loads nothing from anywhere; a sort code, an account number or an
 IBAN in a file's name or text refuses the whole run, says where and never prints the number; and the kit has no network or email code."""
-import datetime as dt, html as H, pathlib, re, shutil, subprocess, sys
+import datetime as dt
+import html as H
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
 import pytest
-from sample_run import __main__ as cli, guard, report, run
+
+from sample_run import __main__ as cli
+from sample_run import guard, report, run
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEMO = ROOT / "artifacts" / "firm_sample_run"
@@ -151,6 +160,7 @@ def test_no_connection_is_opened_while_a_run_is_made(monkeypatch, tmp_path):
 
 def test_a_photo_goes_to_a_person_and_a_locked_pdf_is_refused(tmp_path):
     import io
+
     from PIL import Image
     from reportlab.lib import pdfencrypt
     from reportlab.pdfgen import canvas

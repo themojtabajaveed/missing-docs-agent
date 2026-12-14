@@ -15,15 +15,19 @@ Everything it writes is labelled sample data. Nothing is sent anywhere: the only
 
 Repeatability: the run date is fixed (AS_OF), JSON is written with sorted keys, and nothing that varies between runs (ports, timings) is
 written. tests/test_sample_demonstration.py runs this script and compares every file with artifacts/sample_demonstration/expected/."""
-import datetime as dt, hashlib, json, pathlib, sys
+import datetime as dt
+import hashlib
+import json
+import pathlib
+import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
-import httpx                                                          # noqa: E402
-from fake_provider import FakeProvider                                # noqa: E402 (the existing stand-in provider, loopback only)
-from extraction import chain, providers                               # noqa: E402
-from api import queue                                                 # noqa: E402
-from sample_run import report, run                                    # noqa: E402
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(1, str(ROOT / "tests"))
+import httpx
+from fake_provider import FakeProvider  # the existing stand-in provider, loopback only
+
+from api import queue
+from extraction import chain, providers
+from sample_run import report, run
 
 PACK = ROOT / "artifacts" / "firm_sample_run"
 AS_OF = dt.date(2026, 10, 22)                                         # the pack's own date: fixed, so every run writes the same bytes

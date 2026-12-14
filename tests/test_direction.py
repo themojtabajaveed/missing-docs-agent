@@ -2,11 +2,17 @@
 The rule lives in src/requirements/direction.py; the checklist engine and the v3 evaluation path both call it. These tests pin the rule, and
 that a type it changes never completes an item by itself."""
 import datetime as dt
+
+import checklist_support as C
 import pytest
-from requirements import direction, engine as E
-from evalkit import v3
-from extraction import schema as xs, verify as xv, prompt
+
 import validate
+from evalkit import v3
+from extraction import prompt
+from extraction import schema as xs
+from extraction import verify as xv
+from requirements import direction
+from requirements import engine as E
 
 CLIENT = "Marlowe Dev Trading (SYNTHETIC)"
 NAMES = [CLIENT]
@@ -33,7 +39,6 @@ def test_the_rule(typ, issuer, to, want):
 
 
 F = E.Field
-import checklist_support as C
 
 
 def billed(i, typ, issuer, to, istatus="verified", tstatus="verified"):
@@ -73,7 +78,7 @@ def test_a_sales_invoice_the_client_issued_stays_a_persons_call():
 
 def test_the_eval_issue_rule_ties_a_sales_invoice_to_the_client_by_its_issuer():
     period = ("2025-04-06", "2026-04-05")
-    base = dict(doc_type="sales_invoice", date="2025-06-01")
+    base = {"doc_type": "sales_invoice", "date": "2025-06-01"}
     assert validate.issues(dict(base, issuer=CLIENT, addressed_to="Cardew Dental (SYN)"), CLIENT, period) == "none"
     assert validate.issues(dict(base, issuer="Ridgeway Plumbing Ltd (SYNTHETIC)", addressed_to="Cardew Dental (SYN)"), CLIENT, period) == "wrong_client"
     assert validate.issues(dict(base, addressed_to="Cardew Dental (SYN)"), CLIENT, period) == "wrong_client", "no issuer read: the M0 rule, unchanged"
@@ -81,7 +86,7 @@ def test_the_eval_issue_rule_ties_a_sales_invoice_to_the_client_by_its_issuer():
 
 
 def reply(fields, typ="sales_invoice"):
-    full = {k: None for k in prompt.FIELDS} | fields
+    full = dict.fromkeys(prompt.FIELDS) | fields
     return xs.parse(__import__("json").dumps({"doc_type": typ, "fields": full, "vat_number_present": None, "confidence": {}}), 1).reply
 
 

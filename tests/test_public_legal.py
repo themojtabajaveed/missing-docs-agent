@@ -8,13 +8,19 @@ operator's personal address is in none, in any form (images are not OCR'd); no b
 privacy notice covers what UK GDPR Article 13 asks for, with consent as the pilot form's lawful basis, the hosting providers and their
 locations, transfers, retention, rights and complaints; the pilot form asks only for name, firm, work email and a short message, plus a tick
 box that says why; and no legal page claims what the product cannot back up. The display name is product.NAME and is never typed here."""
-import html, pathlib, re, subprocess
+import html
+import pathlib
+import re
+import subprocess
+
 import pytest
 from fastapi.testclient import TestClient
-import product
-from public import app as P, business, legal, pages
-from public.settings import Settings, from_env
 from test_public_site import DISCLOSURE
+
+import product
+from public import app as P
+from public import business, legal, pages
+from public.settings import Settings, from_env
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LEGAL = ("/privacy", "/terms", "/cookies", "/refunds", "/accessibility")
@@ -157,7 +163,9 @@ def personal_local(local: str) -> bool:
 
 def file_text(rel: str) -> tuple[bytes, str, str, str | None]:
     """(raw bytes, text to scan, how it was read, why extraction failed or None)."""
-    import io, os, zipfile
+    import io
+    import os
+    import zipfile
     path = ROOT / rel
     if path.is_symlink(): link = os.readlink(path); return link.encode(), link, "symlink", None
     raw = path.read_bytes()
@@ -182,7 +190,8 @@ def file_text(rel: str) -> tuple[bytes, str, str, str | None]:
 
 
 def test_no_tracked_file_holds_the_legal_name_or_the_personal_address(capsys):
-    import collections, hashlib
+    import collections
+    import hashlib
     parts = business.OPERATOR_NAME.split()
     full = re.compile(r"\s+".join(map(re.escape, parts)), re.I)
     words = [re.compile(rf"(?<![A-Za-z]){re.escape(x)}(?![A-Za-z])", re.I) for x in parts if x.lower() not in ALLOWED_NAME_PARTS]
@@ -208,7 +217,7 @@ def test_no_tracked_file_holds_the_legal_name_or_the_personal_address(capsys):
     assert not name_hits, f"the operator's legal name is written in {name_hits}: write 'the owner' or 'the operator named in src/public/business.py'"
     with capsys.disabled():
         print(f"\n[personal identifiers] {len(files)} tracked files scanned: " + ", ".join(f"{n} {k}" for k, n in sorted(kinds.items())))
-        print(f"  personal address: 0; legal name outside src/public/business.py: 0; in the two exempt frozen records: "
+        print("  personal address: 0; legal name outside src/public/business.py: 0; in the two exempt frozen records: "
               + ", ".join(f"{r} {n}" for r, n in exempt_counts.items()))
         print(f"  PDF or docx text not extracted ({len(not_extracted)}; their bytes were still scanned): " + ("; ".join(not_extracted) or "none"))
 

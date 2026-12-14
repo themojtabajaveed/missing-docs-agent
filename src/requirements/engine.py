@@ -15,8 +15,10 @@ Safety rules this module exists to keep (each has a property test):
   - A set ("all sales invoices") is never complete from a count; a practitioner confirms the set (decision 3).
   - Decisions and links count only for the exact item definition they were made on (decision 9).
 States: complete, missing, unclear, not_applicable, waived."""
-import dataclasses, datetime as dt
+import dataclasses
+import datetime as dt
 from decimal import Decimal
+
 from . import direction, names, periods
 from .periods import Range
 from .template import Template
@@ -188,14 +190,14 @@ def evaluate(t: Template, job: Job) -> dict:
     shape = periods.period_problems(t.content["period_kind"], job.period)
     shape_ok = not shape or (t.content["period_kind"] == "vat_quarter" and bool(str(facts.get("nonstandard_period_reason") or "").strip()))
     latest_link, latest_dec = {}, {}
-    for l in sorted(job.links, key=lambda l: l.seq): latest_link[(l.item, l.document)] = l
+    for link in sorted(job.links, key=lambda link: link.seq): latest_link[(link.item, link.document)] = link
     for d in sorted(job.decisions, key=lambda d: d.seq): latest_dec[d.item] = d
     # a document a person has already decided about (accepted or rejected for any item, on that item's CURRENT definition) is no longer waiting
     # to be read: the person read it. A link made on an older definition of an item counts for nothing, here as everywhere (decision 9).
     from .template import sha256 as _sha0
     current = {i["key"]: _sha0(i) for i in t.items}
     current.update({m["key"]: _sha0(manual_item(m)) for m in job.manual_items})
-    handled = {dk for (ik, dk), l in latest_link.items() if current.get(ik.split("@")[0]) == l.item_sha}
+    handled = {dk for (ik, dk), link in latest_link.items() if current.get(ik.split("@")[0]) == link.item_sha}
     all_unread, all_unreadable = unread, unreadable
     unread = [d for d in unread if d.id not in handled]
     unreadable = [d for d in unreadable if d.id not in handled]
@@ -217,9 +219,9 @@ def evaluate(t: Template, job: Job) -> dict:
             r["explanation"] = explain(r, job)
             out.append(r)
 
-    for (ik, dk), l in latest_link.items():
+    for (ik, dk), _link in latest_link.items():
         if not any(o["key"] == ik for o in out): notices.append({"code": "link_for_unknown_item", "item": ik, "document": dk})
-    for ik, d in latest_dec.items():
+    for ik, _d in latest_dec.items():
         if not any(o["key"] == ik for o in out): notices.append({"code": "decision_for_unknown_item", "item": ik})
     counts = {s: sum(o["state"] == s for o in out) for s in STATES}
     return {
@@ -265,26 +267,26 @@ def item_result(t, it, sha, key, account, accounts, job, facts, read, unread, un
         notices.append({"code": "decision_not_valid_for_item", "item": key, "action": d.action}); d = None
 
     accepted, candidates, rejected, flags_despite = [], [], [], []
-    for (ik, did), l in latest_link.items():
+    for (ik, did), link in latest_link.items():
         if ik != key or did not in by_id: continue
-        if l.item_sha != sha:
+        if link.item_sha != sha:
             notices.append({"code": "link_from_other_item_version_not_applied", "item": key, "document": did}); continue
         doc = by_id[did]
         if doc.upload_state in IGNORED_UPLOAD:
             notices.append({"code": "link_to_document_not_counted", "item": key, "document": did}); continue
-        if l.action == "reject": rejected.append(did); continue
+        if link.action == "reject": rejected.append(did); continue
         if doc.upload_state != "clean":
             notices.append({"code": "link_to_document_not_released", "item": key, "document": did}); continue
         # a person's acceptance is the person's decision; what the automatic check would have said is kept visible beside it
         despite = [x for x in assess(doc, it, job)["problems"] if x not in ("client_not_checkable", "period_not_checkable", "awaiting_review")] if kind != "reviewer_assigned" else []
         if despite: flags_despite.append({"code": "accepted_by_a_person_despite", "document": did, "filename": doc.filename, "problems": despite})
-        accepted.append({"document": did, "filename": doc.filename, "by": "person", "actor": l.actor, "reason": l.reason,
+        accepted.append({"document": did, "filename": doc.filename, "by": "person", "actor": link.actor, "reason": link.reason,
                          "coverage": statement_range(doc, job).iso() if kind == "coverage" and statement_range(doc, job) else None,
                          "_range": statement_range(doc, job) if kind == "coverage" else None, "_doc": doc})
     linked = {a["document"] for a in accepted} | set(rejected)
     multi_account = kind == "coverage" and isinstance(accounts, list) and len(accounts) > 1
     if multi_account:   # a statement a person assigned to another account of this item is that account's, not a candidate here
-        linked |= {dk for (ik, dk), l in latest_link.items() if ik != key and ik.split("@")[0] == it["key"] and l.action == "accept" and l.item_sha == sha}
+        linked |= {dk for (ik, dk), link in latest_link.items() if ik != key and ik.split("@")[0] == it["key"] and link.action == "accept" and link.item_sha == sha}
     if kind != "reviewer_assigned":
         for doc in read:
             typ, _ = type_for_matching(doc, job)

@@ -3,10 +3,16 @@
 Proves: the demo's banner is exactly the agreed sentence and nothing else; the upload control is a plain button that accepts no file and gives
 exactly the agreed answer, and the site refuses an uploaded file on every path; every route of the staff API is blocked on the public site
 (any write is refused before it is read, and a read answers only the recorded sample data); and the site has no email transport."""
-import json, pathlib, re, uuid
+import json
+import pathlib
+import re
+import uuid
+
 import pytest
 from fastapi.testclient import TestClient
-from public import app as P, pages
+
+from public import app as P
+from public import pages
 from public.settings import Settings
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -121,7 +127,8 @@ def manifest_rows():
 def test_every_manifest_row_is_built_from_its_fixture_or_listed_with_its_reason():
     import sys
     sys.path.insert(0, str(ROOT / "scripts"))
-    import sample_cases as SC, build_sample_demo as B
+    import build_sample_demo as B
+    import sample_cases as SC
     rows = manifest_rows()
     assert len(rows) == 28 and [r["id"] for r in rows] == [f"DD-{i:02d}" for i in range(1, 29)]
     built = {c["id"] for c in SNAP["cases"]}

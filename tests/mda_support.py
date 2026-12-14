@@ -1,26 +1,35 @@
 """Shared M2 test support: a real PostgreSQL cluster, databases cloned from a migrated+seeded template, token minting and API clients."""
-import base64, dataclasses, datetime as dt, json, pathlib, shutil, sys, uuid
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+import base64
+import dataclasses
+import datetime as dt
+import json
+import pathlib
+import shutil
+import sys
+import uuid
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src"))
 import jwt
 import psycopg2
-from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives import serialization
-from psycopg2 import sql
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi.testclient import TestClient
-from mdb import migrate, roles, seed as seedmod, session
-from mdb.pgharness import Cluster
-from mdb.store import LocalObjectStore
+from psycopg2 import sql
+
 from api.app import create_app
 from api.auth import StaticJwks, TokenVerifier
 from api.config import Settings
 from api.db import Database
 from intake.quarantine import QuarantineWriter
-from intake.scanner import ScanResult, ScannerUnavailable
+from intake.scanner import ScannerUnavailable, ScanResult
 from intake.worker import Worker
+from mdb import migrate, roles, session
+from mdb import seed as seedmod
+from mdb.pgharness import Cluster
+from mdb.store import LocalObjectStore
 
 ISS, AUD = "https://idp.example.test/", "missing-docs-api"
-UTC = dt.timezone.utc
+UTC = dt.UTC
 
 
 def _b64(i: int, size: int | None = None) -> str:
@@ -103,9 +112,9 @@ class Env:
         return out
 
     def settings(self, **over) -> Settings:
-        base = dict(db_host=str(self.cluster.sock), db_port=self.cluster.port, db_name=self.dbname, db_user="mda_authenticator",
-                    db_password=self.cluster.passwords["mda_authenticator"], db_sslmode="disable", jwt_issuer=ISS, jwt_audience=AUD,
-                    jwks_file=None, jwks_url=None, store_dir=str(self.store_dir), quarantine_dir=str(self.quarantine_dir))
+        base = {"db_host": str(self.cluster.sock), "db_port": self.cluster.port, "db_name": self.dbname, "db_user": "mda_authenticator",
+                    "db_password": self.cluster.passwords["mda_authenticator"], "db_sslmode": "disable", "jwt_issuer": ISS, "jwt_audience": AUD,
+                    "jwks_file": None, "jwks_url": None, "store_dir": str(self.store_dir), "quarantine_dir": str(self.quarantine_dir)}
         base.update(over)
         return Settings(**base)
 

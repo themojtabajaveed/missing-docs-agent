@@ -10,8 +10,11 @@ A field is VERIFIED only if all hold:
   statement periods: start not after end (period_reversed).
 Anything else is NEEDS_REVIEW with its flags; a null field is ABSENT. doc_type is the model's classification: recorded, not verified here
 (accepting a document against a requirement is M5, by a human or a reviewed deterministic policy)."""
-import dataclasses, datetime as dt, re
+import dataclasses
+import datetime as dt
+import re
 from decimal import Decimal
+
 from .normalise import amounts_in, parse_date, parse_money, squash
 from .prompt import FIELDS
 from .schema import Reply
@@ -64,7 +67,7 @@ def check(reply: Reply, pages: list[str] | None, today: dt.date) -> Verified:
         flags: list = []
         ok = _check_quote(rep, pages, flags)
         if SUSPICIOUS.search(rep.text): flags.append("suspicious_content")
-        kw = dict(name=name, original_text=rep.text, page=rep.page, quote=rep.quote)
+        kw = {"name": name, "original_text": rep.text, "page": rep.page, "quote": rep.quote}
         if name in DATE_FIELDS:
             r = parse_date(rep.text); flags += r.flags
             if r.value and not (EARLIEST <= r.value <= today + dt.timedelta(days=366)): flags.append("implausible_date")
@@ -81,7 +84,7 @@ def check(reply: Reply, pages: list[str] | None, today: dt.date) -> Verified:
     s, e = by["period_start"], by["period_end"]
     if s.value_date and e.value_date and s.value_date > e.value_date:
         for k in ("period_start", "period_end"):
-            by[k] = dataclasses.replace(by[k], status="needs_review", flags=by[k].flags + ("period_reversed",))
+            by[k] = dataclasses.replace(by[k], status="needs_review", flags=(*by[k].flags, "period_reversed"))
     cands = tuple(by[n] for n in FIELDS)
     doc_flags = tuple(dict.fromkeys(f for c in cands for f in c.flags))
     if all(c.status == "absent" for c in cands) and reply.doc_type != "other":      # a business record with nothing found is not 'extracted'

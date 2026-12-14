@@ -1,6 +1,12 @@
 """Fixtures for the PostgreSQL-backed tests (M2). The cluster starts lazily, only when a test asks for it, and is destroyed at the end of the session."""
-import itertools, pathlib, shutil, sys, tempfile
+import itertools
+import pathlib
+import shutil
+import sys
+import tempfile
+
 import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(1, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 

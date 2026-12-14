@@ -10,7 +10,13 @@ and for each state and width:
     entirely hidden by other content, such as a sticky bar (WCAG 2.2 2.4.11: five sample points, none of them reaching it).
 Writes OUT_DIR/ux_check.json and a readable OUT_DIR/ux_check.md. Exit code 1 if axe finds a serious or critical violation, or if any stop
 has no visible focus or is hidden. Nothing leaves the machine; every request to another host is refused."""
-import argparse, json, pathlib, socket, sys, threading, time
+import argparse
+import json
+import pathlib
+import socket
+import sys
+import threading
+import time
 
 WIDTHS = {"390": {"width": 390, "height": 844}, "1024": {"width": 1024, "height": 768}, "1280": {"width": 1280, "height": 900}, "1440": {"width": 1440, "height": 900}}
 TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
@@ -36,6 +42,7 @@ def main(argv=None) -> int:
     sys.path.insert(0, a.src)
     import uvicorn
     from playwright.sync_api import sync_playwright
+
     from public import app as P
     from public.settings import Settings
     axe_js = (root / "tests" / "vendor" / "axe-core-4.10.3" / "axe.min.js").read_text()

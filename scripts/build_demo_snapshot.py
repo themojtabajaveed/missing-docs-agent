@@ -6,7 +6,14 @@ src/public/demo_snapshot/ (index.json plus page-preview PNGs). The public app se
 
 Everything recorded is synthetic. The recording is scanned for tokens and keys before it is written; the build fails if any appears. The ages in
 the queue are frozen at build time, so the dataset carries its build date and the public screen shows it."""
-import datetime as dt, json, pathlib, re, shutil, sys, tempfile
+import datetime as dt
+import json
+import pathlib
+import re
+import shutil
+import sys
+import tempfile
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 OUT = ROOT / "tests" / "fixtures" / "m10_demo_snapshot"           # the M10 dense demo, kept as the review screen's test dataset; the live demo is
@@ -49,8 +56,9 @@ def record(api, T, hdr) -> tuple[dict, dict]:
 
 def main() -> int:
     import demo
-    from mdb import seed
     import mda_support as M
+
+    from mdb import seed
     work = pathlib.Path(tempfile.mkdtemp(prefix="mda-snapshot-"))
     c = env = None
     try:
@@ -69,7 +77,7 @@ def main() -> int:
             shutil.rmtree(work, ignore_errors=True)
     me = {"user": {"id": VISITOR_ID, "kind": "staff", "email": None, "display_name": "Demo visitor"}, "mfa": False, "demo": True,
           "memberships": [{"tenant_id": str(T), "tenant_name": practice, "role": "read_only", "mfa_required": False}], "session_expires_at": None}
-    index = {"format": 1, "built_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(jobs),
+    index = {"format": 1, "built_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(jobs),
              "note": "Synthetic data recorded from the M9 dense demo. Read-only; nothing here is real.", "me": me, "responses": responses}
     text = json.dumps(index, indent=None, sort_keys=True, separators=(",", ":"))
     hit = SECRET.search(text)

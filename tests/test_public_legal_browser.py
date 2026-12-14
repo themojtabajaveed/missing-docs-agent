@@ -5,14 +5,25 @@ Checked at 390 px and 1280 px: each legal page shows the footer's demo disclosur
 does not scroll sideways, and has no axe-core violation of the WCAG 2.0, 2.1 or 2.2 A and AA rules. Across every public page and the demo's
 screens: no cookie, no session storage, IndexedDB or Cache Storage, no request to another origin, and nothing in local storage until a
 visitor uses the demo's shortcut switch, which then keeps exactly one entry: what the cookies page says. Writes screenshots and the axe results when MDA_COMPLIANCE_OUT is set (make test-compliance-ui: artifacts/compliance/browser/)."""
-import itertools, json, os, pathlib, re, socket, threading, time
-import pytest, uvicorn
-from public import app as P, business
-from public.settings import Settings
-from test_staff_ui_browser import browser, no_sideways                     # noqa: F401 (fixture)
+import itertools
+import json
+import os
+import pathlib
+import re
+import socket
+import threading
+import time
+
+import pytest
+import uvicorn
 from test_handoff_ui_browser import guarded
-from test_upload_page_browser import axe_source, WIDTHS
 from test_public_site import DISCLOSURE
+from test_staff_ui_browser import browser, no_sideways  # fixture
+from test_upload_page_browser import WIDTHS, axe_source
+
+from public import app as P
+from public import business
+from public.settings import Settings
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())

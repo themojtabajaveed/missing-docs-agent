@@ -5,15 +5,21 @@ public page, the demo screen's rail and the favicon all draw those exact shapes 
 centred at 62% of the tile's height under one uniform scale); the symbol is decorative (aria-hidden, never focusable) and the product's name
 stays the text; no "DD" text mark remains anywhere the site serves, nor in the landing page's hero picture of the demo (a screenshot, so it is
 checked by its pixels); and the 16 and 32 px PNG favicons are the same shapes, redrawn here and compared. The display name is product.NAME and is never typed here."""
-import html, pathlib, re
-from fastapi.testclient import TestClient
-import brand, product
-from public import app as P, pages
-from public.settings import from_env
+import html
+import pathlib
+import re
 import sys
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-import build_favicons                                                        # noqa: E402
+
+from fastapi.testclient import TestClient
+
+import brand
+import product
+from public import app as P
+from public import pages
+from public.settings import from_env
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "scripts"))
+import build_favicons
 
 # the founder's numbers, as given on 16 Oct 2026 (the PNG master's pixels)
 COLOUR, TILE = "#24466B", "#F6F4EF"
@@ -113,7 +119,7 @@ def rail_symbol(path: pathlib.Path) -> tuple[int, tuple[int, int, int, int] | No
     from PIL import Image
     im = Image.open(path).convert("RGB").crop((0, 0, 300, 140))                 # the rail's top, where its mark sits (CSS px x 0..150, y 0..70)
     ink = [(i % im.width, i // im.width) for i, px in enumerate(im.get_flattened_data())
-           if sum(abs(a - b) for a, b in zip(px, (0x24, 0x46, 0x6B))) < 24]   # WebP is lossy: near the colour, not exactly it
+           if sum(abs(a - b) for a, b in zip(px, (0x24, 0x46, 0x6B), strict=False)) < 24]   # WebP is lossy: near the colour, not exactly it
     if not ink: return 0, None
     xs, ys = [x for x, _ in ink], [y for _, y in ink]
     return len(ink), (min(xs), min(ys), max(xs) + 1, max(ys) + 1)

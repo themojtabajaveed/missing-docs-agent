@@ -3,7 +3,9 @@
 A job period is explicit (start and end dates, both inclusive) and authoritative. A template declares what SHAPE of period it expects, so a job whose
 dates do not fit (a 'tax year' that does not run 6 April to 5 April) is caught before anything is counted against it. Coverage is the union of the
 inclusive date ranges that accepted statements cover, intersected with the job period; gaps are the days left over, reported as ranges."""
-import calendar, dataclasses, datetime as dt
+import calendar
+import dataclasses
+import datetime as dt
 
 D = dt.date
 ONE = dt.timedelta(days=1)

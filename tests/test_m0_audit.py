@@ -1,7 +1,12 @@
 """Failure-path tests for the M0 baseline runner (scripts/m0_audit.py). Fully deterministic: no subprocess for the steps, no network,
 no clock, nothing written outside tmp_path. A fake `run` stands in for each step so exactly one can be made to fail.
 Run: python -m pytest tests/test_m0_audit.py -q"""
-import importlib.util, json, pathlib, shutil, types
+import importlib.util
+import json
+import pathlib
+import shutil
+import types
+
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -41,7 +46,7 @@ def harness(tmp_path, monkeypatch):
             if STEPS["pytest"] in line and junit_for_pytest:
                 out.mkdir(parents=True, exist_ok=True)
                 (out / "baseline_junit.xml").write_text(FAILING_JUNIT if rc else PASSING_JUNIT)
-            return dict(command=line, exit_code=rc, seconds=0.0, log=log_name), types.SimpleNamespace(returncode=rc, stdout="", stderr="")
+            return {"command": line, "exit_code": rc, "seconds": 0.0, "log": log_name}, types.SimpleNamespace(returncode=rc, stdout="", stderr="")
         monkeypatch.setattr(m0, "run", fake_run)
         return calls
     install.out = out
@@ -86,12 +91,12 @@ def test_missing_junit_cannot_pass_even_if_every_exit_code_is_zero(harness):
 
 
 @pytest.mark.parametrize("steps,counts,expected", [
-    ([dict(exit_code=0, command="a")], dict(tests=3, failed=0, errors=0), True),
-    ([dict(exit_code=0, command="a"), dict(exit_code=2, command="b")], dict(tests=3, failed=0, errors=0), False),
-    ([dict(exit_code=0, command="a")], dict(tests=0, failed=0, errors=0), False),
-    ([dict(exit_code=0, command="a")], dict(tests=3, failed=1, errors=0), False),
-    ([dict(exit_code=0, command="a")], dict(tests=3, failed=0, errors=1), False),
-    ([], dict(tests=3, failed=0, errors=0), False),
+    ([{"exit_code": 0, "command": "a"}], {"tests": 3, "failed": 0, "errors": 0}, True),
+    ([{"exit_code": 0, "command": "a"}, {"exit_code": 2, "command": "b"}], {"tests": 3, "failed": 0, "errors": 0}, False),
+    ([{"exit_code": 0, "command": "a"}], {"tests": 0, "failed": 0, "errors": 0}, False),
+    ([{"exit_code": 0, "command": "a"}], {"tests": 3, "failed": 1, "errors": 0}, False),
+    ([{"exit_code": 0, "command": "a"}], {"tests": 3, "failed": 0, "errors": 1}, False),
+    ([], {"tests": 3, "failed": 0, "errors": 0}, False),
 ])
 def test_baseline_ok_truth_table(steps, counts, expected):
     assert m0.baseline_ok(steps, counts) is expected

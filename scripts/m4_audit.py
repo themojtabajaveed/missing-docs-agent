@@ -2,7 +2,20 @@
 clamd, the real worker deployment, a fake provider in its own process on a loopback socket), mutation-based negative check, verify.
 Subcommands: lifecycle | negative-check | verify. Offline: no key, no network, no model. The fake provider is NOT a model: nothing here measures
 extraction quality (that is a live run on dev_v1 with SCHEMA=v3, made by the founder with their own key)."""
-import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -29,6 +42,7 @@ def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
     from clamav_support import Clamd
+
     from mdb import seed
     from mdb.pgharness import Cluster
     out, failures, steps = [], [], [0]
@@ -79,8 +93,8 @@ def cmd_lifecycle(a):
         clamd = Clamd(); base["MDA_CLAMD_SOCKET"] = clamd.socket
         out.append("\n# clamd started on a private unix socket")
         fake = start_fake()
-        out.append(f"\n# FAKE provider started in its own process on 127.0.0.1 (tests/fake_provider.py). It speaks the Gemini wire format and answers from the"
-                   f"\n# text it is sent; it is NOT a model. The worker reaches it only through MDA_PROVIDER_URL_GEMINI, which accepts loopback http and nothing else.")
+        out.append("\n# FAKE provider started in its own process on 127.0.0.1 (tests/fake_provider.py). It speaks the Gemini wire format and answers from the"
+                   "\n# text it is sent; it is NOT a model. The worker reaches it only through MDA_PROVIDER_URL_GEMINI, which accepts loopback http and nothing else.")
         port = _free_port()
         api_env = {**base, "MDA_DB_USER": "mda_authenticator", "MDA_DB_PASSWORD": pw["mda_authenticator"], "MDA_JWT_ISSUER": M.ISS, "MDA_JWT_AUDIENCE": M.AUD, "MDA_JWKS_FILE": str(jwks)}
         log_f = open(server_log, "w")
@@ -129,7 +143,7 @@ def cmd_lifecycle(a):
         approve = ["extraction.ops", "approve-config", "--provider", "gemini", "--model", "gemini-3.5-flash-lite", "--key-env", "GEMINI_API_KEY", "--pdf", "--images",
                    "--eval-report", str(rep), "--approved-by", "lifecycle demo, approving run dev_v1__v3__loopback_fake"]
         step("operator: a report made against a test endpoint is refused without the explicit flag", approve, 1)
-        r = step("operator: approved as a TEST-ENDPOINT config (demo only; the database refuses such a config on production)", approve + ["--allow-test-endpoint"], 0)
+        r = step("operator: approved as a TEST-ENDPOINT config (demo only; the database refuses such a config on production)", [*approve, "--allow-test-endpoint"], 0)
         cid = json.loads(r.stdout)["config_id"]
         http("a reviewer cannot set the policy", "put", POL, 403, json={"config_ids": [cid]})
         http("another practice's admin cannot set ours", "put", POL, 404, headers=tok("brindle", "admin"), json={"config_ids": [cid]})
@@ -232,7 +246,7 @@ def cmd_lifecycle(a):
     out.append(f"\n\n# API server log: {len(log_text.splitlines())} lines; key values found in it: {int(FAKE_KEY in log_text)}")
     if FAKE_KEY in log_text: failures.append("a key value reached the server log")
     text = "# M4 lifecycle transcript: real CLIs, a real API server process, a real clamd, the real worker deployment and a FAKE provider process, against a throwaway PostgreSQL 16, " \
-           + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
+           + dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
     for k, v in pw.items():
         if v in text: failures.append(f"the transcript contains the {k} secret")
     if FAKE_KEY in text: failures.append("the transcript contains the provider key value")
@@ -240,18 +254,18 @@ def cmd_lifecycle(a):
     text = text.replace(str(c.sock), "<socket-dir>").replace(str(work), "<work-dir>").replace(f"127.0.0.1:{fport}", "127.0.0.1:<fake-port>")
     write("lifecycle_transcript.txt", text)
     shutil.rmtree(work, ignore_errors=True)
-    write("lifecycle.json", dict(ok=not failures, problems=failures, steps=steps[0]))
+    write("lifecycle.json", {"ok": not failures, "problems": failures, "steps": steps[0]})
     print(f"lifecycle: {'PASS' if not failures else 'FAIL'} ({steps[0]} steps)"); [print("  -", f) for f in failures]
     return 1 if failures else 0
 
 
 # ============================================================================================ negative check
-def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=None)
+def M(name, file, old, new, tests, expect): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect, "count": None}
 
 
 def ML(name, file, pairs, tests, expect):
     """One planted defect made of several replacements in one file: used where a defence has two layers, so removing one would prove nothing."""
-    return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect, count=None)
+    return {"name": name, "file": file, "old": [a for a, _ in pairs], "new": [b for _, b in pairs], "tests": tests, "expect": expect, "count": None}
 
 
 def _run_mutation(m):
@@ -260,13 +274,13 @@ def _run_mutation(m):
     d = m2._copy_tree()
     try:
         f = d / m["file"]; text = f.read_text()
-        for o, n in zip(m["old"], m["new"]):
-            if o not in text: return dict(name=m["name"], applied=False, detected=False, note="mutation pattern not found: the negative check itself is stale", failing=[])
+        for o, n in zip(m["old"], m["new"], strict=False):
+            if o not in text: return {"name": m["name"], "applied": False, "detected": False, "note": "mutation pattern not found: the negative check itself is stale", "failing": []}
             text = text.replace(o, n)
         f.write_text(text)
         rc, n_, bad = m2._pytest(d, m["tests"], m["expect"])
         hit = [b for b in bad if any(e in b for e in m["expect"])]
-        return dict(name=m["name"], file=m["file"], applied=True, detected=bool(hit) and rc != 0, tests_run=n_, failing=sorted(bad)[:8], failing_total=len(bad))
+        return {"name": m["name"], "file": m["file"], "applied": True, "detected": bool(hit) and rc != 0, "tests_run": n_, "failing": sorted(bad)[:8], "failing_total": len(bad)}
     finally: shutil.rmtree(d, ignore_errors=True)
 
 
@@ -275,8 +289,8 @@ MG, AP, OPS, MET = "db/migrations/0007_extraction.up.sql", "src/api/app.py", "sr
 TU, TD, TW, TF, TA, TE = ("tests/test_" + f + ".py" for f in ("extraction_units", "extraction_db", "extraction_worker", "provider_faults", "extraction_api", "evalkit_v3"))
 MUT = [
     # ---- normalisation
-    M("Dates: a day/month reading that works both ways is not flagged", NO, 'if uk and us and uk != us: return DateReading(uk, (us,), tuple(flags) + ("ambiguous_date",))', "if False: pass", [TU, TW], ["ambiguous"]),
-    M("Dates: a month/day (US) date is accepted silently", NO, 'if us: return DateReading(us, (), tuple(flags) + ("not_uk_order",))', "if us: return DateReading(us, (), tuple(flags))", [TU], ["odd_dates"]),
+    M("Dates: a day/month reading that works both ways is not flagged", NO, 'if uk and us and uk != us: return DateReading(uk, (us,), (*tuple(flags), "ambiguous_date"))', "if False: pass", [TU, TW], ["ambiguous"]),
+    M("Dates: a month/day (US) date is accepted silently", NO, 'if us: return DateReading(us, (), (*tuple(flags), "not_uk_order"))', "if us: return DateReading(us, (), tuple(flags))", [TU], ["odd_dates"]),
     M("Money: no currency means GBP", NO, '    if cur is None: flags.append("currency_unknown")', '    if cur is None: cur = "GBP"', [TU, TW], ["currency"]),
     M("Money: amounts become floats", NO, '    if len(tail) in (1, 2): return Decimal(head + "." + tail), ()', '    if len(tail) in (1, 2): return float(head + "." + tail), ()', [TU], ["never_returns_a_float", "read_back_exactly", "decimal_with"]),
     M("Money: '1,234' read one way without a flag", NO, '        flags.append("ambiguous_amount")', "        pass", [TU], ["could_mean_two_things", "three_digit_tail"]),
@@ -359,13 +373,13 @@ def cmd_negative_check(a):
     d = m2._copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M4_NEG_ONLY")
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M4_NEG_WORKERS", "4"))) as ex: results = list(ex.map(_run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m4: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -409,14 +423,14 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps", "## Verified"):
         if h not in m4: problems.append(f"docs/milestones/M4.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m4)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "PENDING" in m4: problems.append("docs/milestones/M4.md still has PENDING results")
     if "ADR-010" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-010 is missing from docs/DECISIONS.md")
     risks = (ROOT / "docs/RISK_REGISTER.md").read_text()
     for r in ("R39", "R40", "R41"):
         if f"| {r} |" not in risks: problems.append(f"docs/RISK_REGISTER.md lacks {r}")
     for r in ("R3", "R8", "R13"):
-        row = next((l for l in risks.splitlines() if l.startswith(f"| {r} |")), "")
+        row = next((line for line in risks.splitlines() if line.startswith(f"| {r} |")), "")
         if "M4" not in row or not re.search(r"\| (Mitigated|Closed|Partly mitigated)[^|]*\|\s*$", row): problems.append(f"docs/RISK_REGISTER.md: {r} is not updated for M4")
     readme = (ROOT / "README.md").read_text()
     for t in ("make verify-m4", "SCHEMA=v3", "extraction.ops approve-config"):
@@ -431,7 +445,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m4:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

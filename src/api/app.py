@@ -1,32 +1,69 @@
 """FastAPI application. Authorization is enforced twice: the checks here give clear 401/403/404 answers, and row-level security in the
 database independently refuses anything the checks might miss. Cross-tenant identifiers answer 404 (the same as 'does not exist')."""
-import contextlib, datetime as dt, hashlib, json, logging, secrets, time, uuid
+import contextlib
+import datetime as dt
+import hashlib
+import hmac
+import json
+import logging
+import os
+import secrets
+import time
+import uuid
 from decimal import Decimal
-import psycopg2, psycopg2.errors
-from psycopg2 import sql
+
+import psycopg2
+import psycopg2.errors
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from mdb.store import ObjectNotFound, ObjectStore
-from intake.quarantine import QuarantineWriter
-from intake.messages import present_upload
+from psycopg2 import sql
+
 import product
+from dispatch import transport as sending
+from drafts import compose as drafting
+from drafts import handoff as handing
+from intake.messages import present_upload
+from intake.quarantine import QuarantineWriter
+from mdb.store import ObjectNotFound, ObjectStore
+from requirements import engine as req_engine
+from requirements import store as req_store
+from requirements import template as req_template
+
+from . import client_pages, export, review_pages, staff_pages
+from . import queue as queue_rules
 from .auth import AuthError, Principal, TokenVerifier
 from .config import Settings
 from .db import Database, SessionRejected
-from . import export
 from .export import attachment_header, clean_content_type, clean_filename, to_csv
-from .schemas import (AliasBody, ChecklistAssign, ChecklistPolicyBody, ClientCreate, ClientPatch, DecisionBody, FactBody, JobCreate, JobPatch, LinkBody, LinkCreate,
-                      ManualItemBody, PolicyBody, ReviewBody, TemplateBody, DraftCreate, DraftEdit, ApprovalBody, RejectBody, SendIntentBody, AllowlistBody,
-                      ApprovalPolicyBody, HandoffBody, SendReportBody)
-from dispatch import transport as sending
-import hmac, os
-from drafts import compose as drafting, handoff as handing
-from requirements import engine as req_engine, store as req_store, template as req_template
-from . import client_pages, staff_pages, review_pages
-from . import queue as queue_rules
+from .schemas import (
+    AliasBody,
+    AllowlistBody,
+    ApprovalBody,
+    ApprovalPolicyBody,
+    ChecklistAssign,
+    ChecklistPolicyBody,
+    ClientCreate,
+    ClientPatch,
+    DecisionBody,
+    DraftCreate,
+    DraftEdit,
+    FactBody,
+    HandoffBody,
+    JobCreate,
+    JobPatch,
+    LinkBody,
+    LinkCreate,
+    ManualItemBody,
+    PolicyBody,
+    RejectBody,
+    ReviewBody,
+    SendIntentBody,
+    SendReportBody,
+    TemplateBody,
+)
 
 log = logging.getLogger("mda.api")
 RANK = {"read_only": 0, "reviewer": 1, "admin": 2}
@@ -44,7 +81,7 @@ def err(status, code, **headers): return HTTPException(status, detail={"error": 
 
 def rows(cur) -> list[dict]:
     names = [d.name for d in cur.description]
-    return [dict(zip(names, r)) for r in cur.fetchall()]
+    return [dict(zip(names, r, strict=False)) for r in cur.fetchall()]
 
 
 def one(cur) -> dict | None:
@@ -120,8 +157,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         try: return verifier.verify(creds.credentials)
         except AuthError as e:
             log.info("token rejected: %s", e.reason)
-            if e.reason == "jwks_fetch_failed": raise err(503, "unavailable")
-            raise err(401, "unauthorized", **{"WWW-Authenticate": "Bearer"})
+            if e.reason == "jwks_fetch_failed": raise err(503, "unavailable") from e
+            raise err(401, "unauthorized", **{"WWW-Authenticate": "Bearer"}) from e
 
     @contextlib.contextmanager
     def tenant(principal: Principal, tid: uuid.UUID, need: str = "read", readonly: bool | None = None):
@@ -335,9 +372,9 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             row = one(cur)
             if row is None: raise err(404, "not_found")
             try: data = store.get(tid, oid)
-            except ObjectNotFound:
+            except ObjectNotFound as exc:
                 log.error("object bytes missing for a committed row (integrity failure)")
-                raise err(500, "object_missing")
+                raise err(500, "object_missing") from exc
             if hashlib.sha256(data).hexdigest() != row["sha256"]:
                 log.error("object bytes do not match the recorded hash (integrity failure)")
                 raise err(500, "object_corrupt")
@@ -363,9 +400,9 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             row = one(cur)
             if row is None: raise err(404, "not_found")
             try: data = store.get(tid, uuid.UUID(str(row["id"])))
-            except ObjectNotFound:
+            except ObjectNotFound as exc:
                 log.error("preview bytes missing for a committed row (integrity failure)")
-                raise err(500, "object_missing")
+                raise err(500, "object_missing") from exc
             if hashlib.sha256(data).hexdigest() != row["sha256"]:
                 log.error("preview bytes do not match the recorded hash (integrity failure)")
                 raise err(500, "object_corrupt")
@@ -379,7 +416,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     LINK_COLS = "id, job_id, expires_at, max_files, files_received, failed_attempts, locked_at, revoked_at, last_used_at, created_at, created_by"
 
     def link_status(r):
-        now = dt.datetime.now(dt.timezone.utc)
+        now = dt.datetime.now(dt.UTC)
         r["status"] = ("revoked" if r["revoked_at"] else "locked" if r["locked_at"] else "expired" if r["expires_at"] <= now
                        else "full" if r["files_received"] >= r["max_files"] else "active")
         return r
@@ -554,7 +591,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     @app.post("/v1/tenants/{tid}/requirement-templates", status_code=201)
     def create_template(tid: uuid.UUID, body: TemplateBody, p: Principal = Depends(auth)):
         try: t = req_template.from_dict(body.content)
-        except req_template.TemplateError as e: raise HTTPException(422, detail={"error": "invalid_template", "problems": e.problems[:40]})
+        except req_template.TemplateError as e: raise HTTPException(422, detail={"error": "invalid_template", "problems": e.problems[:40]}) from e
         if t.content["practitioner_reviewed"]: raise HTTPException(422, detail={"error": "invalid_template", "problems": ["a practice copy cannot mark itself practitioner-reviewed (decision 1)"]})
         with tenant(p, tid, "admin") as cur:
             if body.based_on is not None:
@@ -570,8 +607,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
 
     def checklist_answer(cur, tid, jid, persist):
         try: return req_store.compute(cur, tid, jid, persist)
-        except req_store.NotFound: raise err(404, "not_found")
-        except req_store.NoTemplate: raise HTTPException(409, detail={"error": "no_template_assigned", "message": "Choose a requirement template for this job first."})
+        except req_store.NotFound as exc: raise err(404, "not_found") from exc
+        except req_store.NoTemplate as exc: raise HTTPException(409, detail={"error": "no_template_assigned", "message": "Choose a requirement template for this job first."}) from exc
 
     @app.put("/v1/tenants/{tid}/jobs/{jid}/checklist")
     def assign_template(tid: uuid.UUID, jid: uuid.UUID, body: ChecklistAssign, p: Principal = Depends(auth)):
@@ -798,7 +835,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         out = {"opened": {}, "opened_count": 0, "reports": [], "outcome": None, "system_send": False, "options": None}
         if dec and dec["action"] == "approve":
             cur.execute("SELECT kind, count(*) FROM mda.draft_handoffs WHERE tenant_id = %s AND decision_id = %s GROUP BY kind", (str(tid), str(dec["id"])))
-            out["opened"] = {k: n for k, n in cur.fetchall()}; out["opened_count"] = sum(out["opened"].values())
+            out["opened"] = dict(cur.fetchall()); out["opened_count"] = sum(out["opened"].values())
             cur.execute("""SELECT r.kind, r.seq, r.note, r.created_at, coalesce(mda.member_name(r.tenant_id, r.created_by), 'a member') FROM mda.staff_send_reports r
                            WHERE r.tenant_id = %s AND r.decision_id = %s ORDER BY r.created_at, r.seq""", (str(tid), str(dec["id"])))
             out["reports"] = [{"kind": k, "seq": q, "note": n, "at": a.isoformat(), "by": b, "text": REPORT_TEXT[k]} for k, q, n, a, b in cur.fetchall()]
@@ -850,7 +887,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             cname, email, practice = cur.fetchone()
             if not email: raise HTTPException(422, detail={"error": "no_contact_email", "message": "Add the client's contact email before drafting a request."})
             try: msg = drafting.compose(ck, cname, practice, email)
-            except ValueError: raise HTTPException(409, detail={"error": "nothing_to_request", "message": "Nothing on the checklist is missing, so there is nothing to ask the client for."})
+            except ValueError as exc: raise HTTPException(409, detail={"error": "nothing_to_request", "message": "Nothing on the checklist is missing, so there is nothing to ask the client for."}) from exc
             cur.execute("SELECT coalesce(max(version), 0) + 1 FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s", (str(tid), str(jid)))
             v = cur.fetchone()[0]
             cur.execute(sql.SQL("""INSERT INTO mda.chase_drafts (tenant_id, job_id, version, snapshot_id, checklist_version, recipient, subject, body, items, origin)
@@ -953,7 +990,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             else:
                 try: url = handing.build(body.kind, d["recipient"], d["subject"], d["body"])
                 except handing.NoLink as e:
-                    raise HTTPException(409, detail={"error": "no_link", "reason": str(e), "message": handing.NO_LINK_TEXT.get(str(e), "Use Copy text.")})
+                    raise HTTPException(409, detail={"error": "no_link", "reason": str(e), "message": handing.NO_LINK_TEXT.get(str(e), "Use Copy text.")}) from e
             cur.execute("INSERT INTO mda.draft_handoffs (tenant_id, job_id, draft_id, decision_id, kind, message_sha256) VALUES (%s, %s, %s, %s, %s, %s)",
                         (str(tid), str(d["job_id"]), str(did), str(dec["id"]), body.kind, dec["message_sha256"]))
             cur.execute("SELECT count(*) FROM mda.draft_handoffs WHERE tenant_id = %s AND decision_id = %s", (str(tid), str(dec["id"])))
@@ -1084,7 +1121,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             FROM mda.jobs j WHERE j.tenant_id = %s AND j.id = %s""", (t, str(doc) if doc else None, t, j, t, str(did) if did else None, t, str(did) if did else None,
                                                                     t, str(did) if did else None, t, str(did) if did else None, t, j))
         names = ("job_created", "document", "latest_upload", "draft_created", "approved", "first_opened", "last_report")
-        return {**dict(zip(names, cur.fetchone())), "last_activity": last}
+        return {**dict(zip(names, cur.fetchone(), strict=False)), "last_activity": last}
 
     QUEUE_MAX = 500                   # the most recent jobs by period end; the response says when there are more
 
@@ -1092,7 +1129,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     def review_queue(tid: uuid.UUID, p: Principal = Depends(auth)):
         """READ-ONLY (M9). Every job with its lane, severity and one-line exception for the split-triage screen, computed from the checklist (by the
         engine, not stored), the latest draft and the delivery flag. The VAT due date is derived for display (src/api/queue.py); nothing is written."""
-        out, now = [], dt.datetime.now(dt.timezone.utc)
+        out, now = [], dt.datetime.now(dt.UTC)
         with tenant(p, tid) as cur:
             cur.execute("""SELECT j.id, j.title, j.period_start, j.period_end, j.status, j.created_by, c.id, c.name FROM mda.jobs j
                            JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s ORDER BY j.period_end DESC, lower(j.title) LIMIT %s""", (str(tid), QUEUE_MAX + 1))
@@ -1259,13 +1296,13 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         if not secret or len(raw) > 16384: raise err(401, "unauthorized")
         ts, sig = request.headers.get("x-mail-timestamp", ""), request.headers.get("x-mail-signature", "")
         try: age = abs(time.time() - int(ts))
-        except ValueError: raise err(401, "unauthorized")
+        except ValueError as exc: raise err(401, "unauthorized") from exc
         good = hmac.new(secret.encode(), ts.encode() + b"." + raw, hashlib.sha256).hexdigest()
         if age > 300 or not hmac.compare_digest(good, sig): raise err(401, "unauthorized")
         try:
             ev = json.loads(raw); eid, kind, mid = str(ev["id"]), str(ev["type"]), str(ev["message_id"])
             at = dt.datetime.fromisoformat(str(ev["occurred_at"]).replace("Z", "+00:00"))
-        except (ValueError, KeyError, TypeError): raise err(422, "invalid_request")
+        except (ValueError, KeyError, TypeError) as exc: raise err(422, "invalid_request") from exc
         if kind not in ("delivered", "bounced", "failed") or not (1 <= len(eid) <= 200) or not (1 <= len(mid) <= 200): raise err(422, "invalid_request")
         def record():
             with db.webhook() as cur:
@@ -1301,9 +1338,11 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
 
 def app_from_env():
     """Entry point for `uvicorn --factory api.app:app_from_env`. Fails at startup, loudly, on any configuration problem."""
-    from .auth import HttpJwks, StaticJwks
-    from mdb.store import LocalObjectStore
     import httpx
+
+    from mdb.store import LocalObjectStore
+
+    from .auth import HttpJwks, StaticJwks
     s = Settings.from_env()
     jwks = StaticJwks.from_file(s.jwks_file) if s.jwks_file else HttpJwks(s.jwks_url, httpx.Client())
     return create_app(s, TokenVerifier(jwks, s.jwt_issuer, s.jwt_audience), Database(s), LocalObjectStore(s.store_dir), QuarantineWriter(LocalObjectStore(s.quarantine_dir)))

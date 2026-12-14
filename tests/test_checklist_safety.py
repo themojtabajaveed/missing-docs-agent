@@ -1,6 +1,7 @@
 """The named safety suite (src/requirements/safety.py): every case the brief lists for M5, with the exact checklist expected under both acceptance
 policies, and zero false completes. A known limit (R39) is asserted to behave exactly as documented. Part of: make test-checklist."""
 import pytest
+
 from requirements import safety
 
 CASES = [(s, auto) for s in safety.scenarios() for auto in (False, True)]

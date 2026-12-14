@@ -1,5 +1,11 @@
-import sys, json, pathlib
-ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src")); import validate
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src"))
+import validate
+
+
 def test_labels_consistent():
     lab = json.loads((ROOT / "data/evalset/labels.json").read_text()); docs = lab["docs"]
     assert 40 <= len(docs) <= 60 and lab["synthetic"] is True

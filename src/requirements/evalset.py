@@ -10,8 +10,15 @@ Each job is run in five configurations:
 The GATE (brief M5; decision 11) is evaluated on the two reviewed configurations: precision and recall of 'missing' at least 0.95 and zero false
 completes. A false complete is any item the engine calls complete whose expected label is not 'present', or that rests on a document that is not
 valid evidence for it. It is also counted, and shown, for every other configuration."""
-import argparse, datetime as dt, hashlib, json, pathlib, sys
-from . import engine as E, template as T
+import argparse
+import datetime as dt
+import hashlib
+import json
+import pathlib
+import sys
+
+from . import engine as E
+from . import template as T
 from .periods import Range
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -66,7 +73,7 @@ def build_job(t, j, config):
 
 
 def score(t, dataset, config):
-    conf = {tr: {pr: 0 for pr in PRED} for tr in TRUTH}
+    conf = {tr: dict.fromkeys(PRED, 0) for tr in TRUTH}
     errors, false_complete, unknown_violations = [], [], []
     for j in dataset["jobs"]:
         r = E.evaluate(t, build_job(t, j, config))
@@ -130,7 +137,7 @@ def run(name, final=False, repeat_reason=None, out_root=None):
     run_id = f"{name}__{engine_sha()[:12]}"
     meta = {"run_id": run_id, "dataset": name, "dataset_sha256": sha, "template": t.key, "template_sha256": t.sha256, "engine_version": E.ENGINE_VERSION,
             "engine_sha256": engine_sha(), "jobs": len(ds["jobs"]), "noise_injected": ds["noise_injected"], "label_provenance": ds["label_provenance"],
-            "final": final, "repeat_reason": repeat_reason, "created_utc": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()}
+            "final": final, "repeat_reason": repeat_reason, "created_utc": dt.datetime.now(dt.UTC).replace(microsecond=0).isoformat()}
     rep = {"meta": meta, "gate": g, "results": results}
     d = (pathlib.Path(out_root) if out_root else RUNS) / run_id
     d.mkdir(parents=True, exist_ok=True)
