@@ -75,7 +75,7 @@ def test_the_like_for_like_baseline_is_the_records_number():
     assert "The target moved; v3 did not regress." in text
     assert f"{r['provider']['transient_http_503']} transient provider errors (HTTP 503), each answered by the one built-in retry, " \
            f"{r['provider']['failed_documents']} failed documents" in text
-    on = [x for x in json.loads((ROOT / "evals/m4/measurements.json").read_text())["rows"] if x["run_id"].endswith("20261210T082813Z")][0]["files_on"]
+    on = next(x for x in json.loads((ROOT / "evals/m4/measurements.json").read_text())["rows"] if x["run_id"].endswith("20261210T082813Z"))["files_on"]
     assert on == {"branch": "claude/compassionate-bohr-l8ziz5", "commit": "13c7ca23bc887f674b66938394b0352506d448fe"}
     assert "Its run files are on another branch, claude/compassionate-bohr-l8ziz5 at commit 13c7ca23: the figures here come from a committed " \
            "record of the owner's measurement." in text

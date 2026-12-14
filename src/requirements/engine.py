@@ -219,9 +219,9 @@ def evaluate(t: Template, job: Job) -> dict:
             r["explanation"] = explain(r, job)
             out.append(r)
 
-    for (ik, dk), link in latest_link.items():
+    for (ik, dk), _link in latest_link.items():
         if not any(o["key"] == ik for o in out): notices.append({"code": "link_for_unknown_item", "item": ik, "document": dk})
-    for ik, d in latest_dec.items():
+    for ik, _d in latest_dec.items():
         if not any(o["key"] == ik for o in out): notices.append({"code": "decision_for_unknown_item", "item": ik})
     counts = {s: sum(o["state"] == s for o in out) for s in STATES}
     return {

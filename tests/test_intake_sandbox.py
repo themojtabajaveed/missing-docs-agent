@@ -87,9 +87,9 @@ def test_a_parser_that_cannot_drop_root_refuses_to_run():
     import subprocess
     import sys
     assert shutil.which("unshare"), "util-linux unshare is required for this test"
-    code = ("import sys; sys.path.insert(0, %r); from intake import sandbox; import intake_fixtures as X\n"
+    code = ("import sys; sys.path.insert(0, {!r}); from intake import sandbox; import intake_fixtures as X\n"
             "try: sandbox.inspect(X.mini_pdf()); print('PARSED')\n"
-            "except sandbox.SandboxError as e: print(e.kind)") % str(pathlib.Path(sandbox.SRC))
+            "except sandbox.SandboxError as e: print(e.kind)").format(str(pathlib.Path(sandbox.SRC)))
     p = subprocess.run(["unshare", "-r", sys.executable, "-c", code], capture_output=True, text=True, timeout=60, cwd=PROBES)
     assert p.stdout.strip() == "isolation_unavailable", (p.stdout, p.stderr[-300:])
 
@@ -106,6 +106,6 @@ def test_the_parser_needs_no_read_access_to_the_code_after_dropping_root(tmp_pat
     import sys
     private = tmp_path / "private"; private.mkdir(mode=0o700)
     shutil.copytree(sandbox.SRC / "intake", private / "src" / "intake", ignore=shutil.ignore_patterns("__pycache__"))
-    code = ("import sys; sys.path.insert(0, %r); from intake import sandbox; print(sandbox.self_test())") % str(private / "src")
+    code = ("import sys; sys.path.insert(0, {!r}); from intake import sandbox; print(sandbox.self_test())").format(str(private / "src"))
     p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
     assert p.returncode == 0 and "['pdf', 'png', 'csv', 'zip']" in p.stdout, p.stderr[-400:]

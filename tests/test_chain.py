@@ -37,11 +37,11 @@ def test_success_resets_failure_count():
 
 def test_all_fail_raises_and_images_skip_text_only():
     c = FallbackChain([Fake("a", 500)])
-    try: c.extract("s", "t"); assert False
+    try: c.extract("s", "t"); raise AssertionError()
     except RuntimeError: pass
     g = Fake("groq"); g.supports_images = False
     c2 = FallbackChain([g])
-    try: c2.extract("s", None, b"x", "image/png"); assert False
+    try: c2.extract("s", None, b"x", "image/png"); raise AssertionError()
     except RuntimeError: pass
 
 def test_gemini_is_pinned_and_never_swaps_its_model(monkeypatch_env=None):

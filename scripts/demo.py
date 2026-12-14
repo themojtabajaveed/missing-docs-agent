@@ -343,7 +343,7 @@ def backdate(env, plan):
                 ts = tables[table][0]
                 if ts: cur.execute(f'UPDATE mda."{table}" SET ' + ", ".join(f'"{x}" = "{x}" - make_interval(days => %s)' for x in ts) + f" WHERE {where}", [days] * len(ts) + params)
             for jid, cid, days in plan:
-                for table, (ts, cols) in tables.items():
+                for table, (_ts, cols) in tables.items():
                     if table in ("jobs", "clients"): continue
                     if "job_id" in cols: shift(table, "job_id = %s", [jid], days)
                     elif "upload_id" in cols: shift(table, "upload_id IN (SELECT id FROM mda.uploads WHERE job_id = %s)", [jid], days)

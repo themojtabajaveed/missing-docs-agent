@@ -47,7 +47,7 @@ def test_the_client_role_cannot_touch_any_table(env, table):
 
 
 def test_the_client_role_can_call_only_the_link_functions(env):
-    internal = ("SELECT * FROM mda.link_resolve(%s, NULL)" % "'\\x00'::bytea", "SELECT mda.link_session_ok(NULL::mda.upload_links, NULL)", "SELECT mda.link_files_remaining(NULL::mda.upload_links)")
+    internal = ("SELECT * FROM mda.link_resolve({}, NULL)".format("'\\x00'::bytea"), "SELECT mda.link_session_ok(NULL::mda.upload_links, NULL)", "SELECT mda.link_files_remaining(NULL::mda.upload_links)")
     for q in ("SELECT mda.actor_role(gen_random_uuid())", "SELECT * FROM mda.claim_intake_job('x', 60)", "SELECT mda.record_event('a.b', 'x', NULL, '{}')", "SELECT mda.audit_export(1)", *internal):
         assert client(env, q) == ("error", "42501"), q
     token, _ = make_link(env)

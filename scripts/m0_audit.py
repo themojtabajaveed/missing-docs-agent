@@ -160,7 +160,7 @@ def cmd_baseline(_):
         steps.append(s)
         ver = subprocess.run([py, "-m", "pytest", "--version"], capture_output=True, text=True)
         # Offline evals and engine CLI, using the commands documented in the README.
-        for name, cmd, log in (("clean", ["--set", "clean"], "baseline_eval_clean.txt"), ("evalset", ["--set", "evalset"], "baseline_eval_evalset.txt")):
+        for _name, cmd, log in (("clean", ["--set", "clean"], "baseline_eval_clean.txt"), ("evalset", ["--set", "evalset"], "baseline_eval_evalset.txt")):
             s, _p = run([py, "src/extract/run_eval.py", *cmd, "--provider", "regex_baseline"], tmp, env, isolate, log); steps.append(s)
         s, _p = run([py, "src/checklist/engine.py"], tmp, env, isolate, "baseline_engine_cli.txt"); steps.append(s)
         drift = {}

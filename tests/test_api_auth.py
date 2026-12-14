@@ -324,5 +324,5 @@ def test_settings_validate_and_never_print_secrets():
 ])
 def test_bad_settings_fail_at_startup_with_the_variable_name(change, msg):
     with pytest.raises(ConfigError, match=msg): Settings.from_env({**GOOD, **change})
-    for v in change.values():
+    for _v in change.values():
         pass

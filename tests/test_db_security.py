@@ -28,7 +28,7 @@ def q(env, sql, *p):
 def test_no_role_is_privileged(env):
     rows = q(env, "SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls, rolcanlogin, rolinherit FROM pg_roles WHERE rolname = ANY(%s) ORDER BY 1", list(ALL_ROLES))
     assert [r[0] for r in rows] == sorted(ALL_ROLES)
-    for name, sup, crole, cdb, repl, bypass, login, inherit in rows:
+    for name, sup, crole, cdb, repl, bypass, _login, _inherit in rows:
         assert not (sup or crole or cdb or repl or bypass), f"{name} has a privileged attribute"
     login = {r[0] for r in rows if r[6]}
     assert login == {"mda_authenticator", "mda_service"}, f"only the API login and the service login may log in, got {login}"
@@ -260,7 +260,7 @@ def test_every_api_write_records_the_authenticated_actor_in_the_row_and_the_audi
     assert env.drain() == ["clean"]
     oid = api.get(f"/v1/tenants/{TA}/uploads/{uid}", headers=h).json()["released_object_id"]
     assert api.get(f"/v1/tenants/{TA}/objects/{oid}", headers=h).status_code == 200
-    mid = [m for m in api.get(f"/v1/tenants/{TA}/members", headers=M.bearer(adm)).json()["items"] if m["display_name"].startswith("Readonly")][0]["membership_id"]
+    mid = next(m for m in api.get(f"/v1/tenants/{TA}/members", headers=M.bearer(adm)).json()["items"] if m["display_name"].startswith("Readonly"))["membership_id"]
     assert api.post(f"/v1/tenants/{TA}/members/{mid}/revoke", headers=M.bearer(adm)).status_code == 200
     for table, rid in (("clients", cid), ("jobs", jid), ("uploads", uid)):
         cb, ub = q(env, f"SELECT created_by, updated_by FROM mda.{table} WHERE id = %s", rid)[0]
@@ -275,7 +275,7 @@ def test_every_api_write_records_the_authenticated_actor_in_the_row_and_the_audi
     for needed in (("clients.insert", str(rev)), ("clients.update", str(rev)), ("jobs.insert", str(rev)), ("jobs.update", str(rev)), ("uploads.insert", str(rev)), ("object.download", str(rev)), ("memberships.update", str(adm))):
         assert needed in actions, f"missing audit event {needed}"
     assert all(str(e[3]) == str(TA) for e in events), "every event carries the tenant"
-    upd = [e for e in events if e[0] == "clients.update"][0][4]
+    upd = next(e for e in events if e[0] == "clients.update")[4]
     assert upd == {"changed_columns": ["name"]}, "updates record which columns changed, never their values"
     assert "Audited" not in str([e[4] for e in events]), "audit detail must not copy client data"
 

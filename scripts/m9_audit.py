@@ -292,7 +292,7 @@ def cmd_demo_check(a):
     """Run the dense demo's own check (scripts/demo.py --check --dense) and keep its JSON as evidence."""
     import subprocess
     runs = []
-    for n in (1, 2):                                       # twice: each run must show exactly the same twenty jobs, whatever ran before
+    for _n in (1, 2):                                       # twice: each run must show exactly the same twenty jobs, whatever ran before
         r = subprocess.run([sys.executable, str(ROOT / "scripts" / "demo.py"), "--check", "--dense", "--port", os.environ.get("M9_DEMO_PORT", "8799")], capture_output=True, text=True, timeout=1500)
         text = r.stdout
         try: j = json.loads(text[text.index("{"):])
