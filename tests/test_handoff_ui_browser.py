@@ -53,7 +53,7 @@ def test_a_reviewer_hands_off_an_approved_chase_and_says_it_was_sent(env, ui, br
         for t in ("Open in Gmail", "Open in mail app", "Copy text"): assert page.locator(f"button:has-text('{t}')").count() == 1, t
         page.wait_for_selector("text=Send it once, to " + EMAIL)
         axe(page, "handoff", width); no_sideways(page)
-        api, d = latest(env, jid)
+        _api, d = latest(env, jid)
         page.click("button:has-text('Open in Gmail')"); page.wait_for_selector("a[data-ready='gmail']")
         a = page.locator("a[data-ready='gmail']")
         assert a.get_attribute("target") == "_blank" and a.get_attribute("rel") == "noopener noreferrer"
@@ -100,7 +100,7 @@ def test_not_delivered_is_flagged_on_the_board_and_the_job(env, ui, browser, wid
 
 def test_no_hand_off_buttons_on_a_stale_approval(env, ui, browser):
     base, jid = ui
-    ctx, net = guarded(browser, "desktop")
+    ctx, _net = guarded(browser, "desktop")
     try:
         page = ctx.new_page()
         open_job(page, base, jid); draft_and_approve(page)
@@ -113,7 +113,7 @@ def test_no_hand_off_buttons_on_a_stale_approval(env, ui, browser):
 
 def test_the_hand_off_is_reachable_by_keyboard(env, ui, browser):
     base, jid = ui
-    ctx, net = guarded(browser, "desktop")
+    ctx, _net = guarded(browser, "desktop")
     try:
         page = ctx.new_page()
         open_job(page, base, jid); draft_and_approve(page)
@@ -127,8 +127,8 @@ def test_the_hand_off_is_reachable_by_keyboard(env, ui, browser):
 
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_an_admin_switches_four_eyes_on_the_board(env, ui, browser, width):
-    base, jid = ui
-    ctx, net = guarded(browser, width, bypass=True)
+    base, _jid = ui
+    ctx, _net = guarded(browser, width, bypass=True)
     try:
         page = ctx.new_page()
         page.goto(signin(base, "admin")); page.wait_for_selector("h2:has-text('Approval policy')")

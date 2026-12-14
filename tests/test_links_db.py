@@ -122,7 +122,7 @@ def test_unknown_expired_and_revoked_links_are_indistinguishable(env):
 
 
 def test_revocation_is_final_and_counters_never_go_back(env):
-    token, lid = make_link(env)
+    _token, lid = make_link(env)
     db(env, "UPDATE mda.upload_links SET revoked_at = now() WHERE id = %s", (str(lid),), actor=REV, tenant=TA)
     assert db(env, "UPDATE mda.upload_links SET revoked_at = NULL WHERE id = %s", (str(lid),), actor=REV, tenant=TA) == ("error", "42501")
     assert db(env, "UPDATE mda.upload_links SET files_received = 0 WHERE id = %s", (str(lid),), actor=ADM, tenant=TA) == ("error", "42501"), "no staff grant on the counters"
@@ -149,7 +149,7 @@ def test_a_link_with_a_code_shows_nothing_until_the_code_is_given(env):
 
 
 def test_five_wrong_codes_lock_the_link_for_good(env):
-    token, lid = make_link(env, code="K7M2Q9XA")
+    token, _lid = make_link(env, code="K7M2Q9XA")
     s = secrets.token_bytes(32)
     assert [unlock(env, token, "WRONG", s) for _ in range(5)] == ["wrong"] * 4 + ["locked"]
     assert unlock(env, token, "K7M2Q9XA", s) == "locked" and view(env, token)[0] == "locked"
@@ -184,7 +184,7 @@ def test_the_same_file_again_is_the_same_upload_and_uses_no_slot(env):
 
 
 def test_a_link_stops_at_its_file_cap_even_under_concurrency(env):
-    token, lid = make_link(env, max_files=3)
+    token, _lid = make_link(env, max_files=3)
     out = []
     ts = [threading.Thread(target=lambda: out.append(add(env, token)[0])) for _ in range(8)]
     [t.start() for t in ts]; [t.join(60) for t in ts]

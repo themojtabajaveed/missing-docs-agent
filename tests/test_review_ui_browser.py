@@ -111,7 +111,7 @@ def test_the_queue_is_the_default_home_and_works_from_the_keyboard(rich, browser
 
 def test_the_only_bulk_action_is_an_export_and_nothing_can_be_sent_from_the_queue(rich, browser, tmp_path):
     base, jid, j2, api = rich
-    ctx, net = guarded(browser, "desktop")
+    ctx, _net = guarded(browser, "desktop")
     try:
         page = ctx.new_page()
         open_queue(page, base)
@@ -133,7 +133,7 @@ def test_the_only_bulk_action_is_an_export_and_nothing_can_be_sent_from_the_queu
 # ============================================================================================ clients
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_clients_render_in_the_review_shell_not_the_old_staff_page(rich, browser, width):
-    base, jid, j2, api = rich
+    base, _jid, j2, api = rich
     ctx, net = guarded(browser, width, bypass=True)
     try:
         page = ctx.new_page(); open_queue(page, base)
@@ -183,7 +183,7 @@ def test_age_is_shown_as_days_in_the_current_state(env, rich, browser):
 def test_the_queue_card_names_the_file_whose_date_it_shows(env, rich, browser):
     """The card beside the queue shows the exception document's date; its "Source" must be that document, not the first file the item's
     explanation happens to mention (here the accepted invoice, which the explanation lists first)."""
-    base, jid, j2, api = rich
+    base, _jid, j2, api = rich
     lines = ["ACME SUPPLIES LTD", "Invoice date: 14 February 2026", "Billed to: Marlow Plumbing Services", "Total due: £40.00"]
     assert api.post(f"/v1/tenants/{TA}/jobs/{j2}/uploads", params={"filename": "invoice-feb-2026.pdf"}, headers=H(), content=X.text_pdf([lines])).status_code == 202
     with FakeProvider() as fake:
@@ -209,7 +209,7 @@ def test_the_queue_card_names_the_file_whose_date_it_shows(env, rich, browser):
 # ============================================================================================ evidence review
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_a_wrong_period_finding_is_confirmed_with_a_required_reason(rich, browser, width):
-    base, jid, j2, api = rich
+    base, _jid, j2, api = rich
     row = next(r for r in queue_rows(api) if r["id"] == j2)
     assert row["exception"]["code"] == "wrong_period"
     ctx, net = guarded(browser, width, bypass=True)
@@ -247,7 +247,7 @@ def test_a_wrong_period_finding_is_confirmed_with_a_required_reason(rich, browse
 
 
 def test_rejecting_an_out_of_period_finding_only_offers_a_correction(rich, browser):
-    base, jid, j2, api = rich
+    base, _jid, j2, _api = rich
     ctx, _ = guarded(browser, "desktop")
     try:
         page = ctx.new_page(); open_queue(page, base)
@@ -260,7 +260,7 @@ def test_rejecting_an_out_of_period_finding_only_offers_a_correction(rich, brows
 
 
 def test_a_document_waiting_for_a_person_is_accepted_with_a_reason(rich, browser):
-    base, jid, j2, api = rich
+    base, jid, _j2, api = rich
     ctx, _ = guarded(browser, "desktop")
     try:
         page = ctx.new_page(); open_queue(page, base)
@@ -282,7 +282,7 @@ def test_a_document_waiting_for_a_person_is_accepted_with_a_reason(rich, browser
 # ============================================================================================ chase draft
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_gmail_unlocks_only_for_the_exact_approved_message_and_locks_again_after_an_edit(rich, browser, width):
-    base, jid, j2, api = rich
+    base, jid, _j2, api = rich
     ctx, net = guarded(browser, width, bypass=True)
     try:
         page = ctx.new_page(); open_queue(page, base)
@@ -320,7 +320,7 @@ def test_gmail_unlocks_only_for_the_exact_approved_message_and_locks_again_after
 
 
 def test_a_read_only_member_is_offered_no_decision(rich, browser):
-    base, jid, j2, api = rich
+    base, jid, j2, _api = rich
     ctx, _ = guarded(browser, "desktop")
     try:
         page = ctx.new_page(); open_queue(page, base, "readonly")
@@ -334,7 +334,7 @@ def test_a_read_only_member_is_offered_no_decision(rich, browser):
 
 # ============================================================================================ safety
 def test_document_text_is_text_the_csp_holds_and_nothing_leaves_the_machine(env, rich, browser):
-    base, jid, j2, api = rich
+    base, jid, _j2, _api = rich
     r = env.client().get("/review")
     assert r.headers["content-security-policy"] == ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; "
                                                      "form-action 'none'; frame-ancestors 'none'; base-uri 'none'")

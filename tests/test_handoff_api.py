@@ -27,7 +27,7 @@ def four_eyes(api, on_, version=None, who="admin", **kw):
 
 # ============================================================================================ the hand-off
 def test_an_approved_chase_is_handed_off_as_exactly_the_approved_message(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = approved(api, jid)
     st = get(api, d)
     assert st["handoff"]["options"] == {k: {"available": True, "text": None} for k in ("text", "gmail", "mailto")} and st["handoff"]["outcome"] is None
@@ -47,7 +47,7 @@ def test_an_approved_chase_is_handed_off_as_exactly_the_approved_message(world):
 
 
 def test_no_link_unless_the_approval_is_still_valid(env, world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
     assert hand(api, d).json()["error"] == "not_handoffable", "not approved"
     assert approve(api, d).status_code == 201
@@ -69,7 +69,7 @@ def test_no_link_unless_the_approval_is_still_valid(env, world):
 
 
 def test_roles_and_other_practices(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = approved(api, jid)
     assert hand(api, d, who="readonly").status_code == 403
     assert hand(api, d, who="admin", mfa=False).status_code == 403
@@ -82,7 +82,7 @@ def test_roles_and_other_practices(world):
 
 
 def test_a_hostile_subject_or_body_cannot_add_a_recipient_or_header(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
     subject, body = "Docs & more?bcc=thief@evil.example#x", d["body"] + "\n%0D%0ABcc: thief@evil.example\n&cc=thief@evil.example"
     d2 = api.post(D(d["id"], "/versions"), headers=H(), json={"version": 1, "subject": subject, "body": body}).json()
@@ -92,7 +92,7 @@ def test_a_hostile_subject_or_body_cannot_add_a_recipient_or_header(world):
 
 
 def test_a_long_message_falls_back_to_copy_text(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
     d2 = api.post(D(d["id"], "/versions"), headers=H(), json={"version": 1, "subject": d["subject"], "body": d["body"] + "\n" + "é" * 2000}).json()
     assert approve(api, d2).status_code == 201
@@ -105,7 +105,7 @@ def test_a_long_message_falls_back_to_copy_text(world):
 
 # ============================================================================================ what staff say happened
 def test_a_send_is_reported_once_and_corrected_at_most_once_with_a_note(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = approved(api, jid)
     assert report(api, d, "sent_unchanged").json()["error"] == "not_handed_off"
     assert hand(api, d).status_code == 201
@@ -123,7 +123,7 @@ def test_a_send_is_reported_once_and_corrected_at_most_once_with_a_note(world):
 
 
 def test_a_report_is_still_allowed_after_the_approval_goes_stale(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = approved(api, jid)
     assert hand(api, d).status_code == 201
     api.post(J(jid, "/uploads"), params={"filename": "late.pdf"}, headers=H(), content=X.text_pdf([["late"]]))
@@ -133,7 +133,7 @@ def test_a_report_is_still_allowed_after_the_approval_goes_stale(world):
 
 # ============================================================================================ R47: not delivered
 def test_a_reported_bounce_fails_the_chase_and_flags_the_job_until_a_new_chase(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = approved(api, jid)
     assert hand(api, d).status_code == 201 and report(api, d, "sent_unchanged").status_code == 201
     assert report(api, d, "not_delivered").status_code == 422, "a bounce needs a note"
@@ -152,7 +152,7 @@ def test_a_reported_bounce_fails_the_chase_and_flags_the_job_until_a_new_chase(w
 
 
 def test_a_bounce_on_the_test_transport_fails_the_chase_and_is_not_retried(env, world, on, mail):
-    api, jid, c = world
+    api, jid, _c = world
     allow(api); d = approved(api, jid)
     iid = intend(api, d).json()["id"]
     assert drain(env, on) == ["accepted"]
@@ -166,7 +166,7 @@ def test_a_bounce_on_the_test_transport_fails_the_chase_and_is_not_retried(env, 
 
 # ============================================================================================ one message per approval
 def test_a_hand_off_and_a_system_send_exclude_each_other(env, world, on, mail):
-    api, jid, c = world
+    api, jid, _c = world
     allow(api); d = approved(api, jid)
     assert hand(api, d).status_code == 201
     r = intend(api, d)
@@ -182,7 +182,7 @@ def test_a_hand_off_and_a_system_send_exclude_each_other(env, world, on, mail):
 
 # ============================================================================================ R44: four-eyes
 def test_four_eyes_is_off_by_default_and_a_single_approver_suffices(world):
-    api, jid, c = world
+    api, jid, _c = world
     p = api.get(POL, headers=H()).json()
     assert p["four_eyes"] is False and p["version"] == 0
     d = draft(api, jid)
@@ -191,7 +191,7 @@ def test_four_eyes_is_off_by_default_and_a_single_approver_suffices(world):
 
 
 def test_with_four_eyes_on_the_author_cannot_approve_and_a_colleague_can(world):
-    api, jid, c = world
+    api, jid, _c = world
     assert four_eyes(api, True).status_code == 200
     d = draft(api, jid)                                                             # written by the reviewer
     r = approve(api, d, "reviewer")
@@ -205,7 +205,7 @@ def test_with_four_eyes_on_the_author_cannot_approve_and_a_colleague_can(world):
 
 
 def test_switching_four_eyes_on_makes_an_authors_earlier_approval_stale_for_good(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid); assert approve(api, d, "reviewer").status_code == 201
     assert four_eyes(api, True).status_code == 200
     st = get(api, d)
@@ -218,7 +218,7 @@ def test_switching_four_eyes_on_makes_an_authors_earlier_approval_stale_for_good
 
 
 def test_only_an_admin_with_mfa_changes_four_eyes_and_it_is_audited(env, world):
-    api, jid, c = world
+    api, _jid, _c = world
     body = {"four_eyes": True, "reason": "practice policy for chase approval", "version": 0}
     assert api.put(POL, headers=H("reviewer"), json=body).status_code == 403
     assert api.put(POL, headers=H("admin", mfa=False), json=body).status_code == 403

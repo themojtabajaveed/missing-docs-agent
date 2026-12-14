@@ -156,7 +156,7 @@ def test_an_approval_goes_stale_on_screen_when_a_document_arrives(env, ui, brows
 
 
 def test_every_control_is_reachable_by_keyboard_with_a_visible_focus_ring(ui, browser):
-    base, jid = ui
+    base, _jid = ui
     ctx = browser.new_context(viewport=WIDTHS["phone"])
     try:
         page = ctx.new_page()
@@ -191,7 +191,7 @@ def test_document_text_is_text_and_the_csp_stops_injected_script(ui, browser):
 
 
 def test_the_sign_in_token_leaves_the_address_bar_and_a_bad_token_is_signed_out(ui, browser):
-    base, jid = ui
+    base, _jid = ui
     ctx = browser.new_context(viewport=WIDTHS["phone"])
     try:
         page = ctx.new_page()

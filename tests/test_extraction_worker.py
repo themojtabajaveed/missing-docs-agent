@@ -77,7 +77,7 @@ def attempts(env, uid):
 def test_a_text_pdf_is_extracted_with_every_field_verified_against_its_own_text(env, api, fake, ready):
     uid = send(env, api, X.text_pdf(INVOICE))
     assert env.drain_extraction(fake.url) == ["extracted"]
-    state, reason, doc_type, version, cfg, sha, schema, flags = res(env, uid)
+    state, _reason, doc_type, version, cfg, sha, schema, flags = res(env, uid)
     assert (state, doc_type, version, str(cfg), sha, schema, flags) == ("extracted", "purchase_invoice", 2, str(ready), prompt.PROMPT_SHA256, prompt.SCHEMA_VERSION, [])
     f = fields(env, uid)
     assert f["total"]["status"] == "verified" and f["total"]["amount"] == Decimal("1234.50") and f["total"]["currency"] == "GBP" and f["total"]["text"] == "£1,234.50"

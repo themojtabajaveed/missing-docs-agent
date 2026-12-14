@@ -156,13 +156,13 @@ def cmd_baseline(_):
         # Existing offline pytest suite, unchanged.
         # The PostgreSQL-backed M2 suites need server binaries and their own throwaway cluster (and `unshare -rn` cannot switch to the postgres user): they run under `make verify-m2`.
         ignore = [f"--ignore=tests/{t}.py" for t in M2_DB_TESTS]
-        s, p = run([py, "-m", "pytest", "tests", *ignore, "-q", "-p", "no:cacheprovider", f"--junitxml={OUT / 'baseline_junit.xml'}"], tmp, env, isolate, "baseline_pytest.txt")
+        s, _p = run([py, "-m", "pytest", "tests", *ignore, "-q", "-p", "no:cacheprovider", f"--junitxml={OUT / 'baseline_junit.xml'}"], tmp, env, isolate, "baseline_pytest.txt")
         steps.append(s)
         ver = subprocess.run([py, "-m", "pytest", "--version"], capture_output=True, text=True)
         # Offline evals and engine CLI, using the commands documented in the README.
         for name, cmd, log in (("clean", ["--set", "clean"], "baseline_eval_clean.txt"), ("evalset", ["--set", "evalset"], "baseline_eval_evalset.txt")):
-            s, p = run([py, "src/extract/run_eval.py", *cmd, "--provider", "regex_baseline"], tmp, env, isolate, log); steps.append(s)
-        s, p = run([py, "src/checklist/engine.py"], tmp, env, isolate, "baseline_engine_cli.txt"); steps.append(s)
+            s, _p = run([py, "src/extract/run_eval.py", *cmd, "--provider", "regex_baseline"], tmp, env, isolate, log); steps.append(s)
+        s, _p = run([py, "src/checklist/engine.py"], tmp, env, isolate, "baseline_engine_cli.txt"); steps.append(s)
         drift = {}
         for name, d in committed.items():
             if "regex_baseline" not in name:
@@ -212,7 +212,7 @@ def cmd_audit(_):
     manifest, mismatches = [], []
     for d in docs:
         raw = (ev / d["file"]).read_bytes(); sniffed = sniff(raw); declared = mimetypes.guess_type(d["file"])[0] or "none"
-        text, img, mime = providers.load_input(ev / d["file"])
+        _text, img, mime = providers.load_input(ev / d["file"])
         modality = "image-bytes" if img is not None else "text"
         if sniffed != (mime if img is not None else "text/plain"): mismatches.append(d["file"])
         manifest.append({"file": d["file"], "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw), "category": d["category"], "issue": d["issue"],

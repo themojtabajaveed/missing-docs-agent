@@ -156,7 +156,7 @@ def test_the_queue_follows_a_job_through_every_lane_on_the_real_api(world):
 
 
 def test_a_document_that_needs_a_person_is_the_exception_shown(env, world, fake):
-    api, jid, c = world
+    api, jid, _c = world
     assert api.post(f"/v1/tenants/{TA}/clients/{CID}/aliases", headers=H("admin"), json={"alias": "Fenwick Bakery Ltd"}).status_code == 201
     lines = ["ACME SUPPLIES LTD", "Invoice date: 14 December 2025", "Billed to: Fenwick Bakery Ltd", "Total due: £80.00"]
     assert api.post(J(jid, "/uploads"), params={"filename": "invoice-dec.pdf"}, headers=H(), content=X.text_pdf([lines])).status_code == 202
@@ -187,7 +187,7 @@ def shift(env, table, row_id, days):
 
 
 def test_the_two_views_write_nothing_and_any_member_may_read_them(env, world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid); approve(api, d); hand(api, d)
     before = counts(env)
     for who in ("reviewer", "admin", "readonly"):
@@ -197,7 +197,7 @@ def test_the_two_views_write_nothing_and_any_member_may_read_them(env, world):
 
 
 def test_another_practice_and_a_stranger_see_nothing(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
     assert api.get(f"/v1/tenants/{TB}/queue", headers=H()).status_code == 404
     assert api.get(f"/v1/tenants/{TB}/drafts/{d['id']}/proof-chain", headers=H()).status_code == 404
@@ -208,7 +208,7 @@ def test_another_practice_and_a_stranger_see_nothing(world):
 
 
 def test_the_proof_chain_of_one_exact_message(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
     ch = api.get(D(d["id"], "/proof-chain"), headers=H()).json()
     assert [s["step"] for s in ch["steps"]] == ["draft", "approved", "opened", "reported_sent"] and ch["sent_by_system"] is False
@@ -231,7 +231,7 @@ def test_the_proof_chain_of_one_exact_message(world):
 
 
 def test_an_edit_breaks_the_chain_back_to_a_new_draft(world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid); approve(api, d)
     v2 = api.post(D(d["id"], "/versions"), headers=H(), json={"version": d["version"], "subject": d["subject"], "body": d["body"] + "\nThanks again."})
     assert v2.status_code == 201, v2.text

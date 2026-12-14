@@ -45,7 +45,7 @@ def text_layer(data, pf):
     if pf.modality == "text": return [data.decode("utf-8")]
     if pf.mime == "application/pdf":
         from intake import sandbox
-        v, pages = sandbox.text_layer(data)
+        _v, pages = sandbox.text_layer(data)
         return pages
     return None
 

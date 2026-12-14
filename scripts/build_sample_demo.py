@@ -294,7 +294,7 @@ def main() -> int:
     try:
         off = demo.no_netns()
         if off: work, _ = demo.resolve_workdir(work)
-        c, note = demo.demo_cluster(off)
+        c, _note = demo.demo_cluster(off)
         env = M.build_database(c, "sample", work / "store", seed_jobs=False)
         svc = env.conn("mda_service")
         try:

@@ -37,7 +37,7 @@ def state(api, iid): return api.get(f"/v1/tenants/{TA}/send-intents/{iid}", head
 
 @pytest.fixture
 def ready(env, world, on):
-    api, jid, c = world
+    api, jid, _c = world
     allow(api); d = approved(api, jid)
     r = intend(api, d); assert r.status_code == 201
     return api, jid, d, r.json()["id"]
@@ -45,7 +45,7 @@ def ready(env, world, on):
 
 # ============================================================================================ crashes
 def test_a_crash_after_the_provider_accepted_never_sends_twice(env, ready, on, mail):
-    api, jid, d, iid = ready
+    api, _jid, _d, iid = ready
     with pytest.raises(SystemExit): run(env, on, crash_after_send=True)
     assert len(mail.messages) == 1 and state(api, iid)["state"] == "dispatching", "the provider has it; we never recorded the answer"
     time.sleep(1.2)                                                               # the dead worker's lease runs out
@@ -55,7 +55,7 @@ def test_a_crash_after_the_provider_accepted_never_sends_twice(env, ready, on, m
 
 
 def test_a_crash_before_the_provider_call_sends_exactly_once_later(env, ready, on, mail):
-    api, jid, d, iid = ready
+    api, _jid, _d, iid = ready
     with pytest.raises(SystemExit): run(env, on, crash_before_send=True)
     assert mail.messages == [] and state(api, iid)["state"] == "dispatching"
     time.sleep(1.2)
@@ -65,7 +65,7 @@ def test_a_crash_before_the_provider_call_sends_exactly_once_later(env, ready, o
 
 # ============================================================================================ unknown outcomes
 def test_a_timeout_after_acceptance_is_unknown_and_reconciled_not_resent(env, ready, on, mail):
-    api, jid, d, iid = ready
+    api, _jid, _d, iid = ready
     mail.script = [("accept_then_drop",)]
     assert run(env, on, n=1) == ["unknown"]
     st = state(api, iid)
@@ -75,14 +75,14 @@ def test_a_timeout_after_acceptance_is_unknown_and_reconciled_not_resent(env, re
 
 
 def test_a_dropped_request_that_never_arrived_is_sent_once_after_reconciliation(env, ready, on, mail):
-    api, jid, d, iid = ready
+    _api, _jid, _d, _iid = ready
     mail.script = [("drop",)]
     assert run(env, on, n=1) == ["unknown"] and mail.messages == []
     assert run(env, on) == ["reconciled_not_sent", "accepted"] and len(mail.messages) == 1
 
 
 def test_429_and_5xx_are_retried_after_the_wait_under_the_same_key(env, ready, on, mail):
-    api, jid, d, iid = ready
+    _api, _jid, _d, iid = ready
     mail.script = [("status", 429, {"Retry-After": "1"}), ("status", 503, {"Retry-After": "1"})]
     assert run(env, on, n=1) == ["retry"]
     assert run(env, on, n=1) == [], "Retry-After is respected: not due yet"
@@ -95,7 +95,7 @@ def test_429_and_5xx_are_retried_after_the_wait_under_the_same_key(env, ready, o
 
 
 def test_a_revoked_credential_fails_for_good_and_is_escalated(env, ready, on, mail):
-    api, jid, d, iid = ready
+    api, _jid, _d, iid = ready
     mail.script = [("status", 401)]
     assert run(env, on) == ["failed"]
     st = state(api, iid)
@@ -106,7 +106,7 @@ def test_a_revoked_credential_fails_for_good_and_is_escalated(env, ready, on, ma
 
 
 def test_two_dispatchers_racing_send_one_message(env, ready, on, mail):
-    api, jid, d, iid = ready
+    _api, _jid, _d, _iid = ready
     with cf.ThreadPoolExecutor(4) as ex: outs = list(ex.map(lambda _: run(env, on), range(4)))
     flat = [o for x in outs for o in x]
     assert flat.count("accepted") == 1 and len(mail.messages) == 1, flat
@@ -114,7 +114,7 @@ def test_two_dispatchers_racing_send_one_message(env, ready, on, mail):
 
 # ============================================================================================ stale before dispatch
 def test_a_document_arriving_before_dispatch_cancels_the_send(env, ready, on, mail):
-    api, jid, d, iid = ready
+    api, jid, _d, iid = ready
     api.post(J(jid, "/uploads"), params={"filename": "late.pdf"}, headers=H(), content=X.text_pdf([["late"]]))
     assert run(env, on) == ["cancelled"]
     st = state(api, iid)
@@ -122,7 +122,7 @@ def test_a_document_arriving_before_dispatch_cancels_the_send(env, ready, on, ma
 
 
 def test_a_contact_change_or_revoked_allowlist_entry_before_dispatch_cancels(env, world, on, mail):
-    api, jid, c = world
+    api, jid, _c = world
     aid = allow(api); d = approved(api, jid)
     iid = intend(api, d).json()["id"]
     api.post(f"/v1/tenants/{TA}/send-allowlist/{aid}/revoke", headers=H("admin"))
@@ -130,14 +130,14 @@ def test_a_contact_change_or_revoked_allowlist_entry_before_dispatch_cancels(env
 
 
 def test_switching_sending_off_before_dispatch_cancels(env, ready, on, mail, monkeypatch):
-    api, jid, d, iid = ready
+    api, _jid, _d, iid = ready
     assert run(env, {**on, "MDA_SEND_MODE": "off"}) == ["cancelled"]
     assert state(api, iid)["reason"] == "stale_before_dispatch:sending_is_off" and mail.messages == []
 
 
 # ============================================================================================ webhooks
 def test_webhooks_are_signed_deduplicated_and_only_move_forward(env, ready, on, mail):
-    api, jid, d, iid = ready
+    api, _jid, _d, iid = ready
     assert run(env, on) == ["accepted"]
     mid = state(api, iid)["provider_message_id"]
     assert emit(api, SECRET, "delivered", mid, tamper=True).status_code == 401, "a tampered body"
@@ -153,7 +153,7 @@ def test_webhooks_are_signed_deduplicated_and_only_move_forward(env, ready, on, 
 
 
 def test_the_send_intent_cannot_be_rewritten(env, ready, on):
-    api, jid, d, iid = ready
+    _api, _jid, _d, _iid = ready
     from test_extraction_db import superuser
     superuser(env, "UPDATE mda.send_intents SET recipient = 'thief@evil.example', version = version + 1", match="never changes")
     superuser(env, "DELETE FROM mda.send_intents", match="immutable|not allowed|forbid|read-only|cannot")
@@ -161,7 +161,7 @@ def test_the_send_intent_cannot_be_rewritten(env, ready, on):
 
 def test_the_database_holds_the_line_without_the_application(env, ready, on, mail):
     """The guards live in the database: an unsigned event, a forged intent, a resend of an accepted message and a claim by a member all fail there."""
-    api, jid, d, iid = ready
+    _api, _jid, _d, _iid = ready
     from test_extraction_db import superuser
     rec = "SELECT mda.record_send_event('msg_x', 'evt_x', 'delivered', now(), %s)"
     assert db(env, rec, ("0" * 64,), role="mda_link") == ("error", "42501"), "an event whose signature nobody checked is refused"

@@ -54,7 +54,7 @@ def drain(env, on, **kw):
 
 # ============================================================================================ off by default
 def test_sending_is_off_by_default_and_there_is_no_live_mode(world, monkeypatch):
-    api, jid, c = world
+    api, jid, _c = world
     monkeypatch.delenv("MDA_SEND_MODE", raising=False)
     d = approved(api, jid)
     r = intend(api, d)
@@ -67,7 +67,7 @@ def test_sending_is_off_by_default_and_there_is_no_live_mode(world, monkeypatch)
 
 # ============================================================================================ the happy path
 def test_an_approved_allowlisted_message_is_handed_over_once_and_its_receipt_recorded(env, world, on, mail):
-    api, jid, c = world
+    api, jid, _c = world
     allow(api)
     d = approved(api, jid)
     r = intend(api, d)
@@ -84,7 +84,7 @@ def test_an_approved_allowlisted_message_is_handed_over_once_and_its_receipt_rec
 
 
 def test_a_double_click_is_the_same_intent(env, world, on, mail):
-    api, jid, c = world
+    api, jid, _c = world
     allow(api); d = approved(api, jid)
     a, b = intend(api, d), intend(api, d, "admin")
     assert (a.status_code, b.status_code) == (201, 200) and a.json()["id"] == b.json()["id"]
@@ -93,7 +93,7 @@ def test_a_double_click_is_the_same_intent(env, world, on, mail):
 
 # ============================================================================================ what may be sent
 def test_only_an_approved_still_valid_message_to_an_allowlisted_address(env, world, on, mail):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
     assert intend(api, d).json()["error"] == "not_sendable", "not approved"
     assert approve(api, d).status_code == 201
@@ -109,14 +109,14 @@ def test_only_an_approved_still_valid_message_to_an_allowlisted_address(env, wor
 
 
 def test_a_message_other_than_the_approved_one_is_refused(world, on):
-    api, jid, c = world
+    api, jid, _c = world
     allow(api); d = approved(api, jid)
     r = api.post(D(d["id"], "/send-intents"), headers=H(), json={"message_sha256": "e" * 64, "checklist_version": d["checklist_version"]})
     assert r.json()["error"] == "message_changed"
 
 
 def test_roles_and_other_practices(world, on):
-    api, jid, c = world
+    api, jid, _c = world
     allow(api); d = approved(api, jid)
     assert intend(api, d, "readonly").status_code == 403
     assert api.post(f"/v1/tenants/{TA}/send-allowlist", headers=H("reviewer"), json={"address": "x@example.test", "reason": "try"}).status_code == 403

@@ -190,7 +190,7 @@ def test_credentials_in_error_text_never_reach_disk(mini, tmp_path, monkeypatch)
 
 # ---------------------------------------------------------------- bytes really reach the adapter
 def test_exact_bytes_reach_the_adapter_for_text_png_jpeg_and_pdf(mini, tmp_path):
-    m, root = mini; prov = S.Scripted(good); run_with(mini, prov, tmp_path)
+    m, _root = mini; prov = S.Scripted(good); run_with(mini, prov, tmp_path)
     sent = {manifest.sha256_bytes(img if img is not None else t.encode()): mime for t, img, mime in prov.calls}
     want = {d["sha256"]: d["mime"] for d in m["docs"] if d["expected_outcome"] == "extract"}
     assert set(sent) == set(want)

@@ -34,7 +34,7 @@ def test_all_data_synthetic():
 
 
 def test_loan_agreement_alone_not_enough():
-    p, e = load("ltd02"); assert "loan_agreement" in {d["doc_type"] for d in e["present"]}
+    _p, e = load("ltd02"); assert "loan_agreement" in {d["doc_type"] for d in e["present"]}
     assert issues("ltd02")["loans"] == "missing"
 
 if __name__ == "__main__":

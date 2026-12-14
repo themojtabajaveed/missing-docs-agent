@@ -23,16 +23,16 @@ INS = ("INSERT INTO mda.chase_drafts (tenant_id, job_id, version, based_on, snap
 
 
 def test_the_database_computes_the_message_hash(env, world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
-    job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+    _job, _v, _snap, _cv, to, subj, body, sha, _items = row(env, d["id"])
     assert sha == hashlib.sha256(f"{to}\n{subj}\n{body}".encode()).hexdigest() == d["message_sha256"]
 
 
 def test_versions_move_by_one_edits_keep_the_recipient_and_nothing_is_rewritten(env, world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
-    job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+    job, _v, snap, cv, to, subj, body, _sha, items = row(env, d["id"])
     args = lambda **o: tuple({"t": str(TA), "j": str(job), "v": 3, "b": d["id"], "s": str(snap), "cv": cv, "to": to, "subj": subj, "body": body + " edit", "items": json.dumps(items), "o": "edited", **o}.values())
     assert db(env, INS, args(), actor=REV, tenant=TA) == ("error", "40001"), "skipping a version"
     assert db(env, INS, args(v=2, to="other@example.test"), actor=REV, tenant=TA) == ("error", "42501"), "an edit cannot change the recipient"
@@ -48,9 +48,9 @@ DEC = "INSERT INTO mda.draft_decisions (tenant_id, job_id, draft_id, action, mes
 
 
 def test_a_decision_binds_exactly_the_draft_and_there_is_one_per_version(env, world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
-    job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+    job, _v, _snap, cv, to, _subj, _body, sha, _items = row(env, d["id"])
     base = [str(TA), str(job), d["id"], "approve", sha, to, cv, None]
     for i, bad in ((4, "f" * 64), (5, "other@example.test"), (6, "0" * 64)):
         x = list(base); x[i] = bad
@@ -63,17 +63,17 @@ def test_a_decision_binds_exactly_the_draft_and_there_is_one_per_version(env, wo
 
 
 def test_an_older_version_cannot_be_decided(env, world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
     v2 = api.post(f"/v1/tenants/{TA}/drafts/{d['id']}/versions", headers=M.bearer(REV), json={"version": 1, "subject": d["subject"], "body": d["body"] + "\nThanks."}).json()
-    job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+    job, _v, _snap, cv, to, _subj, _body, sha, _items = row(env, d["id"])
     assert db(env, DEC, (str(TA), str(job), d["id"], "approve", sha, to, cv, None), actor=REV, tenant=TA) == ("error", "40001")
 
 
 def test_only_an_approved_message_is_exported_exactly_as_approved(env, world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
-    job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+    job, _v, _snap, cv, to, _subj, _body, sha, _items = row(env, d["id"])
     db(env, DEC, (str(TA), str(job), d["id"], "reject", sha, to, cv, "not right"), actor=REV, tenant=TA)
     dec = db(env, "SELECT id FROM mda.draft_decisions WHERE draft_id = %s", (d["id"],), actor=REV, tenant=TA)[1][0][0]
     q = "INSERT INTO mda.draft_exports (tenant_id, job_id, draft_id, decision_id, message_sha256) VALUES (%s, %s, %s, %s, %s)"
@@ -82,12 +82,12 @@ def test_only_an_approved_message_is_exported_exactly_as_approved(env, world):
 
 
 def test_nothing_crosses_practices(env, world):
-    api, jid, c = world
+    api, jid, _c = world
     d = draft(api, jid)
     assert approve(api, d).status_code == 201
     for t in ("chase_drafts", "draft_decisions"):
         assert db(env, f"SELECT count(*) FROM mda.{t}", actor=B_ADM, tenant=TB)[1][0][0] == 0
         assert db(env, f"SELECT count(*) FROM mda.{t}", actor=RO, tenant=TA)[1][0][0] == 1
-    job, v, snap, cv, to, subj, body, sha, items = row(env, d["id"])
+    job, _v, snap, cv, to, subj, body, _sha, items = row(env, d["id"])
     r = db(env, INS, (str(TB), str(job), 2, d["id"], str(snap), cv, to, subj, body + "x", json.dumps(items), "edited"), actor=B_ADM, tenant=TB)
     assert is_denied(r) or r == ("error", "22023"), "another practice cannot add a version to our draft (its guard cannot even see our snapshot)"

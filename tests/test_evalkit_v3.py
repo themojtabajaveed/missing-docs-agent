@@ -33,7 +33,7 @@ def run_dev(tmp, run_id="dev_v1__v3__fake"):
 
 
 def test_a_v3_run_records_what_approval_needs_and_reconciles(v3env, fake):
-    d, rep, rows = run_dev(v3env)
+    _d, rep, rows = run_dev(v3env)
     m, mt = rep["meta"], rep["metrics"]
     assert (m["schema_version"], m["prompt"]["system_sha256"], m["endpoint"], m["model_ids"], m["provider_name"]) == (prompt.SCHEMA_VERSION, prompt.PROMPT_SHA256, "loopback_test", "gemini-3.5-flash-lite", "gemini")
     assert m["dataset"]["name"] == "dev_v1" and m["final"] is False and m["evidence_kind"] == "live"
@@ -45,7 +45,7 @@ def test_a_v3_run_records_what_approval_needs_and_reconciles(v3env, fake):
 
 
 def test_only_documents_whose_every_value_was_verified_are_auto_accepted(v3env):
-    d, rep, rows = run_dev(v3env)
+    _d, rep, rows = run_dev(v3env)
     state = {r["id"]: (r.get("v3") or {}).get("state") for r in rows}
     acc = rep["metrics"]["evidence"]["auto_accepted_ids"]
     assert acc and all(state[i] == "extracted" for i in acc), "the fake answers plausibly, so some are accepted, and only verified ones"
@@ -54,7 +54,7 @@ def test_only_documents_whose_every_value_was_verified_are_auto_accepted(v3env):
 
 
 def test_pictures_are_sent_as_files_and_text_as_the_framed_text_layer(v3env, fake):
-    d, rep, rows = run_dev(v3env)
+    _d, _rep, rows = run_dev(v3env)
     forms = {r["sent_form"] for r in rows if r.get("sent_form")}
     assert forms <= {"text_layer", "file"} and "text_layer" in forms
     for r in fake.requests:
@@ -64,7 +64,7 @@ def test_pictures_are_sent_as_files_and_text_as_the_framed_text_layer(v3env, fak
 
 
 def test_a_v3_run_rescores_identically(v3env, monkeypatch):
-    d, rep, rows = run_dev(v3env)
+    d, _rep, _rows = run_dev(v3env)
     monkeypatch.setattr(runner, "ROOT", runner.ROOT)
     ok, msg = runner.rescore(d)
     assert ok, msg
@@ -75,12 +75,12 @@ def test_a_hallucinating_model_is_never_auto_accepted(v3env, fake):
            "counterparty": {"text": "Invented Ltd", "page": 1, "quote": "Invented Ltd"}, "issuer": None, "addressed_to": None, "period_start": None, "period_end": None}, "vat_number_present": True,
            "confidence": {"document_date": 1, "total": 1, "counterparty": 1}}
     fake.script = [("reply", json.dumps(lie))] * 200
-    d, rep, rows = run_dev(v3env, "dev_v1__v3__liar")
+    _d, rep, _rows = run_dev(v3env, "dev_v1__v3__liar")
     assert rep["metrics"]["review"]["auto_accepted"] == 0 and rep["metrics"]["review"]["silent_errors"] == 0, "confident, wrong, and caught by the document's own text"
 
 
 def test_the_report_can_approve_a_config_only_as_a_test_endpoint_config(v3env, env):
-    d, rep, rows = run_dev(v3env)
+    d, rep, _rows = run_dev(v3env)
     c = env.conn("mda_service")
     try:
         with pytest.raises(ops.OpsError, match="test endpoint"):

@@ -61,7 +61,7 @@ class Worker:
         with transaction(c, "mda_service", ident, switch_role=False) as cur:
             cur.execute("""SELECT s.state, s.version, s.job_id, s.draft_id, s.decision_id, s.recipient, s.message_sha256, s.attempts, s.provider_message_id, s.lease_owner, s.lease_until < now()
                            FROM mda.send_intents s WHERE s.tenant_id = %s AND s.id = %s FOR UPDATE""", (str(tid), str(iid)))
-            st, ver, job, draft_id, dec_id, to, sha, att, pmid, owner, expired = cur.fetchone()
+            st, ver, job, draft_id, dec_id, to, sha, att, _pmid, owner, expired = cur.fetchone()
             # a worker died mid-dispatch (lease expired) or the provider gave no answer: find out before anything else
             if st == "unknown" or (st == "dispatching" and expired):
                 return self._reconcile(cur, tid, iid, ver, att)

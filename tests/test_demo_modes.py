@@ -266,7 +266,7 @@ def test_the_workdir_is_resolved_only_where_a_symlink_is_in_the_way(symlinked_tm
 
 def test_the_object_store_still_refuses_a_symlinked_root_and_accepts_the_resolved_one(symlinked_tmp):
     from mdb.store import LocalObjectStore, StoreError
-    through_link, real = symlinked_tmp
+    through_link, _real = symlinked_tmp
     with pytest.raises(StoreError, match="symlink"): LocalObjectStore(through_link / "store").put(seed_tenant(), uuid.uuid4(), b"x")
     assert (ROOT / "src/mdb/store.py").read_text().count("O_NOFOLLOW") >= 1, "the store's check is unchanged"
     LocalObjectStore(demo.resolve_workdir(through_link)[0] / "store").put(seed_tenant(), uuid.uuid4(), b"x")
@@ -278,7 +278,7 @@ def seed_tenant():
 
 
 def test_with_a_symlinked_tmpdir_the_demo_fails_as_before_without_the_switch_and_runs_with_it(symlinked_tmp):
-    through_link, real = symlinked_tmp
+    through_link, _real = symlinked_tmp
     runs = {}
     for mode in ("", "1"):
         env = {k: v for k, v in os.environ.items() if k not in ("MDA_DEMO_CONTACT_EMAIL", "MDA_DEMO_NO_NETNS", "MDA_PG_TMP")}

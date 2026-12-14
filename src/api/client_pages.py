@@ -137,7 +137,7 @@ def make_router(settings, db, quarantine) -> APIRouter:
         try:
             with db.link() as cur:
                 cur.execute("SELECT upload_id, created, tenant_id FROM mda.link_add_upload(%s, %s, %s, %s, %s, %s, %s)", (token_hash(token), sh, str(uid), filename, ctype, len(data), sha))
-                got, created, tid = cur.fetchone()
+                _got, created, tid = cur.fetchone()
                 if created: quarantine.put(uuid.UUID(str(tid)), uid, data); written = True
             return "received" if created else "already"
         except BaseException:

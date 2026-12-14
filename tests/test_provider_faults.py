@@ -56,7 +56,7 @@ def test_a_per_minute_429_waits_for_retry_after_then_succeeds(env, api, fake):
 
 
 def test_gemini_retry_info_in_the_body_is_honoured(env, api, fake):
-    _, uid = setup(env, api)
+    _, _uid = setup(env, api)
     fake.script = [("status", 429, {}, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "5s"}]}})]
     out, sleeps = drain(env, fake)
     assert out == ["extracted"] and sleeps == [5.0]
@@ -71,7 +71,7 @@ def test_a_rate_limit_too_long_to_wait_requeues_the_job_with_backoff_not_a_guess
 
 
 def test_a_daily_quota_rests_the_config_until_midnight_and_later_documents_do_not_call_it(env, api, fake):
-    _, uid = setup(env, api)
+    _, _uid = setup(env, api)
     fake.script = [("status", 429, {}, {"error": {"message": "Quota exceeded for quota metric 'Generate requests per day' generate_requests_per_model_per_day"}})]
     assert drain(env, fake)[0] == ["retry:all_providers_failed:quota_exhausted"]
     assert blocks(env) == ["quota_exhausted"]
@@ -105,7 +105,7 @@ def test_auth_and_unknown_model_are_never_retried_and_rest_the_config(env, api, 
 
 
 def test_a_404_never_makes_the_worker_try_another_model(env, api, fake):
-    _, uid = setup(env, api)
+    _, _uid = setup(env, api)
     fake.script = [("status", 404, {}, {"error": {"message": "models/gemini-3.5-flash-lite is not found"}})]
     drain(env, fake)
     assert {r["path"] for r in fake.requests} == {"/models/gemini-3.5-flash-lite:generateContent"}
@@ -120,7 +120,7 @@ def test_a_reply_from_another_model_is_not_used(env, api, fake):
 
 
 def test_a_missing_key_is_an_auth_failure_without_a_call(env, api, fake):
-    _, uid = setup(env, api)
+    _, _uid = setup(env, api)
     out = env.drain_extraction(fake.url, keys={})
     assert out == ["failed:all_providers_failed:auth"] and fake.requests == []
 
@@ -141,7 +141,7 @@ def test_three_failures_are_the_cap_per_document(env, api, fake):
 
 
 def test_a_lower_per_document_cap_from_the_policy_is_honoured(env, api, fake):
-    _, uid = setup(env, api, max_calls_per_document=1)
+    _, _uid = setup(env, api, max_calls_per_document=1)
     fake.script = [("status", 503, {}, {})] * 5
     drain(env, fake)
     assert len(fake.requests) == 1

@@ -355,13 +355,13 @@ def test_a_rate_limit_waits_for_retry_after_then_succeeds():
 
 def test_a_rate_limit_longer_than_the_wait_cap_moves_on_without_sleeping():
     a, b = Scripted(CFG, [CallResult("rate_limited", 429, retry_after=120.0)]), Scripted(CFG_TEXT, [GOOD])
-    res, log, sleeps, _ = run([a, b])
+    res, _log, sleeps, _ = run([a, b])
     assert res.ok and res.config_id == CFG_TEXT.id and sleeps == []
 
 
 def test_daily_quota_blocks_the_config_for_today():
     a = Scripted(CFG, [CallResult("quota_exhausted", 429)])
-    res, log, _, state = run([a])
+    res, _log, _, state = run([a])
     assert not res.ok and res.reason == "all_providers_failed:quota_exhausted" and CFG.id in state["blocked"] and a.calls == 1
 
 
@@ -374,7 +374,7 @@ def test_permanent_failures_open_the_circuit_and_are_never_retried(outcome):
 
 def test_transient_errors_back_off_with_jitter_and_stop_at_three_calls():
     a = Scripted(CFG, [CallResult("server_error", 503), CallResult("timeout"), CallResult("network"), GOOD])
-    res, log, sleeps, _ = run([a])
+    res, _log, sleeps, _ = run([a])
     assert not res.ok and a.calls == 3 and len(sleeps) == 2 and all(0 <= s <= 20 for s in sleeps) and res.reason == "all_providers_failed:network"
 
 
@@ -412,7 +412,7 @@ def test_a_picture_is_never_sent_to_a_text_only_model():
 
 def test_the_chain_uses_only_the_configs_it_is_given():
     a = Scripted(CFG, [CallResult("auth", 401)])
-    res, log, _, _ = run([a])
+    _res, log, _, _ = run([a])
     assert {x.config_id for x in log} == {CFG.id}
 
 

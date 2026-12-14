@@ -382,7 +382,7 @@ def test_pages_and_the_form_are_rate_limited_per_address():
 
 
 def test_behind_the_proxy_the_last_forwarded_address_counts_and_cannot_be_spoofed():
-    c, st, _ = site(trust_proxy=True)
+    c, _st, _ = site(trust_proxy=True)
     for i in range(5): assert post(c, good(c), headers={"x-forwarded-for": f"10.9.9.{i}, 203.0.113.7"}).status_code == 303
     assert post(c, good(c), headers={"x-forwarded-for": "1.2.3.4, 203.0.113.7"}).status_code == 429, "a fake first entry does not buy a fresh bucket"
     assert post(c, good(c), headers={"x-forwarded-for": "203.0.113.8"}).status_code == 303
@@ -496,7 +496,7 @@ def test_logs_carry_no_submitted_text_and_cannot_be_forged(caplog):
 
 
 def test_errors_are_friendly_pages_without_internals():
-    c, _, app = site()
+    c, _, _app = site()
     r = c.get("/nope")
     assert r.status_code == 404 and "Page not found" in r.text and DISCLOSURE in r.text
     assert c.get("/v1/tenants/nope").json() == {"error": "not_found"}
