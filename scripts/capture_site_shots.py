@@ -65,12 +65,13 @@ def main(argv=None) -> int:
         with sync_playwright() as p:
             b = p.chromium.launch()
             only = [o for o in a.only.split(",") if o]
+            held = []                                                     # /v1/me requests parked for the waking shot
             for wname, vp in ((w, WIDTHS[w]) for w in a.widths.split(",")):
                 ctx = b.new_context(viewport=vp, device_scale_factor=1)
                 ctx.route("**/*", lambda route: route.continue_() if route.request.url.startswith("http://127.0.0.1:") else route.abort())
                 page = ctx.new_page()
 
-                def shot(name):
+                def shot(name, page=page, wname=wname):          # bound per viewport
                     if only and not any(name.startswith(o) for o in only): return
                     page.wait_for_timeout(250)
                     # decoded pictures only: a full-page capture can otherwise paint a loaded picture as an empty frame
@@ -84,7 +85,7 @@ def main(argv=None) -> int:
                 page.goto(main_url + "/demo#/clients"); page.wait_for_selector("#client-rows li[data-client]"); shot("demo-clients")
                 page.goto(main_url + f"/demo#/job/{wrong_period}/review"); page.wait_for_selector("text=Structured chase facts"); page.wait_for_timeout(400); shot("demo-review")
                 page.goto(main_url + f"/demo#/job/{ready}/draft"); page.wait_for_selector("#chain .steps, section.casenote"); shot("demo-draft")
-                held = []
+                held.clear()
                 page.route("**/v1/me", lambda route: held.append(route))
                 page.goto(main_url + "/demo", wait_until="domcontentloaded"); page.wait_for_selector("text=Waking up the demo server", timeout=10_000); shot("demo-waking")
                 for r in held: r.continue_()

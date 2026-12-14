@@ -361,7 +361,7 @@ def terminal(result, rows, T, S, M, mode, rec, notes, out_path, timing) -> str:
         f, p = r["file"], r["pred"]
         if not f.accepted or p is None: continue
         ck = r.get("checked", {})
-        tick = lambda n: "✓" if ck.get(n) else "not checked"
+        tick = lambda n, ck=ck: "✓" if ck.get(n) else "not checked"
         L.append(wrap(f"{f.filename} [{r['form']}]: read as {KIND_WORDS.get(p['doc_type'], p['doc_type'])}; issued by {p.get('issuer') or 'nothing read'} "
                       f"({tick('issuer')}); billed to {p.get('addressed_to') or 'nothing read'} ({tick('addressed_to')}); other party "
                       f"{p.get('counterparty') or 'nothing read'} ({tick('counterparty')}); direction: {DIRECTION_WORDS.get(r['direction'], r['direction'])}.", "    ", "  - "))

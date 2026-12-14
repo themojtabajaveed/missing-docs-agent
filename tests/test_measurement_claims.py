@@ -202,7 +202,7 @@ def test_a_rows_whose_files_are_on_another_branch_agree_with_that_commit():
     bad = []
     for r in away:
         c, d = r["files_on"]["commit"], f"{RUNS.relative_to(ROOT)}/{r['run_id']}"
-        read = lambda name: subprocess.run(["git", "show", f"{c}:{d}/{name}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        read = lambda name, c=c, d=d: subprocess.run(["git", "show", f"{c}:{d}/{name}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
         bad += check_row(r, read)
     fail("Index rows disagreeing with the commit their files are on", bad)
 

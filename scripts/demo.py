@@ -369,7 +369,7 @@ def seed_dense(env, api, ok, T, H, vat, stmt, inv, intake_kw, extract_kw):
         facts = (("bank_accounts", ["Main current account"]), ("issued_credit_notes", False), ("vat_scheme", "standard"))
         for k, v in (facts if plan != "question" else facts[:1]):
             c = ok(api.post(f"/v1/tenants/{T}/jobs/{j}/requirements/facts", headers=H(), json={"key": k, "value": v, "checklist_version": c["checklist_version"]}), 200).json()
-        up = lambda fname, lines: ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": fname}, headers=H(), content=X.text_pdf([lines])), 202)
+        up = lambda fname, lines, j=j: ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": fname}, headers=H(), content=X.text_pdf([lines])), 202)
         mid = f"14 {b.split(' ', 1)[1]}"                                                  # a date inside the quarter's last month
         if plan == "wrong_period": up("invoice-old.pdf", inv(name, "14 March 2025", "£210.00"))
         if plan == "wrong_client": up("invoice-elsewhere.pdf", inv("Halvergate Holdings Ltd", mid, "£75.00"))
