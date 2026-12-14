@@ -713,9 +713,9 @@ def test_at_launch_no_route_accepts_a_file_and_the_pilot_form_is_off():
     assert "<form" not in page and not re.search(r'type\s*=\s*["\']?file', page, re.I)
     demo = c.get("/demo").text
     assert not re.search(r'<input[^>]*type\s*=\s*["\']?file|enctype|multipart', demo, re.I), "the demo shell has no file input or upload form"
-    probe = ("import sys, public.app as P, public.settings as S; P.create_public_app(S.from_env({!r})); "
+    probe = (f"import sys, public.app as P, public.settings as S; P.create_public_app(S.from_env({LAUNCH_ENV!r})); "
              "print(sorted(m for m in sys.modules if m.split('.')[0] in ('intake', 'extract', 'extraction', 'pipeline') "
-             "or m in ('api.app', 'api.client_pages', 'api.staff_pages', 'api.db', 'mdb') or 'clam' in m.lower()))").format(LAUNCH_ENV)           # intake.scanner is the ClamAV client
+             "or m in ('api.app', 'api.client_pages', 'api.staff_pages', 'api.db', 'mdb') or 'clam' in m.lower()))")           # intake.scanner is the ClamAV client
     out = subprocess.run([sys.executable, "-c", probe], cwd=ROOT / "src", capture_output=True, text=True, check=True).stdout.strip()
     assert out == "[]", f"the public app loads upload or scanning code: {out}"
 

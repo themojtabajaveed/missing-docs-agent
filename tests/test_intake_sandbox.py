@@ -87,9 +87,9 @@ def test_a_parser_that_cannot_drop_root_refuses_to_run():
     import subprocess
     import sys
     assert shutil.which("unshare"), "util-linux unshare is required for this test"
-    code = ("import sys; sys.path.insert(0, {!r}); from intake import sandbox; import intake_fixtures as X\n"
+    code = (f"import sys; sys.path.insert(0, {str(pathlib.Path(sandbox.SRC))!r}); from intake import sandbox; import intake_fixtures as X\n"
             "try: sandbox.inspect(X.mini_pdf()); print('PARSED')\n"
-            "except sandbox.SandboxError as e: print(e.kind)").format(str(pathlib.Path(sandbox.SRC)))
+            "except sandbox.SandboxError as e: print(e.kind)")
     p = subprocess.run(["unshare", "-r", sys.executable, "-c", code], capture_output=True, text=True, timeout=60, cwd=PROBES)
     assert p.stdout.strip() == "isolation_unavailable", (p.stdout, p.stderr[-300:])
 
