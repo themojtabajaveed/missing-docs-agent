@@ -143,7 +143,7 @@ def cmd_lifecycle(a):
         approve = ["extraction.ops", "approve-config", "--provider", "gemini", "--model", "gemini-3.5-flash-lite", "--key-env", "GEMINI_API_KEY", "--pdf", "--images",
                    "--eval-report", str(rep), "--approved-by", "lifecycle demo, approving run dev_v1__v3__loopback_fake"]
         step("operator: a report made against a test endpoint is refused without the explicit flag", approve, 1)
-        r = step("operator: approved as a TEST-ENDPOINT config (demo only; the database refuses such a config on production)", approve + ["--allow-test-endpoint"], 0)
+        r = step("operator: approved as a TEST-ENDPOINT config (demo only; the database refuses such a config on production)", [*approve, "--allow-test-endpoint"], 0)
         cid = json.loads(r.stdout)["config_id"]
         http("a reviewer cannot set the policy", "put", POL, 403, json={"config_ids": [cid]})
         http("another practice's admin cannot set ours", "put", POL, 404, headers=tok("brindle", "admin"), json={"config_ids": [cid]})
@@ -289,8 +289,8 @@ MG, AP, OPS, MET = "db/migrations/0007_extraction.up.sql", "src/api/app.py", "sr
 TU, TD, TW, TF, TA, TE = ("tests/test_" + f + ".py" for f in ("extraction_units", "extraction_db", "extraction_worker", "provider_faults", "extraction_api", "evalkit_v3"))
 MUT = [
     # ---- normalisation
-    M("Dates: a day/month reading that works both ways is not flagged", NO, 'if uk and us and uk != us: return DateReading(uk, (us,), tuple(flags) + ("ambiguous_date",))', "if False: pass", [TU, TW], ["ambiguous"]),
-    M("Dates: a month/day (US) date is accepted silently", NO, 'if us: return DateReading(us, (), tuple(flags) + ("not_uk_order",))', "if us: return DateReading(us, (), tuple(flags))", [TU], ["odd_dates"]),
+    M("Dates: a day/month reading that works both ways is not flagged", NO, 'if uk and us and uk != us: return DateReading(uk, (us,), (*tuple(flags), "ambiguous_date"))', "if False: pass", [TU, TW], ["ambiguous"]),
+    M("Dates: a month/day (US) date is accepted silently", NO, 'if us: return DateReading(us, (), (*tuple(flags), "not_uk_order"))', "if us: return DateReading(us, (), tuple(flags))", [TU], ["odd_dates"]),
     M("Money: no currency means GBP", NO, '    if cur is None: flags.append("currency_unknown")', '    if cur is None: cur = "GBP"', [TU, TW], ["currency"]),
     M("Money: amounts become floats", NO, '    if len(tail) in (1, 2): return Decimal(head + "." + tail), ()', '    if len(tail) in (1, 2): return float(head + "." + tail), ()', [TU], ["never_returns_a_float", "read_back_exactly", "decimal_with"]),
     M("Money: '1,234' read one way without a flag", NO, '        flags.append("ambiguous_amount")', "        pass", [TU], ["could_mean_two_things", "three_digit_tail"]),

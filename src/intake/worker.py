@@ -219,7 +219,7 @@ class Worker:
         if cur.rowcount != 1: raise LostLease()
 
     def _decide(self, cur, c: Claim, state, **cols):
-        names = ["state"] + list(cols)
+        names = ["state", *list(cols)]
         if not set(names) <= DECISION_COLUMNS: raise ValueError(f"not a decision column: {sorted(set(names) - DECISION_COLUMNS)}")
         q = sql.SQL("UPDATE mda.uploads SET {} WHERE tenant_id = %s AND id = %s AND state = 'quarantined'").format(
             sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(n)) for n in names))

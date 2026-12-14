@@ -44,7 +44,7 @@ class Cluster:
     # -- process control -------------------------------------------------------------------------------------------------
     def _run(self, args, check=True, env=None, **kw):
         cmd = [str(a) for a in args]
-        if self.root_user: cmd = ["runuser", "-u", "postgres", "--"] + cmd     # postgres refuses to run as root
+        if self.root_user: cmd = ["runuser", "-u", "postgres", "--", *cmd]     # postgres refuses to run as root
         r = subprocess.run(cmd, capture_output=True, text=True, env=env, **kw)
         if check and r.returncode != 0: raise HarnessError(f"{pathlib.Path(str(args[0])).name} failed ({r.returncode}): {r.stderr.strip()[:600]}")
         return r

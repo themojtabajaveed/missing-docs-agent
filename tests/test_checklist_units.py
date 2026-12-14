@@ -146,7 +146,7 @@ def test_a_complete_pack_completes_coverage_but_sets_wait_for_a_practitioner():
     d = [decide(VAT, "purchase_invoices", "confirm_set_complete")]
     r2 = run(full_pack(), decisions=d)
     assert states(r2)["purchase_invoices"] == "complete"
-    r3 = run(full_pack(), decisions=d + [decide(VAT, "sales_invoices", "confirm_set_complete", 3)], links=[accept(VAT, "sales_invoices", "x1", 2)])
+    r3 = run(full_pack(), decisions=[*d, decide(VAT, "sales_invoices", "confirm_set_complete", 3)], links=[accept(VAT, "sales_invoices", "x1", 2)])
     assert states(r3)["sales_invoices"] == "complete" and item(r3, "sales_invoices")["evidence"][0]["by"] == "person"
 
 
@@ -165,7 +165,7 @@ def test_a_partial_month_is_a_gap_and_a_statement_spanning_months_counts_once():
 
 def test_overlapping_and_duplicate_statements_do_not_change_coverage():
     a = [stmt("s1", D(2026, 1, 1), D(2026, 2, 10)), stmt("s2", D(2026, 2, 1), D(2026, 3, 31))]
-    b = a + [stmt("s3", D(2026, 1, 5), D(2026, 1, 20)), stmt("s4", D(2026, 1, 1), D(2026, 2, 10), upload="duplicate")]
+    b = [*a, stmt("s3", D(2026, 1, 5), D(2026, 1, 20)), stmt("s4", D(2026, 1, 1), D(2026, 2, 10), upload="duplicate")]
     assert item(run(a), BANK)["state"] == item(run(b), BANK)["state"] == "complete"
     assert "s4" not in [e["document"] for e in item(run(b), BANK)["evidence"]]
     assert {"id": "s4", "filename": "statement_s4.pdf", "why": "duplicate", "duplicate_of": None} in run(b)["documents"]["not_counted"]

@@ -726,14 +726,13 @@ def test_a_long_visit_at_the_launch_limits_never_meets_429_but_a_flood_and_the_f
     flooding pages is still refused, and the pilot form keeps its own limit of 5 an hour."""
     app = frozen_limits(P.create_public_app(from_env({**LAUNCH_ENV, "DOCSDUE_FORM_SECRET": "k" * 40})))      # no refill: the whole visit spends one burst
     c = TestClient(app, raise_server_exceptions=False)
-    assets = ["/static/public.css", "/review/static/app.css", "/review/static/app.js"] + sorted(
-        set(re.findall(r'url\("(/review/static/fonts/[^"]+)"\)', c.get("/review/static/app.css").text)))
+    assets = ["/static/public.css", "/review/static/app.css", "/review/static/app.js", *sorted(set(re.findall(r'url\("(/review/static/fonts/[^"]+)"\)', c.get("/review/static/app.css").text)))]
     q = SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]["items"]
     tour = []
-    for page in ("/", "/trust", "/privacy", "/cookies", "/terms", "/refunds", "/accessibility", "/pilot", "/demo"): tour += [page] + assets
+    for page in ("/", "/trust", "/privacy", "/cookies", "/terms", "/refunds", "/accessibility", "/pilot", "/demo"): tour += [page, *assets]
     tour += ["/demo/cases.json", "/v1/me", f"/v1/tenants/{T}/queue"]
     for _ in range(2):                                                    # every case, then back over them all
-        for row in q: tour += [f"/v1/tenants/{T}/queue", f"/v1/tenants/{T}/jobs/{row['id']}/requirements"] + assets[:3]
+        for row in q: tour += [f"/v1/tenants/{T}/queue", f"/v1/tenants/{T}/jobs/{row['id']}/requirements", *assets[:3]]
     codes = collections.Counter(c.get(p).status_code for p in tour)
     assert len(tour) > 300 and codes[429] == 0 and codes[200] == len(tour), (len(tour), codes)
     flood = [c.get("/privacy").status_code for _ in range(Settings().pages_burst + 50)]

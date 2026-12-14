@@ -23,11 +23,11 @@ def ids(api, jid):
 def test_a_hand_off_binds_exactly_an_approved_message(env, world):
     api, jid, _c = world
     d, k = ids(api, jid)
-    assert db(env, HO, k + ("gmail", "f" * 64), actor=REV, tenant=TA) == ("error", "42501"), "another message"
-    assert db(env, HO, k + ("fax", d["message_sha256"]), actor=REV, tenant=TA) == ("error", "23514"), "an unknown kind"
-    assert is_denied(db(env, HO, k + ("gmail", d["message_sha256"]), actor=RO, tenant=TA)), "read-only"
-    assert is_denied(db(env, HO, k + ("gmail", d["message_sha256"]), actor=B_ADM, tenant=TB)), "another practice"
-    assert db(env, HO, k + ("gmail", d["message_sha256"]), actor=REV, tenant=TA) == ("rowcount", 1)
+    assert db(env, HO, (*k, "gmail", "f" * 64), actor=REV, tenant=TA) == ("error", "42501"), "another message"
+    assert db(env, HO, (*k, "fax", d["message_sha256"]), actor=REV, tenant=TA) == ("error", "23514"), "an unknown kind"
+    assert is_denied(db(env, HO, (*k, "gmail", d["message_sha256"]), actor=RO, tenant=TA)), "read-only"
+    assert is_denied(db(env, HO, (*k, "gmail", d["message_sha256"]), actor=B_ADM, tenant=TB)), "another practice"
+    assert db(env, HO, (*k, "gmail", d["message_sha256"]), actor=REV, tenant=TA) == ("rowcount", 1)
     rejected = draft(api, jid)
     r = api.post(D(rejected["id"], "/rejections"), headers=H(), json={"message_sha256": rejected["message_sha256"], "reason": "not this one"}).json()
     assert db(env, HO, (str(TA), jid, rejected["id"], r["decision"]["id"], "gmail", rejected["message_sha256"]), actor=REV, tenant=TA) == ("error", "42501"), "a rejected draft"
@@ -39,27 +39,27 @@ def test_a_hand_off_binds_exactly_an_approved_message(env, world):
 def test_a_hand_off_and_a_system_send_exclude_each_other_in_the_database(env, world):
     api, jid, _c = world
     d, k = ids(api, jid)
-    assert db(env, HO, k + ("mailto", d["message_sha256"]), actor=REV, tenant=TA) == ("rowcount", 1)
-    assert db(env, SI, k + (EMAIL, d["message_sha256"]), actor=REV, tenant=TA) == ("error", "42501"), "handed off, so no system send"
+    assert db(env, HO, (*k, "mailto", d["message_sha256"]), actor=REV, tenant=TA) == ("rowcount", 1)
+    assert db(env, SI, (*k, EMAIL, d["message_sha256"]), actor=REV, tenant=TA) == ("error", "42501"), "handed off, so no system send"
     d2, k2 = ids(api, jid)
-    assert db(env, SI, k2 + (EMAIL, d2["message_sha256"]), actor=REV, tenant=TA) == ("rowcount", 1)
-    assert db(env, HO, k2 + ("gmail", d2["message_sha256"]), actor=REV, tenant=TA) == ("error", "42501"), "sent by the system, so no hand-off"
+    assert db(env, SI, (*k2, EMAIL, d2["message_sha256"]), actor=REV, tenant=TA) == ("rowcount", 1)
+    assert db(env, HO, (*k2, "gmail", d2["message_sha256"]), actor=REV, tenant=TA) == ("error", "42501"), "sent by the system, so no hand-off"
 
 
 def test_a_send_report_needs_a_hand_off_and_is_corrected_at_most_once(env, world):
     api, jid, _c = world
     d, k = ids(api, jid)
-    assert db(env, RP, k + ("sent_unchanged", None), actor=REV, tenant=TA) == ("error", "42501"), "nothing was handed off"
-    assert db(env, HO, k + ("gmail", d["message_sha256"]), actor=REV, tenant=TA) == ("rowcount", 1)
-    assert db(env, RP, k + ("sent_changed", None), actor=REV, tenant=TA) == ("error", "23514"), "a changed send needs a note"
-    assert db(env, RP, k + ("not_delivered", None), actor=REV, tenant=TA) == ("error", "23514"), "a bounce needs a note"
-    assert is_denied(db(env, RP, k + ("sent_unchanged", None), actor=RO, tenant=TA))
-    assert db(env, RP, k + ("sent_unchanged", None), actor=REV, tenant=TA) == ("rowcount", 1)
-    assert db(env, RP, k + ("not_sent", None), actor=REV, tenant=TA) == ("error", "23514"), "a correction needs a note"
-    assert db(env, RP, k + ("not_sent", "I had not pressed send"), actor=REV, tenant=TA) == ("rowcount", 1)
-    assert db(env, RP, k + ("sent_unchanged", "sent it now"), actor=REV, tenant=TA) == ("error", "42501"), "corrected once only"
-    assert db(env, RP, k + ("not_delivered", "bounced: no such user"), actor=REV, tenant=TA) == ("rowcount", 1)
-    assert db(env, RP, k + ("not_delivered", "bounced again"), actor=ADM, tenant=TA) == ("error", "23505"), "one 'not delivered' per approval"
+    assert db(env, RP, (*k, "sent_unchanged", None), actor=REV, tenant=TA) == ("error", "42501"), "nothing was handed off"
+    assert db(env, HO, (*k, "gmail", d["message_sha256"]), actor=REV, tenant=TA) == ("rowcount", 1)
+    assert db(env, RP, (*k, "sent_changed", None), actor=REV, tenant=TA) == ("error", "23514"), "a changed send needs a note"
+    assert db(env, RP, (*k, "not_delivered", None), actor=REV, tenant=TA) == ("error", "23514"), "a bounce needs a note"
+    assert is_denied(db(env, RP, (*k, "sent_unchanged", None), actor=RO, tenant=TA))
+    assert db(env, RP, (*k, "sent_unchanged", None), actor=REV, tenant=TA) == ("rowcount", 1)
+    assert db(env, RP, (*k, "not_sent", None), actor=REV, tenant=TA) == ("error", "23514"), "a correction needs a note"
+    assert db(env, RP, (*k, "not_sent", "I had not pressed send"), actor=REV, tenant=TA) == ("rowcount", 1)
+    assert db(env, RP, (*k, "sent_unchanged", "sent it now"), actor=REV, tenant=TA) == ("error", "42501"), "corrected once only"
+    assert db(env, RP, (*k, "not_delivered", "bounced: no such user"), actor=REV, tenant=TA) == ("rowcount", 1)
+    assert db(env, RP, (*k, "not_delivered", "bounced again"), actor=ADM, tenant=TA) == ("error", "23505"), "one 'not delivered' per approval"
     assert db(env, "SELECT kind, seq FROM mda.staff_send_reports ORDER BY created_at", actor=REV, tenant=TA)[1] == [("sent_unchanged", 1), ("not_sent", 2), ("not_delivered", 1)]
     superuser(env, "UPDATE mda.staff_send_reports SET kind = 'sent_unchanged'", match="immutable|not allowed|forbid|read-only|cannot")
 

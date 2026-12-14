@@ -91,7 +91,7 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
     per, field_counts = [], {f: dict.fromkeys(OUTCOMES, 0) for f in FIELDS}
     printed_counts = dict.fromkeys(OUTCOMES, 0); vat = {"correct": 0, "wrong": 0}
     issuer_counts, issuer_errors = dict.fromkeys(OUTCOMES, 0), []   # v4.1: an EXTRA field, reported on its own; never part of "all four fields"
-    confusion = {t: dict.fromkeys(ISSUE_CLASSES + ("no_prediction",), 0) for t in ISSUE_CLASSES}
+    confusion = {t: dict.fromkeys((*ISSUE_CLASSES, "no_prediction"), 0) for t in ISSUE_CLASSES}
     for d in docs:
         row = by_id.get(d["id"])
         if row is None:

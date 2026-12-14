@@ -111,10 +111,10 @@ def test_reconciliation_catches_missing_duplicate_unknown_rows_and_wrong_bytes()
     r = metrics.score(m, [x for x in rows if x["id"] != "d4"])
     assert not r["reconciliation"]["ok"] and any("no result row for d4" in p for p in r["reconciliation"]["problems"])
     assert r["counts"]["failed"] == 5 and r["counts"]["manifest_total"] == 14 and r["counts"]["reasons"]["failed"]["no_result_row"] == 1       # still reconciles: the gap is a visible failure
-    dup = metrics.score(m, rows + [rows[0]], prices={"input_per_mtok_usd": 1.0, "output_per_mtok_usd": 2.0}); base = metrics.score(m, rows, prices={"input_per_mtok_usd": 1.0, "output_per_mtok_usd": 2.0})
+    dup = metrics.score(m, [*rows, rows[0]], prices={"input_per_mtok_usd": 1.0, "output_per_mtok_usd": 2.0}); base = metrics.score(m, rows, prices={"input_per_mtok_usd": 1.0, "output_per_mtok_usd": 2.0})
     assert any("duplicate" in p for p in dup["reconciliation"]["problems"])
     assert dup["latency"] == base["latency"] and dup["tokens_and_cost"] == base["tokens_and_cost"]                  # a duplicate row (d1: 100 ms, 15 tokens) adds no latency sample, tokens or cost
-    assert any("not in the manifest" in p for p in metrics.score(m, rows + [{"id": "zzz", "call": "ok", "raw_reply": "{}"}])["reconciliation"]["problems"])
+    assert any("not in the manifest" in p for p in metrics.score(m, [*rows, {"id": "zzz", "call": "ok", "raw_reply": "{}"}])["reconciliation"]["problems"])
     bad = [dict(x, sent_sha256="f" * 64) if x["id"] == "d1" else x for x in rows]
     assert any("bytes handed to the provider" in p for p in metrics.score(m, bad)["reconciliation"]["problems"])
 

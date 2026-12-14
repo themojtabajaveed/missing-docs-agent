@@ -166,7 +166,7 @@ def polyglot(kind: str, data: bytes) -> str | None:
         if b"\x7fELF" in data: return "ELF executable inside"
         return None
     low = data.lower()
-    for sig, what in _FOREIGN + [(b"%pdf-", "PDF document")]:
+    for sig, what in [*_FOREIGN, (b"%pdf-", "PDF document")]:
         if low.find(sig, 1) >= 0: return f"{what} inside"
     if kind == "png":
         end = _png_end(data)

@@ -156,7 +156,7 @@ def test_responses_and_logs_contain_no_secrets_tokens_sql_or_paths(env, caplog):
     secrets = [env.cluster.passwords["mda_authenticator"], env.cluster.passwords["mda_service"], str(env.cluster.sock), str(env.store_dir), "PRIVATE KEY", "Traceback", "psycopg2", "mda_service", "mda_owner", "app.actor_id"]
     for s in secrets: assert s not in blob, f"response leaked {s!r}"
     log = "\n".join(r.getMessage() for r in caplog.records if r.name.startswith("mda"))        # the application's own log records (the test client logs its own URLs)
-    for s in secrets + [tok, tok.split(".")[1], tok.split(".")[2], "secretquery123", "Authorization"]: assert s not in log, f"log leaked {s!r}"
+    for s in [*secrets, tok, tok.split(".")[1], tok.split(".")[2], "secretquery123", "Authorization"]: assert s not in log, f"log leaked {s!r}"
     assert "request id=" in log, "request logging is on (method, route template, status, timing)"
 
 

@@ -84,7 +84,7 @@ def check(reply: Reply, pages: list[str] | None, today: dt.date) -> Verified:
     s, e = by["period_start"], by["period_end"]
     if s.value_date and e.value_date and s.value_date > e.value_date:
         for k in ("period_start", "period_end"):
-            by[k] = dataclasses.replace(by[k], status="needs_review", flags=by[k].flags + ("period_reversed",))
+            by[k] = dataclasses.replace(by[k], status="needs_review", flags=(*by[k].flags, "period_reversed"))
     cands = tuple(by[n] for n in FIELDS)
     doc_flags = tuple(dict.fromkeys(f for c in cands for f in c.flags))
     if all(c.status == "absent" for c in cands) and reply.doc_type != "other":      # a business record with nothing found is not 'extracted'

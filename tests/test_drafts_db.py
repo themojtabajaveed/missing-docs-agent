@@ -55,7 +55,7 @@ def test_a_decision_binds_exactly_the_draft_and_there_is_one_per_version(env, wo
     for i, bad in ((4, "f" * 64), (5, "other@example.test"), (6, "0" * 64)):
         x = list(base); x[i] = bad
         assert db(env, DEC, tuple(x), actor=REV, tenant=TA) == ("error", "40001"), f"field {i}"
-    assert db(env, DEC, tuple(base[:3] + ["reject"] + base[4:]), actor=REV, tenant=TA)[0] == "error", "a rejection needs a reason"
+    assert db(env, DEC, (*base[:3], "reject", *base[4:]), actor=REV, tenant=TA)[0] == "error", "a rejection needs a reason"
     assert is_denied(db(env, DEC, tuple(base), actor=RO, tenant=TA))
     assert db(env, DEC, tuple(base), actor=REV, tenant=TA) == ("rowcount", 1)
     assert db(env, DEC, tuple(base), actor=ADM, tenant=TA) == ("error", "23505"), "one decision per version"

@@ -56,19 +56,19 @@ def parse_date(text) -> DateReading:
     m = re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)?(?: of)? ([a-z]+)\.?,? (\d{2}|\d{4})", t)          # 3rd February 2026
     if m and m[2] in MONTHS:
         y = _year(m[3], flags); d = _mk(y, MONTHS[m[2]], int(m[1]))
-        return DateReading(d, (), tuple(flags) if d else tuple(flags) + ("impossible_date",))
+        return DateReading(d, (), tuple(flags) if d else (*tuple(flags), "impossible_date"))
     m = re.fullmatch(r"([a-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{2}|\d{4})", t)                    # February 3, 2026
     if m and m[1] in MONTHS:
         y = _year(m[3], flags); d = _mk(y, MONTHS[m[1]], int(m[2]))
-        return DateReading(d, (), tuple(flags) if d else tuple(flags) + ("impossible_date",))
+        return DateReading(d, (), tuple(flags) if d else (*tuple(flags), "impossible_date"))
     m = re.fullmatch(r"(\d{1,2})([/.\-])(\d{1,2})\2(\d{2}|\d{4})", t)                                # 03/02/2026
     if m:
         a, b, y = int(m[1]), int(m[3]), _year(m[4], flags)
         uk, us = _mk(y, b, a), _mk(y, a, b)
-        if uk and us and uk != us: return DateReading(uk, (us,), tuple(flags) + ("ambiguous_date",))
+        if uk and us and uk != us: return DateReading(uk, (us,), (*tuple(flags), "ambiguous_date"))
         if uk: return DateReading(uk, (), tuple(flags))
-        if us: return DateReading(us, (), tuple(flags) + ("not_uk_order",))
-        return DateReading(None, (), tuple(flags) + ("impossible_date",))
+        if us: return DateReading(us, (), (*tuple(flags), "not_uk_order"))
+        return DateReading(None, (), (*tuple(flags), "impossible_date"))
     return DateReading(None, (), ("unparseable_date",))
 
 
@@ -141,10 +141,10 @@ def parse_money(text) -> MoneyReading:
     cur = currencies.pop() if currencies else None
     if cur is None: flags.append("currency_unknown")
     if "$" in text and cur == "USD" and "USD" not in text.upper(): flags.append("ambiguous_currency")     # $ is also AUD, CAD, NZD, ...
-    if not re.fullmatch(NUM, t): return MoneyReading(None, cur, (), tuple(flags) + ("unparseable_amount",))
+    if not re.fullmatch(NUM, t): return MoneyReading(None, cur, (), (*tuple(flags), "unparseable_amount"))
     try: amount, alts = _number(t, cur, flags)
     except InvalidOperation: amount, alts = None, ()
-    if amount is None: return MoneyReading(None, cur, (), tuple(flags) + ("unparseable_amount",))
+    if amount is None: return MoneyReading(None, cur, (), (*tuple(flags), "unparseable_amount"))
     if neg: amount, alts = -amount, tuple(-a for a in alts)
     if abs(amount) >= Decimal("1000000000"): flags.append("out_of_range")
     return MoneyReading(amount, cur, tuple(alts), tuple(flags))

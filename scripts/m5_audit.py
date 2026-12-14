@@ -141,7 +141,7 @@ def cmd_lifecycle(a):
             ck = http("no sales this quarter: waived, with a reason", "post", J("/requirements/decisions"), 200,
                       json={"item_key": "sales_invoices", "action": "waive", "reason": "client made no sales this quarter (dormant)", "checklist_version": ck["checklist_version"]}, show=summary)
             up(stmt("1 February 2026", "28 February 2026"), "statement-feb.pdf")
-            up(stmt("1 February 2026", "28 February 2026") + ["(copy)"], "statement-feb-copy.pdf")
+            up([*stmt("1 February 2026", "28 February 2026"), "(copy)"], "statement-feb-copy.pdf")
             env.drain(); env.drain_extraction(fake.url); steps[0] += 1; out.append("\n# workers ran again")
             ck = http("all three statements are in; a person has not looked at them yet", "get", J("/requirements"), 200, show=summary)
             expect(item(ck, "bank_statements@main_current_account")["state"] == "unclear", "with the default policy, statements waiting for review keep the item unclear, never complete")

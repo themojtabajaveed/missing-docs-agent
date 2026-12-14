@@ -252,7 +252,7 @@ class Splitter:
         if cat == "pdf_multipage":
             head, body, tail = L[:5 + vat], L[5 + vat:-1], [L[-1]]
             filler = [f"Terms line {n}: payment within 30 days (SYN)" for n in range(1, 8)]
-            pages = [head + ["(continued overleaf)"], [MARK, "Itemised lines"] + body + filler[:4]] + ([[MARK] + filler[4:]] if i % 2 else []) + [[MARK] + tail]
+            pages = [[*head, "(continued overleaf)"], [MARK, "Itemised lines", *body, *filler[:4]]] + ([[MARK, *filler[4:]]] if i % 2 else []) + [[MARK, *tail]]
             return "pdf", self.pdf_bytes(pages), extra
         if cat == "pdf_scanned": extra["review"] = "needs_visual_check"; return "pdf", self.scanned_pdf(L), extra
         if cat == "photo_png" or (cat == "wrong_client" and i % 2): extra["review"] = "needs_visual_check"; return "png", self.png_bytes(self.photo(L)), extra

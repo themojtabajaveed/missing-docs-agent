@@ -9,7 +9,7 @@ import calendar
 import datetime as dt
 
 LANES = ("not_delivered", "needs_decision", "ready_to_send", "waiting_on_client")
-GROUPS = LANES + ("being_read", "complete")
+GROUPS = (*LANES, "being_read", "complete")
 
 # severity order: lower is more urgent (section 1 of docs/milestones/M9_PLAN.md)
 SEVERITY = {"not_delivered": 0, "unreadable_document": 1, "needs_review": 1, "no_checklist": 1, "wrong_period": 2, "wrong_client": 2, "question": 3,
