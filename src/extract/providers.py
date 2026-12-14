@@ -10,6 +10,7 @@ class ProviderUnavailable(RuntimeError):
 
 class Provider:
     name = "base"
+    model: str                       # the model each concrete provider calls (set in its __init__)
     supports_images = False          # PNG/JPEG bytes
     supports_pdf = False             # application/pdf bytes
     last_usage = None                # {"input_tokens": int|None, "output_tokens": int|None} from the last successful call, if the API reported it

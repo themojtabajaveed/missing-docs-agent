@@ -40,7 +40,7 @@ def _field(text: str, page: int, line: str) -> dict:
 
 def read(pages: list[str], client_names) -> str:
     """A reply (JSON text) for a document with a text layer."""
-    fields = {k: None for k in FIELDS}
+    fields: dict[str, dict | None] = dict.fromkeys(FIELDS)
     kind, vat = None, None
     for p, page in enumerate(pages, start=1):
         for line in page.splitlines():

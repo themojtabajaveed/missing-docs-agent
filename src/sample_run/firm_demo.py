@@ -172,15 +172,17 @@ class LiveReader:
 
     def __call__(self, r: run.FileResult):
         text = r.pages is not None
-        doc = providers.Document(r.pages, None if text else r.released, None if text else r.mime, len(r.pages) if text else r.n_pages)
         user = prompt.frame(r.pages)
-        e = {"file": r.filename, "sha256": r.sha256, "sent_form": "text_layer" if text else "file", "mime_sent": "text/plain" if text else r.mime,
-             "sent_sha256": sha(user.encode("utf-8") if text else r.released), "attempts": [], "outcome": None, "raw_reply": None}
-        res = None
+        if r.pages is not None: doc, sent = providers.Document(r.pages, None, None, len(r.pages)), user.encode("utf-8")
+        elif r.released is not None: doc, sent = providers.Document(None, r.released, r.mime, r.n_pages), r.released
+        else: raise ValueError(f"{r.filename}: neither a text layer nor a released copy to read")      # run.read_folder passes accepted files only
+        attempts: list[dict] = []
+        e: dict[str, object] = {"file": r.filename, "sha256": r.sha256, "sent_form": "text_layer" if text else "file", "mime_sent": "text/plain" if text else r.mime,
+                                "sent_sha256": sha(sent), "attempts": attempts, "outcome": None, "raw_reply": None}
         for attempt in range(2):
             self._pace()
             res = self.adapter.call(prompt.SYSTEM, user, doc, timeout=45)
-            e["attempts"].append({"outcome": res.outcome, "http_status": res.http_status, "model_seen": res.model_seen, "latency_ms": res.latency_ms,
+            attempts.append({"outcome": res.outcome, "http_status": res.http_status, "model_seen": res.model_seen, "latency_ms": res.latency_ms,
                                   "input_tokens": res.input_tokens, "output_tokens": res.output_tokens, "detail": res.detail[:160]})
             if res.outcome in TRANSIENT and attempt == 0 and (res.retry_after or 0) <= 60:
                 self.sleep(res.retry_after if res.retry_after is not None else 2.0); continue
@@ -318,9 +320,9 @@ def mode_line(mode: str, rec: dict | None, M: dict) -> list[str]:
     a = M["v43"]
     reader = (f"Reader: prompt {prompt.PROMPT_VERSION} (sha256 {prompt.PROMPT_SHA256[:12]}) on {MODEL_ID}. Draft prompt, not yet approved by the "
               "product's own approval gate.")
-    if mode == "replay" and rec.get("endpoint") != "official":
-        return [f"REHEARSAL: {rec['label']}. Nothing here is a model's reading.", reader]
     if mode == "replay":
+        if rec is None: raise ValueError("a replay needs its recording")
+        if rec.get("endpoint") != "official": return [f"REHEARSAL: {rec['label']}. Nothing here is a model's reading.", reader]
         when = long_date(dt.date.fromisoformat(rec["recorded_utc_start"][:10]))
         return [f"REPLAY of the one recorded reading of this pack, made on {when} (commit {rec['commit'][:10]}), {rec['calls']} provider calls. "
                 "Nothing is sent now: no network, no key, no cost.", reader]
@@ -415,19 +417,19 @@ def demo(out: pathlib.Path, mode: str = "replay", pack: pathlib.Path = PACK, rec
     guard_pack(pack / "input", pack)
     key = json.loads((pack / "answer_key.json").read_text(encoding="utf-8"))
     live = None
-    if mode == "replay":
+    if rec is not None:                                                  # mode "replay": the recording is loaded exactly then
         today, read_file = dt.date.fromisoformat(rec["recorded_utc_start"][:10]), replay_reader(rec)
+        entries = rec["files"]
     else:
         if not (env.get(KEY_ENV) or "").strip(): raise Refused([f"{KEY_ENV} is not set: nothing was sent. Set it in this shell for the one run."])
         adapter = providers.adapter(CFG, env)
         if adapter.url != providers.OFFICIAL["gemini"]: raise Refused(["Live mode reads only through the provider's official endpoint."])
         live, today = LiveReader(adapter), dt.datetime.now(dt.timezone.utc).date()
-        read_file = live
+        read_file, entries = live, live.entries                          # the reader appends to this list as the run reads
     try:
         result = run.run(pack / "checklist.yaml", pack / "input", today, read_file=read_file)
     finally:
         if live is not None: live.adapter.close()
-    entries = rec["files"] if rec else live.entries
     failed = {x["file"] for x in entries if x.get("outcome") not in (None, "ok")}
     rows = readings(result, key)
     T = tally(rows)

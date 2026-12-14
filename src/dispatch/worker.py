@@ -9,13 +9,14 @@ transport with the intent id as the idempotency key, and it records what happene
   anything stale before dispatch -> cancelled (reason), never sent
 Run: python -m dispatch.worker [--once]  (connects as the internal service; MDA_SEND_MODE must be 'fake')."""
 import argparse, logging, os, random, socket, sys, time
+import uuid
 from mdb.session import Identity, transaction
 from drafts import compose as drafting
 from requirements import store as req_store
 from . import transport as T
 
 log = logging.getLogger("mda.dispatch")
-DISPATCHER = "00000000-0000-4000-8000-000000000005"
+DISPATCHER = uuid.UUID("00000000-0000-4000-8000-000000000005")
 MAX_ATTEMPTS = 6
 
 

@@ -390,6 +390,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         token = secrets.token_urlsafe(32)
         code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(8)) if body.access_code else None
         salt = secrets.token_bytes(16) if code else None
+        code_hash = hashlib.sha256(salt + code.encode()).digest() if code and salt else None      # salt exists exactly when the code does
         with tenant(p, tid, "write") as cur:
             _upload_preflight(cur, tid, jid)
             cur.execute("SELECT count(*) FROM mda.uploads WHERE tenant_id = %s AND job_id = %s AND state IN ('quarantined','clean','needs_attention')", (str(tid), str(jid)))
@@ -399,7 +400,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             if max_files > remaining: raise HTTPException(409, detail={"error": "too_many_files", "message": f"This job can take {remaining} more files."})
             cur.execute(sql.SQL("""INSERT INTO mda.upload_links (tenant_id, job_id, token_hash, expires_at, max_files, code_salt, code_hash)
                             VALUES (%s, %s, %s, now() + make_interval(days => %s), %s, %s, %s) RETURNING {}""").format(sql.SQL(LINK_COLS)),
-                        (str(tid), str(jid), client_pages.token_hash(token), body.expires_in_days, max_files, salt, hashlib.sha256(salt + code.encode()).digest() if code else None))
+                        (str(tid), str(jid), client_pages.token_hash(token), body.expires_in_days, max_files, salt, code_hash))
             row = link_status(one(cur))
         path = f"/u/{token}"
         return {**row, "url_path": path, "url": settings.public_base_url + path if settings.public_base_url else None, "access_code": code,
@@ -435,7 +436,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         """Decimal as text: two places unless more are significant (1234.5000 -> '1234.50', 1.2340 -> '1.234'). Never a float."""
         if d is None: return None
         n = d.normalize()
-        return f"{d:.2f}" if -n.as_tuple().exponent <= 2 else str(n)
+        exp = n.as_tuple().exponent                                     # an int, or 'n', 'N' or 'F' for NaN, sNaN and Infinity
+        return f"{d:.2f}" if isinstance(exp, int) and -exp <= 2 else str(n)
 
     def present_field(f):
         out = {k: f[k] for k in ("name", "status", "source", "original_text", "page", "quote", "currency", "value_text", "evidence_verified", "flags", "alternatives")}

@@ -114,9 +114,16 @@ class Adapter:
     def can_take(self, doc: Document) -> bool:
         if doc.pages is not None: return True
         if doc.blob is None: return False
-        return (doc.mime == "application/pdf" and self.cfg.supports_pdf) or (bool(doc.mime) and doc.mime.startswith("image/") and self.cfg.supports_images)
+        return (doc.mime == "application/pdf" and self.cfg.supports_pdf) or (doc.mime is not None and doc.mime.startswith("image/") and self.cfg.supports_images)
 
     def close(self): self._client.close()
+
+    def _post(self, system: str, user: str, doc: Document, timeout: float) -> httpx.Response:
+        raise NotImplementedError                                       # GeminiAdapter, OpenAICompatAdapter
+
+    @staticmethod
+    def _unwrap(d: dict) -> tuple[str, str | None, int | None, int | None]:
+        raise NotImplementedError                                       # (reply text, model seen, input tokens, output tokens)
 
     def call(self, system: str, user: str, doc: Document, timeout: float) -> CallResult:
         if not self._key: return CallResult("auth", None, detail=f"{self.cfg.key_env} is not set")

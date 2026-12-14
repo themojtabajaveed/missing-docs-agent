@@ -154,9 +154,9 @@ def _png_end(data: bytes) -> int | None:
 def polyglot(kind: str, data: bytes) -> str | None:
     if _zip_inside(data): return "ZIP archive inside"
     if kind == "pdf":
-        end = data.rfind(b"%%EOF")
-        if end < 0: return None                                      # pypdf tolerates a missing trailer marker; the structural checks already ran
-        tail = data[end + 5:].strip(b"\r\n\t \x00\x0c")
+        eof = data.rfind(b"%%EOF")
+        if eof < 0: return None                                      # pypdf tolerates a missing trailer marker; the structural checks already ran
+        tail = data[eof + 5:].strip(b"\r\n\t \x00\x0c")
         if tail: return f"{len(tail)} bytes after the end of the PDF"
         if b"\x7fELF" in data: return "ELF executable inside"
         return None

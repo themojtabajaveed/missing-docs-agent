@@ -90,7 +90,7 @@ def _value(c) -> str:
 
 def classify(files, checklist) -> list[dict]:
     """Each file's outcome, from the intake verdict and the engine's own candidates and problems."""
-    by_doc = {}
+    by_doc: dict[str, list[tuple[dict, list]]] = {}
     for it in checklist["items"]:
         for c in it.get("candidates", []):
             by_doc.setdefault(c["document"], []).append((it, c["problems"]))

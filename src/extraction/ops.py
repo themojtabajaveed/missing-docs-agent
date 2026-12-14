@@ -90,6 +90,7 @@ def main(argv=None) -> int:
     try: conn = service_connection_from_env()
     except (ConfigError, psycopg2.Error) as e:
         print(f"REFUSED: {e if isinstance(e, ConfigError) else type(e).__name__}", file=sys.stderr); return 2
+    out: dict | list[dict]
     try:
         if a.cmd == "approve-config":
             out = approve_config(conn, provider=a.provider, model=a.model, key_env=a.key_env, supports_pdf=a.pdf, supports_images=a.images,

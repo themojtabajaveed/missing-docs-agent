@@ -11,6 +11,7 @@
 # ledger | 2026-12-12 | +26 -9 = 1400 | pre-CI findings inherited from PR #72 (claude/a-v4-3-issuer-counterparty), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
 # ledger | 2026-12-12 | +58 -0 = 1458 | pre-CI findings inherited from PR #73 (docsdue/firm-demo-v4-3), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
 # ledger | 2026-12-12 | +5 -0 = 1463 | pre-CI findings inherited from PR #74 (claude/determined-cori-445q6z), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
+# ledger | 2026-12-14 | +0 -3 = 1460 | findings fixed
 scripts/a11y_audit.py | C408 | base = dict(form_secret=b"a" * 32, pages_burst=100_000, pages_per_minute=1_000_000, per_ip_pilot_per_hour=10_000)
 scripts/a11y_audit.py | C408 | live = dict(database_url="postgresql://fake.invalid/db", operator_name=business.OPERATOR_NAME, contact_email=business.CONTACT_EMAIL)
 scripts/a11y_audit.py | E401 | import argparse, itertools, json, pathlib, socket, sys, threading, time
@@ -459,9 +460,7 @@ src/api/shells.py | I001 | import html, re
 src/api/staff_pages.py | I001 | import pathlib
 src/approve.py | C408 | (ROOT / "outbox" / f"{a.client_id}.json").write_text(json.dumps(dict(outbox=out, reminders=c.reminders, audit=c.audit), indent=2)); print("approved ->", out["state"])
 src/approve.py | E401 | import argparse, json, pathlib, sys, datetime as dt
-src/approve.py | E402 | ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src" / "chase")); import chase
 src/approve.py | F401 | import argparse, json, pathlib, sys, datetime as dt
-src/approve.py | I001 | ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src" / "chase")); import chase
 src/approve.py | I001 | import argparse, json, pathlib, sys, datetime as dt
 src/chase/chase.py | C408 | c.reminders = schedule(now); c.log(f"user:{user}", "approved"); return dict(to=c.client_id, subject=c.subject, body=c.body, state="READY_FOR_HUMAN_SEND")
 src/chase/chase.py | C408 | r["state"] = "draft_needed"; out.append(dict(day=r["day"], items=[x["rule"] for x in still]))
@@ -791,7 +790,6 @@ src/sample_run/firm_demo.py | I001 | import argparse, datetime as dt, hashlib, j
 src/sample_run/firm_demo.py | UP017 | live, today = LiveReader(adapter), dt.datetime.now(dt.timezone.utc).date()
 src/sample_run/guard.py | E401 | import dataclasses, re
 src/sample_run/guard.py | I001 | import dataclasses, re
-src/sample_run/reader.py | C420 | fields = {k: None for k in FIELDS}
 src/sample_run/reader.py | E401 | import json, re
 src/sample_run/reader.py | I001 | import json, re
 src/sample_run/report.py | C402 | g = dict((k, (t, tone)) for k, t, tone in GROUPS)[r["group"]]
