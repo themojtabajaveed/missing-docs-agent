@@ -1,17 +1,18 @@
 """The public site's legal pages and storage promises in a real browser (Playwright Chromium) against the real app under uvicorn. Part of:
 make test-compliance-ui.
 
-Checked at 390 px and 1280 px: each legal page shows the banner, its heading, the work-in-progress banner and the footer's business line,
+Checked at 390 px and 1280 px: each legal page shows the footer's demo disclosure, its heading, the work-in-progress banner and the footer's business line,
 does not scroll sideways, and has no axe-core violation of the WCAG 2.0, 2.1 or 2.2 A and AA rules. Across every public page and the demo's
 screens: no cookie, no session storage, IndexedDB or Cache Storage, no request to another origin, and nothing in local storage until a
 visitor uses the demo's shortcut switch, which then keeps exactly one entry: what the cookies page says. Writes screenshots and the axe results when MDA_COMPLIANCE_OUT is set (make test-compliance-ui: artifacts/compliance/browser/)."""
 import itertools, json, os, pathlib, re, socket, threading, time
 import pytest, uvicorn
-from public import app as P, business, pages
+from public import app as P, business
 from public.settings import Settings
 from test_staff_ui_browser import browser, no_sideways                     # noqa: F401 (fixture)
 from test_handoff_ui_browser import guarded
 from test_upload_page_browser import axe_source, WIDTHS
+from test_public_site import DISCLOSURE
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
@@ -68,7 +69,7 @@ def test_the_legal_pages_are_accessible_and_say_who_runs_the_site(site, browser,
             r = page.goto(site + path)
             assert r.headers["content-security-policy"] == P.CSP and "set-cookie" not in r.headers, path
             page.wait_for_selector(f"h1:has-text('{heading}')")
-            assert page.locator(".demo-banner").inner_text().startswith(pages.BANNER), path
+            assert page.locator(".foot-truth").inner_text().endswith(DISCLOSURE) and page.locator(".demo-banner").count() == 0, path
             wip = page.locator("main .wip")
             assert wip.is_visible() and wip.inner_text().startswith("Work in progress.") and business.CONTACT_EMAIL in wip.inner_text(), path
             foot = page.locator("footer .foot-business").inner_text()

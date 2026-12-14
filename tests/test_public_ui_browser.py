@@ -1,7 +1,7 @@
 """The public demo site (M10) in a real browser (Playwright Chromium) against the real app under uvicorn. Part of: make test-public-ui.
 
 Checked at 390 px and 1280 px: the landing, pilot, privacy and error pages and the demo screens (queue, clients, evidence review, chase draft)
-show the banner, have no serious or critical axe-core violation and do not scroll sideways; the demo can be explored by mouse and keyboard but
+say in their footer that the data is synthetic, have no serious or critical axe-core violation and do not scroll sideways; the demo can be explored by mouse and keyboard but
 every state-changing control is disabled and labelled "Demo only: nothing is saved or sent", and the browser sends no request other than GET
 while exploring; the pilot form's error summary, success page and failure state; the "waking up" message on a slow start; no cookie is set; and
 nothing is requested from another origin. Screenshots and axe results go to MDA_BROWSER_OUT (make test-public-ui: artifacts/milestones/M10/browser/)."""
@@ -13,6 +13,7 @@ from public.settings import Settings
 from test_staff_ui_browser import browser, axe, no_sideways                    # noqa: F401 (fixtures)
 from test_handoff_ui_browser import guarded
 from test_upload_page_browser import WIDTHS
+from test_public_site import DISCLOSURE
 OUT = pathlib.Path(os.environ["MDA_BROWSER_OUT"]) if os.environ.get("MDA_BROWSER_OUT") else None
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -54,7 +55,7 @@ def methods(ctx):
 
 
 @pytest.mark.parametrize("width", list(WIDTHS))
-def test_the_public_pages_are_accessible_and_carry_the_banner(public, browser, width):
+def test_the_public_pages_are_accessible_and_say_the_data_is_fictional(public, browser, width):
     base, _ = public
     ctx, net = guarded(browser, width, bypass=True)                     # bypass ONLY so axe can be injected; the CSP is asserted below
     try:
@@ -64,7 +65,7 @@ def test_the_public_pages_are_accessible_and_carry_the_banner(public, browser, w
             r = page.goto(base + path)
             assert r.headers["content-security-policy"] == P.CSP
             page.wait_for_selector(f"h1:has-text('{heading}')")
-            assert page.locator(".demo-banner").inner_text().startswith(pages.BANNER), path
+            assert page.locator(".foot-truth").inner_text().endswith(DISCLOSURE) and page.locator(".demo-banner").count() == 0, path
             axe(page, name, width); no_sideways(page)
         page.goto(base + "/"); page.keyboard.press("Tab")
         assert page.evaluate("document.activeElement.className") == "skip", "the first Tab reaches the skip link"
