@@ -51,8 +51,8 @@ def add(kind, fmt, year_shift=0, to=CLIENT, issue="none", png=False):
     if png: render(text, OUT / f"{name}.png")
     else: (OUT / f"{name}.txt").write_text(text)
     sale = kind == "sales_invoice"
-    labels.append(dict(file=name + (".png" if png else ".txt"), doc_type=kind, date=date.isoformat(), total=total, counterparty=cp, issuer=to if sale else cp,
-                       addressed_to=cp if sale else to, issue=issue, category=fmt + ("_img" if png else "")))
+    labels.append({"file": name + (".png" if png else ".txt"), "doc_type": kind, "date": date.isoformat(), "total": total, "counterparty": cp, "issuer": to if sale else cp,
+                       "addressed_to": cp if sale else to, "issue": issue, "category": fmt + ("_img" if png else "")})
 kinds = ["sales_invoice", "purchase_invoice", "purchase_receipt"]
 for i in range(8): add(kinds[i % 3], "clean")
 for i in range(7): add(kinds[i % 3], "british_text_date")
@@ -65,7 +65,7 @@ junk = ["Takeaway menu - Mango Tree Thai (SYN)\nPad thai 9.50\nGreen curry 10.50
         "Holiday booking confirmation - Costa del Sol (SYN)\nPersonal, not business", "Gym membership reminder (SYN) - personal"]
 for j in junk:
     n += 1; name = f"doc{n:02d}_other_junk"; (OUT / f"{name}.txt").write_text(MARK + "\n" + j + "\n")
-    labels.append(dict(file=name + ".txt", doc_type="other", date=None, total=None, counterparty=None, addressed_to=None, issue="not_a_business_doc", category="junk"))
-(OUT / "labels.json").write_text(json.dumps(dict(synthetic=True, client=CLIENT, period=["2025-04-06", "2026-04-05"], docs=labels), indent=2))
+    labels.append({"file": name + ".txt", "doc_type": "other", "date": None, "total": None, "counterparty": None, "addressed_to": None, "issue": "not_a_business_doc", "category": "junk"})
+(OUT / "labels.json").write_text(json.dumps({"synthetic": True, "client": CLIENT, "period": ["2025-04-06", "2026-04-05"], "docs": labels}, indent=2))
 print(len(labels), "labelled docs"); 
 import collections; print(dict(collections.Counter(l["category"] for l in labels)), dict(collections.Counter(l["issue"] for l in labels)))

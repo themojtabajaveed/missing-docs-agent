@@ -26,11 +26,11 @@ def fetch_company(number, key=None, client=None):
 
 def summarise(p):
     a = p.get("accounts") or {}; nxt = a.get("next_accounts") or {}; last = a.get("last_accounts") or {}; ard = a.get("accounting_reference_date") or {}
-    return dict(company_name=p.get("company_name"), company_number=p.get("company_number"), status=p.get("company_status"),
-                accounting_reference_date=f"{ard.get('day')}/{ard.get('month')}" if ard else None,
-                period_start=nxt.get("period_start_on"), period_end=nxt.get("period_end_on"), accounts_due=nxt.get("due_on") or a.get("next_due"),
-                accounts_overdue=bool(nxt.get("overdue", a.get("overdue", False))), last_period_end=last.get("period_end_on"),
-                confirmation_statement_due=(p.get("confirmation_statement") or {}).get("next_due"))
+    return {"company_name": p.get("company_name"), "company_number": p.get("company_number"), "status": p.get("company_status"),
+                "accounting_reference_date": f"{ard.get('day')}/{ard.get('month')}" if ard else None,
+                "period_start": nxt.get("period_start_on"), "period_end": nxt.get("period_end_on"), "accounts_due": nxt.get("due_on") or a.get("next_due"),
+                "accounts_overdue": bool(nxt.get("overdue", a.get("overdue", False))), "last_period_end": last.get("period_end_on"),
+                "confirmation_statement_due": (p.get("confirmation_statement") or {}).get("next_due")}
 
 def months_between(start_iso, end_iso):
     s, e = dt.date.fromisoformat(start_iso), dt.date.fromisoformat(end_iso)

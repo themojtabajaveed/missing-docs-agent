@@ -246,13 +246,13 @@ def cmd_lifecycle(a):
     text = text.replace(str(c.sock), "<socket-dir>").replace(str(work), "<work-dir>")
     write("lifecycle_transcript.txt", text)
     shutil.rmtree(work, ignore_errors=True)
-    write("lifecycle.json", dict(ok=not failures, problems=failures, steps=steps[0]))
+    write("lifecycle.json", {"ok": not failures, "problems": failures, "steps": steps[0]})
     print(f"lifecycle: {'PASS' if not failures else 'FAIL'} ({steps[0]} steps)"); [print("  -", f) for f in failures]
     return 1 if failures else 0
 
 
 # ============================================================================================ negative check
-def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=None)
+def M(name, file, old, new, tests, expect): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect, "count": None}
 
 
 MG, CP, PV, SB, W, AP = "db/migrations/0006_links_previews.up.sql", "src/api/client_pages.py", "src/intake/preview.py", "src/intake/sandbox.py", "src/intake/worker.py", "src/api/app.py"
@@ -326,13 +326,13 @@ def cmd_negative_check(a):
     d = m2._copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M3B_NEG_ONLY")
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M3B_NEG_WORKERS", "4"))) as ex: results = list(ex.map(m2._run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m3b: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -403,7 +403,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m3b:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

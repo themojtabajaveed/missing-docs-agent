@@ -27,7 +27,7 @@ from public.settings import NotPublicDemo, Settings, from_env
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
 T = SNAP["tenant_id"]
-OPEN = dict(database_url="postgresql://fake.invalid/db", operator_name="Example Operator (test)", contact_email="privacy@example.test", form_secret=b"k" * 32)
+OPEN = {"database_url": "postgresql://fake.invalid/db", "operator_name": "Example Operator (test)", "contact_email": "privacy@example.test", "form_secret": b"k" * 32}
 
 
 class Clock:
@@ -275,8 +275,8 @@ def test_the_time_token_refuses_bots_old_forms_and_forgeries():
 
 
 def test_closed_states_collect_nothing():
-    for kw, text in ((dict(database_url=None), "nowhere safe to store"), (dict(operator_name=None), "operator's name and contact address"),
-                     (dict(contact_email=None), "operator's name and contact address"), (dict(pilot_form=False), "closed at the moment")):
+    for kw, text in (({"database_url": None}, "nowhere safe to store"), ({"operator_name": None}, "operator's name and contact address"),
+                     ({"contact_email": None}, "operator's name and contact address"), ({"pilot_form": False}, "closed at the moment")):
         c, st, _ = site(**kw)
         page = html.unescape(c.get("/pilot").text)
         assert text in page and "<form" not in page, kw

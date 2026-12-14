@@ -17,7 +17,7 @@ from .session import SYSTEM_PRINCIPAL, Identity, transaction
 def verify(svc_conn, chain=None) -> list[dict]:
     with transaction(svc_conn, "mda_service", Identity(SYSTEM_PRINCIPAL), switch_role=False, readonly=True) as cur:
         cur.execute("SELECT chain, n_rows, ok, first_bad_seq, problem, head_seq, head_hash FROM mda.verify_audit_chain(%s)", (chain,))
-        return [dict(chain=r[0], rows=r[1], ok=r[2], first_bad_seq=r[3], problem=r[4], head_seq=r[5], head_hash=r[6]) for r in cur.fetchall()]
+        return [{"chain": r[0], "rows": r[1], "ok": r[2], "first_bad_seq": r[3], "problem": r[4], "head_seq": r[5], "head_hash": r[6]} for r in cur.fetchall()]
 
 
 def main(argv=None) -> int:

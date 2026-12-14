@@ -17,7 +17,7 @@ from mdb import session as S
 
 ADM, REV = seed.user_id(A, "admin"), seed.user_id(A, "reviewer")
 H = lambda who="reviewer", practice="alder": M.bearer(seed.user_id(practice, who))
-OP = dict(actor=S.SYSTEM_PRINCIPAL, as_service=True)
+OP = {"actor": S.SYSTEM_PRINCIPAL, "as_service": True}
 INVOICE = [["ACME SUPPLIES LTD", "Invoice number: INV-0042", "Invoice date: 13/02/2026", "Billed to: Marlowe Trading", "Total due: £1,234.50", "VAT number: GB123456789"]]
 
 

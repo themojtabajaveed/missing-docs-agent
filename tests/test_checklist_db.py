@@ -19,7 +19,7 @@ from requirements import template as T
 REV, ADM, RO = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), seed.user_id(A, "readonly")
 B_ADM, B_REV = seed.user_id(B, "admin"), seed.user_id(B, "reviewer")
 B_JOB = seed.job_id(B, seed.CLIENTS[0][1], 1)
-OP = dict(actor=S.SYSTEM_PRINCIPAL, as_service=True)
+OP = {"actor": S.SYSTEM_PRINCIPAL, "as_service": True}
 SHA = "a" * 64
 
 

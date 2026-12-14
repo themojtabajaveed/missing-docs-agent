@@ -211,7 +211,7 @@ def test_api_cross_tenant_substitution(env, api, actor, who):
 
 @pytest.mark.parametrize("actor,who", [("cross_tenant_reviewer", "reviewer"), ("cross_tenant_admin", "admin")])
 def test_db_cross_tenant_substitution(env, actor, who):
-    before = snapshot(env); a = seed.user_id(A, who); owner = dict(actor=seed.user_id(B, "admin"), tenant=TB); oid = uuid.uuid4()
+    before = snapshot(env); a = seed.user_id(A, who); owner = {"actor": seed.user_id(B, "admin"), "tenant": TB}; oid = uuid.uuid4()
     for ctx_name, ctx_tenant in (("own context", TA), ("forged context B", TB), ("no context", None)):
         probes = [
             ("read", "SELECT id FROM mda.clients WHERE id = %s", (str(B_CLIENT),)), ("read", "SELECT id FROM mda.jobs WHERE id = %s", (str(B_JOB),)),
@@ -270,7 +270,7 @@ def test_anonymous_api(env, api):
 
 
 def test_anonymous_db(env):
-    before = snapshot(env); owner = dict(actor=seed.user_id(A, "admin"), tenant=TA)
+    before = snapshot(env); owner = {"actor": seed.user_id(A, "admin"), "tenant": TA}
     probes = [("read", "SELECT id FROM mda.clients WHERE id = %s", (str(A_CLIENT),)), ("list", "SELECT id FROM mda.tenants", ()), ("list", "SELECT id FROM mda.audit_events", ()),
               ("search", "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'", ()), ("download", "SELECT object_key FROM mda.storage_objects", ()),
               ("export", "SELECT count(*) FROM mda.jobs", ()), ("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TA),)),
@@ -290,7 +290,7 @@ def test_anonymous_db(env):
 # ============================================================================================ revoked member
 def test_revoked_member_api_and_db(env, api):
     who = "revoked"; h, adm = H(who), H("admin")
-    a = seed.user_id(A, who); owner = dict(actor=seed.user_id(A, "admin"), tenant=TA)
+    a = seed.user_id(A, who); owner = {"actor": seed.user_id(A, "admin"), "tenant": TA}
     # database part first: its controls are rolled back, and the API controls below rename client data that some of these probes search for
     before = snapshot(env)
     for op, q, params in [("read", "SELECT id FROM mda.clients WHERE id = %s", (str(A_CLIENT),)), ("list", "SELECT id FROM mda.clients", ()), ("search", "SELECT id FROM mda.clients WHERE lower(name) LIKE '%fenwick%'", ()),
@@ -310,7 +310,7 @@ def test_revoked_member_api_and_db(env, api):
 # ============================================================================================ read-only member
 def test_read_only_api_and_db(env, api):
     h, adm, rev = H("readonly"), H("admin"), H("reviewer")
-    a = seed.user_id(A, "readonly"); admin = dict(actor=seed.user_id(A, "admin"), tenant=TA); oid = uuid.uuid4()
+    a = seed.user_id(A, "readonly"); admin = {"actor": seed.user_id(A, "admin"), "tenant": TA}; oid = uuid.uuid4()
     before = snapshot(env)
     for op, q, params in [("write", "INSERT INTO mda.clients (tenant_id, name) VALUES (%s, 'x')", (str(TA),)), ("write", "UPDATE mda.clients SET name = 'x'", ()),
                           ("write", "UPDATE mda.jobs SET status = 'closed'", ()), ("write", "INSERT INTO mda.jobs (tenant_id, client_id, title, period_start, period_end) VALUES (%s, %s, 'x', '2025-01-01', '2025-12-31')", (str(TA), str(A_CLIENT))),
@@ -343,7 +343,7 @@ def test_read_only_api_and_db(env, api):
 def test_service_role_paths(env):
     sysid = S.SYSTEM_PRINCIPAL
     def svc(q, params=(), actor=sysid, tenant=TA): return db(env, q, params, actor=actor, tenant=tenant, as_service=True)
-    in_b, in_a = dict(actor=sysid, tenant=TB, as_service=True), dict(actor=sysid, tenant=TA, as_service=True)
+    in_b, in_a = {"actor": sysid, "tenant": TB, "as_service": True}, {"actor": sysid, "tenant": TA, "as_service": True}
     oid = uuid.uuid4()
     # reading: only inside the tenant named in the request context
     own = svc("SELECT DISTINCT tenant_id FROM mda.clients")
@@ -474,7 +474,7 @@ def test_store_put_leaves_no_temp_files_and_is_write_once(tmp_path):
 def test_audit_log_is_append_only_for_every_role(env):
     before = snapshot(env)
     adm = seed.user_id(A, "admin")
-    for who, kw in (("authenticated", dict(actor=adm, tenant=TA)), ("service", dict(actor=S.SYSTEM_PRINCIPAL, tenant=TA, as_service=True))):
+    for who, kw in (("authenticated", {"actor": adm, "tenant": TA}), ("service", {"actor": S.SYSTEM_PRINCIPAL, "tenant": TA, "as_service": True})):
         for q in ("UPDATE mda.audit_events SET action = 'tampered.event'", "DELETE FROM mda.audit_events", "TRUNCATE mda.audit_events",
                   "INSERT INTO mda.audit_events (actor_id, action, entity_type) VALUES (%s, 'forged.event', 'clients')"):
             res = db(env, q, (str(adm),) if "%s" in q else (), **kw)

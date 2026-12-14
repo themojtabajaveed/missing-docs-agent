@@ -17,8 +17,8 @@ from mdb import session as S
 REV, ADM, RO = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), seed.user_id(A, "readonly")
 B_ADM = seed.user_id("brindle", "admin")
 XW = uuid.UUID("00000000-0000-4000-8000-000000000004")                     # the Extraction worker service user
-OP = dict(actor=S.SYSTEM_PRINCIPAL, as_service=True)                        # the operator (python -m extraction.ops)
-W = dict(actor=XW, tenant=TA, as_service=True)
+OP = {"actor": S.SYSTEM_PRINCIPAL, "as_service": True}                        # the operator (python -m extraction.ops)
+W = {"actor": XW, "tenant": TA, "as_service": True}
 CFG_INS = ("INSERT INTO mda.model_configs (provider, model_id, key_env, supports_pdf, supports_images, prompt_version, prompt_sha256, schema_version, purpose, "
            "eval_run_id, eval_report_sha256, approved_by) VALUES (%s, %s, 'GEMINI_API_KEY', true, true, 'v3', %s, 3, %s, 'dev_v1__run', %s, 'founder (test)') RETURNING id")
 
@@ -49,7 +49,7 @@ def worker_decide(env, uid, cfg, state="needs_review", fields=(("total", "needs_
     try:
         with S.transaction(c, "mda_service", S.Identity(XW, TA), switch_role=False) as cur:
             for name, status in fields:
-                vals = dict(value_amount="12.50", currency="GBP") if name == "total" and status != "absent" else dict(value_text="Acme Ltd") if status != "absent" and name == "counterparty" else {}
+                vals = {"value_amount": "12.50", "currency": "GBP"} if name == "total" and status != "absent" else {"value_text": "Acme Ltd"} if status != "absent" and name == "counterparty" else {}
                 cur.execute(f"INSERT INTO mda.extraction_fields (tenant_id, upload_id, name, status, original_text, page, quote, evidence_verified, flags{''.join(', ' + k for k in vals)}) "
                             f"VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s{', %s' * len(vals)})",
                             (str(TA), str(uid), name, status, None if status == "absent" else "£12.50", None if status == "absent" else 1, None if status == "absent" else "Total £12.50",

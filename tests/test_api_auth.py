@@ -42,13 +42,13 @@ def test_mfa_is_recognised_only_from_the_amr_claim():
 
 
 @pytest.mark.parametrize("kw,expect", [
-    (dict(iss="https://evil.example/"), "bad_issuer"), (dict(aud="someone-else"), "bad_audience"),
-    (dict(iat=dt.datetime.now(UTC) - dt.timedelta(hours=2), ttl=60), "expired"),
-    (dict(ttl=MAX_LIFETIME_SECONDS + 60), "lifetime_not_allowed"), (dict(ttl=-5), "lifetime_not_allowed"),
-    (dict(drop=("exp",)), "invalid:MissingRequiredClaimError"), (dict(drop=("iat",)), "invalid:MissingRequiredClaimError"),
-    (dict(drop=("aud",)), "invalid:MissingRequiredClaimError"), (dict(drop=("iss",)), "invalid:MissingRequiredClaimError"), (dict(drop=("sub",)), "invalid:MissingRequiredClaimError"),
-    (dict(iat=dt.datetime.now(UTC) + dt.timedelta(hours=1)), "invalid:ImmatureSignatureError"),
-    (dict(kid="nope"), "unknown_kid"), (dict(key=M.KEYS.other), "invalid:InvalidSignatureError"),
+    ({"iss": "https://evil.example/"}, "bad_issuer"), ({"aud": "someone-else"}, "bad_audience"),
+    ({"iat": dt.datetime.now(UTC) - dt.timedelta(hours=2), "ttl": 60}, "expired"),
+    ({"ttl": MAX_LIFETIME_SECONDS + 60}, "lifetime_not_allowed"), ({"ttl": -5}, "lifetime_not_allowed"),
+    ({"drop": ("exp",)}, "invalid:MissingRequiredClaimError"), ({"drop": ("iat",)}, "invalid:MissingRequiredClaimError"),
+    ({"drop": ("aud",)}, "invalid:MissingRequiredClaimError"), ({"drop": ("iss",)}, "invalid:MissingRequiredClaimError"), ({"drop": ("sub",)}, "invalid:MissingRequiredClaimError"),
+    ({"iat": dt.datetime.now(UTC) + dt.timedelta(hours=1)}, "invalid:ImmatureSignatureError"),
+    ({"kid": "nope"}, "unknown_kid"), ({"key": M.KEYS.other}, "invalid:InvalidSignatureError"),
 ])
 def test_bad_tokens_are_rejected(kw, expect):
     assert reason(M.KEYS.mint(SUB, **kw)) == expect

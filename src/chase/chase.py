@@ -54,7 +54,7 @@ def draft(client_name, client_type, results, firm="Your accountant", synthetic=T
             f"{lines}\n\nYou can reply to this email with photos or PDFs. If something doesn't exist, just tell us and we'll note it.\n\n"
             f"Many thanks,\n{firm}")
     if synthetic: body = SYNTH_BANNER + "\n\n" + body
-    return dict(subject=f"Documents still needed for {PERIOD_WORD[client_type]}", body=body, items=[r["rule"] for r in items])
+    return {"subject": f"Documents still needed for {PERIOD_WORD[client_type]}", "body": body, "items": [r["rule"] for r in items]}
 
 # ---- approval state machine: draft -> approved -> (outbox) ; draft -> rejected ----
 @dataclass
@@ -72,7 +72,7 @@ def approve(c, user, now=None):
     assert c.status == "draft", f"cannot approve from {c.status}"
     if not user or user in ("system", "llm"): raise PermissionError("approval requires a named human")
     now = now or dt.datetime.now(); c.status, c.approved_by, c.approved_at = "approved", user, now.isoformat(timespec="seconds")
-    c.reminders = schedule(now); c.log(f"user:{user}", "approved"); return dict(to=c.client_id, subject=c.subject, body=c.body, state="READY_FOR_HUMAN_SEND")
+    c.reminders = schedule(now); c.log(f"user:{user}", "approved"); return {"to": c.client_id, "subject": c.subject, "body": c.body, "state": "READY_FOR_HUMAN_SEND"}
 
 def reject(c, user, reason=""):
     assert c.status == "draft"; c.status = "rejected"; c.log(f"user:{user}", "rejected", reason=reason)
@@ -80,7 +80,7 @@ def reject(c, user, reason=""):
 # ---- reminders: day 3 / 7 / 14 after approval, each re-checked against what is STILL missing ----
 CADENCE_DAYS = (3, 7, 14)
 def schedule(approved_at):
-    return [dict(day=d, due=(approved_at + dt.timedelta(days=d)).date().isoformat(), state="pending") for d in CADENCE_DAYS]
+    return [{"day": d, "due": (approved_at + dt.timedelta(days=d)).date().isoformat(), "state": "pending"} for d in CADENCE_DAYS]
 
 def due_reminders(c, today, current_results):
     """Reminders due today or earlier. Drops items that have since arrived; cancels all if nothing is missing."""
@@ -91,5 +91,5 @@ def due_reminders(c, today, current_results):
     out = []
     for r in c.reminders:
         if r["state"] == "pending" and r["due"] <= today.isoformat():
-            r["state"] = "draft_needed"; out.append(dict(day=r["day"], items=[x["rule"] for x in still]))
+            r["state"] = "draft_needed"; out.append({"day": r["day"], "items": [x["rule"] for x in still]})
     return out

@@ -141,7 +141,7 @@ def test_composite_foreign_keys_reject_cross_tenant_references_on_every_child_ta
     obj = ("INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) VALUES (%s, %s, %s, %s, 'e.txt', 'text/plain', 1, %s)")
     upl = ("INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256, quarantine_key) VALUES (%s, %s, %s, 'e.txt', 'text/plain', 1, %s, %s)")
     uid, uid2, b_job = uuid.uuid4(), uuid.uuid4(), str(seed.job_id(B, "FB01", 1))
-    svc = dict(as_service=True)                                       # since M3a only the intake worker (service) creates storage_objects
+    svc = {"as_service": True}                                       # since M3a only the intake worker (service) creates storage_objects
     for label, statement, own, cross, who, kw in (("jobs -> clients", job, (str(TA), str(A_CLIENT)), (str(TA), str(B_CLIENT)), admin, {}),
                                                   ("storage_objects -> jobs", obj, (str(oid), str(TA), str(A_JOB), f"{TA}/{oid}", "0" * 64), (str(oid2), str(TA), b_job, f"{TA}/{oid2}", "0" * 64), S.SYSTEM_PRINCIPAL, svc),
                                                   ("uploads -> jobs", upl, (str(uid), str(TA), str(A_JOB), "0" * 64, f"{TA}/{uid}"), (str(uid2), str(TA), b_job, "0" * 64, f"{TA}/{uid2}"), admin, {})):
@@ -301,10 +301,10 @@ def test_audit_events_are_server_originated_and_no_staff_role_can_write_one_of_i
     assert res[0] == "rows" and q(env, "SELECT action, source FROM mda.audit_events WHERE id = %s", res[1][0][0]) == [("object.download", "api")]
     # ... and the wrappers refuse what does not hold: no actor, no standing, another tenant's object, a silly count
     sysp_object_b = seed.object_id(B)
-    for stmt, params, kw in (("SELECT mda.audit_export(1)", (), dict(actor=None, tenant=TA)), ("SELECT mda.audit_export(1)", (), dict(actor=ro, tenant=TB)),
-                             ("SELECT mda.audit_export(1)", (), dict(actor=ro, tenant=None)),
-                             ("SELECT mda.audit_download(%s)", (str(sysp_object_b),), dict(actor=ro, tenant=TA)), ("SELECT mda.audit_download(%s)", (str(uuid.uuid4()),), dict(actor=ro, tenant=TA)),
-                             ("SELECT mda.audit_download(%s)", (str(seed.object_id(A)),), dict(actor=seed.user_id(A, "revoked"), tenant=TA))):
+    for stmt, params, kw in (("SELECT mda.audit_export(1)", (), {"actor": None, "tenant": TA}), ("SELECT mda.audit_export(1)", (), {"actor": ro, "tenant": TB}),
+                             ("SELECT mda.audit_export(1)", (), {"actor": ro, "tenant": None}),
+                             ("SELECT mda.audit_download(%s)", (str(sysp_object_b),), {"actor": ro, "tenant": TA}), ("SELECT mda.audit_download(%s)", (str(uuid.uuid4()),), {"actor": ro, "tenant": TA}),
+                             ("SELECT mda.audit_download(%s)", (str(seed.object_id(A)),), {"actor": seed.user_id(A, "revoked"), "tenant": TA})):
         assert db(env, stmt, params, **kw) == ("error", "42501"), (stmt, kw)
     for bad in (-1, 10_000_001):
         assert db(env, "SELECT mda.audit_export(%s)", (bad,), actor=ro, tenant=TA) == ("error", "22023")

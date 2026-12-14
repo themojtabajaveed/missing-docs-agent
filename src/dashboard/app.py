@@ -40,7 +40,7 @@ if cdir.exists():
     st.markdown("**Documents received (fake files)**")
     st.write(", ".join(p.name for p in sorted(cdir.iterdir()) if p.suffix in (".txt", ".csv", ".pdf", ".png")) or "none")
 st.markdown("**Missing-item result**")
-st.table([dict(Status=ICON[r["status"]], Item=r["label"], Detail=r["detail"], Severity=r["severity"], Source=r["source"]) for r in o["checklist"]])
+st.table([{"Status": ICON[r["status"]], "Item": r["label"], "Detail": r["detail"], "Severity": r["severity"], "Source": r["source"]} for r in o["checklist"]])
 st.subheader("Chase draft (needs human approval)")
 if not o["chase_draft"]: st.success("Nothing to chase.")
 else:
@@ -50,7 +50,7 @@ else:
     c1, c2 = st.columns(2)
     if c1.button("Approve (writes outbox, does not send)") and who.strip():
         c = chase.create(o["client_id"], o["chase_draft"]); out = chase.approve(c, who.strip())
-        (ROOT / "outbox").mkdir(exist_ok=True); (ROOT / "outbox" / f"{o['client_id']}.json").write_text(json.dumps(dict(outbox=out, reminders=c.reminders, audit=c.audit), indent=2))
+        (ROOT / "outbox").mkdir(exist_ok=True); (ROOT / "outbox" / f"{o['client_id']}.json").write_text(json.dumps({"outbox": out, "reminders": c.reminders, "audit": c.audit}, indent=2))
         st.success(f"Approved by {who}. Reminders: " + ", ".join(r["due"] for r in c.reminders))
     if c2.button("Reject"): st.info("Rejected. Nothing sent.")
 ob = ROOT / "outbox" / f"{sel}.json"

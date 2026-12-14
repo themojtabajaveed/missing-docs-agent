@@ -107,7 +107,7 @@ def main(argv=None) -> int:
         host, name, pw = os.environ["MDA_DB_HOST"], os.environ["MDA_DB_NAME"], os.environ["MDA_SERVICE_PASSWORD"]
     except KeyError as e:
         print(f"REFUSED: environment variable {e.args[0]} is not set", file=sys.stderr); return 2
-    kw = dict(host=host, port=int(os.environ.get("MDA_DB_PORT", "5432")), dbname=name, user="mda_service", password=pw, connect_timeout=10)
+    kw = {"host": host, "port": int(os.environ.get("MDA_DB_PORT", "5432")), "dbname": name, "user": "mda_service", "password": pw, "connect_timeout": 10}
     if not host.startswith("/"): kw["sslmode"] = os.environ.get("MDA_DB_SSLMODE", "verify-full")
     conn = psycopg2.connect(**kw)
     try: print(seed(conn, LocalObjectStore(a.store_dir), a.environment))

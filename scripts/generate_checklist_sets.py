@@ -22,7 +22,7 @@ from requirements import periods as P  # noqa: E402
 from requirements.engine import slug  # noqa: E402
 
 OUT = ROOT / "data" / "checklist_eval"
-SETS = {"dev_v1": dict(seed=51001, jobs=40), "heldout_v1": dict(seed=51002, jobs=120)}
+SETS = {"dev_v1": {"seed": 51001, "jobs": 40}, "heldout_v1": {"seed": 51002, "jobs": 120}}
 CLIENTS = ["Marlowe Trading Ltd (SYN)", "Ashdown Bakery Ltd (SYN)", "Kestrel Joinery (SYN)", "Pemberton & Rye Ltd (SYN)", "Quarry Lane Dental (SYN)"]
 OTHERS = ["Ridgeway Plumbing Ltd (SYN)", "Orchard Lane Cafe Ltd (SYN)", "Bramwell Print Ltd (SYN)"]
 SUPPLIERS = ["Halden Tools (SYN)", "Corvin Stationery (SYN)", "Greystone Telecom (SYN)"]

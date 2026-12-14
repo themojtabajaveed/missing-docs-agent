@@ -103,7 +103,7 @@ def cmd_lifecycle(a):
                    "exactly the approved text reached the fake provider once, keyed by the intent id")
             expect("not proof of delivery" in st["state_text"], "'accepted' is shown as the provider's receipt, not as delivery")
             mid = st["provider_message_id"]
-            for title, kw, code in (("a forged signature", dict(secret="wrong"), 401), ("a tampered body", dict(tamper=True), 401), ("a replayed old event", dict(ts=int(time.time()) - 3600), 401)):
+            for title, kw, code in (("a forged signature", {"secret": "wrong"}, 401), ("a tampered body", {"tamper": True}, 401), ("a replayed old event", {"ts": int(time.time()) - 3600}, 401)):
                 w = emit(api, kw.pop("secret", SECRET), "delivered", mid, **kw); steps[0] += 1
                 out.append(f"\n> POST /v1/webhooks/mail   # {title}\n< {w.status_code}"); expect(w.status_code == code, f"{title} is refused")
             w = emit(api, SECRET, "delivered", mid, event_id="evt_delivered_1"); steps[0] += 1
@@ -153,7 +153,7 @@ def cmd_lifecycle(a):
     return 1 if failures else 0
 
 
-def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+def M(name, file, old, new, tests, expect): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect}
 
 
 WK, TR, AP, MG = "src/dispatch/worker.py", "src/dispatch/transport.py", "src/api/app.py", "db/migrations/0010_dispatch.up.sql"
@@ -197,13 +197,13 @@ def cmd_negative_check(a):
     d = m2._copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M7_NEG_ONLY")
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M7_NEG_WORKERS", "3"))) as ex: results = list(ex.map(m4._run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m7: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -256,7 +256,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m7:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

@@ -20,8 +20,8 @@ class SessionRejected(Exception):
 
 class Database:
     def __init__(self, settings: Settings):
-        kw = dict(host=settings.db_host, port=settings.db_port, dbname=settings.db_name, user=settings.db_user, password=settings.db_password,
-                  connect_timeout=5, application_name="mda-api")
+        kw = {"host": settings.db_host, "port": settings.db_port, "dbname": settings.db_name, "user": settings.db_user, "password": settings.db_password,
+                  "connect_timeout": 5, "application_name": "mda-api"}
         if not settings.db_host.startswith("/"): kw["sslmode"] = settings.db_sslmode
         self._pool = psycopg2.pool.ThreadedConnectionPool(1, settings.pool_max, **kw)
         self._lock = threading.Lock()

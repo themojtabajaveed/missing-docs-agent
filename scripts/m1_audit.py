@@ -71,8 +71,8 @@ def cmd_regression_offline(a):
         if "oracle" in res:
             o = res["oracle"]
             if o["all_fields"]["end_to_end"] != 1.0 or o["processing_coverage"]["rate"] != 1.0 or not o["reconciliation"]["ok"]: problems.append("oracle self-test on the regression set is not 100%: some documents' bytes did not reach the adapter intact")
-        write("regression_offline.json", dict(ok=not problems, problems=problems, kinds={p: dict(all_fields_end_to_end=r["all_fields"]["end_to_end"], coverage=r["processing_coverage"]["rate"], reconciled=r["reconciliation"]["ok"]) for p, r in res.items()},
-                                              note="offline evidence: regex baseline (not AI) and oracle (harness self-test). No live provider was called"))
+        write("regression_offline.json", {"ok": not problems, "problems": problems, "kinds": {p: {"all_fields_end_to_end": r["all_fields"]["end_to_end"], "coverage": r["processing_coverage"]["rate"], "reconciled": r["reconciliation"]["ok"]} for p, r in res.items()},
+                                              "note": "offline evidence: regex baseline (not AI) and oracle (harness self-test). No live provider was called"})
     print("eval-regression-offline:", "PASS" if not problems else "FAIL", *problems, sep="\n  " if problems else " ")
     return 1 if problems else 0
 
@@ -106,8 +106,8 @@ def cmd_floor_check(a):
                 rc2, out2 = ek("run", "--dataset", f"data/eval/manifests/{ds}.json", "--provider", prov, "--out", t, "--run-id", "fresh", "--ledger", str(pathlib.Path(t) / "ledger.json"), *(["--final"] if ds == "heldout_v1" else []))
                 same = rc2 == 0 and stable(metrics_of(pathlib.Path(t) / "fresh")) == stable(metrics_of(rd))
                 if not same: problems.append(f"{rd.name}: a fresh execution does not reproduce the committed metrics ({out2.strip()[-200:]})")
-            rows.append(dict(run=rd.name, rescore_identical=ok, fresh_run_identical=same))
-    write("floor_check.json", dict(ok=not problems, problems=problems, runs=rows))
+            rows.append({"run": rd.name, "rescore_identical": ok, "fresh_run_identical": same})
+    write("floor_check.json", {"ok": not problems, "problems": problems, "runs": rows})
     print("floor-check:", "PASS" if not problems else "FAIL", *problems, sep="\n  " if problems else " ")
     return 1 if problems else 0
 
@@ -166,9 +166,9 @@ def cmd_negative_check(a):
             undo = mutate() if mutate else None; r = run(*cmd); out = r.stdout + r.stderr
             ok = (r.returncode == 0) if want_rc == 0 else (r.returncode != 0 and needle in out)
             if undo: undo()
-            results.append(dict(case=label, exit=r.returncode, detected=ok, expected_text=needle)); 
+            results.append({"case": label, "exit": r.returncode, "detected": ok, "expected_text": needle}); 
             if not ok: problems.append(f"not detected: {label} (exit {r.returncode}): {out.strip()[-200:]}")
-    write("negative_check.json", dict(ok=not problems, problems=problems, cases=results))
+    write("negative_check.json", {"ok": not problems, "problems": problems, "cases": results})
     print("negative-check-m1:", "PASS" if not problems else "FAIL", *problems); return 1 if problems else 0
 
 
@@ -230,7 +230,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m1:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

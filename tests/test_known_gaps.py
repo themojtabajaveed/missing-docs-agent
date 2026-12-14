@@ -71,13 +71,13 @@ def test_null_doc_type_does_not_crash_pipeline(tmp_path, monkeypatch, tweak):
 
 @known_gap("R4", "every 'unclear' item is worded as a missing VAT number, even for rules that have nothing to do with VAT")
 def test_unclear_wording_is_specific_to_the_rule():
-    line = chase.item_line(dict(rule="bank_statements", status="unclear", detail="low confidence: bank_2026-01.csv", label="Bank statements"))
+    line = chase.item_line({"rule": "bank_statements", "status": "unclear", "detail": "low confidence: bank_2026-01.csv", "label": "Bank statements"})
     assert "VAT" not in line, line
 
 
 @known_gap("R5", "an approved draft can be edited afterwards and stays 'approved' (approval is not bound to the exact body)")
 def test_editing_an_approved_draft_invalidates_or_is_refused():
-    c = chase.create("c1", dict(subject="Documents needed", body="Please send your March statement.", items=["bank_statements"]))
+    c = chase.create("c1", {"subject": "Documents needed", "body": "Please send your March statement.", "items": ["bank_statements"]})
     chase.approve(c, "reviewer")
     try:
         c.body = "Please send everything to someone-else@example.com"

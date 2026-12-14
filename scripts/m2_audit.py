@@ -105,12 +105,12 @@ def cmd_lifecycle(a):
         shutil.rmtree(store, ignore_errors=True)
     finally: c.destroy()
     print("lifecycle:", "PASS" if not failures else "FAIL"); [print("  -", f) for f in failures]
-    write("lifecycle.json", dict(ok=not failures, problems=failures))
+    write("lifecycle.json", {"ok": not failures, "problems": failures})
     return 1 if failures else 0
 
 
 # ============================================================================================ negative check: break the controls on purpose, require the tests to notice
-def M(name, file, old, new, tests, expect, count=None): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=count)
+def M(name, file, old, new, tests, expect, count=None): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect, "count": count}
 
 
 MUT = [
@@ -226,11 +226,11 @@ def _run_mutation(m):
     d = _copy_tree()
     try:
         f = d / m["file"]; text = f.read_text()
-        if m["old"] not in text: return dict(name=m["name"], applied=False, detected=False, note="mutation pattern not found: the negative check itself is stale", failing=[])
+        if m["old"] not in text: return {"name": m["name"], "applied": False, "detected": False, "note": "mutation pattern not found: the negative check itself is stale", "failing": []}
         f.write_text(text.replace(m["old"], m["new"]))
         rc, n, bad = _pytest(d, m["tests"], m["expect"])
         hit = [b for b in bad if (not m["expect"]) or any(e in b for e in m["expect"])]
-        return dict(name=m["name"], file=m["file"], applied=True, detected=bool(hit) and rc != 0, tests_run=n, failing=sorted(bad)[:8], failing_total=len(bad))
+        return {"name": m["name"], "file": m["file"], "applied": True, "detected": bool(hit) and rc != 0, "tests_run": n, "failing": sorted(bad)[:8], "failing_total": len(bad)}
     finally: shutil.rmtree(d, ignore_errors=True)
 
 
@@ -241,13 +241,13 @@ def cmd_negative_check(a):
     try:
         rc, n, bad = _pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M2_NEG_ONLY")           # development aid: run only mutations whose name contains this text; never writes the committed evidence
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M2_NEG_WORKERS", "4"))) as ex: results = list(ex.map(_run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m2: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -313,7 +313,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m2:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

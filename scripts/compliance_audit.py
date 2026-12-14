@@ -49,15 +49,15 @@ def run_mutation(m):
     d = copy_tree()
     try:
         f = d / m["file"]; text = f.read_text()
-        if m["old"] not in text: return dict(name=m["name"], applied=False, detected=False, note="mutation pattern not found: the negative check itself is stale", failing=[])
+        if m["old"] not in text: return {"name": m["name"], "applied": False, "detected": False, "note": "mutation pattern not found: the negative check itself is stale", "failing": []}
         f.write_text(text.replace(m["old"], m["new"], 1))
         rc, n, bad = m2._pytest(d, m["tests"], m["expect"])
         hit = [b for b in bad if any(e in b for e in m["expect"])]
-        return dict(name=m["name"], file=m["file"], applied=True, detected=bool(hit) and rc != 0, tests_run=n, failing=sorted(bad)[:8], failing_total=len(bad))
+        return {"name": m["name"], "file": m["file"], "applied": True, "detected": bool(hit) and rc != 0, "tests_run": n, "failing": sorted(bad)[:8], "failing_total": len(bad)}
     finally: shutil.rmtree(d, ignore_errors=True)
 
 
-def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+def M(name, file, old, new, tests, expect): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect}
 
 
 BU, LE, PG, SE, AP = ("src/public/" + f for f in ("business.py", "legal.py", "pages.py", "settings.py", "app.py"))
@@ -126,11 +126,11 @@ def cmd_negative_check(a):
     d = copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("COMPLIANCE_NEG_WORKERS", "4"))) as ex: results = list(ex.map(run_mutation, MUT))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-compliance: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -173,7 +173,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-compliance:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]
     return 1 if problems else 0
 

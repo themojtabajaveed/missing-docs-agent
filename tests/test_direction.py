@@ -78,7 +78,7 @@ def test_a_sales_invoice_the_client_issued_stays_a_persons_call():
 
 def test_the_eval_issue_rule_ties_a_sales_invoice_to_the_client_by_its_issuer():
     period = ("2025-04-06", "2026-04-05")
-    base = dict(doc_type="sales_invoice", date="2025-06-01")
+    base = {"doc_type": "sales_invoice", "date": "2025-06-01"}
     assert validate.issues(dict(base, issuer=CLIENT, addressed_to="Cardew Dental (SYN)"), CLIENT, period) == "none"
     assert validate.issues(dict(base, issuer="Ridgeway Plumbing Ltd (SYNTHETIC)", addressed_to="Cardew Dental (SYN)"), CLIENT, period) == "wrong_client"
     assert validate.issues(dict(base, addressed_to="Cardew Dental (SYN)"), CLIENT, period) == "wrong_client", "no issuer read: the M0 rule, unchanged"

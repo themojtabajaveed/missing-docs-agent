@@ -45,8 +45,8 @@ def main(argv=None) -> int:
     servers = []
 
     def serve(store=None, **kw):
-        base = dict(database_url="postgresql://capture.invalid/db", operator_name="Example Operator (capture)", contact_email="privacy@example.test",
-                    form_secret=b"c" * 32, pages_burst=5000, pages_per_minute=60000, per_ip_pilot_per_hour=1000)
+        base = {"database_url": "postgresql://capture.invalid/db", "operator_name": "Example Operator (capture)", "contact_email": "privacy@example.test",
+                    "form_secret": b"c" * 32, "pages_burst": 5000, "pages_per_minute": 60000, "per_ip_pilot_per_hour": 1000}
         ticks = itertools.count()
         app = P.create_public_app(Settings(**{**base, **kw}), store=store or Store(), clock=lambda: time.time() + 5 * next(ticks))
         s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()

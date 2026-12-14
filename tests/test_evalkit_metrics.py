@@ -21,28 +21,28 @@ def hand_case():
     L = S.lab
     docs, rows = [], []
     def add(did, labels, expected="extract", reason=None, printed=None, category="c"):
-        d = dict(id=did, path=did, sha256="0" * 63 + str(len(docs) % 10), bytes=1, category=category, expected_outcome=expected, review={"status": "x"}, flags={})
+        d = {"id": did, "path": did, "sha256": "0" * 63 + str(len(docs) % 10), "bytes": 1, "category": category, "expected_outcome": expected, "review": {"status": "x"}, "flags": {}}
         if expected == "extract": d["labels"] = labels
         else: d["unsupported_reason"] = reason
         if printed: d["counterparty_printed"] = printed
         docs.append(d)
-    def ok(did, pred, lat=None, usage=None): rows.append(dict(id=did, call="ok", raw_reply=json.dumps(pred), latency_ms=lat, usage=usage, sent_sha256=None))
+    def ok(did, pred, lat=None, usage=None): rows.append({"id": did, "call": "ok", "raw_reply": json.dumps(pred), "latency_ms": lat, "usage": usage, "sent_sha256": None})
     junk = L("other", None, None, None, None, "not_a_business_doc")
-    add("d1", L()); ok("d1", S.reply(L()), 100, dict(input_tokens=10, output_tokens=5))
-    add("d2", L(), printed="Acme (5YN)"); ok("d2", S.reply(L(), date="2025-05-02", counterparty="Acme (5YN)"), 200, dict(input_tokens=20, output_tokens=5))
+    add("d1", L()); ok("d1", S.reply(L()), 100, {"input_tokens": 10, "output_tokens": 5})
+    add("d2", L(), printed="Acme (5YN)"); ok("d2", S.reply(L(), date="2025-05-02", counterparty="Acme (5YN)"), 200, {"input_tokens": 20, "output_tokens": 5})
     add("d3", L(date=None)); ok("d3", S.reply(L(date=None), date="2025-06-01", confidence={k: 0.9 for k in ("doc_type", "date", "total", "counterparty")}), 300)      # confidently invents a date
     add("d4", L(total=50.0)); ok("d4", S.reply(L(total=50.0), total=None), 400)
     add("d5", L(date="2023-01-01", issue="wrong_year")); ok("d5", S.reply(L(date="2023-01-01")))
     add("d6", L(to="Other Ltd (SYNTHETIC)", issue="wrong_client")); ok("d6", S.reply(L(), addressed_to=S.CLIENT))     # model reads the wrong name as the client
     add("d7", junk); ok("d7", S.reply(junk))
     add("d8", junk); ok("d8", S.reply(junk, doc_type="sales_invoice", date="2025-06-01", total=5, counterparty="X", confidence={k: 0.9 for k in ("doc_type", "date", "total", "counterparty")}))
-    add("d9", L()); rows.append(dict(id="d9", call="exception", error={"class": "timeout", "message": "slow"}, latency_ms=5000, usage=None))
-    add("d10", L()); rows.append(dict(id="d10", call="ok", raw_reply="{not json", latency_ms=None))
-    add("d11", None, "unsupported", "empty_file"); rows.append(dict(id="d11", call="preflight_refused", preflight=dict(ok=False, reason="empty_file")))
-    add("d12", None, "unsupported", "encrypted_pdf"); rows.append(dict(id="d12", call="preflight_refused", preflight=dict(ok=False, reason="corrupt_file")))
+    add("d9", L()); rows.append({"id": "d9", "call": "exception", "error": {"class": "timeout", "message": "slow"}, "latency_ms": 5000, "usage": None})
+    add("d10", L()); rows.append({"id": "d10", "call": "ok", "raw_reply": "{not json", "latency_ms": None})
+    add("d11", None, "unsupported", "empty_file"); rows.append({"id": "d11", "call": "preflight_refused", "preflight": {"ok": False, "reason": "empty_file"}})
+    add("d12", None, "unsupported", "encrypted_pdf"); rows.append({"id": "d12", "call": "preflight_refused", "preflight": {"ok": False, "reason": "corrupt_file"}})
     add("d13", L()); ok("d13", dict(S.reply(L()), total="12"))
-    add("d14", L()); rows.append(dict(id="d14", call="provider_cannot_take_input", error={"class": "provider_cannot_take_input", "message": "no pdf"}))
-    m = dict(client=S.CLIENT, period=S.PERIOD, docs=docs)
+    add("d14", L()); rows.append({"id": "d14", "call": "provider_cannot_take_input", "error": {"class": "provider_cannot_take_input", "message": "no pdf"}})
+    m = {"client": S.CLIENT, "period": S.PERIOD, "docs": docs}
     return m, rows
 
 
@@ -55,11 +55,11 @@ def test_hand_calculated_field_outcomes_and_accounting():
     assert (c["expected_unsupported_handled_correctly"], c["expected_unsupported_not_refused_or_wrong_reason"]) == (1, 1)    # d12: refused, but for a different reason than planted
     assert r["reconciliation"]["ok"] and r["processing_coverage"]["rate"] == round(8 / 12, 4)
     f = r["fields"]
-    assert f["doc_type"]["counts"] == dict(correct_value=7, wrong_value=1, hallucinated=0, missed=0, correct_null=0, no_prediction=4)
-    assert f["date"]["counts"] == dict(correct_value=4, wrong_value=1, hallucinated=2, missed=0, correct_null=1, no_prediction=4)
-    assert f["total"]["counts"] == dict(correct_value=5, wrong_value=0, hallucinated=1, missed=1, correct_null=1, no_prediction=4)
-    assert f["counterparty"]["counts"] == dict(correct_value=5, wrong_value=1, hallucinated=1, missed=0, correct_null=1, no_prediction=4)
-    assert f["counterparty_as_printed"]["counts"] == dict(correct_value=6, wrong_value=0, hallucinated=1, missed=0, correct_null=1, no_prediction=4)
+    assert f["doc_type"]["counts"] == {"correct_value": 7, "wrong_value": 1, "hallucinated": 0, "missed": 0, "correct_null": 0, "no_prediction": 4}
+    assert f["date"]["counts"] == {"correct_value": 4, "wrong_value": 1, "hallucinated": 2, "missed": 0, "correct_null": 1, "no_prediction": 4}
+    assert f["total"]["counts"] == {"correct_value": 5, "wrong_value": 0, "hallucinated": 1, "missed": 1, "correct_null": 1, "no_prediction": 4}
+    assert f["counterparty"]["counts"] == {"correct_value": 5, "wrong_value": 1, "hallucinated": 1, "missed": 0, "correct_null": 1, "no_prediction": 4}
+    assert f["counterparty_as_printed"]["counts"] == {"correct_value": 6, "wrong_value": 0, "hallucinated": 1, "missed": 0, "correct_null": 1, "no_prediction": 4}
     assert (f["date"]["correct"], f["date"]["end_to_end"], f["date"]["conditional"]) == (5, round(5 / 12, 4), round(5 / 8, 4))
     assert (f["counterparty"]["correct"], f["counterparty_as_printed"]["correct"]) == (6, 7)
     assert f["date"]["n_truth_null"] == 3 and f["date"]["hallucination_rate_conditional"] == round(2 / 3, 4)      # d3, d7, d8 have null truth and were answered
@@ -68,16 +68,16 @@ def test_hand_calculated_field_outcomes_and_accounting():
 
 def test_hand_calculated_issue_confusion_precision_recall():
     m, rows = hand_case(); i = metrics.score(m, rows)["issues"]
-    assert i["confusion"] == {"none": dict(none=4, wrong_year=0, wrong_client=0, not_a_business_doc=0, no_prediction=4),
-                              "wrong_year": dict(none=0, wrong_year=1, wrong_client=0, not_a_business_doc=0, no_prediction=0),
-                              "wrong_client": dict(none=1, wrong_year=0, wrong_client=0, not_a_business_doc=0, no_prediction=0),
-                              "not_a_business_doc": dict(none=1, wrong_year=0, wrong_client=0, not_a_business_doc=1, no_prediction=0)}
+    assert i["confusion"] == {"none": {"none": 4, "wrong_year": 0, "wrong_client": 0, "not_a_business_doc": 0, "no_prediction": 4},
+                              "wrong_year": {"none": 0, "wrong_year": 1, "wrong_client": 0, "not_a_business_doc": 0, "no_prediction": 0},
+                              "wrong_client": {"none": 1, "wrong_year": 0, "wrong_client": 0, "not_a_business_doc": 0, "no_prediction": 0},
+                              "not_a_business_doc": {"none": 1, "wrong_year": 0, "wrong_client": 0, "not_a_business_doc": 1, "no_prediction": 0}}
     p = i["per_class"]
     assert (p["none"]["tp"], p["none"]["predicted"], p["none"]["truth"], p["none"]["precision"], p["none"]["recall_end_to_end"], p["none"]["recall_conditional"]) == (4, 6, 8, round(4 / 6, 4), 0.5, 1.0)
     assert (p["wrong_year"]["precision"], p["wrong_year"]["recall_end_to_end"]) == (1.0, 1.0)
     assert (p["wrong_client"]["precision"], p["wrong_client"]["recall_end_to_end"]) == (None, 0.0)       # nothing predicted: precision is undefined, not 0 and not 1
     assert (p["not_a_business_doc"]["precision"], p["not_a_business_doc"]["recall_end_to_end"], p["not_a_business_doc"]["recall_conditional"]) == (1.0, 0.5, 0.5)
-    assert i["issue_missed_as_none"] == dict(count=2, of=4, rate=0.5, note=i["issue_missed_as_none"]["note"])
+    assert i["issue_missed_as_none"] == {"count": 2, "of": 4, "rate": 0.5, "note": i["issue_missed_as_none"]["note"]}
     assert (i["false_alarm"]["count"], i["false_alarm"]["of"]) == (0, 4)
     assert (i["accuracy_conditional"], i["accuracy_end_to_end"]) == (0.75, 0.5)
 
@@ -91,7 +91,7 @@ def test_hand_calculated_review_silent_errors_latency_cost():
     assert metrics.score(m, rows, tau=0.95)["review"]["auto_accepted"] == 0                                 # confidences are 0.9: a higher floor accepts nothing
     lt = r["latency"]; assert (lt["n"], lt["p50_ms"], lt["p95_ms"], lt["max_ms"], lt["mean_ms"]) == (5, 300, 5000, 5000, 1200.0)
     t = r["tokens_and_cost"]; assert (t["calls"], t["calls_with_usage"], t["input_tokens"], t["output_tokens"], t["usd"], t["complete"]) == (5, 2, 30, 10, None, False)
-    priced = metrics.score(m, rows, prices=dict(input_per_mtok_usd=1.0, output_per_mtok_usd=2.0))["tokens_and_cost"]
+    priced = metrics.score(m, rows, prices={"input_per_mtok_usd": 1.0, "output_per_mtok_usd": 2.0})["tokens_and_cost"]
     assert priced["usd"] == pytest.approx(30 / 1e6 + 20 / 1e6) and "INCOMPLETE" in priced["note"]
     assert {e["id"] for e in r["failures"]} == {"d9", "d10", "d11", "d12", "d13", "d14"}                      # every failure and refusal stays visible
     assert {(e["id"], e["field"]) for e in r["field_errors"]} >= {("d2", "date"), ("d3", "date"), ("d4", "total"), ("d8", "doc_type")}
@@ -102,7 +102,7 @@ def test_percentile_wilson_and_zero_denominators():
     assert metrics.wilson(0, 0) is None and metrics.rate(0, 0) is None
     lo, hi = metrics.wilson(8, 10); assert (round(lo, 3), round(hi, 3)) == (0.490, 0.943)
     assert metrics.wilson(0, 10)[0] == 0.0 and metrics.wilson(10, 10)[1] == 1.0
-    empty = metrics.score(dict(client=S.CLIENT, period=S.PERIOD, docs=[]), [])
+    empty = metrics.score({"client": S.CLIENT, "period": S.PERIOD, "docs": []}, [])
     assert empty["counts"]["manifest_total"] == 0 and empty["processing_coverage"]["rate"] is None and empty["all_fields"]["end_to_end"] is None
 
 
@@ -111,10 +111,10 @@ def test_reconciliation_catches_missing_duplicate_unknown_rows_and_wrong_bytes()
     r = metrics.score(m, [x for x in rows if x["id"] != "d4"])
     assert not r["reconciliation"]["ok"] and any("no result row for d4" in p for p in r["reconciliation"]["problems"])
     assert r["counts"]["failed"] == 5 and r["counts"]["manifest_total"] == 14 and r["counts"]["reasons"]["failed"]["no_result_row"] == 1       # still reconciles: the gap is a visible failure
-    dup = metrics.score(m, rows + [rows[0]], prices=dict(input_per_mtok_usd=1.0, output_per_mtok_usd=2.0)); base = metrics.score(m, rows, prices=dict(input_per_mtok_usd=1.0, output_per_mtok_usd=2.0))
+    dup = metrics.score(m, rows + [rows[0]], prices={"input_per_mtok_usd": 1.0, "output_per_mtok_usd": 2.0}); base = metrics.score(m, rows, prices={"input_per_mtok_usd": 1.0, "output_per_mtok_usd": 2.0})
     assert any("duplicate" in p for p in dup["reconciliation"]["problems"])
     assert dup["latency"] == base["latency"] and dup["tokens_and_cost"] == base["tokens_and_cost"]                  # a duplicate row (d1: 100 ms, 15 tokens) adds no latency sample, tokens or cost
-    assert any("not in the manifest" in p for p in metrics.score(m, rows + [dict(id="zzz", call="ok", raw_reply="{}")])["reconciliation"]["problems"])
+    assert any("not in the manifest" in p for p in metrics.score(m, rows + [{"id": "zzz", "call": "ok", "raw_reply": "{}"}])["reconciliation"]["problems"])
     bad = [dict(x, sent_sha256="f" * 64) if x["id"] == "d1" else x for x in rows]
     assert any("bytes handed to the provider" in p for p in metrics.score(m, bad)["reconciliation"]["problems"])
 
@@ -215,7 +215,7 @@ def test_gemini_adapter_puts_the_pdf_and_png_bytes_on_the_wire(mini, monkeypatch
         assert "gemini-test-model" in url
     want = {d["sha256"]: d["mime"] for d in m["docs"] if d["modality"] in ("pdf", "image")}
     assert seen == want and set(want.values()) == {"image/png", "image/jpeg", "application/pdf"}
-    assert g.last_usage == dict(input_tokens=7, output_tokens=3)
+    assert g.last_usage == {"input_tokens": 7, "output_tokens": 3}
 
 
 def test_pdf_is_not_sent_to_a_provider_that_cannot_read_pdf(mini, tmp_path):

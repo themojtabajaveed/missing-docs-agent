@@ -62,10 +62,10 @@ def to_v2(reply, v, client=None) -> dict:
     by = {c.name: c for c in v.candidates}
     t = by["total"].value_amount
     typ, _ = direction.derive(reply.doc_type, checked(by["issuer"]), checked(by["addressed_to"]), [client] if client else [])
-    out = dict(doc_type=typ, issuer=by["issuer"].value_text, date=by["document_date"].value_date.isoformat() if by["document_date"].value_date else None,
-               total=float(t) if t is not None else None, counterparty=by["counterparty"].value_text, addressed_to=by["addressed_to"].value_text,
-               confidence={"doc_type": reply.confidence.get("doc_type", 0) or 0, "date": reply.confidence.get("document_date", 0) or 0,
-                           "total": reply.confidence.get("total", 0) or 0, "counterparty": reply.confidence.get("counterparty", 0) or 0})
+    out = {"doc_type": typ, "issuer": by["issuer"].value_text, "date": by["document_date"].value_date.isoformat() if by["document_date"].value_date else None,
+               "total": float(t) if t is not None else None, "counterparty": by["counterparty"].value_text, "addressed_to": by["addressed_to"].value_text,
+               "confidence": {"doc_type": reply.confidence.get("doc_type", 0) or 0, "date": reply.confidence.get("document_date", 0) or 0,
+                           "total": reply.confidence.get("total", 0) or 0, "counterparty": reply.confidence.get("counterparty", 0) or 0}}
     if reply.vat_number_present is not None: out["vat_number_present"] = reply.vat_number_present
     return out
 
@@ -75,8 +75,8 @@ def run_one(d, provider: V3Provider, root, live_sleep=0.0, today=None, client=No
     today = today or dt.datetime.now(dt.timezone.utc).date()
     data = (root / d["path"]).read_bytes()
     pf = inputs.check_bytes(data)
-    row = dict(id=d["id"], call=None, preflight=dict(ok=pf.ok, modality=pf.modality, mime=pf.mime, pages=pf.pages, reason=pf.reason, detail=pf.detail),
-               sent_sha256=None, bytes_sent=None, mime_sent=None, raw_reply=None, error=None, latency_ms=None, usage=None, events=[], provider_used=None, v3=None)
+    row = {"id": d["id"], "call": None, "preflight": {"ok": pf.ok, "modality": pf.modality, "mime": pf.mime, "pages": pf.pages, "reason": pf.reason, "detail": pf.detail},
+               "sent_sha256": None, "bytes_sent": None, "mime_sent": None, "raw_reply": None, "error": None, "latency_ms": None, "usage": None, "events": [], "provider_used": None, "v3": None}
     if not pf.ok: row["call"] = "preflight_refused"; return row
     try: pages = text_layer(data, pf)
     except Exception as e:
@@ -100,24 +100,24 @@ def run_one(d, provider: V3Provider, root, live_sleep=0.0, today=None, client=No
         if live_sleep: time.sleep(live_sleep)
         return row
     if r.model_seen: provider.models_seen.add(r.model_seen)
-    row["usage"] = dict(input_tokens=r.input_tokens, output_tokens=r.output_tokens)
+    row["usage"] = {"input_tokens": r.input_tokens, "output_tokens": r.output_tokens}
     row["provider_used"] = provider.name; row["raw_v3_reply"] = r.reply
     parsed = xs.parse(r.reply, doc.n_pages)
     if parsed.reply is None:
-        row.update(call="ok", raw_reply=json.dumps({"_invalid_v3_reply": parsed.error}), v3=dict(state="invalid", error=parsed.error, detail=parsed.detail[:200]))
+        row.update(call="ok", raw_reply=json.dumps({"_invalid_v3_reply": parsed.error}), v3={"state": "invalid", "error": parsed.error, "detail": parsed.detail[:200]})
     else:
         v = xv.check(parsed.reply, pages, today)
         by = {c.name: c for c in v.candidates}
         _, way = direction.derive(parsed.reply.doc_type, checked(by["issuer"]), checked(by["addressed_to"]), [client] if client else [])
         row.update(call="ok", raw_reply=json.dumps(to_v2(parsed.reply, v, client)),
-                   v3=dict(state=v.state, flags=list(v.flags), fields={c.name: dict(status=c.status, flags=list(c.flags), verified=c.evidence_verified) for c in v.candidates},
-                           model_doc_type=parsed.reply.doc_type, direction=way))
+                   v3={"state": v.state, "flags": list(v.flags), "fields": {c.name: {"status": c.status, "flags": list(c.flags), "verified": c.evidence_verified} for c in v.candidates},
+                           "model_doc_type": parsed.reply.doc_type, "direction": way})
     if live_sleep: time.sleep(live_sleep)
     return row
 
 
 def meta_extra(provider: V3Provider) -> dict:
     seen = sorted(provider.models_seen)
-    return dict(schema_version=p3.SCHEMA_VERSION, endpoint=provider.endpoint, prompt=dict(version=p3.PROMPT_VERSION, system_sha256=p3.PROMPT_SHA256),
-                model_ids=seen[0] if len(seen) == 1 else (",".join(seen) if seen else provider.model), pinned_model=provider.model,
-                acceptance="deterministic evidence verification (state 'extracted'); model confidence is not used")
+    return {"schema_version": p3.SCHEMA_VERSION, "endpoint": provider.endpoint, "prompt": {"version": p3.PROMPT_VERSION, "system_sha256": p3.PROMPT_SHA256},
+                "model_ids": seen[0] if len(seen) == 1 else (",".join(seen) if seen else provider.model), "pinned_model": provider.model,
+                "acceptance": "deterministic evidence verification (state 'extracted'); model confidence is not used"}

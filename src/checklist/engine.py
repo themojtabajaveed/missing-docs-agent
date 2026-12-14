@@ -39,7 +39,7 @@ def run(profile, docs):
             if bad: status, detail = "unclear", "no VAT number visible on: " + ", ".join(bad)
         dups = [d["file"] for d in have if any(f.startswith("duplicate_of") for f in d.get("flags", []))]
         if dups and status == "complete": detail = "possible duplicates: " + ", ".join(dups)
-        res.append(dict(rule=r["id"], label=r["label"], status=status, detail=detail, severity=r["severity"], source=r["source"]))
+        res.append({"rule": r["id"], "label": r["label"], "status": status, "detail": detail, "severity": r["severity"], "source": r["source"]})
     return res
 
 if __name__ == "__main__":

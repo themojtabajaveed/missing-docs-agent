@@ -16,4 +16,4 @@ c = chase.create(a.client_id, d)
 if a.reject: chase.reject(c, a.user); print("rejected")
 else:
     out = chase.approve(c, a.user); (ROOT / "outbox").mkdir(exist_ok=True)
-    (ROOT / "outbox" / f"{a.client_id}.json").write_text(json.dumps(dict(outbox=out, reminders=c.reminders, audit=c.audit), indent=2)); print("approved ->", out["state"])
+    (ROOT / "outbox" / f"{a.client_id}.json").write_text(json.dumps({"outbox": out, "reminders": c.reminders, "audit": c.audit}, indent=2)); print("approved ->", out["state"])

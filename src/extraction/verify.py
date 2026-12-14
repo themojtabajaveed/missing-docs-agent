@@ -67,7 +67,7 @@ def check(reply: Reply, pages: list[str] | None, today: dt.date) -> Verified:
         flags: list = []
         ok = _check_quote(rep, pages, flags)
         if SUSPICIOUS.search(rep.text): flags.append("suspicious_content")
-        kw = dict(name=name, original_text=rep.text, page=rep.page, quote=rep.quote)
+        kw = {"name": name, "original_text": rep.text, "page": rep.page, "quote": rep.quote}
         if name in DATE_FIELDS:
             r = parse_date(rep.text); flags += r.flags
             if r.value and not (EARLIEST <= r.value <= today + dt.timedelta(days=366)): flags.append("implausible_date")

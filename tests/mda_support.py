@@ -113,9 +113,9 @@ class Env:
         return out
 
     def settings(self, **over) -> Settings:
-        base = dict(db_host=str(self.cluster.sock), db_port=self.cluster.port, db_name=self.dbname, db_user="mda_authenticator",
-                    db_password=self.cluster.passwords["mda_authenticator"], db_sslmode="disable", jwt_issuer=ISS, jwt_audience=AUD,
-                    jwks_file=None, jwks_url=None, store_dir=str(self.store_dir), quarantine_dir=str(self.quarantine_dir))
+        base = {"db_host": str(self.cluster.sock), "db_port": self.cluster.port, "db_name": self.dbname, "db_user": "mda_authenticator",
+                    "db_password": self.cluster.passwords["mda_authenticator"], "db_sslmode": "disable", "jwt_issuer": ISS, "jwt_audience": AUD,
+                    "jwks_file": None, "jwks_url": None, "store_dir": str(self.store_dir), "quarantine_dir": str(self.quarantine_dir)}
         base.update(over)
         return Settings(**base)
 
