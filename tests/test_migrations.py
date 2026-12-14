@@ -116,7 +116,7 @@ def test_edited_migration_is_refused_as_drift(cluster, bare, tmp_path):
     d = _copy_dir(tmp_path, 4)
     c = admin(cluster, bare); Migrator(c, d).up()
     (d / "0003_clients_jobs.up.sql").write_text((d / "0003_clients_jobs.up.sql").read_text() + "\n-- sneaky edit\n")
-    with pytest.raises(MigrationError, match="DRIFT.*0003"): Migrator(c, d).status()
+    with pytest.raises(MigrationError, match=r"DRIFT.*0003"): Migrator(c, d).status()
     with pytest.raises(MigrationError, match="DRIFT"): Migrator(c, d).up()
 
 
@@ -124,7 +124,7 @@ def test_edited_down_script_is_refused_as_drift(cluster, bare, tmp_path):
     d = _copy_dir(tmp_path, 4)
     c = admin(cluster, bare); Migrator(c, d).up()
     (d / "0004_storage_objects.down.sql").write_text("DROP TABLE mda.storage_objects CASCADE;\n")
-    with pytest.raises(MigrationError, match="DRIFT.*down"): Migrator(c, d).down(3, confirm=True)
+    with pytest.raises(MigrationError, match=r"DRIFT.*down"): Migrator(c, d).down(3, confirm=True)
 
 
 def test_database_ahead_of_code_is_refused(cluster, bare, tmp_path):

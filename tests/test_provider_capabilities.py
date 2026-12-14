@@ -40,7 +40,7 @@ def test_chain_routes_pdf_only_to_pdf_capable_providers_and_names_skips():
     assert c.supports_mime("application/pdf") and json.loads(c.extract("s", "t", b"x", "application/pdf")) == {"b": 2} and vision.calls == 0 and c.last_used == "pdf"
     only_vision = FallbackChain([Fake("v1", images=True), Fake("v2", images=True)])
     assert not only_vision.supports_mime("application/pdf")
-    with pytest.raises(ProviderUnavailable, match="no provider could take this input.*v1.*v2"): only_vision.extract("s", "t", b"x", "application/pdf")
+    with pytest.raises(ProviderUnavailable, match=r"no provider could take this input.*v1.*v2"): only_vision.extract("s", "t", b"x", "application/pdf")
 
 
 def test_chain_usage_comes_from_the_provider_that_answered():

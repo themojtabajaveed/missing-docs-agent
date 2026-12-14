@@ -229,7 +229,7 @@ def test_pdf_is_not_sent_to_a_provider_that_cannot_read_pdf(mini, tmp_path):
 def test_oracle_scores_100_percent_only_if_every_byte_arrived(mini, tmp_path):
     m, _ = mini; rep = run_with(mini, Oracle(m), tmp_path)["metrics"]
     assert rep["all_fields"]["end_to_end"] == 1.0 and rep["processing_coverage"]["rate"] == 1.0
-    tampered = Oracle(m); tampered.by_sha = {("0" * 64): d for d in tampered.by_sha.values()}              # nothing the harness sends will match
+    tampered = Oracle(m); tampered.by_sha = {"0" * 64: list(tampered.by_sha.values())[-1]}              # nothing the harness sends will match
     rep2 = run_with(mini, tampered, tmp_path, name="r2")["metrics"]
     assert rep2["counts"]["processed"] == 0 and rep2["counts"]["failed"] == 5
 
@@ -257,10 +257,10 @@ def test_live_runs_need_confirmation_pinned_model_and_an_approved_provider(tmp_p
     assert chk("gemini:gemini-pinned-1") == "live"
     with pytest.raises(SystemExit, match="confirm-synthetic"): chk("gemini:gemini-pinned-1", False)
     with pytest.raises(SystemExit, match="pin an explicit model"): chk("gemini")                          # no silent auto-selection
-    with pytest.raises(SystemExit, match="not in evals/m1/approved_providers.json"): chk("openai:gpt-x")
+    with pytest.raises(SystemExit, match=r"not in evals/m1/approved_providers.json"): chk("openai:gpt-x")
     with pytest.raises(SystemExit, match="cannot be mixed"): chk("gemini:a,regex_baseline")
     assert json.loads(runner.APPROVED.read_text())["approved_for_synthetic_eval"] == ["gemini"]   # committed allowlist: free-tier Gemini, one account (gemini_backup removed 12 Oct)
-    with pytest.raises(SystemExit, match="not in evals/m1/approved_providers.json"): chk("gemini_backup:gemini-3.5-flash-lite")
+    with pytest.raises(SystemExit, match=r"not in evals/m1/approved_providers.json"): chk("gemini_backup:gemini-3.5-flash-lite")
     from evalkit import cli
     with pytest.raises(SystemExit) as e: cli.main(["run", "--dataset", "x.json"])                         # there is no default provider
     assert e.value.code == 2

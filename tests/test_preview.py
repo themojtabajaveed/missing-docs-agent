@@ -8,6 +8,7 @@ import uuid
 
 import intake_fixtures as X
 import mda_support as M
+import psycopg2
 import pytest
 from PIL import Image
 from test_isolation import A_JOB, TA, TB, A
@@ -205,7 +206,7 @@ def test_previews_are_immutable_and_only_the_worker_writes_them(env, api):
     c = env.conn("mda_service")
     try:
         with c.cursor() as cur:
-            with pytest.raises(Exception): cur.execute("UPDATE mda.document_previews SET width = 1 WHERE upload_id = %s", (uid,))
+            with pytest.raises(psycopg2.Error): cur.execute("UPDATE mda.document_previews SET width = 1 WHERE upload_id = %s", (uid,))
     finally: c.close()
 
 
