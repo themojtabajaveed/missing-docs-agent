@@ -1,9 +1,15 @@
 """Extraction building blocks without a database: normalisation (with property tests), the strict v3 reply schema, deterministic evidence
 checks, the prompt frame, the provider adapters (against an in-process HTTP transport) and the bounded failover chain. Part of: make test-extraction."""
-import datetime as dt, json, random
+import datetime as dt
+import json
+import random
 from decimal import Decimal
-import httpx, pytest
-from hypothesis import given, settings, strategies as st
+
+import httpx
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
 from extraction import chain, prompt, providers, schema, verify
 from extraction.normalise import amounts_in, parse_date, parse_money
 from extraction.providers import CallResult, Document, ModelConfig

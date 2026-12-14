@@ -6,8 +6,19 @@
   negative-check      corrupt a throwaway copy seven ways and require each corruption to be detected
   verify              check every M1 deliverable and cross-check docs against code and evidence
 Evidence is written to artifacts/milestones/M1/."""
-import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+import argparse
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 EVID = ROOT / "artifacts" / "milestones" / "M1"

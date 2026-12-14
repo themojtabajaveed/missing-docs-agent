@@ -3,11 +3,15 @@
 Before: with a January to February statement received and not yet accepted, the explanation said "Not covered: 1 January 2026 to 31 March
 2026", while the state and the chase both (rightly) asked only for March. It now names what nothing received covers and what the waiting
 statement covers. State, gaps, nothing_received_for and the request are unchanged; only the sentence is."""
-import datetime as dt, pathlib, sys
+import datetime as dt
+import pathlib
+import sys
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from requirements import engine as E, template as T                      # noqa: E402
-from requirements.periods import Range                                    # noqa: E402
+from requirements import engine as E  # noqa: E402
+from requirements import template as T
+from requirements.periods import Range  # noqa: E402
 
 CLIENT = "Harbour Lane Bakery Ltd"
 D = dt.date

@@ -3,8 +3,10 @@ A dedicated cluster is used so stopping the database cannot disturb other tests.
 a graceful database restart, a simulated crash (immediate shutdown, WAL recovery), an application restart (new process state), and a
 migration run on the already-migrated database. The file store lives outside the database and must survive too."""
 import pathlib
-import pytest
+
 import mda_support as M
+import pytest
+
 from mdb import migrate, seed
 from mdb.store import LocalObjectStore
 

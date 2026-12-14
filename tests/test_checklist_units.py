@@ -1,10 +1,16 @@
 """The checklist without a database: templates, periods, name matching and every scenario the brief names for M5 (tax-year boundary, calendar and
 company periods, leap dates, partial months, duplicates, overlapping statements, mixed clients, amended documents, partial completion, waivers and
 rule updates). Part of: make test-checklist."""
-import copy, datetime as dt
+import copy
+import datetime as dt
+
 import pytest
-from checklist_support import *                                     # noqa: F403 (builders)
-from requirements import engine as E, names, periods as P, template as T
+from checklist_support import *  # noqa: F403 (builders)
+
+from requirements import engine as E
+from requirements import names
+from requirements import periods as P
+from requirements import template as T
 from requirements.periods import Range
 
 D = dt.date

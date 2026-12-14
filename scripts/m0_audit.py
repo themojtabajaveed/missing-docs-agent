@@ -11,7 +11,21 @@
 
 Everything is written to artifacts/milestones/M0/. This script never calls a model provider and never touches the network.
 """
-import argparse, datetime as dt, hashlib, json, mimetypes, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time
+import argparse
+import datetime as dt
+import hashlib
+import json
+import mimetypes
+import os
+import pathlib
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -191,7 +205,8 @@ def collect_tests():
 def cmd_audit(_):
     OUT.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(ROOT / "src" / "extract"))
-    import providers, prompt                      # imports only; no provider is instantiated, no network
+    import prompt  # imports only; no provider is instantiated, no network
+    import providers
     ev = ROOT / "data" / "evalset"
     labels = json.loads((ev / "labels.json").read_text()); docs = labels["docs"]
     manifest, mismatches = [], []

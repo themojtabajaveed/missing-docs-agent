@@ -2,11 +2,16 @@
 The rule lives in src/requirements/direction.py; the checklist engine and the v3 evaluation path both call it. These tests pin the rule, and
 that a type it changes never completes an item by itself."""
 import datetime as dt
+
 import pytest
-from requirements import direction, engine as E
-from evalkit import v3
-from extraction import schema as xs, verify as xv, prompt
+
 import validate
+from evalkit import v3
+from extraction import prompt
+from extraction import schema as xs
+from extraction import verify as xv
+from requirements import direction
+from requirements import engine as E
 
 CLIENT = "Marlowe Dev Trading (SYNTHETIC)"
 NAMES = [CLIENT]

@@ -7,7 +7,14 @@ instance per state that needs different settings (open form, closed form, a fail
 drives Chromium through: landing, demo queue / clients / evidence review / chase draft / waking up, pilot form (empty, errors, thanks,
 failure, closed), privacy, 404, 429, 500 and 503. Nothing leaves the machine; every request to another host is refused. --src points at
 another checkout's src/ (used to capture the BEFORE state from the M10 branch with this same script)."""
-import argparse, itertools, json, pathlib, socket, sys, threading, time
+import argparse
+import itertools
+import json
+import pathlib
+import socket
+import sys
+import threading
+import time
 
 WIDTHS = {"390": {"width": 390, "height": 844}, "1024": {"width": 1024, "height": 768}, "1280": {"width": 1280, "height": 900}, "1440": {"width": 1440, "height": 900}}
 
@@ -19,7 +26,9 @@ def main(argv=None) -> int:
     sys.path.insert(0, a.src)
     import uvicorn
     from playwright.sync_api import sync_playwright
-    from public import app as P, pages
+
+    from public import app as P
+    from public import pages
     from public.settings import Settings
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     snap = json.loads((pathlib.Path(a.src) / "public" / "demo_snapshot" / "index.json").read_text())

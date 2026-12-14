@@ -1,8 +1,14 @@
 """Connection pool and the transaction helpers the API uses. The pool logs in as mda_authenticator only; every transaction then drops
 to mda_authenticated (signed-in staff) or mda_anon. Row-level security does the authorization; the checks in app.py give clear errors."""
-import contextlib, datetime as dt, threading
-import psycopg2, psycopg2.pool
+import contextlib
+import datetime as dt
+import threading
+
+import psycopg2
+import psycopg2.pool
+
 from mdb.session import Identity, transaction
+
 from .auth import Principal
 from .config import Settings
 

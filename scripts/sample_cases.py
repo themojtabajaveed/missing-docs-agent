@@ -13,12 +13,20 @@ manifest's rows is one; the two such safety scenarios are not in the manifest, a
 
 The demo runs with the product's default policy: a person accepts evidence (automatic acceptance off). The known-limit row keeps that default
 and carries the scenario's own note of what automatic acceptance would do instead."""
-import csv, dataclasses, datetime as dt, pathlib, sys
+import csv
+import dataclasses
+import datetime as dt
+import pathlib
+import sys
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
-from requirements import engine as E, safety, template as T              # noqa: E402
-from requirements.periods import Range                                     # noqa: E402
-import checklist_support as CS                                             # noqa: E402
+import checklist_support as CS  # noqa: E402
+
+from requirements import engine as E  # noqa: E402
+from requirements import safety
+from requirements import template as T
+from requirements.periods import Range  # noqa: E402
 
 MANIFEST = ROOT / "docs" / "sample_demo" / "docsdue-fixture-test-manifest.csv"
 D = dt.date

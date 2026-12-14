@@ -4,9 +4,17 @@
   retry               an upload in needs_attention goes back to quarantined and its job is re-queued from attempt 0 (e.g. after the scanner is back)
   sweep               quarantine files with no upload row: what an API process that died between writing the bytes and committing the row leaves behind.
                       Lists them; --confirm deletes those older than --min-age-seconds (a younger one may belong to an upload still being committed)."""
-import argparse, json, os, pathlib, sys, time, uuid
+import argparse
+import json
+import os
+import pathlib
+import sys
+import time
+import uuid
 from typing import TypedDict
+
 import psycopg2
+
 from mdb.session import SYSTEM_PRINCIPAL, Identity, transaction
 from mdb.store import LocalObjectStore
 

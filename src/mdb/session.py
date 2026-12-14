@@ -4,7 +4,11 @@ The connection logs in as mda_authenticator (no privileges). Inside each transac
 transaction-local settings (`app.actor_id`, `app.tenant_id`, `app.mfa`, `app.token_iat`) that the row-level-security policies read.
 Everything is transaction-local: COMMIT/ROLLBACK discards it, so a pooled connection never carries identity to the next request.
 Values go in as bind parameters; the role name is chosen from a fixed allowlist, never from request data."""
-import contextlib, dataclasses, datetime as dt, uuid
+import contextlib
+import dataclasses
+import datetime as dt
+import uuid
+
 from psycopg2 import sql
 
 SYSTEM_PRINCIPAL = uuid.UUID("00000000-0000-4000-8000-000000000001")

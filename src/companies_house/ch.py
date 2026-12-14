@@ -3,8 +3,13 @@ so the checklist knows WHICH months to expect, instead of assuming 6 Apr - 5 Apr
 Docs: https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/resources/companyprofile
 Auth: HTTP Basic, API key as username, blank password. Key comes from env CH_API_KEY (never stored in the repo).
 Usage: CH_API_KEY=... python src/companies_house/ch.py 12345678"""
-import os, sys, json, datetime as dt
+import datetime as dt
+import json
+import os
+import sys
+
 import httpx
+
 BASE = "https://api.company-information.service.gov.uk"
 
 class CompaniesHouseError(Exception): pass

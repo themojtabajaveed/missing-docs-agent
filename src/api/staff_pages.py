@@ -2,8 +2,10 @@
 staff member's bearer token, which the browser keeps in sessionStorage (it arrives in the URL fragment, which is never sent to the server). Every
 piece of text from a document or a client is inserted as text, never as HTML. Review-only: there is no send button because there is no send path."""
 import pathlib
+
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, Response
+
 from .shells import fill
 
 HERE = pathlib.Path(__file__).resolve().parent / "static" / "staff"

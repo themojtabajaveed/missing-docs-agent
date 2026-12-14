@@ -7,7 +7,13 @@ Claim contract (documented in ADR-007; the identity provider is a founder decisi
   kid        header must name a key in the configured JWKS
 Algorithms are an allowlist of asymmetric ones (RS256, ES256): 'none' and shared-secret algorithms are refused outright, which closes
 algorithm-confusion attacks. Revocation: the database compares `iat` with the user's revocation watermark and checks membership on every statement."""
-import dataclasses, datetime as dt, json, threading, time, uuid
+import dataclasses
+import datetime as dt
+import json
+import threading
+import time
+import uuid
+
 import jwt
 from jwt import PyJWK
 

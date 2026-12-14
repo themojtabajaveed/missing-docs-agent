@@ -1,5 +1,7 @@
 import pathlib
+
 from streamlit.testing.v1 import AppTest
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 def test_dashboard_renders_and_approval_needs_name():
     at = AppTest.from_file(str(ROOT / "src/dashboard/app.py"), default_timeout=60).run()

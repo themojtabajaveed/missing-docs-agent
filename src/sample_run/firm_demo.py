@@ -17,13 +17,23 @@ Honesty rules this module keeps (each has a test in tests/test_firm_demo.py):
   - the pack tally compares what was read with what each document actually says (artifacts/firm_demo/pack/answer_key.json), with the same
     comparison code as the evaluation, and prints every error it finds, including an issuer given as the counterparty
   - it adds no check of its own: nothing here changes what the product decides"""
-import argparse, datetime as dt, hashlib, json, os, pathlib, sys, time, textwrap
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import pathlib
+import sys
+import textwrap
+import time
+
 import product
-from extraction import prompt, providers
 from evalkit.metrics import field_outcome, norm_name
 from evalkit.v3 import to_v2
+from extraction import prompt, providers
 from requirements import direction
 from requirements.engine import long_date
+
 from . import report, run
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]

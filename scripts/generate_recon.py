@@ -1,5 +1,10 @@
 """Generate 6 SYNTHETIC reconciliation cases with ground truth. Deterministic."""
-import json, csv, random, pathlib, datetime as dt
+import csv
+import datetime as dt
+import json
+import pathlib
+import random
+
 random.seed(11)
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data" / "recon_cases"
 SUP = ["Screwfix Direct (SYN)", "Toolstation (SYN)", "Adobe Subscription (SYN)", "BT Business (SYN)"]; CUS = ["Meridian Estates (SYN)", "Calder & Webb (SYN)", "Foxley Homes (SYN)"]

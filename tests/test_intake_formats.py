@@ -1,7 +1,10 @@
 """Intake format validation (src/intake/formats.py), by content only. Part of: make test-intake. No database, no network."""
-import csv, io
-import pytest
+import csv
+import io
+
 import intake_fixtures as X
+import pytest
+
 from intake import formats as F
 from intake.csvsafe import safe_intake_cell
 

@@ -13,7 +13,15 @@ For each page and width it records:
 
 It is evidence, not a gate: the gate on the pages this pass owns is tests/test_public_legal_browser.py. Findings in other sessions' files are
 reported in docs/compliance/ACCESSIBILITY_AUDIT.md, not fixed here."""
-import argparse, itertools, json, pathlib, socket, sys, threading, time
+import argparse
+import itertools
+import json
+import pathlib
+import socket
+import sys
+import threading
+import time
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
 WIDTHS = {"320": {"width": 320, "height": 720}, "390": {"width": 390, "height": 844}, "1280": {"width": 1280, "height": 900}}
@@ -102,7 +110,8 @@ def serve(app):
 
 
 def apps():
-    from public import app as P, business
+    from public import app as P
+    from public import business
     from public.settings import Settings
     base = dict(form_secret=b"a" * 32, pages_burst=100_000, pages_per_minute=1_000_000, per_ip_pilot_per_hour=10_000)
     live = dict(database_url="postgresql://fake.invalid/db", operator_name=business.OPERATOR_NAME, contact_email=business.CONTACT_EMAIL)

@@ -2,11 +2,16 @@
  * no SQL is ever assembled from variable text in src/api, src/mdb or src/intake (the database trusts identity set by the API, so injection must be impossible)
  * the service/owner database credentials are unreachable from the API code, the dashboard and any browser-deliverable asset
  * API responses, logs and settings never contain secrets, tokens, SQL or file-system paths."""
-import ast, pathlib, re, subprocess
-import pytest
+import ast
+import pathlib
+import re
+import subprocess
+
 import mda_support as M
+import pytest
+from test_isolation import A_CLIENT, A_JOB, A_OBJ, TA, TB
+
 from mdb import seed
-from test_isolation import TA, TB, A_CLIENT, A_JOB, A_OBJ
 
 ROOT = M.ROOT
 SCOPES = ("src/api", "src/mdb", "src/intake")

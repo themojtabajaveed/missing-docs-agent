@@ -1,10 +1,15 @@
 """Intake guarantees enforced by the DATABASE, checked as the real runtime roles (src: db/migrations/0005_intake.up.sql). Part of: make test-intake.
 The document state machine, the queue, the per-job file limit, who may touch what, and that staff can no longer create a downloadable file directly."""
-import threading, uuid
-import psycopg2, pytest
-from mdb import seed, session as S
+import threading
+import uuid
+
+import psycopg2
+import pytest
+from test_isolation import A_JOB, B_JOB, NOW, TA, TB, A, db
+
 from intake.worker import INTAKE_WORKER
-from test_isolation import db, TA, TB, A, A_JOB, B_JOB, NOW
+from mdb import seed
+from mdb import session as S
 
 REV, ADM, RO = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), seed.user_id(A, "readonly")
 INS = ("INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256, quarantine_key) "

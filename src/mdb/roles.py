@@ -17,7 +17,9 @@ Passwords come from the environment (MDA_AUTHENTICATOR_PASSWORD, MDA_SERVICE_PAS
   mda_linkdef        NOLOGIN; owns the link functions (resolve, unlock, add upload, status) with narrow column grants
   mda_review         NOLOGIN; owns the extraction review function (corrections and confirmations, checked against the version the reviewer saw)
 None is a superuser, none has BYPASSRLS, none can create roles or databases."""
-import os, sys
+import os
+import sys
+
 import psycopg2
 from psycopg2 import sql
 

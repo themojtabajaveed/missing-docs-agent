@@ -1,12 +1,15 @@
 """The draft and approval tables against the real runtime roles (migration 0009): immutable versions with a database-computed message hash, one
 decision per version bound to exactly that message, exports only of an approved message, and nothing across practices. Part of: make test-approval."""
-import hashlib, json
-import pytest
+import hashlib
+import json
+
 import mda_support as M
-from mdb import seed
-from test_drafts_api import world, fake, approve, draft, EMAIL                                 # noqa: F401 (fixtures)
+import pytest
+from test_drafts_api import EMAIL, approve, draft, fake, world  # noqa: F401 (fixtures)
 from test_extraction_db import superuser
-from test_isolation import db, is_denied, TA, TB, A, B
+from test_isolation import TA, TB, A, B, db, is_denied
+
+from mdb import seed
 
 REV, ADM, RO, B_ADM = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), seed.user_id(A, "readonly"), seed.user_id(B, "admin")
 

@@ -1,6 +1,11 @@
 """Generate the SYNTHETIC client pack. All data is fictional. Every file carries a SYNTHETIC marker.
 Run: python scripts/generate_synthetic.py   (deterministic, seed fixed)"""
-import json, random, csv, pathlib, datetime as dt
+import csv
+import datetime as dt
+import json
+import pathlib
+import random
+
 random.seed(42)
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data" / "synthetic_clients"
 MARK = "*** SYNTHETIC DOCUMENT - FICTIONAL DATA - NOT A REAL TRANSACTION ***"

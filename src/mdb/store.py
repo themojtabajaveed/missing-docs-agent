@@ -2,7 +2,10 @@
 so a request cannot name another tenant's object. LocalObjectStore keeps files under one private directory (0700 dirs, 0600 files, no symlinks anywhere on the path).
 It is the development/pilot-rehearsal backend; a private cloud bucket implementing the same interface replaces it once hosting is decided (ADR-007).
 NOTE: authorization is decided by the database row (RLS) BEFORE the store is touched; the store's own tenant check is a second, independent barrier."""
-import os, pathlib, stat, uuid
+import os
+import pathlib
+import stat
+import uuid
 from typing import Protocol
 
 

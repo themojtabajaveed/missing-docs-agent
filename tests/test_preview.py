@@ -1,17 +1,23 @@
 """Evidence previews: rendered at release time by the worker, in the sandbox, from the RELEASED bytes; served to staff only, audited, never to a client.
 Part of: make test-preview. Real database, real worker, real sandbox (the scanner is the scriptable stand-in, as in test_intake_api.py)."""
-import functools, hashlib, io, json, uuid
-import pytest
-from PIL import Image
+import functools
+import hashlib
+import io
+import json
+import uuid
+
 import intake_fixtures as X
 import mda_support as M
+import pytest
+from PIL import Image
+from test_isolation import A_JOB, TA, TB, A
+
 from intake import sandbox
 from intake.formats import Verdict
 from intake.sandbox import Limits, SandboxError
 from intake.worker import preview_object_id
 from mdb import seed
 from mdb.store import LocalObjectStore
-from test_isolation import TA, TB, A, A_JOB
 
 H = lambda who="reviewer", practice="alder": M.bearer(seed.user_id(practice, who))
 UP = f"/v1/tenants/{TA}/jobs/{A_JOB}/uploads"

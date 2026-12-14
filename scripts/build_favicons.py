@@ -5,11 +5,15 @@ and they smear. These PNGs keep the same shapes, uniformly scaled, at 75% of the
 its counter and the completing square stay apart in a browser tab. Drawn with Pillow from brand.D_BODY and brand.SQUARE (the one curve flattened
 finely), 8x supersampled and area-averaged down: deterministic, no browser. The site never imports this: the PNGs are committed in src/public/static/brand/
 and served from the static registry. tests/test_brand.py redraws them and compares."""
-import pathlib, re, sys
+import pathlib
+import re
+import sys
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-import brand                                                                           # noqa: E402
-from PIL import Image, ImageDraw                                                       # noqa: E402
+from PIL import Image, ImageDraw  # noqa: E402
+
+import brand  # noqa: E402
 
 OUT = ROOT / "src/public/static/brand"
 SIZES = (16, 32)

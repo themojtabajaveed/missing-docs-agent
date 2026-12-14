@@ -5,8 +5,11 @@
 Runs as the internal service role. Exit 0 only if every chain checked is consistent (no gap, no broken link, every event matches its hash); exit 1 and the first bad
 sequence number otherwise. The output ends with each chain's head (newest sequence number and hash): copy those lines somewhere the database administrator cannot
 write (a ticket, a log service, another system). Deleting the NEWEST events leaves a shorter chain that still verifies; only a stored head reveals it."""
-import argparse, sys
+import argparse
+import sys
+
 import psycopg2
+
 from .conn import ConfigError, service_connection_from_env
 from .session import SYSTEM_PRINCIPAL, Identity, transaction
 

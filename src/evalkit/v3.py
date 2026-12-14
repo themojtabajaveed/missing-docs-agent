@@ -6,10 +6,17 @@ three differences that are the point of M4:
   * a document counts as AUTO-ACCEPTED only when that deterministic verification passed (state 'extracted'), never on the model's confidence.
 Runs go to evals/m4/runs. The report records the schema version and prompt hash in use (v4.1: schema 4; see extraction.prompt) and whether the endpoint was the provider's own or a loopback
 test server: python -m extraction.ops approve-config checks all of that before a config can be approved on a run."""
-import json, os, time
-from extraction import prompt as p3, providers as xp, schema as xs, verify as xv
+import json
+import os
+import time
+
+from extraction import prompt as p3
+from extraction import providers as xp
+from extraction import schema as xs
+from extraction import verify as xv
 from extraction.normalise import parse_date
 from requirements import direction
+
 from . import ROOT, inputs, manifest
 
 RUNS = ROOT / "evals" / "m4" / "runs"

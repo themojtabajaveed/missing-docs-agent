@@ -4,7 +4,11 @@ streamed to the daemon, nothing is written to a shared path.
 Fail closed. Only two answers let a file move on: "clean" and "infected". Anything else - no socket, a timeout, an ERROR reply, an unparseable
 reply, or signatures older than the allowed age - raises ScannerUnavailable, the worker retries later, and the file stays quarantined.
 A clean scan means "no known signature matched", not "safe" (R32)."""
-import dataclasses, datetime as dt, re, socket, struct
+import dataclasses
+import datetime as dt
+import re
+import socket
+import struct
 from typing import Protocol
 
 UTC = dt.timezone.utc

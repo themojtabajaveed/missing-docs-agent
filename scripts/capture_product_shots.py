@@ -7,7 +7,13 @@ high-density screens) and writes src/public/static/shots/: the review queue at 1
 (evidence review, a chase draft's checklist source, its proof chain) as WebP, plus manifest.json with each picture's size and description,
 which src/public/pages.py reads. Re-run it after a change to the review screens, the demo dataset or the symbol (src/brand.py), and review the pictures before
 committing them. Nothing leaves the machine; every request to another host is refused."""
-import io, json, pathlib, socket, sys, threading, time
+import io
+import json
+import pathlib
+import socket
+import sys
+import threading
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "src" / "public" / "static" / "shots"
@@ -28,6 +34,7 @@ def main() -> int:
     import uvicorn
     from PIL import Image
     from playwright.sync_api import sync_playwright
+
     from public import app as P
     from public.settings import Settings
     snap = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())

@@ -16,15 +16,27 @@
   retry     environmental failures (scanner, sandbox, store, database) re-queue the job with exponential backoff; after max_attempts the job is dead
             and the upload is needs_attention, visible to staff with its reason, until an operator retries it (python -m intake.ops retry).
 Logs carry ids and reason codes only: never file names or content."""
-import argparse, dataclasses, hashlib, logging, os, socket, sys, threading, time, uuid
+import argparse
+import dataclasses
+import hashlib
+import logging
+import os
+import socket
+import sys
+import threading
+import time
+import uuid
+
 import psycopg2
 from psycopg2 import sql
+
 from mdb.session import Identity, transaction
 from mdb.store import ObjectNotFound, ObjectStore, StoreError, object_key
+
 from . import sandbox
 from .formats import Verdict
-from .scanner import Scanner, ScannerUnavailable
 from .sandbox import SandboxError
+from .scanner import Scanner, ScannerUnavailable
 
 log = logging.getLogger("mda.intake")
 INTAKE_WORKER = uuid.UUID("00000000-0000-4000-8000-000000000002")
@@ -237,6 +249,7 @@ def main(argv=None) -> int:
     MDA_STORE_DIR, MDA_CLAMD_SOCKET, and the key variables the approved model configs name (e.g. GEMINI_API_KEY)."""
     from mdb.conn import ConfigError, service_connection_from_env
     from mdb.store import LocalObjectStore
+
     from .scanner import ClamdScanner
     ap = argparse.ArgumentParser(prog="intake.worker", description=main.__doc__)
     ap.add_argument("--once", action="store_true", help="process the jobs that are due now, then exit")
@@ -252,7 +265,7 @@ def main(argv=None) -> int:
         sandbox.self_test()                                                # a host that cannot sandbox correctly takes no jobs at all
     except (ConfigError, psycopg2.Error, sandbox.SelfTestFailed) as e:
         print(f"REFUSED: {e if not isinstance(e, psycopg2.Error) else type(e).__name__}", file=sys.stderr); return 2
-    from extraction.worker import Worker as ExtractionWorker              # one worker deployment runs intake and extraction (ADR-010)
+    from extraction.worker import Worker as ExtractionWorker  # one worker deployment runs intake and extraction (ADR-010)
     w = Worker(service_connection_from_env, LocalObjectStore(q), LocalObjectStore(s), ClamdScanner(sock))
     x = ExtractionWorker(service_connection_from_env, LocalObjectStore(s))
     counts: dict[str, int] = {}; xcounts: dict[str, int] = {}

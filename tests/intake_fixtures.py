@@ -1,6 +1,13 @@
 """Synthetic intake fixtures, built in code (nothing hostile is committed as a file). Each one names the outcome the intake must reach.
 Used by the format tests, the sandbox tests and the end-to-end intake matrix (artifacts/milestones/M3a/intake_matrix.json)."""
-import gzip, io, pathlib, sys, tarfile, zipfile, zlib
+import gzip
+import io
+import pathlib
+import sys
+import tarfile
+import zipfile
+import zlib
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 EICAR = rb"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"     # the industry-standard harmless antivirus test string

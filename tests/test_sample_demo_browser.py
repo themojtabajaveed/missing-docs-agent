@@ -4,14 +4,21 @@ Proves: the banner reads exactly the agreed sentence; "Upload documents" opens n
 "To try it with your own files, contact us."; Reset puts the demo back to how it started; and over a whole session the browser makes only GET
 requests to this site, stores nothing about the visitor (no cookie, nothing in sessionStorage, and in localStorage only the keyboard-shortcut
 switch) and never reaches another host."""
+import itertools
+import json
+import pathlib
+import socket
+import threading
+import time
+
 import pytest
-from public import pages
-from test_staff_ui_browser import browser, axe, no_sideways                    # noqa: F401 (fixtures)
-from test_handoff_ui_browser import guarded
-from test_upload_page_browser import WIDTHS
-import itertools, json, pathlib, socket, threading, time
 import uvicorn
+from test_handoff_ui_browser import guarded
+from test_staff_ui_browser import axe, browser, no_sideways  # noqa: F401 (fixtures)
+from test_upload_page_browser import WIDTHS
+
 from public import app as P
+from public import pages
 from public.settings import Settings
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

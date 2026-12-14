@@ -4,14 +4,17 @@ A worker crashes before or after the provider took the message; the provider tim
 race for one intent; a document arrives, the contact address changes, the allowlist entry is revoked or sending is switched off between the
 request and the dispatch; webhooks arrive twice, out of order, forged, stale or tampered. In every case: at most one message reaches the provider,
 nothing stale is sent, and the recorded state says what is actually known."""
-import concurrent.futures as cf, time
-import pytest
+import concurrent.futures as cf
+import time
+
 import intake_fixtures as X
-from dispatch.worker import Worker
+import pytest
 from fake_mail_provider import emit
-from test_dispatch import mail, on, allow, approved, intend, SECRET           # noqa: F401 (fixtures)
-from test_drafts_api import world, fake, H, J, EMAIL                          # noqa: F401 (fixtures)
+from test_dispatch import SECRET, allow, approved, intend, mail, on  # noqa: F401 (fixtures)
+from test_drafts_api import EMAIL, H, J, fake, world  # noqa: F401 (fixtures)
 from test_isolation import TA, db
+
+from dispatch.worker import Worker
 from mdb import seed
 
 

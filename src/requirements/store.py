@@ -3,8 +3,10 @@
 Every function takes a cursor already inside a tenant-scoped transaction (row-level security decides what is visible). The inputs are gathered into
 one canonical JSON document; its SHA-256 is the checklist's version. The engine is a pure function of that document, so a stored snapshot with the
 same inputs hash is exactly the current checklist, and any change to any input yields a new version."""
-import datetime as dt, json
+import datetime as dt
+import json
 from decimal import Decimal
+
 from . import engine as E
 from . import template as T
 from .periods import Range

@@ -1,13 +1,19 @@
 """Metric correctness on hand-calculated cases, failure accounting under injected faults, and the run guards (ledger, live, tau).
 Offline: no network, no keys. Run: make eval-metrics-test"""
-import json, pathlib, sys
-import httpx, pytest
+import json
+import pathlib
+import sys
+
+import httpx
+import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from evalkit_support import *            # noqa: F401,F403  (builders)
 import evalkit_support as S
+import providers
+from evalkit_support import *  # noqa: F401,F403  (builders)
+
 from evalkit import ledger, manifest, metrics, runner
 from evalkit.oracle import Oracle
-import providers
 
 
 # ---------------------------------------------------------------- hand-calculated confusion matrices

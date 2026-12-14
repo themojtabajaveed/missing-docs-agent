@@ -3,12 +3,18 @@
 Proves: the header link shows the symbol beside the name and the "Demo" tag, keeps its accessible name, colour and focus ring, and does not
 overflow at 320 px; the symbol renders in #24466B at the master's proportions; the demo rail shows the symbol where the "DD" text was (on wide
 screens; phones hide the rail's mark, as before); nothing is fetched from another host and nothing is stored on the device."""
-import pathlib, socket, threading, time
-import pytest, uvicorn
+import pathlib
+import socket
+import threading
+import time
+
+import pytest
+import uvicorn
+from test_staff_ui_browser import browser  # noqa: F401 (fixture)
+
 import product
 from public import app as P
 from public.settings import from_env
-from test_staff_ui_browser import browser                                    # noqa: F401 (fixture)
 
 SIZES = {320: 720, 390: 844, 1280: 900}
 INK = (0x1C, 0x1B, 0x19)                                                     # the link's colour before and after (public.css --ink)
@@ -47,8 +53,9 @@ def test_the_header_shows_the_symbol_with_the_name_and_keeps_its_name_colour_foc
         rgb = lambda css: tuple(int(v) for v in css[css.index("(") + 1:css.index(")")].split(",")[:3])
         assert rgb(link.evaluate("e => getComputedStyle(e).color")) == INK, "the link's colour is unchanged"
         shot = mark.screenshot()
-        from PIL import Image
         import io
+
+        from PIL import Image
         px = Image.open(io.BytesIO(shot)).convert("RGB")
         w, h = px.size
         assert px.getpixel((w // 8, h // 2)) == (0x24, 0x46, 0x6B), "the D's stem is #24466B"

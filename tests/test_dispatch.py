@@ -1,15 +1,16 @@
 """Send intents through the loopback test transport (M7): off by default, only an approved, still-valid message, only to an allowlisted address,
 one intent per approval, re-checked before dispatch, and recorded exactly as the provider answered. Part of: make test-dispatch.
 No real message can be sent: the only transport refuses anything but a loopback address."""
-import pytest
 import intake_fixtures as X
 import mda_support as M
+import pytest
+from fake_mail_provider import FakeMailProvider, emit
+from test_drafts_api import EMAIL, D, H, J, approve, draft, fake, world  # noqa: F401 (fixtures)
+from test_isolation import TA, TB, A
+
 from dispatch import transport as T
 from dispatch.worker import Worker
-from fake_mail_provider import FakeMailProvider, emit
 from mdb import seed
-from test_drafts_api import world, fake, draft, approve, EMAIL, H, J, D          # noqa: F401 (fixtures)
-from test_isolation import TA, TB, A
 
 SECRET = "test-webhook-secret-not-real"
 

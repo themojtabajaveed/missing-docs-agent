@@ -7,15 +7,23 @@ Each test states the behaviour the product SHOULD have. It is marked strict xfai
 No production code was changed to write these tests. They write nothing into the repository checkout (pipeline output goes to tmp_path).
 Run: python -m pytest tests/test_known_gaps.py -rx
 """
-import json, pathlib, re, shutil, sys
+import json
+import pathlib
+import re
+import shutil
+import sys
+
 import pytest
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 for sub in ("", "checklist", "chase", "extract"):
     sys.path.insert(0, str(ROOT / "src" / sub) if sub else str(ROOT / "src"))
-import chase, pipeline, providers
+import providers
 from prompt import DOC_TYPES
+
+import chase
+import pipeline
 
 known_gap = lambda risk, why: pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"{risk}: {why}")
 

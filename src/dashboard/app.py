@@ -1,10 +1,15 @@
 """Streamlit board. Run: streamlit run src/dashboard/app.py
 Shows each client's checklist (complete / missing / unclear) and the chase draft. Approve button records approval only; it never sends."""
-import json, pathlib, sys
+import json
+import pathlib
+import sys
+
 import streamlit as st
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 for sub in ("", "chase", "checklist", "extract"): sys.path.insert(0, str(ROOT / "src" / sub))
-import pipeline, chase
+import chase
+import pipeline
 import product
 
 st.set_page_config(page_title=product.NAME, layout="wide")

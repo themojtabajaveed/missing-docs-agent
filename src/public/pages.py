@@ -4,9 +4,13 @@ deliberately modest: the product is a demo on a fixed fictional dataset; it is n
 
 The product pictures on the landing page are real screenshots of the demo screens (scripts/capture_product_shots.py), not mock-ups; their
 sizes and descriptions come from static/shots/manifest.json. The product's name comes from product.NAME, read at render time."""
-import json, pathlib
+import json
+import pathlib
 from html import escape as e
-import brand, product
+
+import brand
+import product
+
 from . import business
 
 NOTICE_VERSION = business.LEGAL_VERSION                    # the privacy notice's version, stored with each pilot request

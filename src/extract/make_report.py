@@ -1,6 +1,8 @@
 """Turn evals/report_*.json into a readable Markdown report (evals/REPORT.md) for the case study.
 Rule: reports from the non-AI baseline are labelled BASELINE and never presented as AI accuracy."""
-import json, pathlib
+import json
+import pathlib
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 rows = [json.loads(p.read_text()) for p in sorted((ROOT / "evals").glob("report_*.json"))]
 pct = lambda x: "n/a" if x is None else f"{x*100:.0f}%"

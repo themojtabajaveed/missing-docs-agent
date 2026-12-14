@@ -8,16 +8,24 @@ draft out. Every step that decides anything is the product's own, unchanged:
   requirements.engine.evaluate                        the checklist: complete, missing or needs a person, with reasons
   drafts.compose.compose                              the chase draft, from the missing items only
 The practice policy is the product's default: a person accepts every document; nothing is accepted automatically."""
-import dataclasses, datetime as dt, hashlib, json, pathlib, re
+import dataclasses
+import datetime as dt
+import hashlib
+import json
+import pathlib
+import re
 from decimal import Decimal
+
 import yaml
+
+from drafts import compose as C
 from extraction import schema, verify
 from intake import sandbox
 from intake.formats import REASONS
 from requirements import engine as E
 from requirements import template as T
 from requirements.periods import Range
-from drafts import compose as C
+
 from . import guard, reader
 
 SAFE_DOMAIN = re.compile(r"@[a-z0-9.-]+\.(example|test|invalid)$|@example\.(com|org|net)$", re.I)   # reserved names: no real mailbox

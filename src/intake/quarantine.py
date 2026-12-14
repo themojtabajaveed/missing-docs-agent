@@ -2,6 +2,7 @@
 Only the intake worker opens quarantined bytes, and only to scan them and hand them to the sandbox (tests/test_static_guards.py enforces both)."""
 import uuid
 from collections.abc import Callable
+
 from mdb.store import ObjectStore
 
 

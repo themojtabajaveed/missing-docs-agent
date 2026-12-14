@@ -10,8 +10,11 @@ A field is VERIFIED only if all hold:
   statement periods: start not after end (period_reversed).
 Anything else is NEEDS_REVIEW with its flags; a null field is ABSENT. doc_type is the model's classification: recorded, not verified here
 (accepting a document against a requirement is M5, by a human or a reviewed deterministic policy)."""
-import dataclasses, datetime as dt, re
+import dataclasses
+import datetime as dt
+import re
 from decimal import Decimal
+
 from .normalise import amounts_in, parse_date, parse_money, squash
 from .prompt import FIELDS
 from .schema import Reply

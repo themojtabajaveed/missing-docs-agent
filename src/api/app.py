@@ -1,32 +1,69 @@
 """FastAPI application. Authorization is enforced twice: the checks here give clear 401/403/404 answers, and row-level security in the
 database independently refuses anything the checks might miss. Cross-tenant identifiers answer 404 (the same as 'does not exist')."""
-import contextlib, datetime as dt, hashlib, json, logging, secrets, time, uuid
+import contextlib
+import datetime as dt
+import hashlib
+import hmac
+import json
+import logging
+import os
+import secrets
+import time
+import uuid
 from decimal import Decimal
-import psycopg2, psycopg2.errors
-from psycopg2 import sql
+
+import psycopg2
+import psycopg2.errors
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from mdb.store import ObjectNotFound, ObjectStore
-from intake.quarantine import QuarantineWriter
-from intake.messages import present_upload
+from psycopg2 import sql
+
 import product
+from dispatch import transport as sending
+from drafts import compose as drafting
+from drafts import handoff as handing
+from intake.messages import present_upload
+from intake.quarantine import QuarantineWriter
+from mdb.store import ObjectNotFound, ObjectStore
+from requirements import engine as req_engine
+from requirements import store as req_store
+from requirements import template as req_template
+
+from . import client_pages, export, review_pages, staff_pages
+from . import queue as queue_rules
 from .auth import AuthError, Principal, TokenVerifier
 from .config import Settings
 from .db import Database, SessionRejected
-from . import export
 from .export import attachment_header, clean_content_type, clean_filename, to_csv
-from .schemas import (AliasBody, ChecklistAssign, ChecklistPolicyBody, ClientCreate, ClientPatch, DecisionBody, FactBody, JobCreate, JobPatch, LinkBody, LinkCreate,
-                      ManualItemBody, PolicyBody, ReviewBody, TemplateBody, DraftCreate, DraftEdit, ApprovalBody, RejectBody, SendIntentBody, AllowlistBody,
-                      ApprovalPolicyBody, HandoffBody, SendReportBody)
-from dispatch import transport as sending
-import hmac, os
-from drafts import compose as drafting, handoff as handing
-from requirements import engine as req_engine, store as req_store, template as req_template
-from . import client_pages, staff_pages, review_pages
-from . import queue as queue_rules
+from .schemas import (
+    AliasBody,
+    AllowlistBody,
+    ApprovalBody,
+    ApprovalPolicyBody,
+    ChecklistAssign,
+    ChecklistPolicyBody,
+    ClientCreate,
+    ClientPatch,
+    DecisionBody,
+    DraftCreate,
+    DraftEdit,
+    FactBody,
+    HandoffBody,
+    JobCreate,
+    JobPatch,
+    LinkBody,
+    LinkCreate,
+    ManualItemBody,
+    PolicyBody,
+    RejectBody,
+    ReviewBody,
+    SendIntentBody,
+    SendReportBody,
+    TemplateBody,
+)
 
 log = logging.getLogger("mda.api")
 RANK = {"read_only": 0, "reviewer": 1, "admin": 2}
@@ -1301,9 +1338,11 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
 
 def app_from_env():
     """Entry point for `uvicorn --factory api.app:app_from_env`. Fails at startup, loudly, on any configuration problem."""
-    from .auth import HttpJwks, StaticJwks
-    from mdb.store import LocalObjectStore
     import httpx
+
+    from mdb.store import LocalObjectStore
+
+    from .auth import HttpJwks, StaticJwks
     s = Settings.from_env()
     jwks = StaticJwks.from_file(s.jwks_file) if s.jwks_file else HttpJwks(s.jwks_url, httpx.Client())
     return create_app(s, TokenVerifier(jwks, s.jwt_issuer, s.jwt_audience), Database(s), LocalObjectStore(s.store_dir), QuarantineWriter(LocalObjectStore(s.quarantine_dir)))

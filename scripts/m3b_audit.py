@@ -2,7 +2,20 @@
 (real CLIs, a real API server process started WITHOUT an access log, a real clamd, a client and staff over real HTTP), mutation-based negative check,
 verify. Subcommands: lifecycle | negative-check | verify. Offline: a private PostgreSQL on a unix socket, clamd on a unix socket, the API on 127.0.0.1.
 Every link token and access code is replaced by <token>/<code> in the transcript; verify checks that none survived."""
-import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -30,6 +43,7 @@ def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
     from clamav_support import Clamd
+
     from mdb import seed
     from mdb.pgharness import Cluster
     out, failures, steps, secrets_seen = [], [], [0], []

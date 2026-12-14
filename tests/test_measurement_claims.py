@@ -25,7 +25,12 @@ A historical-record block in Markdown:
     ...
     <!-- /historical-record -->
 """
-import hashlib, json, pathlib, re, subprocess
+import hashlib
+import json
+import pathlib
+import re
+import subprocess
+
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

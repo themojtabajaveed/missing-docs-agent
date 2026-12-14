@@ -8,11 +8,19 @@ transport with the intent id as the idempotency key, and it records what happene
   dispatching -> (lease expired: a worker died) -> reconcile first, exactly like unknown: a crash after acceptance never sends twice
   anything stale before dispatch -> cancelled (reason), never sent
 Run: python -m dispatch.worker [--once]  (connects as the internal service; MDA_SEND_MODE must be 'fake')."""
-import argparse, logging, os, random, socket, sys, time
+import argparse
+import logging
+import os
+import random
+import socket
+import sys
+import time
 import uuid
-from mdb.session import Identity, transaction
+
 from drafts import compose as drafting
+from mdb.session import Identity, transaction
 from requirements import store as req_store
+
 from . import transport as T
 
 log = logging.getLogger("mda.dispatch")

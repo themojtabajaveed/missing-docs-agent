@@ -1,9 +1,17 @@
 """Client upload links enforced by the DATABASE (db/migrations/0006_links_previews.up.sql), checked as the real roles. Part of: make test-links.
 A client request runs as mda_link, which holds no table privilege at all: everything goes through the link functions."""
-import datetime as dt, hashlib, secrets, threading, time, uuid
-import psycopg2, pytest
+import datetime as dt
+import hashlib
+import secrets
+import threading
+import time
+import uuid
+
+import psycopg2
+import pytest
+from test_isolation import A_JOB, NOW, TA, TB, A, db
+
 from mdb import seed
-from test_isolation import db, TA, TB, A, A_JOB, NOW
 
 REV, ADM, RO = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), seed.user_id(A, "readonly")
 LINK_PRINCIPAL = "00000000-0000-4000-8000-000000000003"
@@ -78,6 +86,7 @@ def test_a_link_may_allow_at_most_the_jobs_remaining_capacity(env):
 
 def test_links_cannot_be_created_on_production(cluster, workdir):
     import mda_support as M
+
     from mdb import session as S
     p = M.build_database(cluster, "prodlinks", workdir / "prodlinks", environment="production", do_seed=False)
     tid, cid, jid = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()

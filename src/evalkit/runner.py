@@ -1,9 +1,21 @@
 """Runner: hand every manifest document to a provider, record exactly what happened to each one, then score from that record.
 Nothing is skipped silently: unsupported inputs, provider limits, timeouts, HTTP errors, malformed JSON and schema violations each become a row with a reason.
 A run directory is written once and never overwritten: raw.jsonl (per-document record), run.json (what was run), report.json / report.md (scores)."""
-import datetime as dt, hashlib, json, os, pathlib, platform, re, subprocess, sys, time
+import datetime as dt
+import hashlib
+import json
+import os
+import pathlib
+import platform
+import re
+import subprocess
+import sys
+import time
+
+import prompt
+import providers
+
 from . import ROOT, inputs, ledger, manifest, metrics
-import prompt, providers
 
 RUNS = ROOT / "evals" / "m1" / "runs"
 THRESHOLDS = ROOT / "evals" / "m1" / "thresholds.json"

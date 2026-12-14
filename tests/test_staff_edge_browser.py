@@ -4,9 +4,9 @@ unbroken names at 390 px, and previews that give back their memory. Failures are
 leaves the machine. Each of these failed on main before the fix (see the PR); the M6 suite (test_staff_ui_browser.py) still passes.
 Not covered: the export link's release after 60 seconds (a timer; the download itself is covered by the M6 export test)."""
 import httpx
-from test_staff_ui_browser import ui, browser, axe, no_sideways, H, CID, signin, open_job          # noqa: F401 (fixtures)
-from test_upload_page_browser import WIDTHS
 from test_isolation import TA
+from test_staff_ui_browser import CID, H, axe, browser, no_sideways, open_job, signin, ui  # noqa: F401 (fixtures)
+from test_upload_page_browser import WIDTHS
 
 UNAUTHORIZED = '{"error":"unauthorized"}'
 HTTP = httpx.Client(trust_env=False, timeout=30)                            # loopback only: no proxy from the environment

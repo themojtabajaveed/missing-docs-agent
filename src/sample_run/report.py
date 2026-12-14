@@ -3,9 +3,13 @@
 
 The banner BANNER is shown at the top and the bottom of the report and, when printed, at the top of every page. The chase draft is marked
 DRAFT and NOT SENT wherever it appears; this kit has no way to send it."""
-import base64, pathlib, re
+import base64
+import pathlib
+import re
 from html import escape as e
-import brand, product
+
+import brand
+import product
 from intake.formats import REASONS
 from requirements.engine import ENGINE_VERSION, PROBLEM_TEXT, long_date
 

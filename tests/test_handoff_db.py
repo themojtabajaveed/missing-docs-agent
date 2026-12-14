@@ -3,10 +3,11 @@ approved message exactly, one approval is never both handed off and sent by the 
 once, four-eyes is enforced by the database, nothing is rewritten, and a colleague's role and name are readable only inside the caller's own
 practice. Part of: make test-handoff."""
 import pytest
-from mdb import seed
-from test_drafts_api import world, fake, draft, approve, H, D, EMAIL                  # noqa: F401 (fixtures)
+from test_drafts_api import EMAIL, D, H, approve, draft, fake, world  # noqa: F401 (fixtures)
 from test_extraction_db import superuser
-from test_isolation import db, is_denied, TA, TB, A, B
+from test_isolation import TA, TB, A, B, db, is_denied
+
+from mdb import seed
 
 REV, ADM, RO, B_ADM = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), seed.user_id(A, "readonly"), seed.user_id(B, "admin")
 HO = "INSERT INTO mda.draft_handoffs (tenant_id, job_id, draft_id, decision_id, kind, message_sha256) VALUES (%s, %s, %s, %s, %s, %s)"

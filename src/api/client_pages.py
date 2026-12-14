@@ -7,16 +7,27 @@ sandbox, state machine) like any other upload. The page is plain server-rendered
 Limits, enforced while the body streams in (never after buffering it): 20 MB per file, 10 files and 100 MB per request, bounded multipart headers.
 Each file is handled on its own as soon as it has arrived, so one bad file does not lose the others. The page reveals the practice name and the period
 only (founder decision): no client name, no job title. Unknown, expired and revoked links get the same page. Logs carry the route template, not the token."""
-import base64, datetime as dt, hashlib, logging, pathlib, re, secrets, uuid
+import base64
+import datetime as dt
+import hashlib
+import logging
+import pathlib
+import re
+import secrets
+import uuid
 from typing import TypedDict
 from urllib.parse import parse_qs
-import psycopg2, psycopg2.errors
+
+import psycopg2
+import psycopg2.errors
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from python_multipart.multipart import MultipartParser, parse_options_header
+
 from intake.messages import message
+
 from .export import clean_content_type, clean_filename
 
 log = logging.getLogger("mda.client")

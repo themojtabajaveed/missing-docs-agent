@@ -1,6 +1,11 @@
-import sys, os, pathlib, json
+import json
+import os
+import pathlib
+import sys
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src" / "extract"))
 import providers
+
 
 def test_gemini_sends_inline_image(monkeypatch=None):
     os.environ["GEMINI_API_KEY"] = "test"; sent = {}

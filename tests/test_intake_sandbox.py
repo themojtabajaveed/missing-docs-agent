@@ -1,9 +1,15 @@
 """Parser isolation (src/intake/sandbox.py) against stand-ins for a hostile parser (tests/sandbox_probes.py). Part of: make test-intake.
 Every fixture is also run through the real sandbox and must reach the same verdict as in-process."""
-import json, os, pathlib, tempfile
-import pytest
+import json
+import os
+import pathlib
+import tempfile
+
 import intake_fixtures as X
-from intake import formats as F, sandbox
+import pytest
+
+from intake import formats as F
+from intake import sandbox
 from intake.sandbox import Limits, SandboxError
 
 PROBES = str(pathlib.Path(__file__).resolve().parent)
@@ -77,7 +83,9 @@ def test_deployments_require_network_isolation_by_default():
 def test_a_parser_that_cannot_drop_root_refuses_to_run():
     """Inside a user namespace 'root' cannot give up its groups: the child must refuse (isolation unavailable), never parse as root.
     `unshare -r` makes any caller namespace-root, so this runs the same whoever runs the tests."""
-    import shutil, subprocess, sys
+    import shutil
+    import subprocess
+    import sys
     assert shutil.which("unshare"), "util-linux unshare is required for this test"
     code = ("import sys; sys.path.insert(0, %r); from intake import sandbox; import intake_fixtures as X\n"
             "try: sandbox.inspect(X.mini_pdf()); print('PARSED')\n"
@@ -93,7 +101,9 @@ def test_the_worker_self_test_passes_here_and_fails_on_a_host_that_cannot_sandbo
 
 def test_the_parser_needs_no_read_access_to_the_code_after_dropping_root(tmp_path):
     """The code and the virtualenv can be private (0700): the child loads what it needs before it drops to nobody, and still gets the right verdicts."""
-    import shutil, subprocess, sys
+    import shutil
+    import subprocess
+    import sys
     private = tmp_path / "private"; private.mkdir(mode=0o700)
     shutil.copytree(sandbox.SRC / "intake", private / "src" / "intake", ignore=shutil.ignore_patterns("__pycache__"))
     code = ("import sys; sys.path.insert(0, %r); from intake import sandbox; print(sandbox.self_test())") % str(private / "src")

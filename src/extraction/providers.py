@@ -13,7 +13,15 @@ Outcomes:
   malformed_response    HTTP 200 without the expected envelope (or a blocked/empty candidate)
   model_mismatch        the provider reports serving a different model than the pinned one: the reply is not used
 Keys come from the environment variable named by the config and travel in a header, never in a URL, a log or an attempt record."""
-import base64, dataclasses, email.utils, json, os, re, time, urllib.parse
+import base64
+import dataclasses
+import email.utils
+import json
+import os
+import re
+import time
+import urllib.parse
+
 import httpx
 
 OFFICIAL = {"gemini": "https://generativelanguage.googleapis.com/v1beta", "groq": "https://api.groq.com/openai/v1", "openai": "https://api.openai.com/v1"}

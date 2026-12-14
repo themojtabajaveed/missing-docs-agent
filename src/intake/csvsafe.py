@@ -1,5 +1,6 @@
 """Spreadsheet formula-injection neutralisation, shared by the CSV export (src/api/export.py) and CSV intake (src/intake/formats.py)."""
-import re, unicodedata
+import re
+import unicodedata
 
 _TRIGGERS = ("=", "+", "-", "@", "\t", "\r", "\n")
 

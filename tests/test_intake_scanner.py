@@ -1,7 +1,11 @@
 """The ClamAV client's fail-closed behaviour, against fake daemons on a unix socket (no ClamAV needed). Part of: make test-intake.
 Detection itself is tested against the real clamd in tests/test_scanner_clamav.py (make test-scanner)."""
-import datetime as dt, socket, threading
+import datetime as dt
+import socket
+import threading
+
 import pytest
+
 from intake.scanner import ClamdScanner, ScannerUnavailable
 
 UTC = dt.timezone.utc

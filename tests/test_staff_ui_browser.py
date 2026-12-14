@@ -6,16 +6,26 @@ every control is reachable by keyboard with a visible focus ring; states are wri
 and export it; a hostile file name is shown as text and the CSP blocks inline script; the sign-in token leaves the address bar; there is no send
 control anywhere. Screenshots and axe results go to MDA_BROWSER_OUT when set (make test-ui points it at artifacts/milestones/M6/browser/).
 Not covered here (a human acceptance step): a manual screen-reader spot check."""
-import json, os, pathlib, re, socket, threading, time
-import pytest, uvicorn
+import json
+import os
+import pathlib
+import re
+import socket
+import threading
+import time
+
 import intake_fixtures as X
 import mda_support as M
+import pytest
+import uvicorn
 from fake_provider import FakeProvider
-from mdb import seed
 from test_checklist_db import publish
-from test_extraction_worker import approve as approve_config, policy
+from test_extraction_worker import approve as approve_config
+from test_extraction_worker import policy
 from test_isolation import TA, A
-from test_upload_page_browser import axe_source, WIDTHS
+from test_upload_page_browser import WIDTHS, axe_source
+
+from mdb import seed
 
 OUT = pathlib.Path(os.environ["MDA_BROWSER_OUT"]) if os.environ.get("MDA_BROWSER_OUT") else None
 AXE = []

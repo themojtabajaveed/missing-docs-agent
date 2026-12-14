@@ -2,7 +2,20 @@
 clamd, the real worker deployment, a fake provider in its own process on a loopback socket), mutation-based negative check, verify.
 Subcommands: lifecycle | negative-check | verify. Offline: no key, no network, no model. The fake provider is NOT a model: nothing here measures
 extraction quality (that is a live run on dev_v1 with SCHEMA=v3, made by the founder with their own key)."""
-import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -29,6 +42,7 @@ def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
     from clamav_support import Clamd
+
     from mdb import seed
     from mdb.pgharness import Cluster
     out, failures, steps = [], [], [0]

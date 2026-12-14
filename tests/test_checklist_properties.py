@@ -9,11 +9,20 @@ person thought of. Run: make test-checklist-properties.
   5. Unknown stays unclear: an unanswered question or an unaccepted period shape never yields complete.
   6. A rule change: decisions and links recorded on another definition of an item count for nothing.
   7. Order of documents, links and decisions in the input does not matter; the same input gives the same output."""
-import copy, dataclasses, datetime as dt, random
-from hypothesis import HealthCheck, given, settings, strategies as st
-from requirements import engine as E, names, periods as P, template as T
+import copy
+import dataclasses
+import datetime as dt
+import random
+
+from checklist_support import CLIENT, SA, VAT
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
+
+from requirements import engine as E
+from requirements import names
+from requirements import periods as P
+from requirements import template as T
 from requirements.periods import Range
-from checklist_support import CLIENT, VAT, SA
 
 D = dt.date
 SET = settings(max_examples=400, deadline=None, suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large])

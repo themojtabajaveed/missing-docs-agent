@@ -10,8 +10,15 @@ Each job is run in five configurations:
 The GATE (brief M5; decision 11) is evaluated on the two reviewed configurations: precision and recall of 'missing' at least 0.95 and zero false
 completes. A false complete is any item the engine calls complete whose expected label is not 'present', or that rests on a document that is not
 valid evidence for it. It is also counted, and shown, for every other configuration."""
-import argparse, datetime as dt, hashlib, json, pathlib, sys
-from . import engine as E, template as T
+import argparse
+import datetime as dt
+import hashlib
+import json
+import pathlib
+import sys
+
+from . import engine as E
+from . import template as T
 from .periods import Range
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]

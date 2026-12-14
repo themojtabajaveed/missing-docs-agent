@@ -1,8 +1,11 @@
 """Eval manifests: every document with sha256, size, sniffed MIME, modality, labels, period and review status.
 A manifest is the unit of reproducibility: a run is 'on manifest X' only if X's content hash matches and every file matches its recorded hash."""
-import datetime as dt, hashlib, json, pathlib
-from . import ROOT
-from . import inputs
+import datetime as dt
+import hashlib
+import json
+import pathlib
+
+from . import ROOT, inputs
 
 SPLITS = ("regression", "dev", "heldout")
 OUTCOMES = ("extract", "unsupported")

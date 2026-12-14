@@ -2,10 +2,12 @@
 the HARNESS (what is sent, how it is scored, what the report records), never a model: the fake is not a model and its scores mean nothing.
 Part of: make test-extraction."""
 import json
+
 import pytest
+from fake_provider import FakeProvider
+
 from evalkit import cli, ledger, metrics, runner, v3
 from extraction import ops, prompt
-from fake_provider import FakeProvider
 
 
 @pytest.fixture

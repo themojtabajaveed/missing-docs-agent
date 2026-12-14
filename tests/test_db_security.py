@@ -1,12 +1,17 @@
 """Database-level guarantees checked against the real runtime roles. Part of: make test-isolation
 (structure of the roles and policies, deployment separation, actor recording, audit content, revocation and MFA enforced by the database itself)."""
-import datetime as dt, uuid
-import psycopg2, pytest
+import datetime as dt
+import uuid
+
 import mda_support as M
-from mdb import seed, session as S
-from mdb.store import LocalObjectStore
+import psycopg2
+import pytest
+from test_isolation import A_CLIENT, A_JOB, B_CLIENT, NOW, TA, TB, A, B, db, snapshot
+
 from intake.worker import INTAKE_WORKER
-from test_isolation import db, snapshot, TA, TB, A, B, A_CLIENT, B_CLIENT, A_JOB, NOW
+from mdb import seed
+from mdb import session as S
+from mdb.store import LocalObjectStore
 
 ALL_ROLES = ("mda_owner", "mda_authenticator", "mda_authenticated", "mda_anon", "mda_service", "mda_policy", "mda_audit", "mda_queue", "mda_link", "mda_linkdef")
 RUNTIME = ("mda_authenticator", "mda_authenticated", "mda_anon", "mda_service")

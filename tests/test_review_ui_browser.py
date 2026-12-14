@@ -7,18 +7,23 @@ checklist version and item; Open in Gmail stays disabled until this exact messag
 after an edit; the proof chain shows the full fingerprint and says that opening is not sending; a read-only member is offered no decision; a
 hostile file name is text and the CSP blocks inline script; no request leaves this machine (fonts included); axe-core finds no serious or critical
 violation. Screenshots and axe results go to MDA_BROWSER_OUT (make test-review-ui points it at artifacts/milestones/M9/browser/)."""
-import csv, io, pathlib, re
-import pytest
+import csv
+import io
+import pathlib
+import re
+
 import intake_fixtures as X
 import mda_support as M
+import pytest
 from fake_provider import FakeProvider
-from mdb import seed
-import product
-from test_staff_ui_browser import ui, browser, axe, no_sideways, H, CID, HOSTILE          # noqa: F401 (fixtures)
-from test_handoff_ui_browser import guarded
 from test_handoff_links import decode_gmail
-from test_upload_page_browser import WIDTHS
+from test_handoff_ui_browser import guarded
 from test_isolation import TA, A
+from test_staff_ui_browser import CID, HOSTILE, H, axe, browser, no_sideways, ui  # noqa: F401 (fixtures)
+from test_upload_page_browser import WIDTHS
+
+import product
+from mdb import seed
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PROOF = "Opening Gmail is not proof of sending. Reported sent is an explicit user report, not a delivery receipt."

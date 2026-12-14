@@ -12,12 +12,20 @@ It refuses unless the pack, the prompt and the demo code are committed and uncha
 with. The key comes from GEMINI_API_KEY in the environment (in a cloud session the egress proxy injects it); it is never written anywhere.
 
 Exit codes: 0 recorded; 2 refused before any call; 1 something else failed (the attempt line stays: the one attempt was used)."""
-import argparse, datetime as dt, json, os, pathlib, subprocess, sys, time
+import argparse
+import datetime as dt
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
-from extraction import prompt, providers                                   # noqa: E402
-from sample_run import firm_demo as F, run                                 # noqa: E402
+from extraction import prompt, providers  # noqa: E402
+from sample_run import firm_demo as F  # noqa: E402
+from sample_run import run
 
 COMMITTED = ["artifacts/firm_demo/pack", "src/extraction/prompt.py", "src/extraction/providers.py", "src/sample_run", "scripts/record_firm_demo.py",
              "scripts/build_firm_demo_pack.py"]

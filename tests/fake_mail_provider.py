@@ -8,7 +8,15 @@ sends nothing anywhere: messages are kept in memory.
 
 A test scripts the next answers with `script`: ("status", code[, headers]), ("accept_then_drop",) = accept and record the message, then close the
 connection without an answer (a timeout after acceptance), ("drop",) = close without accepting, ("sleep", s)."""
-import hashlib, hmac, http.server, json, socket, threading, time, uuid
+import hashlib
+import hmac
+import http.server
+import json
+import socket
+import threading
+import time
+import uuid
+
 import httpx
 
 

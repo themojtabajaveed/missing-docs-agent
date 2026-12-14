@@ -20,7 +20,13 @@ What the pack holds on purpose:
   - a Word file the intake checks refuse, and a photo of cinema tickets (not a business document)
 The answer key (answer_key.json) is what each document shows by construction, in the measured test set's label conventions
 (docs/EVAL_LABELLING.md): on a purchase the counterparty is the supplier, on a sales invoice it is the customer billed, on a statement the bank."""
-import io, json, pathlib, random, sys, zipfile
+import io
+import json
+import pathlib
+import random
+import sys
+import zipfile
+
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader

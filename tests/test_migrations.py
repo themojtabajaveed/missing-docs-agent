@@ -1,10 +1,17 @@
 """Migration runner and schema lifecycle against a real PostgreSQL. Run: make migrate-test
 Covers: upgrade, idempotence, failed-migration atomicity, drift, database-ahead-of-code, concurrent runners, rollback + forward recovery on
 disposable data, destructive-down guard, production guard, provisioning refusals."""
-import itertools, pathlib, shutil, threading
-import psycopg2, pytest
+import itertools
+import pathlib
+import shutil
+import threading
+
 import mda_support as M
-from mdb import migrate, roles, seed, session as S
+import psycopg2
+import pytest
+
+from mdb import migrate, roles, seed
+from mdb import session as S
 from mdb.migrate import MigrationError, Migrator, load_migrations
 from mdb.store import LocalObjectStore
 

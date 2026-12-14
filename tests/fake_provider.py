@@ -13,7 +13,14 @@ A test can script the next answers (`FakeProvider.script`) with:
   ("truncate",)                           send half a JSON body and close
 Every request is kept in `requests` (path, headers without the key value, parsed body) for assertions.
 Run standalone:  python tests/fake_provider.py --port 0   (prints the port; script with --script JSON)."""
-import argparse, http.server, json, re, socket, sys, threading, time
+import argparse
+import http.server
+import json
+import re
+import socket
+import sys
+import threading
+import time
 
 MODEL_IN_PATH = re.compile(r"/models/([^:/]+):generateContent$")
 

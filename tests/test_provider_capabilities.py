@@ -1,6 +1,10 @@
 """M1 provider capability and usage accounting: which providers may be handed a PDF or image, and that refusals are loud, not silent. Offline."""
-import json, pathlib, sys
+import json
+import pathlib
+import sys
+
 import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src" / "extract"))
 import providers
 from providers import FallbackChain, OpenAICompat, Provider, ProviderUnavailable

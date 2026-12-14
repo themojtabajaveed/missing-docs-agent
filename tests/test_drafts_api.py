@@ -1,16 +1,22 @@
 """Chase drafts and approval over HTTP (M6): drafts are built only from the checklist's missing items, every edit is a new version, an approval binds
 the exact message, recipient and checklist version, and it goes stale on any edit, document arrival, contact change, rule change or role loss. Export
 is the only way out, and nothing is sent. Part of: make test-approval."""
-import concurrent.futures as cf, copy, json, re
-import pytest
+import concurrent.futures as cf
+import copy
+import json
+import re
+
 import intake_fixtures as X
 import mda_support as M
+import pytest
 from fake_provider import FakeProvider
+from test_checklist_db import publish
+from test_extraction_worker import approve as approve_config
+from test_extraction_worker import policy
+from test_isolation import TA, TB, A, B, db
+
 from mdb import seed
 from requirements import template as T
-from test_checklist_db import publish
-from test_extraction_worker import approve as approve_config, policy
-from test_isolation import TA, TB, A, B, db
 
 H = lambda who="reviewer", practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)
 CID = seed.client_id(A, seed.CLIENTS[0][1])
@@ -228,7 +234,8 @@ def test_drafts_never_carry_document_text(env, fake, world):
 def test_there_is_no_real_send_path_at_all(env, world, monkeypatch):
     """Review-only by default (M6, M7): the only route that queues a message refuses while sending is off, the only transport talks to a loopback
     address, and no part of the app imports a mail or messaging library."""
-    import ast, pathlib
+    import ast
+    import pathlib
     api, jid, c = world
     monkeypatch.delenv("MDA_SEND_MODE", raising=False)
     d = draft(api, jid); assert approve(api, d).status_code == 201

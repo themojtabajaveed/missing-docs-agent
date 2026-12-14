@@ -7,9 +7,17 @@
   list-configs     every config, approved or retired, with its evidence
   retire-config    retire one (final; tenants' policies stop using it at once)
   health           the extraction queue: counts per state, the oldest due job, expired leases (no names, no content)"""
-import argparse, hashlib, json, pathlib, sys, uuid
+import argparse
+import hashlib
+import json
+import pathlib
+import sys
+import uuid
+
 import psycopg2
+
 from mdb.session import SYSTEM_PRINCIPAL, Identity, transaction
+
 from . import prompt
 
 

@@ -1,10 +1,17 @@
 """Datasets, manifests, input pre-flight and output schema. Offline. Run: make eval-metrics-test"""
-import copy, json, pathlib, shutil, sys
+import copy
+import json
+import pathlib
+import shutil
+import sys
+
 import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 import evalkit_support as S
-from evalkit import inputs, manifest, schema
 import generate_eval_sets as G
+
+from evalkit import inputs, manifest, schema
 
 ROOT = S.ROOT
 NAMES = ("regression_v1", "dev_v1", "heldout_v1")

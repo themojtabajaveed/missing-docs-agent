@@ -7,9 +7,16 @@ Guarantees (each one has a test in tests/test_migrations.py):
   * the database may not be ahead of the code, files may not have gaps, every up has a down
   * DOWN is destructive: it needs confirm=True and is refused on a production deployment (recover by restoring a backup)
 Everything runs as mda_owner (SET ROLE), so objects are owned by the migration owner and never by the connecting superuser."""
-import dataclasses, hashlib, pathlib, re, sys
-import psycopg2, psycopg2.extensions
+import dataclasses
+import hashlib
+import pathlib
+import re
+import sys
+
+import psycopg2
+import psycopg2.extensions
 from psycopg2 import sql
+
 from . import MIGRATIONS_DIR
 
 LOCK_KEY = 7_204_1999      # arbitrary constant: pg_advisory_lock(LOCK_KEY)
@@ -166,6 +173,7 @@ class Migrator:
 def main(argv=None) -> int:
     """python -m mdb.migrate status | up [--to N] | down --to N --confirm-destroy | declare-environment demo|staging|production   (connection: MDA_DB_HOST/PORT/NAME, MDA_ADMIN_USER/PASSWORD)"""
     import argparse
+
     from .conn import admin_connection_from_env
     ap = argparse.ArgumentParser(prog="mdb.migrate", description=main.__doc__)
     ap.add_argument("command", choices=["status", "up", "down", "declare-environment"])

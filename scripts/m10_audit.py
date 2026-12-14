@@ -6,11 +6,26 @@
                   then purge. Synthetic data; no outbound connection; nothing is deployed. Writes lifecycle_transcript.txt.
   negative-check  plant defects one at a time in a copy of the tree; each must make a named test fail (with an unmutated control first)
   verify          check every deliverable and that the evidence says what M10 claims; scan the snapshot and the evidence for secrets"""
-import argparse, concurrent.futures as cf, json, os, pathlib, re, secrets, shutil, socket, subprocess, sys, threading, time
+import argparse
+import concurrent.futures as cf
+import json
+import os
+import pathlib
+import re
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 import product  # noqa: E402
+
 EVID = ROOT / "artifacts" / "milestones" / "M10"
 JUNIT = {"public_junit.xml": 50, "public_db_junit.xml": 7, "public_ui_junit.xml": 6}
 MIN_MUTATIONS = 31
@@ -26,9 +41,13 @@ def write(name, data):
 
 
 def cmd_lifecycle(a):
-    import httpx, psycopg2, uvicorn
+    import httpx
     import mda_support as M
-    from public import app as P, pages
+    import psycopg2
+    import uvicorn
+
+    from public import app as P
+    from public import pages
     from public.settings import Settings
     out, failures, steps = [], [], [0]
     c = M.new_cluster()

@@ -1,8 +1,10 @@
 """Chase-email drafting machinery. DRAFTS ONLY. This module has no send function and never will:
 sending happens outside, after a human approves a draft. Deterministic templates (no LLM) so every word is reviewable.
 An LLM may later polish tone, but only on the draft, and the approval gate stays."""
-import json, pathlib, datetime as dt
-from dataclasses import dataclass, field, asdict
+import datetime as dt
+import json
+import pathlib
+from dataclasses import asdict, dataclass, field
 
 # Plain-English request per rule id. Keep short, specific, no jargon, no tax advice.
 ASK = {

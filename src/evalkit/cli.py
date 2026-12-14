@@ -1,5 +1,11 @@
 """python -m evalkit {check|run|rescore}   (run with PYTHONPATH=src). Exit codes: 0 ok, 1 a check failed, 2 refused or unreconciled."""
-import argparse, datetime as dt, json, pathlib, re, sys
+import argparse
+import datetime as dt
+import json
+import pathlib
+import re
+import sys
+
 from . import ROOT, ledger, manifest, runner
 
 

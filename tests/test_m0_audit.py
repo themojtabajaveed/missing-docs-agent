@@ -1,7 +1,12 @@
 """Failure-path tests for the M0 baseline runner (scripts/m0_audit.py). Fully deterministic: no subprocess for the steps, no network,
 no clock, nothing written outside tmp_path. A fake `run` stands in for each step so exactly one can be made to fail.
 Run: python -m pytest tests/test_m0_audit.py -q"""
-import importlib.util, json, pathlib, shutil, types
+import importlib.util
+import json
+import pathlib
+import shutil
+import types
+
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

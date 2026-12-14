@@ -1,6 +1,12 @@
 """Provider-agnostic LLM layer. Pick provider/model in config.yaml or env; code elsewhere never changes.
 API keys come from environment variables only (GEMINI_API_KEY, GROQ_API_KEY, OPENAI_API_KEY). Never hard-code or commit keys."""
-import os, json, base64, time, httpx
+import base64
+import json
+import os
+import time
+
+import httpx
+
 
 class ProviderError(RuntimeError):
     def __init__(self, status, msg): super().__init__(msg); self.status = status
@@ -116,7 +122,8 @@ class OpenAICompat(Provider):
 
 def load_input(path):
     """Return (text, image_bytes, mime) for a document file. Images/PDFs go to the model as inline data."""
-    import pathlib, mimetypes
+    import mimetypes
+    import pathlib
     p = pathlib.Path(path); mime = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
     if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".pdf"): return None, p.read_bytes(), mime
     return p.read_text(), None, None

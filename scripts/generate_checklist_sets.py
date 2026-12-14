@@ -8,11 +8,18 @@ unanswered ('unknown'). For a bank-statement item 'present' means valid statemen
 
   python scripts/generate_checklist_sets.py            write data/checklist_eval/{dev_v1,heldout_v1}.json (refuses to change a frozen set)
   python scripts/generate_checklist_sets.py --freeze   (re)write data/checklist_eval/FROZEN.json"""
-import argparse, datetime as dt, hashlib, json, pathlib, random, sys
+import argparse
+import datetime as dt
+import hashlib
+import json
+import pathlib
+import random
+import sys
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from requirements import periods as P                                                                     # noqa: E402
-from requirements.engine import slug                                                                      # noqa: E402
+from requirements import periods as P  # noqa: E402
+from requirements.engine import slug  # noqa: E402
 
 OUT = ROOT / "data" / "checklist_eval"
 SETS = {"dev_v1": dict(seed=51001, jobs=40), "heldout_v1": dict(seed=51002, jobs=120)}

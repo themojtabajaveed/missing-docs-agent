@@ -7,12 +7,23 @@ consent, and a verify step for the compliance deliverables.
 Evidence goes to artifacts/compliance/. Nothing here contacts any service, and nothing is deployed. The business details are read from
 src/public/business.py and the display name is built at run time: tests/test_public_legal.py and tests/test_product_name.py fail if either is
 typed outside its one constant."""
-import argparse, concurrent.futures as cf, json, os, pathlib, shutil, subprocess, sys, tempfile
+import argparse
+import concurrent.futures as cf
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "compliance"
-from public import business                                            # noqa: E402
+from public import business  # noqa: E402
+
 NAME_LITERAL = "Docs" + "Due"                                          # built, never typed
 MIN_MUTATIONS = 20
 JUNIT = {"legal_junit.xml": 58, "legal_ui_junit.xml": 3}              # make test-compliance, make test-compliance-ui

@@ -1,15 +1,22 @@
 """Provider fault injection for extraction, over real HTTP to a loopback fake provider (tests/fake_provider.py), with the real worker, sandbox and
 database. Part of: make test-provider-faults. The invariant: no invented value is accepted, only approved configs are called, caps hold, and a
 provider that cannot help leaves a recoverable, visible state, never a lost upload or a silent guess."""
-import json, os, subprocess, sys, threading, time
-import pytest
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+
 import intake_fixtures as X
-from extraction import prompt
+import pytest
 from fake_provider import FakeProvider
-from mdb import session as S
 from test_extraction_worker import INVOICE, OP, REV, approve, attempts, fields, policy, res, send
-from test_isolation import db, TA
+from test_isolation import TA, db
 from test_upload_faults import DRIVER, q, wait_for_lease_expiry
+
+from extraction import prompt
+from mdb import session as S
 
 KEY = "test-gemini-key-not-real"
 

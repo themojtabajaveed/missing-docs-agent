@@ -3,8 +3,13 @@ Client under test: 'Evalset Client (SYNTHETIC)', accounting period 2025-04-06 ..
 Each doc has ground-truth labels incl. an `issue` the system should catch:
   none | wrong_year (date outside the period) | wrong_client (addressed to someone else) | not_a_business_doc
 Formats: clean, british_text_date, numeric_date, ocr_noise (handwritten/photo-like errors), plus PNG renders of some."""
-import json, random, pathlib, datetime as dt
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import datetime as dt
+import json
+import pathlib
+import random
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
 random.seed(2026)
 ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = ROOT / "data" / "evalset"; OUT.mkdir(parents=True, exist_ok=True)
 CLIENT = "Evalset Client (SYNTHETIC)"; OTHER = "Someone Else Ltd (SYNTHETIC)"

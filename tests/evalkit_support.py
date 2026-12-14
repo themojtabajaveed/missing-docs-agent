@@ -1,12 +1,18 @@
 """Shared builders for the evalkit tests: tiny manifests backed by real files in tmp_path, and scripted fake providers."""
-import io, json, pathlib, sys, zipfile
+import io
+import json
+import pathlib
+import sys
+import zipfile
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from evalkit import inputs, manifest
 import providers
 from PIL import Image, ImageDraw
 from reportlab.lib import pdfencrypt
 from reportlab.pdfgen import canvas
+
+from evalkit import inputs, manifest
 
 CLIENT, PERIOD = "Test Client (SYNTHETIC)", ["2025-04-06", "2026-04-05"]
 

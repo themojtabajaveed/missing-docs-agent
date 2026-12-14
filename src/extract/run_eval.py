@@ -5,11 +5,22 @@ Score an extractor against ground truth.
   python src/extract/run_eval.py --set clean|evalset --provider regex_baseline|gemini,gemini_backup,groq [--inputs text|png|pdf]
 clean   = the 9-client pack (69 invoices/receipts, easy)
 evalset = 53 harder labelled docs (date formats, OCR damage, images, wrong year, wrong client, junk)"""
-import argparse, json, pathlib, sys, time, collections
+import argparse
+import collections
+import json
+import pathlib
+import sys
+import time
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 for sub in ("extract", ""): sys.path.insert(0, str(ROOT / "src" / sub) if sub else str(ROOT / "src"))
 import re
-from providers import get_chain, load_input; from prompt import SYSTEM, PROMPT_VERSION; import validate
+
+from prompt import PROMPT_VERSION, SYSTEM
+from providers import get_chain, load_input
+
+import validate
+
 
 def same_name(a, b):
     """Counterparty match ignoring case, punctuation and the synthetic '(SYN)' tag; legal suffix (Ltd/Limited) differences also ignored."""

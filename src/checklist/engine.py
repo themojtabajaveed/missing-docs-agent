@@ -1,6 +1,11 @@
 """Deterministic checklist engine. No LLM here on purpose: rules must be auditable.
 Input: client profile + list of classified docs. Output: complete / missing / unclear per rule."""
-import yaml, json, pathlib, sys
+import json
+import pathlib
+import sys
+
+import yaml
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 def load_rules(client_type):

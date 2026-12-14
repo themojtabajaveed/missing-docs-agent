@@ -1,8 +1,11 @@
 """Two independent, fully fictional practices for isolation testing and demos. Deterministic UUIDs (uuid5) make the seed idempotent.
 Runs as the internal service role, signing every write as the system principal. Refuses unless the deployment is a demo or staging
 environment (the database independently refuses synthetic tenants in production). Emails use the reserved .test domain; no real person or firm is represented."""
-import dataclasses, hashlib, uuid
-from .session import Identity, SYSTEM_PRINCIPAL, transaction
+import dataclasses
+import hashlib
+import uuid
+
+from .session import SYSTEM_PRINCIPAL, Identity, transaction
 from .store import StoreError, object_key
 
 NS = uuid.UUID("5d0a6f2e-3a5b-4c53-9b5d-2f0d5a1e7c11")
@@ -89,8 +92,12 @@ def seed(svc_conn, store, environment: str, with_jobs: bool = True) -> dict:
 
 def main(argv=None) -> int:
     """python -m mdb.seed --environment demo --store-dir DIR   (connects as mda_service: MDA_DB_HOST/PORT/NAME, MDA_SERVICE_PASSWORD)"""
-    import argparse, os, sys
+    import argparse
+    import os
+    import sys
+
     import psycopg2
+
     from .store import LocalObjectStore
     ap = argparse.ArgumentParser(prog="mdb.seed", description=main.__doc__)
     ap.add_argument("--environment", required=True, choices=["demo", "staging"])

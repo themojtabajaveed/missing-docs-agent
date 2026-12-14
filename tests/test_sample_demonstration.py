@@ -4,7 +4,13 @@ Proves: the command runs offline and writes the same bytes on every run, equal t
 the documents are read by the product's extraction chain against the fake provider on 127.0.0.1 only; every output is labelled sample data;
 the chase draft is marked DRAFT and NOT SENT; an unreadable file keeps its items unclear (the product's rule, unchanged); and the walkthrough
 for viewers makes no claim this demonstration cannot back up."""
-import json, pathlib, re, socket, subprocess, sys
+import json
+import pathlib
+import re
+import socket
+import subprocess
+import sys
+
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -91,6 +97,7 @@ def test_an_unreadable_reply_keeps_items_unclear(tmp_path, monkeypatch):
     """When the reader gives no valid reply, the product's rule holds: the file is unreadable and the items it might fill stay unclear."""
     sys.path[:0] = [str(ROOT / "scripts")]
     import datetime as dt
+
     from sample_run import run
     pack = ROOT / "artifacts" / "firm_sample_run"
     r = run.run(pack / "checklist.yaml", pack / "input", dt.date(2026, 10, 22), read=lambda pages, names: None)

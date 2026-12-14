@@ -14,7 +14,16 @@ The checklist on every screen is then the real engine's answer (src/requirements
 checks each recorded checklist against the engine's own result for the fixture (scripts/sample_cases.py Case.expected) and stops on any
 difference. The recording is scanned for tokens and keys before it is written. Nothing here is real: every client, document and reason is
 the fixtures' synthetic data."""
-import datetime as dt, hashlib, json, pathlib, re, shutil, sys, tempfile, uuid
+import datetime as dt
+import hashlib
+import json
+import pathlib
+import re
+import shutil
+import sys
+import tempfile
+import uuid
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 # The API answers only under an approved model config. This build approves one inside its own throwaway database, which it deletes when done.
 # That approval is a demo replay approval and nothing more: the same statement goes into the snapshot's metadata.
@@ -271,12 +280,15 @@ def check(case, got: dict) -> list[str]:
 
 
 def main() -> int:
-    import demo, sample_cases as SC
+    import demo
     import mda_support as M
-    from mdb import seed, session as S
-    from requirements import store
+    import sample_cases as SC
+    from build_demo_snapshot import SECRET, VISITOR_ID, record
+
     from extraction import ops as xops
-    from build_demo_snapshot import record, SECRET, VISITOR_ID
+    from mdb import seed
+    from mdb import session as S
+    from requirements import store
     work = pathlib.Path(tempfile.mkdtemp(prefix="mda-sample-"))
     c = env = None
     try:

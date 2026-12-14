@@ -5,8 +5,19 @@
                   dispatch cancelling the send. Real throwaway PostgreSQL 16 and the real dispatcher. Writes lifecycle_transcript.txt.
   negative-check  plant defects one at a time in a copy of the tree; each must make a named test fail (with an unmutated control first)
   verify          check every deliverable and that the evidence says what M7 claims"""
-import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, sys, tempfile, time
+import argparse
+import concurrent.futures as cf
+import json
+import os
+import pathlib
+import re
+import shutil
+import sys
+import tempfile
+import time
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M7"
@@ -24,11 +35,13 @@ def write(name, data):
 def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
-    from dispatch.worker import Worker
     from fake_mail_provider import FakeMailProvider, emit
-    from mdb import seed
     from test_checklist_db import publish
-    from test_extraction_worker import approve as approve_config, policy
+    from test_extraction_worker import approve as approve_config
+    from test_extraction_worker import policy
+
+    from dispatch.worker import Worker
+    from mdb import seed
     out, failures, steps = [], [], [0]
     T = seed.tenant_id("alder"); CID = seed.client_id("alder", seed.CLIENTS[0][1]); EMAIL = "accounts@fenwick-bakery.example.test"
     tok = lambda who="reviewer", practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)

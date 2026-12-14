@@ -1,9 +1,12 @@
 """Render synthetic invoice/receipt text files into PDFs (clean) and photo-like PNGs (rotated, blurred, noisy, shadow).
 Output: data/rendered/<client>/<name>.pdf|.png   Deterministic (seeded). All pages carry the SYNTHETIC banner."""
-import pathlib, random
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import pathlib
+import random
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
+
 random.seed(7)
 ROOT = pathlib.Path(__file__).resolve().parent.parent; SRC = ROOT / "data" / "synthetic_clients"; OUT = ROOT / "data" / "rendered"
 def pdf(lines, path):

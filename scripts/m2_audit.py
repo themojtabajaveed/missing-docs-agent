@@ -1,6 +1,17 @@
 """M2 evidence and verification: lifecycle transcript (real CLIs on a real throwaway PostgreSQL), schema/role/policy dump, mutation-based negative check, verify.
 Subcommands: lifecycle | negative-check | verify.   Everything runs offline against a private, ephemeral database cluster on a unix socket."""
-import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

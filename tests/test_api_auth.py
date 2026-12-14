@@ -1,11 +1,21 @@
 """Token verification, MFA, session expiry/revocation and configuration. Part of: make test-isolation"""
-import base64, datetime as dt, json, time, uuid
-import httpx, jwt, pytest
+import base64
+import datetime as dt
+import json
+import time
+import uuid
+
+import httpx
+import jwt
 import mda_support as M
-from api.auth import AuthError, HttpJwks, StaticJwks, TokenVerifier, MAX_LIFETIME_SECONDS
+import pytest
+from test_isolation import A_CLIENT, TA, TB
+
+from api.auth import MAX_LIFETIME_SECONDS, AuthError, HttpJwks, StaticJwks, TokenVerifier
 from api.config import ConfigError, Settings
-from mdb import seed, session as S, users as U
-from test_isolation import TA, TB, A_CLIENT
+from mdb import seed
+from mdb import session as S
+from mdb import users as U
 
 UTC = dt.timezone.utc
 SUB = seed.user_id("alder", "reviewer")
@@ -64,7 +74,8 @@ def test_algorithm_confusion_and_none_are_refused():
     # HS256 signed with the RSA public key as the shared secret (classic confusion attack)
     b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()
     h = b64(json.dumps({"alg": "HS256", "kid": "rsa1", "typ": "JWT"}).encode()); p = b64(json.dumps(claims).encode())
-    import hashlib, hmac
+    import hashlib
+    import hmac
     sig = b64(hmac.new(pub_pem, f"{h}.{p}".encode(), hashlib.sha256).digest())
     assert reason(f"{h}.{p}.{sig}") == "alg_not_allowed"
     none = f"{b64(json.dumps({'alg': 'none', 'kid': 'rsa1'}).encode())}.{p}."
@@ -177,9 +188,10 @@ def test_http_jwks_must_be_https():
 
 def test_jwks_outage_is_a_503_not_an_open_door(env):
     j = _http(lambda req: httpx.Response(503), lambda: 0.0)
+    from fastapi.testclient import TestClient
+
     from api.db import Database
     from mdb.store import LocalObjectStore
-    from fastapi.testclient import TestClient
     db = Database(env.settings()); env._dbs.append(db)
     app = M.create_app(env.settings(), TokenVerifier(j, M.ISS, M.AUD), db, LocalObjectStore(env.store_dir), M.QuarantineWriter(env.quarantine()))
     r = TestClient(app, raise_server_exceptions=False).get("/v1/me", headers=M.bearer(SUB))

@@ -1,6 +1,8 @@
 """Builders for checklist tests: documents in every state the engine can see, written as compactly as the scenarios they express."""
 import datetime as dt
-from requirements import engine as E, template as T
+
+from requirements import engine as E
+from requirements import template as T
 from requirements.periods import Range
 
 D = dt.date

@@ -4,13 +4,14 @@ Checked at 390 px and 1280 px: the Gmail, mail-app and copy buttons appear only 
 rel="noopener noreferrer" and carries exactly the approved message; the "Did you send it?" prompt records what the reviewer says; a "not delivered"
 report flags the job on the board and the job page; an admin switches four-eyes; axe-core finds no serious or critical violation; keyboard reach.
 The browser never leaves this machine: every request to mail.google.com is intercepted and answered locally, and the mailto: link is not opened."""
-import pytest
 from urllib.parse import urlsplit
+
 import intake_fixtures as X
-from test_staff_ui_browser import ui, browser, signin, axe, open_job, no_sideways, H, CID     # noqa: F401 (fixtures)
-from test_upload_page_browser import WIDTHS
+import pytest
 from test_handoff_links import decode_gmail, decode_mailto
 from test_isolation import TA
+from test_staff_ui_browser import CID, H, axe, browser, no_sideways, open_job, signin, ui  # noqa: F401 (fixtures)
+from test_upload_page_browser import WIDTHS
 
 EMAIL = "accounts@fenwick-bakery.example.test"
 

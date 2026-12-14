@@ -1,14 +1,15 @@
 """Hand-off of an approved chase to the accountant's own mailbox (M8) over HTTP, four-eyes approval (R44) and "not delivered" (R47).
 Only a still-valid approval gets a Gmail or mailto: link, built from exactly the approved fields; the system sends nothing; staff say what happened;
 a bounce fails the chase and flags the job, and nothing is retried. Part of: make test-handoff."""
-import pytest
 import intake_fixtures as X
-from mdb import seed
-from test_drafts_api import world, fake, draft, approve, H, J, D, EMAIL, CID           # noqa: F401 (fixtures)
-from test_dispatch import mail, on, allow, approved, intend, drain, SECRET              # noqa: F401 (fixtures)
-from test_handoff_links import decode_gmail, decode_mailto
+import pytest
 from fake_mail_provider import emit
+from test_dispatch import SECRET, allow, approved, drain, intend, mail, on  # noqa: F401 (fixtures)
+from test_drafts_api import CID, EMAIL, D, H, J, approve, draft, fake, world  # noqa: F401 (fixtures)
+from test_handoff_links import decode_gmail, decode_mailto
 from test_isolation import TA, TB, A, db
+
+from mdb import seed
 
 POL = f"/v1/tenants/{TA}/approval-policy"
 

@@ -5,12 +5,14 @@ READ-ONLY endpoints over HTTP as the real database roles: GET /queue and GET /dr
 never for another practice, write nothing at all (every table's row count is unchanged), and report the proof chain of one exact message without
 claiming that opening is sending or that a report is a receipt."""
 import datetime as dt
-import pytest
+
 import intake_fixtures as X
-from api import queue as Q
-from test_drafts_api import world, fake, draft, approve, H, J, D, EMAIL, CID          # noqa: F401 (fixtures)
+import pytest
+from test_drafts_api import CID, EMAIL, D, H, J, approve, draft, fake, world  # noqa: F401 (fixtures)
 from test_handoff_api import hand, report
 from test_isolation import TA, TB
+
+from api import queue as Q
 
 QURL = f"/v1/tenants/{TA}/queue"
 

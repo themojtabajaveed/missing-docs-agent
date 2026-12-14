@@ -5,10 +5,23 @@ including errors; the footer's demo disclosure (and no banner above the header) 
 every visitor; the pilot form's validation, honeypot, time token, closed states, success and failure states; rate limits and the proxy rule;
 body and method limits; and the abuse cases of docs/milestones/M10_PLAN.md section 10 (oversized, malformed, injection, CRLF, path traversal,
 enumeration, repeated posts, open redirect, SSRF, log injection). It also proves the app opens no outbound connection and reads no key."""
-import collections, datetime as dt, hashlib, html, json, logging, pathlib, re, socket, subprocess, sys
+import collections
+import datetime as dt
+import hashlib
+import html
+import json
+import logging
+import pathlib
+import re
+import socket
+import subprocess
+import sys
+
 import pytest
 from fastapi.testclient import TestClient
-from public import app as P, business, pages, pilot
+
+from public import app as P
+from public import business, pages, pilot
 from public.settings import NotPublicDemo, Settings, from_env
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -637,7 +650,8 @@ def test_the_trust_page_says_exactly_what_the_site_does_stores_and_logs():
 
 # ============================================================================================ identity (UX P2.2)
 def test_the_favicon_is_the_symbol_and_pages_describe_themselves():
-    import brand, product
+    import brand
+    import product
     c, _, _ = site()
     r = c.get("/favicon.svg")
     assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and r.text == brand.favicon_svg() and "<text" not in r.text

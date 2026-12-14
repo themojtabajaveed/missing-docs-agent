@@ -3,7 +3,13 @@
   export SUPABASE_SERVICE_ROLE_KEY='...'     # bypasses RLS: never put in a browser/app, never commit
   python src/db_sync.py
 Upserts clients and checklist results, and appends one audit_log row per run. Never touches the anon key."""
-import os, sys, json, pathlib, httpx
+import json
+import os
+import pathlib
+import sys
+
+import httpx
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 def sync(outputs, url=None, key=None, client=None):

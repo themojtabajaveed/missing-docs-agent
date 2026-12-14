@@ -8,7 +8,9 @@ Field outcome for one document and one field (truth vs prediction):
   wrong_value     both present, different        hallucinated  truth null, answered missed         truth present, answered null
 """
 import math
-import validate                      # src/validate.py, put on sys.path by evalkit/__init__
+
+import validate  # src/validate.py, put on sys.path by evalkit/__init__
+
 from . import schema
 
 FIELDS = ("doc_type", "date", "total", "counterparty")

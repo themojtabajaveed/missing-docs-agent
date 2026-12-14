@@ -9,7 +9,15 @@ The parent adds a wall-clock timeout and kills the child on expiry.
 Outcomes. A file that exhausts a limit (memory, CPU, wall time) or crashes the parser is the FILE's property: it becomes a `too_complex` refusal.
 Anything that says the sandbox itself could not run (isolation unavailable, unreadable output, a spawn failure) is the ENVIRONMENT's property: it
 raises SandboxError, the worker retries later and the upload stays quarantined (fail closed). This is process isolation on one kernel, not a VM (R33)."""
-import base64, dataclasses, json, os, pathlib, signal, subprocess, sys
+import base64
+import dataclasses
+import json
+import os
+import pathlib
+import signal
+import subprocess
+import sys
+
 from .formats import Verdict
 
 CHILD = pathlib.Path(__file__).with_name("_child.py")
@@ -110,9 +118,12 @@ class SelfTestFailed(RuntimeError): pass
 def self_test(limits: Limits = DEFAULT) -> list[str]:
     """Run known files through the sandbox and check every verdict. Run before a worker takes jobs: a host where the sandbox cannot isolate, import its
     parsers or reach the right answers must refuse to process uploads at all, rather than mis-judge them one by one. Returns the checks that ran."""
-    from .formats import release
-    import io, zipfile
+    import io
+    import zipfile
+
     from PIL import Image
+
+    from .formats import release
     png = io.BytesIO(); Image.new("RGB", (8, 8), (1, 2, 3)).save(png, "PNG")
     objs = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>", b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>"]
     raw, offs = bytearray(b"%PDF-1.4\n"), []

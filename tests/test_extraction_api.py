@@ -1,15 +1,20 @@
 """Extraction over HTTP for staff: reading a result with its evidence, the attempts and (admins only) raw replies, reviewing with a version check,
 retrying, the tenant policy; and the operator's approve-config, which accepts only eval evidence that matches the config exactly.
 Part of: make test-extraction."""
-import hashlib, json, uuid
-import pytest
+import hashlib
+import json
+import uuid
+
 import intake_fixtures as X
 import mda_support as M
-from extraction import ops, prompt
+import pytest
 from fake_provider import FakeProvider
-from mdb import seed, session as S
 from test_extraction_worker import INVOICE, OP, approve, policy, send
-from test_isolation import db, TA, TB, A
+from test_isolation import TA, TB, A, db
+
+from extraction import ops, prompt
+from mdb import seed
+from mdb import session as S
 
 H = lambda who="reviewer", practice="alder": M.bearer(seed.user_id(practice, who))
 D = lambda uid, tail="extraction", t=TA: f"/v1/tenants/{t}/documents/{uid}/{tail}"

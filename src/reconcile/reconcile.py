@@ -1,7 +1,11 @@
 """Light reconciliation: match invoices to bank lines. Informational only. No accounting judgement, no tax advice.
 Sales invoice <-> bank credit; purchase invoice/receipt <-> bank debit. Match = same amount (+-0.5p), counterparty name in the
 bank description, bank date 0..60 days after the document date. Each bank line matches at most once."""
-import csv, datetime as dt, pathlib, re
+import csv
+import datetime as dt
+import pathlib
+import re
+
 
 def _d(s): return dt.date.fromisoformat(s)
 def norm(s): return re.sub(r"[^a-z0-9]", "", s.lower().replace("(syn)", ""))

@@ -1,7 +1,15 @@
 """Throwaway real PostgreSQL cluster for tests: unix socket only (listen_addresses=''), scram-sha-256 for every role except the
 bootstrap superuser, which is trusted on this private socket only. Nothing here is used outside tests and `make` targets.
 Fails loudly if the PostgreSQL server binaries are missing (no silent skip: a skipped isolation test is not evidence)."""
-import glob, os, pathlib, secrets, shutil, subprocess, tempfile, time
+import glob
+import os
+import pathlib
+import secrets
+import shutil
+import subprocess
+import tempfile
+import time
+
 import psycopg2
 import psycopg2.sql
 

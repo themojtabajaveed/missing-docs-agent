@@ -6,10 +6,19 @@ Two fictional practices ('alder' = A, 'brindle' = B) are attacked from every dir
          with the identity a hostile or buggy API could present. This proves the database refuses even if the API checks were bypassed.
 Every attempt is recorded in the matrix written to artifacts/milestones/M2/isolation_matrix.json (when MDA_MATRIX_OUT is set), and
 `make verify-m2` fails if any required actor x operation x layer cell is missing or any attempt was not denied."""
-import datetime as dt, hashlib, json, os, pathlib, uuid
-import psycopg2, pytest
+import datetime as dt
+import hashlib
+import json
+import os
+import pathlib
+import uuid
+
 import mda_support as M
-from mdb import session as S, seed
+import psycopg2
+import pytest
+
+from mdb import seed
+from mdb import session as S
 from mdb.store import LocalObjectStore, ObjectNotFound, StoreError
 
 A, B = "alder", "brindle"
@@ -372,7 +381,7 @@ def test_service_role_paths(env):
 
 def test_service_role_is_not_reachable_from_the_api(env):
     """The API cannot be configured to log in as the service role, and a staff token can never act as a service principal."""
-    from api.config import Settings, ConfigError
+    from api.config import ConfigError, Settings
     e = {"MDA_DB_HOST": "/x", "MDA_DB_NAME": "d", "MDA_DB_USER": "mda_service", "MDA_DB_PASSWORD": "p" * 30, "MDA_JWT_ISSUER": M.ISS, "MDA_JWT_AUDIENCE": M.AUD, "MDA_JWKS_FILE": "/k", "MDA_STORE_DIR": "/s"}
     with pytest.raises(ConfigError, match="mda_authenticator"): Settings.from_env(e)
     api = env.client()

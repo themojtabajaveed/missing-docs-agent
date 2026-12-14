@@ -11,7 +11,9 @@ Money:
   £1,234.50  GBP 1,234.50  1,234.50 GBP  -£12.50  (12.50)  €1.234,50  1 234,50 EUR  $10.00 (flag: ambiguous_currency)
   A lone separator followed by exactly three digits ('1,234' or '1.234') is a thousands separator in one convention and a decimal in another:
   ambiguous unless the currency's own convention decides it (a comma for GBP/USD, a dot for EUR is still flagged: it is a reading, not a fact)."""
-import dataclasses, datetime as dt, re
+import dataclasses
+import datetime as dt
+import re
 from decimal import Decimal, InvalidOperation
 
 MONTHS = {m: i for i, ms in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"), ("may",), ("jun", "june"),

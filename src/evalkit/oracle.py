@@ -2,6 +2,7 @@
 So an oracle run scores 100% only if every document's exact bytes (text, PNG, JPEG or PDF) really reached the adapter; any altered, re-encoded or
 substituted payload raises. It is a test of the harness, never evidence about a model."""
 import json
+
 from . import manifest
 
 

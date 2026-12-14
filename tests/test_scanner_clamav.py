@@ -1,9 +1,11 @@
 """Malware scanning against a real clamd with the real signature database (scripts/setup_clamav.sh). Part of: make test-scanner.
 ClamAV unavailable is a failure here, not a skip."""
 import datetime as dt
-import pytest
+
 import intake_fixtures as X
+import pytest
 from clamav_support import Clamd
+
 from intake.scanner import ClamdScanner, ScannerUnavailable
 
 

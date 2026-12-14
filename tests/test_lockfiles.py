@@ -1,7 +1,9 @@
 """Supply chain and source hygiene (offline; part of the baseline). The runtime requirements are pinned with hashes in requirements.lock, at
 the same versions as the tested development lock, so an install for running the app cannot drift from what the tests ran on; and no source
 file contains invisible or bidirectional-override characters (the "Trojan Source" class of hidden code), which belong in escapes."""
-import pathlib, re
+import pathlib
+import re
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PIN = re.compile(r"^([A-Za-z0-9_.\-]+)==([^\s\\]+)", re.M)
 INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")

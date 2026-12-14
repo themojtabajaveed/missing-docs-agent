@@ -10,13 +10,19 @@ Proves, offline (no network, no key):
   - the recorder refuses a second attempt, and a rehearsal never writes the real recording folder;
   - the committed recording is one attempt, on the official endpoint, with this prompt and this pack, and the demo replays it;
   - an issuer given as the counterparty on a sales invoice is named on screen, next to the document and in the tally."""
-import copy, json, pathlib, re, subprocess, sys
+import copy
+import json
+import pathlib
+import re
+import subprocess
+import sys
+
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src")]
-from extraction import prompt                                         # noqa: E402
-from sample_run import firm_demo as F                                 # noqa: E402
+from extraction import prompt  # noqa: E402
+from sample_run import firm_demo as F  # noqa: E402
 
 PY = sys.executable
 

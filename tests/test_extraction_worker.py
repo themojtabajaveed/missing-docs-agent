@@ -1,15 +1,19 @@
 """Extraction end to end: a real upload through the API and the intake worker, then the real extraction worker (text layer in the real sandbox,
 the database budget and state machine) against a fake provider on a real loopback socket (tests/fake_provider.py). Part of: make test-extraction.
 Provider failures are in tests/test_provider_faults.py."""
-import json, uuid
+import json
+import uuid
 from decimal import Decimal
-import pytest
+
 import intake_fixtures as X
 import mda_support as M
-from extraction import prompt
+import pytest
 from fake_provider import FakeProvider
-from mdb import seed, session as S
-from test_isolation import db, TA, TB, A, A_JOB
+from test_isolation import A_JOB, TA, TB, A, db
+
+from extraction import prompt
+from mdb import seed
+from mdb import session as S
 
 ADM, REV = seed.user_id(A, "admin"), seed.user_id(A, "reviewer")
 H = lambda who="reviewer", practice="alder": M.bearer(seed.user_id(practice, who))

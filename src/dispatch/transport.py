@@ -6,8 +6,10 @@ Every answer is classified, so the dispatcher never guesses:
   retry(after)   the provider did NOT take it and said try later (429, 5xx before any acceptance)
   permanent      the provider refused it for good (401/403 = credential problem, 4xx = bad request); never retried, escalated to staff
   unknown        the request may have been accepted but no answer came (timeout, reset, truncated reply): reconcile, never resend blindly"""
-import dataclasses, os
+import dataclasses
+import os
 from urllib.parse import urlparse
+
 import httpx
 
 MODES = ("off", "fake")

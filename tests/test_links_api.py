@@ -1,11 +1,18 @@
 """Client upload links over HTTP: the staff link API and the client page (/u/<token>), through the real app, the real database and the real worker.
 Part of: make test-links. Browser behaviour and accessibility are tested separately (tests/test_upload_page_browser.py)."""
-import hashlib, html, io, logging, re, uuid
-import pytest
+import hashlib
+import html
+import io
+import logging
+import re
+import uuid
+
 import intake_fixtures as X
 import mda_support as M
+import pytest
+from test_isolation import A_JOB, TA, TB, A
+
 from mdb import seed
-from test_isolation import TA, TB, A, A_JOB
 
 H = lambda who="reviewer", practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)
 LINKS = f"/v1/tenants/{TA}/jobs/{A_JOB}/links"

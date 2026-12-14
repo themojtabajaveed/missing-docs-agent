@@ -1,12 +1,18 @@
 """Extraction guarantees enforced by the DATABASE (db/migrations/0007_extraction.up.sql), checked as the real runtime roles. Part of: make test-extraction.
 The model registry and its eval gate, the tenant policy, the queue, the budget (exact under concurrency), the result state machine, who may write
 fields, the review function (version check, reasons, history), retry, attempts and raw replies, and tenant isolation."""
-import json, threading, uuid
-import psycopg2, pytest
-from mdb import seed, session as S
-from intake.worker import INTAKE_WORKER
-from test_isolation import db, TA, TB, A, A_JOB, NOW
+import json
+import threading
+import uuid
+
+import psycopg2
+import pytest
 from test_intake_db import new_upload, release_object
+from test_isolation import A_JOB, NOW, TA, TB, A, db
+
+from intake.worker import INTAKE_WORKER
+from mdb import seed
+from mdb import session as S
 
 REV, ADM, RO = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), seed.user_id(A, "readonly")
 B_ADM = seed.user_id("brindle", "admin")

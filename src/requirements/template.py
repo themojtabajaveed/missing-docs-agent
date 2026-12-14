@@ -4,8 +4,15 @@ A template is a list of RECORDS a practice requests for one job period. It is da
 cites a source, automatic matching may only name document types the extractor can return, and wording that reads as a tax conclusion is refused
 (R10). A template's identity is the SHA-256 of its canonical JSON, and each item has its own hash, so a decision recorded against an item can be
 carried to a new template version only when that item's definition is identical (decision 9)."""
-import copy, dataclasses, hashlib, json, pathlib, re
+import copy
+import dataclasses
+import hashlib
+import json
+import pathlib
+import re
+
 import yaml
+
 from extraction.prompt import DOC_TYPES
 
 HERE = pathlib.Path(__file__).resolve().parent

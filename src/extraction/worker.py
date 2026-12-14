@@ -12,12 +12,24 @@
             config, auth, model not found or mismatched, nothing could take the input, the budget) -> failed_recoverable at once, with the reason.
             The upload itself is never touched: it stays clean and downloadable; staff can retry later.
 Logs carry ids and outcome codes only: never document text, replies or keys."""
-import argparse, dataclasses, datetime as dt, logging, os, socket, sys, threading, time, uuid
+import argparse
+import dataclasses
+import datetime as dt
+import logging
+import os
+import socket
+import sys
+import threading
+import time
+import uuid
+
 import psycopg2
-from mdb.session import Identity, transaction
-from mdb.store import ObjectNotFound, ObjectStore, StoreError
+
 from intake import sandbox
 from intake.sandbox import SandboxError
+from mdb.session import Identity, transaction
+from mdb.store import ObjectNotFound, ObjectStore, StoreError
+
 from . import chain, prompt, providers, verify
 from .providers import Document, ModelConfig
 

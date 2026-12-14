@@ -2,14 +2,26 @@
 This is the command n8n calls. Usage:
   python src/pipeline.py data/synthetic_clients/vat02 [--provider regex_baseline|gemini,gemini_backup,groq]
 Writes outputs/<client_id>.json. Never sends anything."""
-import argparse, json, pathlib, sys, hashlib, re
+import argparse
+import hashlib
+import json
+import pathlib
+import re
+import sys
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 for sub in ("checklist", "chase", "extract"): sys.path.insert(0, str(ROOT / "src" / sub))
 sys.path.insert(0, str(ROOT / "src" / "companies_house")); sys.path.insert(0, str(ROOT / "src"))
-import engine, chase, ch, os
-from evalkit.schema import parse_reply                                   # the same strict v2 validation the evaluation uses (R3)
-from providers import get_chain, load_input
+import os
+
+import ch
+import engine
 from prompt import SYSTEM
+from providers import get_chain, load_input
+
+import chase
+from evalkit.schema import parse_reply  # the same strict v2 validation the evaluation uses (R3)
+
 
 def process(client_dir, provider="regex_baseline"):
     d = pathlib.Path(client_dir); profile = json.loads((d / "profile.json").read_text()); prov = get_chain(provider)

@@ -5,15 +5,27 @@ say in their footer that the data is synthetic, have no serious or critical axe-
 every state-changing control is disabled and labelled "Demo only: nothing is saved or sent", and the browser sends no request other than GET
 while exploring; the pilot form's error summary, success page and failure state; the "waking up" message on a slow start; no cookie is set; and
 nothing is requested from another origin. Screenshots and axe results go to MDA_BROWSER_OUT (make test-public-ui: artifacts/milestones/M10/browser/)."""
-import itertools, json, os, pathlib, re, socket, threading, time
-import pytest, uvicorn
-import product
-from public import app as P, pages
-from public.settings import Settings
-from test_staff_ui_browser import browser, axe, no_sideways                    # noqa: F401 (fixtures)
+import itertools
+import json
+import os
+import pathlib
+import re
+import socket
+import threading
+import time
+
+import pytest
+import uvicorn
 from test_handoff_ui_browser import guarded
-from test_upload_page_browser import WIDTHS
 from test_public_site import DISCLOSURE
+from test_staff_ui_browser import axe, browser, no_sideways  # noqa: F401 (fixtures)
+from test_upload_page_browser import WIDTHS
+
+import product
+from public import app as P
+from public import pages
+from public.settings import Settings
+
 OUT = pathlib.Path(os.environ["MDA_BROWSER_OUT"]) if os.environ.get("MDA_BROWSER_OUT") else None
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

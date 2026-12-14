@@ -5,8 +5,20 @@
                   fake provider (tests/fake_provider.py), so nothing here is evidence about a model. Writes artifacts/milestones/M5/lifecycle_transcript.txt.
   negative-check  plant defects one at a time in a copy of the tree; each must make a named test fail (with an unmutated control first)
   verify          check every deliverable and that the evidence says what M5 claims"""
-import argparse, concurrent.futures as cf, copy, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+import argparse
+import concurrent.futures as cf
+import copy
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M5"
@@ -25,6 +37,7 @@ def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
     from fake_provider import FakeProvider
+
     from mdb import seed
     out, failures, steps = [], [], [0]
     T, TB = seed.tenant_id("alder"), seed.tenant_id("brindle")

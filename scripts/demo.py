@@ -31,7 +31,17 @@ What is real: the database, row-level security, the intake state machine, the pa
 checklist engine, the draft and approval rules, the staff screen. What is not: the virus scanner is the test FakeScanner (real ClamAV is M3's
 evidence), the model is the loopback fake provider (tests/fake_provider.py), and the sign-in links are tokens signed by a key made for this run only
 (there is no identity provider yet, R28). Bound to 127.0.0.1 only."""
-import argparse, datetime as dt, json, os, pathlib, shutil, sys, tempfile, threading, time
+import argparse
+import datetime as dt
+import json
+import os
+import pathlib
+import shutil
+import sys
+import tempfile
+import threading
+import time
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 # The owner's approved statement for the v4.3 draft config, verbatim: a demo replay approval, never a product approval.
 DEMO_REPLAY_APPROVAL = 'DEMO REPLAY APPROVAL, NOT A PRODUCT APPROVAL: for the v4.3 draft config (run 20261210T033204Z), given only in the throwaway database of the demo script that built it.'
@@ -73,7 +83,9 @@ def sandbox_overrides(off: bool) -> tuple[dict, dict]:
     """(intake worker kwargs, extraction worker kwargs). Off: nothing (the workers use the sandbox exactly as a deployment does). On: the same three
     sandbox calls with their own limits, except that network isolation is not required."""
     if not off: return {}, {}
-    import dataclasses, functools
+    import dataclasses
+    import functools
+
     from intake import sandbox
     lax = lambda lim: dataclasses.replace(lim, require_network_isolation=False)
     return ({"inspect": functools.partial(sandbox.inspect, limits=lax(sandbox.DEFAULT)), "preview": functools.partial(sandbox.preview, limits=lax(sandbox.PREVIEW_LIMITS))},
@@ -100,7 +112,10 @@ def prepare_machine(env=os.environ, platform=sys.platform, euid=None, packaged_p
     """Switch on only: make this developer machine able to run the demo, and return one line per thing that differs from a deployment. Swaps the
     sandbox child for scripts/demo_sandbox_child.py (process-wide, demo process only), finds PostgreSQL 16 where macOS package managers put it,
     keeps the socket path short, and refuses root off Linux (no runuser there). Never called when the switch is off."""
-    import glob, shutil, tempfile
+    import glob
+    import shutil
+    import tempfile
+
     from intake import sandbox
     lines = []
     if platform != "linux" and (os.geteuid() if euid is None else euid) == 0:
@@ -128,6 +143,7 @@ def prepare_machine(env=os.environ, platform=sys.platform, euid=None, packaged_p
 def limit_report(limits_list=None, child=None, env=os.environ) -> list[str]:
     """What the demo sandbox child does with each set of limits on THIS machine (lowered, soft only, or not enforced), from a throwaway probe."""
     import subprocess
+
     from intake import sandbox
     out = []
     for name, lim in (limits_list or (("inspect", sandbox.DEFAULT), ("preview", sandbox.PREVIEW_LIMITS), ("text layer", sandbox.TEXT_LIMITS))):
@@ -174,8 +190,10 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
     import intake_fixtures as X
     import mda_support as M
     from fake_provider import FakeProvider
-    from mdb import seed, session as S
+
     from extraction import ops as xops
+    from mdb import seed
+    from mdb import session as S
     from requirements import store
     c, note = demo_cluster(off)
     if note: print(note, flush=True)
@@ -400,6 +418,7 @@ def serve(env, port):
 
 def links(base):
     import mda_support as M
+
     from mdb import seed
     return {who: f"{base}/staff#token={M.KEYS.mint(seed.user_id('alder', who), ttl=8 * 3600)}" for who in ("reviewer", "admin", "readonly")}
 
@@ -425,7 +444,9 @@ def main(argv=None):
         base = f"http://127.0.0.1:{a.port}"
         L = links(base)
         if a.check:
-            import httpx, mda_support as M
+            import httpx
+            import mda_support as M
+
             from mdb import seed
             r = httpx.get(f"{base}/staff"); assert r.status_code == 200 and "script-src 'self'" in r.headers["content-security-policy"], r.status_code
             b = httpx.get(f"{base}/v1/tenants/{seed.tenant_id('alder')}/board", headers=M.bearer(seed.user_id("alder", "reviewer"))).json()

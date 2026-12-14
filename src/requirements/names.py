@@ -2,7 +2,8 @@
 
 Tidying folds case, '&' to 'and', 'limited' to 'ltd', drops punctuation and collapses spaces. Nothing else: OCR damage ('5YN' for 'SYN',
 'Ha1den' for 'Halden') does NOT match, so such a document goes to a person instead of being silently accepted as the client's."""
-import re, unicodedata
+import re
+import unicodedata
 
 _WORD = {"limited": "ltd", "and": "and", "&": "and", "plc": "plc", "llp": "llp"}
 

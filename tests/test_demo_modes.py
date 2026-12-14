@@ -6,8 +6,19 @@ apply are lowered or skipped, and listed), PostgreSQL found where macOS puts it,
 
 macOS is simulated on Linux by a stub that runs before the sandbox child: no os.unshare / CLONE_*, setrlimit(RLIMIT_AS) refused with the exact error
 the founder's Mac gave ("current limit exceeds maximum limit"), and a CPU hard limit below what the sandbox asks for."""
-import dataclasses, json, os, pathlib, re, shutil, subprocess, sys, tempfile, uuid
+import dataclasses
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+
 import pytest
+
 from intake import sandbox
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -146,6 +157,7 @@ def _build(off):
     try:
         c, env, jobs = demo.build(work, off)
         import mda_support as M
+
         from mdb import seed
         T, H = seed.tenant_id("alder"), M.bearer(seed.user_id("alder", "reviewer"))
         api, first = env.client(), next(j for j in jobs if j["plan"] == "gaps")

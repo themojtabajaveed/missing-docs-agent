@@ -1,6 +1,11 @@
-import sys, json, pathlib
+import json
+import pathlib
+import sys
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src" / "companies_house")); sys.path.insert(0, str(ROOT / "src" / "checklist"))
-import ch, engine
+import ch
+import engine
+
 FIX = json.loads((ROOT / "tests/fixtures/ch_company_example.json").read_text())
 class Resp:
     def __init__(s, code, body=None): s.status_code, s._b = code, body or {}

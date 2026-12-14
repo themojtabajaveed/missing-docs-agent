@@ -1,7 +1,20 @@
 """M3a evidence and verification (secure intake, part a): lifecycle transcript (real CLIs, a real API server process, a real clamd, real uploads over
 HTTP), mutation-based negative check, verify. Subcommands: lifecycle | negative-check | verify. Offline: a private PostgreSQL on a unix socket, clamd
 on a unix socket, the API on 127.0.0.1 only. Needs PostgreSQL 16 server binaries and ClamAV with signatures (scripts/setup_clamav.sh)."""
-import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -30,6 +43,7 @@ def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
     from clamav_support import Clamd
+
     from mdb import seed
     from mdb.pgharness import Cluster
     out, failures, steps = [], [], [0]
@@ -112,8 +126,9 @@ def cmd_lifecycle(a):
         d = http("download the released CSV: the formula cell is neutralised, the negative amount is kept", "get", f"/v1/tenants/{T}/objects/{rel('statement.csv')}", 200)
         out.append(f"   released CSV: {d.content.decode()!r}")
         if b"\"'=HYPERLINK" not in d.content or b",-12.50" not in d.content: failures.append("CSV not neutralised as expected")
-        from intake.worker import released_object_id
         import uuid as _u
+
+        from intake.worker import released_object_id
         http("the malware file has no released copy to download", "get", f"/v1/tenants/{T}/objects/{released_object_id(_u.UUID(ids['invoice.pdf (EICAR test file)']))}", 404)
         # scanner outage: fail closed, then recover
         clamd.stop(); clamd = None
@@ -239,7 +254,7 @@ MUT = [
 
 
 def cmd_negative_check(a):
-    import m2_audit as m2                  # the same copier, runner and junit reader as M2 (the copy is made readable for the sandbox's 'nobody' user)
+    import m2_audit as m2  # the same copier, runner and junit reader as M2 (the copy is made readable for the sandbox's 'nobody' user)
     files = sorted({f for m in MUT for f in m["tests"]}); ks = sorted({e for m in MUT for e in m["expect"]})
     d = m2._copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)

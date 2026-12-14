@@ -15,8 +15,10 @@ Safety rules this module exists to keep (each has a property test):
   - A set ("all sales invoices") is never complete from a count; a practitioner confirms the set (decision 3).
   - Decisions and links count only for the exact item definition they were made on (decision 9).
 States: complete, missing, unclear, not_applicable, waived."""
-import dataclasses, datetime as dt
+import dataclasses
+import datetime as dt
 from decimal import Decimal
+
 from . import direction, names, periods
 from .periods import Range
 from .template import Template

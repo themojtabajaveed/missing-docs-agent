@@ -1,15 +1,20 @@
 """The checklist's tables against the real runtime roles (migration 0008): who can read and write what, across practices; immutability of
 templates, history and snapshots; the guards that tie a link to its job and a job to a template it may use. Part of: make test-checklist."""
-import json, uuid
-import psycopg2
-import pytest
+import json
+import uuid
+
 import intake_fixtures as X
 import mda_support as M
-from mdb import seed, session as S
-from requirements import store, template as T
-from test_isolation import db, is_denied, NOW, TA, TB, A, B
+import psycopg2
+import pytest
 from test_extraction_db import superuser
-from test_extraction_worker import send, A_JOB
+from test_extraction_worker import A_JOB, send
+from test_isolation import NOW, TA, TB, A, B, db, is_denied
+
+from mdb import seed
+from mdb import session as S
+from requirements import store
+from requirements import template as T
 
 REV, ADM, RO = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), seed.user_id(A, "readonly")
 B_ADM, B_REV = seed.user_id(B, "admin"), seed.user_id(B, "reviewer")

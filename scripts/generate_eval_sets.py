@@ -11,14 +11,27 @@ Pillow/reportlab versions pinned in requirements-dev.lock, which is why the comm
 Usage:  python scripts/generate_eval_sets.py            write files + manifests (refuses to touch frozen splits)
         python scripts/generate_eval_sets.py --freeze   additionally (re)write data/eval/manifests/FROZEN.json
 """
-import argparse, collections, csv, datetime as dt, io, json, pathlib, random, shutil, sys, tempfile, zipfile
+import argparse
+import collections
+import csv
+import datetime as dt
+import io
+import json
+import pathlib
+import random
+import shutil
+import sys
+import tempfile
+import zipfile
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
-from evalkit import ROOT, inputs, manifest
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from reportlab.lib import pdfencrypt
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
+
+from evalkit import ROOT, inputs, manifest
 
 PERIOD = ["2025-04-06", "2026-04-05"]
 MARK = "*** SYNTHETIC DOCUMENT - FICTIONAL ***"

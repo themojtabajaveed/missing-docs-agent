@@ -1,5 +1,6 @@
 """Connection settings from the environment. Secrets are read from variables only and are never echoed in errors or repr()."""
 import os
+
 import psycopg2
 
 
