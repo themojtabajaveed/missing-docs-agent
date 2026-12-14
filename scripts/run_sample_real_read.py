@@ -249,7 +249,7 @@ def attempt_json(a) -> dict: return dataclasses.asdict(a)
 
 
 def build(out: pathlib.Path, mode: str, caps: tuple, key: str, fake_url: str | None = None) -> dict:
-    day = dt.datetime.now(dt.timezone.utc).date()
+    day = dt.datetime.now(dt.UTC).date()
     label = labels(mode, day)
     cfg = REAL_CFG if mode == "real" else FAKE_CFG
     # an explicit environment: in real mode no URL override can reach the adapter, so it can only talk to the official endpoint
@@ -259,7 +259,7 @@ def build(out: pathlib.Path, mode: str, caps: tuple, key: str, fake_url: str | N
     if mode == "real" and base != providers.OFFICIAL["gemini"]: raise SystemExit("real mode must use the official endpoint")
     guard = Guard(ledger, base, key, httpx.HTTPTransport())          # an explicit transport: no proxy from the environment
     adapter = providers.adapter(cfg, env, transport=guard)
-    per_doc, started = [], dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    per_doc, started = [], dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
 
     def read(pages, client_names):
         guard.reading += 1
@@ -279,7 +279,7 @@ def build(out: pathlib.Path, mode: str, caps: tuple, key: str, fake_url: str | N
         if ledger.stop_reason:                                        # the label never claims more reading than happened
             label += f" The cost guard stopped this run early ({ledger.stop_reason}), so some documents were not read."
         side = {"budget_ledger.json": demo.dump({**ledger.to_json(label, mode, guard.count_requests), "started_utc": started,
-                                                  "finished_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}),
+                                                  "finished_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds")}),
                 "provider_raw.json": demo.dump({"label": label, "note": "every provider reply as received; the key is never recorded", "exchanges": guard.raw})}
         if result is not None or guard.raw or ledger.entries:           # the ledger and the raw replies are kept whatever happened after a call
             out.mkdir(parents=True, exist_ok=True)

@@ -168,7 +168,7 @@ def cmd_lifecycle(a):
         if server: server.terminate(); server.wait(20)
         if clamd: clamd.stop()
         c.destroy()
-    text = "# M3a lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, " + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
+    text = "# M3a lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, " + dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
     for k, v in pw.items():
         if v in text: failures.append(f"the transcript contains the {k} secret")
     if steps[0] < MIN_LIFECYCLE_STEPS: failures.append(f"only {steps[0]} lifecycle steps ran (expected at least {MIN_LIFECYCLE_STEPS})")

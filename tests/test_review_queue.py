@@ -100,7 +100,7 @@ def test_initials_and_the_sort_order():
 
 
 def test_age_counts_from_the_event_that_started_the_state():
-    now = dt.datetime(2026, 10, 13, 12, tzinfo=dt.timezone.utc)
+    now = dt.datetime(2026, 10, 13, 12, tzinfo=dt.UTC)
     ago = lambda d: now - dt.timedelta(days=d, hours=1)
     ev = {"job_created": ago(30), "document": ago(5), "latest_upload": ago(2), "draft_created": ago(4), "approved": ago(3), "first_opened": ago(9),
           "last_report": ago(1), "last_activity": ago(0)}

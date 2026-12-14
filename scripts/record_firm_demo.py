@@ -34,7 +34,7 @@ COMMITTED = ["artifacts/firm_demo/pack", "src/extraction/prompt.py", "src/extrac
 def git(*a) -> str: return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def now() -> str: return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+def now() -> str: return dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
 
 
 def record(out: pathlib.Path, env: dict, fake: bool) -> dict:
@@ -56,7 +56,7 @@ def record(out: pathlib.Path, env: dict, fake: bool) -> dict:
     attempts.write_text(json.dumps({"attempt": 1, "started_utc": start, "commit": commit, "endpoint": endpoint, "fake": fake}) + "\n", encoding="utf-8")
     reader, t0 = F.LiveReader(adapter), time.monotonic()
     try:
-        run.run(F.PACK / "checklist.yaml", F.PACK / "input", dt.datetime.now(dt.timezone.utc).date(), read_file=reader)
+        run.run(F.PACK / "checklist.yaml", F.PACK / "input", dt.datetime.now(dt.UTC).date(), read_file=reader)
     finally:
         adapter.close()
     seconds = time.monotonic() - t0

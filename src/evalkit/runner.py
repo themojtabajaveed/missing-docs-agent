@@ -126,7 +126,7 @@ def _git():
 
 
 def make_meta(m, dataset_path, spec, kind, provider, run_id, tau, tau_source, final, repeat_reason):
-    return {"run_id": run_id, "created_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "evidence_kind": kind,
+    return {"run_id": run_id, "created_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "evidence_kind": kind,
                 "provider_spec": spec, "provider_name": provider.name, "model_ids": getattr(provider, "model", None),
                 "prompt": {"version": prompt.PROMPT_VERSION, "system_sha256": PROMPT_SHA256},
                 "dataset": {"name": m["name"], "split": m["split"], "manifest_path": str(dataset_path), "manifest_version": m["manifest_version"], "content_sha256": m["content_sha256"],

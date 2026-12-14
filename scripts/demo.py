@@ -272,7 +272,7 @@ def vat_quarter(stagger: int, back: int = 0, today: dt.date | None = None) -> di
     """A VAT quarter of one stagger, named by its months as a practice names it ("Jul–Sep 2026"; "Q3" is ambiguous across staggers). back=0 is
     the latest quarter that has ended before today, 1 the one before it, -1 the quarter in progress. Dated from the day the demo runs, so the
     dense practice's deadlines (period end + 1 month + 7 days) look like a real practice's on that day, whenever it is built."""
-    today = today or dt.datetime.now(dt.timezone.utc).date()
+    today = today or dt.datetime.now(dt.UTC).date()
     y, m = _months(today.year, today.month, -1)
     while m not in STAGGERS[stagger]: y, m = _months(y, m, -1)
     y, m = _months(y, m, -3 * back)

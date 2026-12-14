@@ -17,7 +17,7 @@ from mdb import seed
 from mdb import session as S
 from mdb import users as U
 
-UTC = dt.timezone.utc
+UTC = dt.UTC
 SUB = seed.user_id("alder", "reviewer")
 verifier = lambda: TokenVerifier(StaticJwks(M.KEYS.jwks()), M.ISS, M.AUD)
 

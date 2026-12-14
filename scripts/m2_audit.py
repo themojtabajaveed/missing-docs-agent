@@ -97,7 +97,7 @@ def cmd_lifecycle(a):
         table("migrations applied", "SELECT version, name, left(up_sha256, 12) AS up_sha, applied_by FROM mda_migrations.applied ORDER BY 1")
         conn.close()
         out.append("\n\n########## SCHEMA, ROLES AND POLICIES AS THEY EXIST AFTER THE LIFECYCLE ##########" + "\n".join(dump))
-        text = "# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), " + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
+        text = "# M2 lifecycle transcript: real CLIs against a real throwaway PostgreSQL 16 (unix socket only), " + dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
         for k, v in pw.items():
             if v in text: failures.append(f"the transcript contains the {k} secret")
         text = text.replace(str(c.sock), "<socket-dir>").replace(store, "<store-dir>")

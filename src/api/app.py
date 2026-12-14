@@ -416,7 +416,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     LINK_COLS = "id, job_id, expires_at, max_files, files_received, failed_attempts, locked_at, revoked_at, last_used_at, created_at, created_by"
 
     def link_status(r):
-        now = dt.datetime.now(dt.timezone.utc)
+        now = dt.datetime.now(dt.UTC)
         r["status"] = ("revoked" if r["revoked_at"] else "locked" if r["locked_at"] else "expired" if r["expires_at"] <= now
                        else "full" if r["files_received"] >= r["max_files"] else "active")
         return r
@@ -1129,7 +1129,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     def review_queue(tid: uuid.UUID, p: Principal = Depends(auth)):
         """READ-ONLY (M9). Every job with its lane, severity and one-line exception for the split-triage screen, computed from the checklist (by the
         engine, not stored), the latest draft and the delivery flag. The VAT due date is derived for display (src/api/queue.py); nothing is written."""
-        out, now = [], dt.datetime.now(dt.timezone.utc)
+        out, now = [], dt.datetime.now(dt.UTC)
         with tenant(p, tid) as cur:
             cur.execute("""SELECT j.id, j.title, j.period_start, j.period_end, j.status, j.created_by, c.id, c.name FROM mda.jobs j
                            JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s ORDER BY j.period_end DESC, lower(j.title) LIMIT %s""", (str(tid), QUEUE_MAX + 1))

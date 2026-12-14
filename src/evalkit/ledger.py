@@ -34,5 +34,5 @@ def record(path, entry):
 
 
 def entry(run_id, content_sha256, spec, model_ids, prompt_sha256, kind, repeat_reason, prev, headline):
-    return {"run_id": run_id, "created_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "content_sha256": content_sha256, "provider_spec": spec, "model_ids": model_ids,
+    return {"run_id": run_id, "created_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "content_sha256": content_sha256, "provider_spec": spec, "model_ids": model_ids,
                 "prompt_sha256": prompt_sha256, "kind": kind, "repeat_reason": repeat_reason, "repeat_of": [e["run_id"] for e in prev], "headline": headline}

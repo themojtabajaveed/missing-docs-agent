@@ -62,7 +62,7 @@ class Worker:
         self.connect, self.store, self.env, self.text_layer, self.adapter_factory = connect, store, env, text_layer, adapter_factory
         self.worker_id = worker_id or f"{socket.gethostname()[:40]}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
         self.lease, self.backoff_base, self.backoff_cap, self.clock, self.sleep = lease_seconds, backoff_base, backoff_cap, clock, sleep
-        self.today = today or (lambda: dt.datetime.now(dt.timezone.utc).date())
+        self.today = today or (lambda: dt.datetime.now(dt.UTC).date())
         self._conn = None
         self._last_outcome: dict[str, str] = {}
 

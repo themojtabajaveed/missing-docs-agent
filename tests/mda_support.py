@@ -30,7 +30,7 @@ from mdb.pgharness import Cluster
 from mdb.store import LocalObjectStore
 
 ISS, AUD = "https://idp.example.test/", "missing-docs-api"
-UTC = dt.timezone.utc
+UTC = dt.UTC
 
 
 def _b64(i: int, size: int | None = None) -> str:

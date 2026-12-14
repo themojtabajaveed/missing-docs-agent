@@ -60,7 +60,7 @@ M2_DB_TESTS = ("test_migrations", "test_isolation", "test_db_security", "test_ap
 
 
 def now():
-    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    return dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
 
 
 def git(*args):

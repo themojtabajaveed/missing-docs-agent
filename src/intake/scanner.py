@@ -11,7 +11,7 @@ import socket
 import struct
 from typing import Protocol
 
-UTC = dt.timezone.utc
+UTC = dt.UTC
 
 
 class ScannerUnavailable(RuntimeError):

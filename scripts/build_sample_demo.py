@@ -178,7 +178,7 @@ class Builder:
             with a.cursor() as cur:
                 cur.execute("SET session_replication_role = replica")          # this transaction only: the intake triggers would refuse a stated outcome
                 cur.execute("SELECT id FROM mda.model_configs ORDER BY created_at LIMIT 1"); cfg = cur.fetchone()[0]
-                now, who, T, cfg = dt.datetime.now(dt.timezone.utc), str(self.reviewer), str(self.T), str(cfg)
+                now, who, T, cfg = dt.datetime.now(dt.UTC), str(self.reviewer), str(self.T), str(cfg)
                 for d in case.docs:
                     uid = ids[d.id]; sha = hashlib.sha256(f"{case.id}/{jid}/{d.id}".encode()).hexdigest()
                     obj = str(uuid.uuid4()) if d.upload_state == "clean" else None
@@ -329,7 +329,7 @@ def main() -> int:
     cases_index = [{"id": x.id, "job_id": seeded[x.id]["job"], "client": x.client, "group": x.group, "scenario": x.row["scenario"],
                     "expected_behavior": x.row["expected_behavior"], "source": x.source, "known_limit": x.known_limit,
                     "refused_by_api": seeded[x.id]["refused"], "contact_email": contact(x.client), "tree": trees[x.id]} for x in cases]
-    index = {"format": 2, "kind": "sample_cases", "built_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(cases),
+    index = {"format": 2, "kind": "sample_cases", "built_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(cases),
              "note": "Synthetic sample cases, each built from one fixture named in docs/sample_demo/docsdue-fixture-test-manifest.csv and recorded from the real "
                      "API. Read-only; nothing here is real.",
              "approval": {"statement": DEMO_REPLAY_APPROVAL, "eval_run_id": cfg["eval_run_id"], "eval_report_sha256": cfg["eval_report_sha256"],

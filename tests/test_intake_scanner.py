@@ -8,7 +8,7 @@ import pytest
 
 from intake.scanner import ClamdScanner, ScannerUnavailable
 
-UTC = dt.timezone.utc
+UTC = dt.UTC
 GOOD_VERSION = b"ClamAV 1.5.4/28150/Sun Oct 11 06:26:01 2026\0"
 NOW = lambda: dt.datetime(2026, 10, 12, tzinfo=UTC)
 

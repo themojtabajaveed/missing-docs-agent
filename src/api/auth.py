@@ -119,7 +119,7 @@ class HttpJwks:
 
 
 class TokenVerifier:
-    def __init__(self, jwks, issuer: str, audience: str, clock=lambda: dt.datetime.now(dt.timezone.utc)):
+    def __init__(self, jwks, issuer: str, audience: str, clock=lambda: dt.datetime.now(dt.UTC)):
         if not issuer or not audience: raise AuthError("issuer_and_audience_required")
         self.jwks, self.issuer, self.audience, self.clock = jwks, issuer, audience, clock
 
@@ -152,4 +152,4 @@ class TokenVerifier:
         if str(user_id) != claims["sub"]: raise AuthError("sub_not_canonical_uuid")             # lower-case hyphenated form only: one spelling per user
         amr = claims.get("amr", [])
         mfa = isinstance(amr, list) and "mfa" in amr
-        return Principal(user_id, mfa, dt.datetime.fromtimestamp(iat, dt.timezone.utc), dt.datetime.fromtimestamp(exp, dt.timezone.utc))
+        return Principal(user_id, mfa, dt.datetime.fromtimestamp(iat, dt.UTC), dt.datetime.fromtimestamp(exp, dt.UTC))

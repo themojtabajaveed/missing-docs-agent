@@ -77,7 +77,7 @@ def main() -> int:
             shutil.rmtree(work, ignore_errors=True)
     me = {"user": {"id": VISITOR_ID, "kind": "staff", "email": None, "display_name": "Demo visitor"}, "mfa": False, "demo": True,
           "memberships": [{"tenant_id": str(T), "tenant_name": practice, "role": "read_only", "mfa_required": False}], "session_expires_at": None}
-    index = {"format": 1, "built_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(jobs),
+    index = {"format": 1, "built_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(jobs),
              "note": "Synthetic data recorded from the M9 dense demo. Read-only; nothing here is real.", "me": me, "responses": responses}
     text = json.dumps(index, indent=None, sort_keys=True, separators=(",", ":"))
     hit = SECRET.search(text)

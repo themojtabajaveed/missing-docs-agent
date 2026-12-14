@@ -27,7 +27,7 @@ B_CLIENT, A_CLIENT = seed.client_id(B, "FB01"), seed.client_id(A, "FB01")
 B_JOB, A_JOB = seed.job_id(B, "FB01", 1), seed.job_id(A, "FB01", 1)
 B_OBJ, A_OBJ = seed.object_id(B), seed.object_id(A)
 B_NAMES = ("[brindle]", "brindle")
-NOW = lambda: dt.datetime.now(dt.timezone.utc)
+NOW = lambda: dt.datetime.now(dt.UTC)
 
 RECORDS: list[dict] = []
 CONTROLS: dict[str, dict] = {}      # positive controls: the SAME statement/request run by a legitimate member of the tenant that owns the data

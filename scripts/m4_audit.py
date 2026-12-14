@@ -246,7 +246,7 @@ def cmd_lifecycle(a):
     out.append(f"\n\n# API server log: {len(log_text.splitlines())} lines; key values found in it: {int(FAKE_KEY in log_text)}")
     if FAKE_KEY in log_text: failures.append("a key value reached the server log")
     text = "# M4 lifecycle transcript: real CLIs, a real API server process, a real clamd, the real worker deployment and a FAKE provider process, against a throwaway PostgreSQL 16, " \
-           + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
+           + dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
     for k, v in pw.items():
         if v in text: failures.append(f"the transcript contains the {k} secret")
     if FAKE_KEY in text: failures.append("the transcript contains the provider key value")

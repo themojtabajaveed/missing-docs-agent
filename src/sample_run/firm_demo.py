@@ -434,7 +434,7 @@ def demo(out: pathlib.Path, mode: str = "replay", pack: pathlib.Path = PACK, rec
         if not (env.get(KEY_ENV) or "").strip(): raise Refused([f"{KEY_ENV} is not set: nothing was sent. Set it in this shell for the one run."])
         adapter = providers.adapter(CFG, env)
         if adapter.url != providers.OFFICIAL["gemini"]: raise Refused(["Live mode reads only through the provider's official endpoint."])
-        live, today = LiveReader(adapter), dt.datetime.now(dt.timezone.utc).date()
+        live, today = LiveReader(adapter), dt.datetime.now(dt.UTC).date()
         read_file, entries = live, live.entries                          # the reader appends to this list as the run reads
     try:
         result = run.run(pack / "checklist.yaml", pack / "input", today, read_file=read_file)

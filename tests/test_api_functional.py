@@ -303,7 +303,7 @@ def test_uploads_are_disabled_on_a_production_deployment(cluster, workdir):
         conn = p.conn("mda_service" if as_service else "mda_authenticator")
         try:
             with pytest.raises(psycopg2.Error) as ei:
-                with S.transaction(conn, role, S.Identity(actor, tid, True, dt.datetime.now(dt.timezone.utc)), switch_role=not as_service) as cur:
+                with S.transaction(conn, role, S.Identity(actor, tid, True, dt.datetime.now(dt.UTC)), switch_role=not as_service) as cur:
                     cur.execute(ins, args)
             assert ei.value.pgcode == "42501" and "uploads are disabled" in str(ei.value), (role, ei.value)
         finally: conn.close()

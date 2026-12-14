@@ -238,7 +238,7 @@ def cmd_lifecycle(a):
     leaked = [i for i, s in enumerate(secrets_seen) if s in log_text]
     out.append(f"\n\n# API server log: {len(log_text.splitlines())} lines; link tokens or access codes found in it: {len(leaked)}")
     if leaked: failures.append("a link token or access code reached the server log")
-    text = "# M3b lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, " + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
+    text = "# M3b lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, " + dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
     for s in secrets_seen: text = text.replace(s, "<code>" if len(s) == 8 else "<token>")
     for k, v in pw.items():
         if v in text: failures.append(f"the transcript contains the {k} secret")

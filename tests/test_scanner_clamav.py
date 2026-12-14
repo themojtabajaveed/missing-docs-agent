@@ -29,7 +29,7 @@ def test_ordinary_documents_scan_clean(clamd, name):
 
 def test_the_signature_database_is_fresh_and_its_version_is_recorded(clamd):
     engine, built = ClamdScanner(clamd.socket).version()
-    assert engine.count("/") == 1 and dt.datetime.now(dt.timezone.utc) - built < dt.timedelta(days=3)
+    assert engine.count("/") == 1 and dt.datetime.now(dt.UTC) - built < dt.timedelta(days=3)
 
 
 def test_a_stopped_daemon_fails_closed():

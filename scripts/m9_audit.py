@@ -188,7 +188,7 @@ MUT = [
     M("queue: the month-end rule is lost", QU, "base = dt.date(y, m, last_next if month_end else min(period_end.day, last_next))", "base = dt.date(y, m, min(period_end.day, last_next))", [TQ], ["vat_due_date"]),
     M("queue: the due date does not order the queue", QU, '    return (row["exception"]["severity"], due, -(row.get("age_days") or 0)', '    return (row["exception"]["severity"], -(row.get("age_days") or 0), due', [TQ], ["sort_order"]),
     # ---- the two read-only endpoints
-    M("api: the queue needs a write role (a read-only member is refused)", AP, "        out, now = [], dt.datetime.now(dt.timezone.utc)\n        with tenant(p, tid) as cur:", "        out, now = [], dt.datetime.now(dt.timezone.utc)\n        with tenant(p, tid, \"write\") as cur:", [TQ], ["write_nothing"]),
+    M("api: the queue needs a write role (a read-only member is refused)", AP, "        out, now = [], dt.datetime.now(dt.UTC)\n        with tenant(p, tid) as cur:", "        out, now = [], dt.datetime.now(dt.UTC)\n        with tenant(p, tid, \"write\") as cur:", [TQ], ["write_nothing"]),
     M("api: an old approval still reads as valid after an edit", AP, '"valid": st["status"] == "approved",', '"valid": True,', [TQ], ["breaks_the_chain"]),
     M("api: a 'not sent' report reads as reported sent", AP, 'sent = [r_ for r_ in reports if r_["kind"] in ("sent_unchanged", "sent_changed")]', "sent = reports", [TQ], ["proof_chain_of_one"]),
     # ---- the screen

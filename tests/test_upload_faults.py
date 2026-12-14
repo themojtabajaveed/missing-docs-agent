@@ -207,7 +207,7 @@ def test_stale_signatures_count_as_no_scanner(env, api, tmp_path):
     d = FakeDaemon(tmp_path / "clamd.sock")
     try:
         uid = upload(env, api)
-        stale = ClamdScanner(d.path, timeout=2, now=lambda: dt.datetime(2026, 11, 30, tzinfo=dt.timezone.utc))
+        stale = ClamdScanner(d.path, timeout=2, now=lambda: dt.datetime(2026, 11, 30, tzinfo=dt.UTC))
         assert env.drain(stale) == ["retry:scan_unavailable"] and state(env, uid) == ("quarantined", None)
     finally: d.close()
 

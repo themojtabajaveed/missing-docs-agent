@@ -36,7 +36,7 @@ def cmd_run(a):
         provider = v3.V3Provider(a.provider)
     else: provider = runner.build_provider(a.provider, m)
     prices = json.loads(pathlib.Path(a.prices).read_text()) if a.prices else None
-    rid = a.run_id or f"{m['name']}__{re.sub(r'[^A-Za-z0-9._-]+', '-', a.provider)}__{dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+    rid = a.run_id or f"{m['name']}__{re.sub(r'[^A-Za-z0-9._-]+', '-', a.provider)}__{dt.datetime.now(dt.UTC).strftime('%Y%m%dT%H%M%SZ')}"
     tau, src = (a.tau, "cli_override") if a.tau is not None else (None, None)
     if a.schema == "v3": rid = a.run_id or rid.replace("__", "__v3__", 1)
     rep = runner.run(m, str(path), provider, a.provider, kind, rid, out_dir=ROOT / a.out if a.out else None, tau=tau, tau_source=src, final=a.final, repeat_reason=a.repeat_reason,

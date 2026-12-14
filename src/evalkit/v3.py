@@ -72,7 +72,7 @@ def to_v2(reply, v, client=None) -> dict:
 
 def run_one(d, provider: V3Provider, root, live_sleep=0.0, today=None, client=None):
     import datetime as dt
-    today = today or dt.datetime.now(dt.timezone.utc).date()
+    today = today or dt.datetime.now(dt.UTC).date()
     data = (root / d["path"]).read_bytes()
     pf = inputs.check_bytes(data)
     row = {"id": d["id"], "call": None, "preflight": {"ok": pf.ok, "modality": pf.modality, "mime": pf.mime, "pages": pf.pages, "reason": pf.reason, "detail": pf.detail},

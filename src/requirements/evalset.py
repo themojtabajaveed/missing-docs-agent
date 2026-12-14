@@ -137,7 +137,7 @@ def run(name, final=False, repeat_reason=None, out_root=None):
     run_id = f"{name}__{engine_sha()[:12]}"
     meta = {"run_id": run_id, "dataset": name, "dataset_sha256": sha, "template": t.key, "template_sha256": t.sha256, "engine_version": E.ENGINE_VERSION,
             "engine_sha256": engine_sha(), "jobs": len(ds["jobs"]), "noise_injected": ds["noise_injected"], "label_provenance": ds["label_provenance"],
-            "final": final, "repeat_reason": repeat_reason, "created_utc": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()}
+            "final": final, "repeat_reason": repeat_reason, "created_utc": dt.datetime.now(dt.UTC).replace(microsecond=0).isoformat()}
     rep = {"meta": meta, "gate": g, "results": results}
     d = (pathlib.Path(out_root) if out_root else RUNS) / run_id
     d.mkdir(parents=True, exist_ok=True)
