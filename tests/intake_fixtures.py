@@ -94,6 +94,12 @@ def pypdf_with(fn):
     b = io.BytesIO(); w.write(b); return b.getvalue()
 
 
+def pypdf_js(w, script):
+    """Document-level JavaScript run on open: exactly what PdfWriter.add_js did before pypdf 7 removed it."""
+    from pypdf.actions import JavaScript
+    w.add_open_action(JavaScript(script))
+
+
 def csv_rows(n, cols=3): return ("\n".join(",".join(f"r{i}c{j}" for j in range(cols)) for i in range(n)) + "\n").encode()
 
 
@@ -181,7 +187,7 @@ FIXTURES = [
     ("pdf_submit_form", lambda: mini_pdf(page_extra=b"/Annots [<< /Type /Annot /Subtype /Widget /Rect [0 0 1 1] /A << /S /SubmitForm /F (https://x.test) >> >>]"), False, "active_content"),
     ("pdf_xfa_form", lambda: mini_pdf(catalog_extra=b"/AcroForm << /Fields [] /XFA (x) >>"), False, "active_content"),
     ("pdf_embedded_file", lambda: pypdf_with(lambda w: w.add_attachment("invoice.exe", b"MZ")), False, "active_content"),
-    ("pdf_javascript_via_pypdf", lambda: pypdf_with(lambda w: w.add_js("app.alert(1);")), False, "active_content"),
+    ("pdf_javascript_via_pypdf", lambda: pypdf_with(lambda w: pypdf_js(w, "app.alert(1);")), False, "active_content"),
     ("pdf_javascript_in_object_stream", lambda: mini_pdf(extra_objects=(JS_STREAM,)), False, "active_content"),
     ("pdf_javascript_in_compressed_object_stream", pdf_compressed_object_stream, False, "active_content"),
     ("pdf_hex_escaped_javascript_in_an_unlisted_object", lambda: mini_pdf(unlisted=b"9 0 obj\n<< /S /J#61vaScript /J#53 (app.alert(1)) >>\nendobj\n"), False, "active_content"),
