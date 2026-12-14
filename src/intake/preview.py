@@ -50,7 +50,7 @@ def _image(data: bytes) -> dict:
 
 
 def _csv(data: bytes) -> dict:
-    rows, wide = [], False
+    rows: list[list[str]] = []; wide = False
     reader = csv.reader(io.StringIO(data.decode("utf-8-sig"), newline=""), strict=True)
     for r in reader:
         if not r: continue

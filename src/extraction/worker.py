@@ -52,7 +52,7 @@ class Worker:
         self.lease, self.backoff_base, self.backoff_cap, self.clock, self.sleep = lease_seconds, backoff_base, backoff_cap, clock, sleep
         self.today = today or (lambda: dt.datetime.now(dt.timezone.utc).date())
         self._conn = None
-        self._last_outcome = {}
+        self._last_outcome: dict[str, str] = {}
 
     # ------------------------------------------------------------------ plumbing
     def conn(self):
@@ -142,7 +142,7 @@ class Worker:
             for a in adapters:
                 try: a.close()
                 except Exception: pass
-        if not res.ok:
+        if res.reply is None:                                           # not ok: chain.run gives the reason, and a reply only when ok
             code = res.reason
             last = code.split(":", 1)[1] if code.startswith("all_providers_failed:") else code
             if last in TRANSIENT: raise Retry(code if len(code) <= 80 else last)
@@ -259,7 +259,7 @@ def main(argv=None) -> int:
     except (ConfigError, psycopg2.Error, sandbox.SelfTestFailed) as e:
         print(f"REFUSED: {e if not isinstance(e, psycopg2.Error) else type(e).__name__}", file=sys.stderr); return 2
     w = Worker(service_connection_from_env, LocalObjectStore(s))
-    counts = {}
+    counts: dict[str, int] = {}
     try:
         if a.once:
             while (out := w.run_once()) is not None: counts[out] = counts.get(out, 0) + 1

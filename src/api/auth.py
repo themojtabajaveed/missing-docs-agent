@@ -69,7 +69,8 @@ class HttpJwks:
         if not url.startswith("https://"): raise AuthError("jwks_url_not_https")
         if min(ttl, min_refresh) <= 0 or stale_grace < 0: raise AuthError("jwks_bad_timing")
         self.url, self.client, self.ttl, self.min_refresh, self.stale_grace, self.clock = url, client, ttl, min_refresh, stale_grace, clock
-        self._set, self._at, self._attempt, self._inflight, self._lock = None, -1e9, -1e9, False, threading.Lock()
+        self._set: StaticJwks | None = None
+        self._at, self._attempt, self._inflight, self._lock = -1e9, -1e9, False, threading.Lock()
 
     def _claim(self, now) -> bool:
         with self._lock:
@@ -94,20 +95,20 @@ class HttpJwks:
         now = self.clock()
         with self._lock: cur, age = self._set, now - self._at
         if cur is None:                                                  # cold start: nothing to serve; one caller fetches, concurrent ones get a 503 instead of piling up
-            if self._claim(now) and self._fetch(): return self._set.key_for(kid)
+            if self._claim(now): self._fetch()
             with self._lock: cur = self._set
             if cur is None: raise AuthError("jwks_fetch_failed")
             return cur.key_for(kid)
         if age > self.ttl:
             if self._claim(now): self._fetch()
-            with self._lock: cur, age = self._set, self.clock() - self._at
+            with self._lock: cur, age = (self._set if self._set is not None else cur), self.clock() - self._at     # a loaded set is only ever replaced, never cleared
             if age > self.ttl + self.stale_grace: raise AuthError("jwks_fetch_failed")
         try: return cur.key_for(kid)
         except AuthError as e:
             if e.reason != "unknown_kid": raise
             if age > self.ttl or not self._claim(now): raise            # stale sets never answer for a kid they lack
             if not self._fetch(): raise AuthError("jwks_fetch_failed")
-            with self._lock: cur = self._set
+            with self._lock: cur = self._set if self._set is not None else cur
             return cur.key_for(kid)
 
 

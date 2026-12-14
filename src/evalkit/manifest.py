@@ -85,7 +85,8 @@ def doc_key(d):
 
 def check_disjoint(manifests: list[dict]) -> list[str]:
     """Splits must not share a document id, identical file bytes, or an identical (type, date, total, counterparty) record."""
-    p, ids, shas, keys = [], {}, {}, {}
+    p: list[str] = []
+    ids: dict[str, str] = {}; shas: dict[str, str] = {}; keys: dict[tuple, str] = {}
     for m in manifests:
         for d in m["docs"]:
             for table, k, what in ((ids, d["id"], "id"), (shas, d["sha256"], "file bytes"), (keys, doc_key(d), "record")):

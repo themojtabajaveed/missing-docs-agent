@@ -115,11 +115,11 @@ def self_test(limits: Limits = DEFAULT) -> list[str]:
     from PIL import Image
     png = io.BytesIO(); Image.new("RGB", (8, 8), (1, 2, 3)).save(png, "PNG")
     objs = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>", b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>"]
-    pdf, offs = bytearray(b"%PDF-1.4\n"), []
-    for i, o in enumerate(objs, 1): offs.append(len(pdf)); pdf += b"%d 0 obj\n" % i + o + b"\nendobj\n"
-    x = len(pdf)
-    pdf += b"xref\n0 4\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % o for o in offs) + b"trailer\n<</Size 4/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n" % x
-    pdf = bytes(pdf)
+    raw, offs = bytearray(b"%PDF-1.4\n"), []
+    for i, o in enumerate(objs, 1): offs.append(len(raw)); raw += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    x = len(raw)
+    raw += b"xref\n0 4\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % o for o in offs) + b"trailer\n<</Size 4/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n" % x
+    pdf = bytes(raw)
     zb = io.BytesIO(); zipfile.ZipFile(zb, "w").writestr("a.txt", "x")
     cases = [("pdf", pdf, True, None), ("png", png.getvalue(), True, None), ("csv", b"a,b\n=1,2\n", True, None), ("zip", zb.getvalue(), False, "archive_refused")]
     done = []

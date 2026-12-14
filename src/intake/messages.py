@@ -18,8 +18,8 @@ GENERIC_ATTENTION = "Received and held safely, but the checks could not be compl
 
 
 def message(state: str, reason: str | None) -> str:
-    if state == "rejected": return REASONS.get(reason, "This file could not be accepted.")
-    if state == "needs_attention": return ATTENTION.get(reason, GENERIC_ATTENTION)
+    if state == "rejected": return REASONS.get(reason or "", "This file could not be accepted.")
+    if state == "needs_attention": return ATTENTION.get(reason or "", GENERIC_ATTENTION)
     return STATE[state]
 
 

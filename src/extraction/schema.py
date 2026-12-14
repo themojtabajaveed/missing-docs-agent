@@ -68,5 +68,5 @@ def parse(raw, n_pages: int | None) -> Parsed:
             if not isinstance(q, str) or not q.strip() or len(q) > MAX_QUOTE: p.append(f"{k}.quote is not a non-empty string of at most {MAX_QUOTE}"); continue
             if not isinstance(pg, int) or isinstance(pg, bool) or pg < 1 or pg > (n_pages or 1): p.append(f"{k}.page {pg!r} is not a page of this document"); continue
             fields[k] = Reported(t, pg, q)
-    if p: return _bad("schema_invalid", "; ".join(p))
+    if p or not isinstance(dt_, str): return _bad("schema_invalid", "; ".join(p))      # dt_ is a str here: a bad one added a problem
     return Parsed(Reply(dt_, fields, vat, dict(conf)))

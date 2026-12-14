@@ -79,7 +79,7 @@ def run_one(d, provider: V3Provider, root, live_sleep=0.0, today=None, client=No
         row.update(call="provider_cannot_take_input", error={"class": "provider_cannot_take_input", "type": "Unsupported", "message": f"{provider.name} does not take {pf.mime}; nothing was sent"})
         return row
     row.update(sent_sha256=manifest.sha256_bytes(data), bytes_sent=len(data), mime_sent=pf.mime or "text/plain", sent_form="text_layer" if pages is not None else "file")
-    t0, r = time.perf_counter(), None
+    t0 = time.perf_counter()
     for attempt in range(2):                                            # one retry, only for a short rate limit or a transient error
         r = provider.adapter.call(p3.SYSTEM, p3.frame(pages), doc, timeout=45)
         row["events"].append({"outcome": r.outcome, "http_status": r.http_status})

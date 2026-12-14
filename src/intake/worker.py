@@ -255,7 +255,7 @@ def main(argv=None) -> int:
     from extraction.worker import Worker as ExtractionWorker              # one worker deployment runs intake and extraction (ADR-010)
     w = Worker(service_connection_from_env, LocalObjectStore(q), LocalObjectStore(s), ClamdScanner(sock))
     x = ExtractionWorker(service_connection_from_env, LocalObjectStore(s))
-    counts, xcounts = {}, {}
+    counts: dict[str, int] = {}; xcounts: dict[str, int] = {}
     try:
         if a.once:
             while True:

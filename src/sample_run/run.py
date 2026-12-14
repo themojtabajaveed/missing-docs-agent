@@ -113,7 +113,8 @@ def read_folder(defn: Definition, folder: pathlib.Path, today: dt.date, read=Non
     read_file(file_result) -> the same, for EVERY accepted file, pictures and scans included (file_result.released is the copy to read): the
     firm demonstration (sample_run.firm_demo) passes one, replaying a recorded model reading by the file's sha256. When it is given, read is unused."""
     read = read or reader.read
-    out, hits, seen = [], [], {}
+    out, hits = [], []
+    seen: dict[str, str] = {}
     names = (defn.client, *defn.aliases)
     for i, p in enumerate(documents(folder), start=1):
         data = p.read_bytes()
@@ -121,7 +122,7 @@ def read_folder(defn: Definition, folder: pathlib.Path, today: dt.date, read=Non
         hits += guard.scan_name(p.name)
         verdict, released = sandbox.inspect(data)
         r.accepted, r.reason, r.kind, r.mime, r.n_pages, r.released = verdict.ok, verdict.reason, verdict.kind, verdict.mime, verdict.pages, released
-        if verdict.ok:
+        if verdict.ok and released is not None:                          # an accepted file always has a released copy
             _, r.pages = sandbox.text_layer(released)
             if r.pages is not None: hits += guard.scan_text(p.name, r.pages)
         out.append(r)

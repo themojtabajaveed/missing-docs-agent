@@ -18,20 +18,13 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class ClientCreate(_Strict):
-    name: str
-    reference: str | None = None
-    contact_email: str | None = None
-
-    @field_validator("name")
-    @classmethod
-    def _n(cls, v): return clean_text(v, "name", 200)
-
-    @field_validator("reference")
+class _ClientFields(_Strict):
+    """What creating and patching a client share. Each subclass declares the fields itself, in the same order: `name` is required to create and optional to patch."""
+    @field_validator("reference", check_fields=False)
     @classmethod
     def _r(cls, v): return None if v is None else clean_text(v, "reference", 50)
 
-    @field_validator("contact_email")
+    @field_validator("contact_email", check_fields=False)
     @classmethod
     def _e(cls, v):
         if v is None: return None
@@ -40,8 +33,20 @@ class ClientCreate(_Strict):
         return v
 
 
-class ClientPatch(ClientCreate):
+class ClientCreate(_ClientFields):
+    name: str
+    reference: str | None = None
+    contact_email: str | None = None
+
+    @field_validator("name")
+    @classmethod
+    def _n(cls, v): return clean_text(v, "name", 200)
+
+
+class ClientPatch(_ClientFields):
     name: str | None = None
+    reference: str | None = None
+    contact_email: str | None = None
 
     @model_validator(mode="after")
     def _nonempty(self):

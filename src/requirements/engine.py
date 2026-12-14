@@ -150,14 +150,14 @@ def assess(doc: Document, item: dict, job: Job) -> dict:
     if dated == "in_period":
         f = fs.get("document_date")
         where = periods.placement(readings(f), job.period)
-        if where == "unknown": probs.append("no_date")
+        if where == "unknown" or f is None: probs.append("no_date")       # no field means no readings, so "unknown"
         elif where == "outside": probs.append("outside_period")
         elif where == "straddles": probs.append("date_ambiguous_across_period_boundary")
         elif f.status not in OK_FIELD: probs.append("date_not_checked")
     elif dated == "coverage":
         s, e = fs.get("period_start"), fs.get("period_end")
         rs, re_ = readings(s), readings(e)
-        if not rs or not re_: probs.append("no_statement_period")
+        if not rs or not re_ or s is None or e is None: probs.append("no_statement_period")
         elif len(rs) > 1 or len(re_) > 1: probs.append("statement_period_ambiguous")
         elif re_[0] < rs[0]: probs.append("statement_period_reversed")
         else:
@@ -199,7 +199,7 @@ def evaluate(t: Template, job: Job) -> dict:
     all_unread, all_unreadable = unread, unreadable
     unread = [d for d in unread if d.id not in handled]
     unreadable = [d for d in unreadable if d.id not in handled]
-    notices, out = [], []
+    notices: list[dict] = []; out = []
 
     for it in [*t.items, *(manual_item(m) for m in job.manual_items)]:
         sha = _sha0(it)

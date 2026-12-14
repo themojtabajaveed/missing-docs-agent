@@ -70,9 +70,9 @@ def check(reply: Reply, pages: list[str] | None, today: dt.date) -> Verified:
             if r.value and not (EARLIEST <= r.value <= today + dt.timedelta(days=366)): flags.append("implausible_date")
             c = Candidate(**kw, status="", value_date=r.value, alternatives=tuple(a.isoformat() for a in r.alternatives))
         elif name == "total":
-            r = parse_money(rep.text); flags += r.flags
-            if r.amount is not None and pages is not None and ok and abs(r.amount) not in amounts_in(rep.quote): flags.append("amount_not_in_source")
-            c = Candidate(**kw, status="", value_amount=r.amount, currency=r.currency, alternatives=tuple(str(a) for a in r.alternatives))
+            m = parse_money(rep.text); flags += m.flags
+            if m.amount is not None and pages is not None and ok and abs(m.amount) not in amounts_in(rep.quote): flags.append("amount_not_in_source")
+            c = Candidate(**kw, status="", value_amount=m.amount, currency=m.currency, alternatives=tuple(str(a) for a in m.alternatives))
         else:
             c = Candidate(**kw, status="", value_text=re.sub(r"\s+", " ", rep.text).strip())
         flags = list(dict.fromkeys(flags))

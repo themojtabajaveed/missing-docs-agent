@@ -55,7 +55,7 @@ def build(kind: str, to: str, subject: str, body: str) -> str:
 
 def options(to: str, subject: str, body: str) -> dict:
     """Which buttons this message can have, and why not (shown to the accountant)."""
-    out = {"text": {"available": True}}
+    out: dict[str, dict[str, bool | str]] = {"text": {"available": True}}
     for k in ("gmail", "mailto"):
         try: build(k, to, subject, body); out[k] = {"available": True}
         except NoLink as e: out[k] = {"available": False, "reason": str(e)}

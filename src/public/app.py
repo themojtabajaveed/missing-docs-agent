@@ -84,6 +84,8 @@ def unlimited_assets(static: dict) -> frozenset:
 
 
 class Guard:
+    fastapi: FastAPI                                                    # the wrapped app, set by create_public_app (route inventory test)
+
     def __init__(self, app, settings: Settings, clock=time.monotonic, assets: frozenset = frozenset(), unlimited: frozenset = frozenset()):
         self.app, self.s, self.assets = app, settings, assets           # assets: what the maintenance page needs (maintenance_assets)
         self.unlimited = unlimited                                      # stylesheets and fonts outside the page limit (unlimited_assets)
@@ -183,7 +185,7 @@ def demo_shell(built_at: str | None, sample: bool = False) -> bytes:
     return out.encode()
 
 
-def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT, store=pilot.store, clock=time.time) -> FastAPI:
+def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT, store=pilot.store, clock=time.time) -> "Guard":
     # redirect_slashes=False: Starlette's "/x/" -> "/x" redirect is absolute, built from the visitor's Host header and always http:// behind a
     # TLS proxy, so a forged Host steered it and every redirect downgraded to plain HTTP. A trailing slash is now a plain 404.
     app = FastAPI(title=f"{product.NAME} public demo", docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
