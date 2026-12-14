@@ -17,6 +17,7 @@ import shutil
 import sys
 import tempfile
 
+import audit_patterns
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -142,22 +143,23 @@ def ML(name, file, pairs, tests, expect): return {"name": name, "file": file, "o
 
 HO, CO, AP, MG, JS = "src/drafts/handoff.py", "src/drafts/compose.py", "src/api/app.py", "db/migrations/0011_handoffs.up.sql", "src/api/static/staff/app.js"
 TL, TA, TD, TU = ("tests/test_" + f + ".py" for f in ("handoff_links", "handoff_api", "handoff_db", "handoff_ui_browser"))
+P = audit_patterns.patterns(__file__)        # this audit's patterns kept as data: scripts/audit_patterns.py
 MUT = [
     # ---- the links
     M("links: the subject is not encoded", HO, "&su={_q(subject)}", "&su={subject}", [TL], ["decode_to_exactly", "adds_a_parameter"]),
     M("links: mailto line breaks are not CRLF", HO, "_q(body.replace(chr(10), chr(13) + chr(10)))", "_q(body)", [TL], ["decode_to_exactly", "adds_a_parameter"]),
-    M("links: the recipient is not checked", HO, "if not isinstance(to, str) or len(to) > 254 or not _ADDRESS.fullmatch(to): raise", "if False: raise", [TL], ["only_one_plain_address"]),
+    M(*P("links: the recipient is not checked", HO), [TL], ["only_one_plain_address"]),
     M("links: the recipient check matches a part, not the whole", HO, "_ADDRESS.fullmatch(to)", "_ADDRESS.search(to)", [TL], ["only_one_plain_address"]),
-    M("links: no length limit", HO, "if len(url) > GMAIL_MAX: raise", "if False: raise", [TL, TA], ["fall_back_to_copy", "long_message"]),
+    M(*P("links: no length limit", HO), [TL, TA], ["fall_back_to_copy", "long_message"]),
     M("links: a cc parameter rides along", HO, 'url = f"{GMAIL_BASE}?view=cm&fs=1&to={_q(to)}&su={_q(subject)}&body={_q(body)}"', 'url = f"{GMAIL_BASE}?view=cm&fs=1&to={_q(to)}&su={_q(subject)}&body={_q(body)}&cc="', [TL], ["decode_to_exactly", "no_cc_bcc"]),
     # ---- the API
-    M("api: a stale approval is handed off", AP, 'if st["status"] != "approved":\n                raise HTTPException(409, detail={"error": "not_handoffable"', 'if st["status"] not in ("approved", "approval_stale"):\n                raise HTTPException(409, detail={"error": "not_handoffable"', [TA], ["still_valid"]),
+    M(*P("api: a stale approval is handed off", AP), [TA], ["still_valid"]),
     M("api: buttons are offered on a stale approval", AP, 'if status == "approved" and not out["system_send"]:', 'if not out["system_send"]:', [TA, TU], ["still_valid", "stale_approval"]),
-    M("api: a hand-off despite a system send", AP, 'if st["handoff"]["system_send"]: raise HTTPException(409, detail={"error": "already_sent_by_system", "message": "This approval was handed to the test transport. Handing it off too', 'if False: raise HTTPException(409, detail={"error": "already_sent_by_system", "message": "This approval was handed to the test transport. Handing it off too', [TA], ["exclude_each_other"]),
-    M("api: a system send despite a hand-off", AP, 'if st["handoff"]["opened_count"]:\n                raise HTTPException(409, detail={"error": "handed_off"', 'if False:\n                raise HTTPException(409, detail={"error": "handed_off"', [TA], ["exclude_each_other"]),
-    M("api: a correction without a note", AP, "if n == 1 and not body.note: raise", "if False: raise", [TA], ["corrected_at_most_once"]),
+    M(*P("api: a hand-off despite a system send", AP), [TA], ["exclude_each_other"]),
+    M(*P("api: a system send despite a hand-off", AP), [TA], ["exclude_each_other"]),
+    M(*P("api: a correction without a note", AP), [TA], ["corrected_at_most_once"]),
     M("api: four-eyes is not checked before the database", AP, 'if pol and pol[0] and str(d["created_by"]) == str(p.user_id):', "if False:", [TA], ["author_cannot_approve"]),
-    M("api: a reported bounce does not flag the job", AP, '        if nd: return {"not_delivered": True', '        if False: return {"not_delivered": True', [TA, TU], ["reported_bounce", "flagged_on_the_board"]),
+    M(*P("api: a reported bounce does not flag the job", AP), [TA, TU], ["reported_bounce", "flagged_on_the_board"]),
     M("api: the flag never clears", AP, "JOIN mda.chase_drafts d ON d.tenant_id = %s AND d.id = x.draft_id ORDER BY d.version DESC LIMIT 1", "JOIN mda.chase_drafts d ON d.tenant_id = %s AND d.id = x.draft_id ORDER BY d.version ASC LIMIT 1", [TA], ["reported_bounce"]),
     M("api: a test-transport bounce does not flag the job", AP, "AND decision_id = %s AND state = 'bounced'", "AND decision_id = %s AND state = 'nope'", [TA], ["bounce_on_the_test_transport"]),
     M("api: a reviewer sees a colleague's approval as stale again", AP, 'cur.execute("SELECT mda.member_role(%s, %s)", (str(tid), str(dec["created_by"])))', 'cur.execute("SELECT role FROM mda.memberships WHERE tenant_id = %s AND user_id = %s AND revoked_at IS NULL", (str(tid), str(dec["created_by"])))', [TD, TA], ["colleagues_approval", "author_cannot_approve"]),

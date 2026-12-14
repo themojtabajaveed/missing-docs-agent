@@ -17,6 +17,7 @@ import shutil
 import sys
 import tempfile
 
+import audit_patterns
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -173,14 +174,15 @@ def ML(name, file, pairs, tests, expect): return {"name": name, "file": file, "o
 
 QU, AP, JS, RP, HT = "src/api/queue.py", "src/api/app.py", "src/api/static/review/app.js", "src/api/review_pages.py", "src/api/static/review/index.html"
 TQ, TU = "tests/test_review_queue.py", "tests/test_review_ui_browser.py"
+P = audit_patterns.patterns(__file__)        # this audit's patterns kept as data: scripts/audit_patterns.py
 MUT = [
     # ---- the queue rules
-    M("queue: a bounce is not shown first", QU, '    if delivery and delivery.get("not_delivered"): return out("not_delivered", _exception("not_delivered"))\n', "\n", [TQ], ["exactly_one_lane", "every_lane"]),
-    M("queue: a stale approval shows as ready to send", QU, 'if status == "approval_stale": return out("needs_decision", _exception("approval_stale"', 'if status == "approval_stale": return out("ready_to_send", _exception("ready_to_send"', [TQ], ["exactly_one_lane"]),
+    M(*P("queue: a bounce is not shown first", QU), [TQ], ["exactly_one_lane", "every_lane"]),
+    M(*P("queue: a stale approval shows as ready to send", QU), [TQ], ["exactly_one_lane"]),
     M("queue: an opened chase still shows as ready to send", QU, 'if outcome in ("handed_off", "sent_unchanged", "sent_changed") or system_send:', "if system_send:", [TQ], ["exactly_one_lane", "every_lane"]),
     M("queue: a 'not sent' report shows as waiting on the client", QU, 'if outcome in ("handed_off", "sent_unchanged", "sent_changed") or system_send:', 'if outcome in ("handed_off", "sent_unchanged", "sent_changed", "not_sent") or system_send:', [TQ], ["exactly_one_lane", "every_lane"]),
-    M("queue: green for something that is not complete", QU, '"ready_to_send": "neutral", "waiting_on_client"', '"ready_to_send": "green", "waiting_on_client"', [TQ], ["exactly_one_lane", "every_lane"]),
-    M("queue: an unreadable document is not a decision", QU, '    if docs.get("could_not_be_read"): return out("needs_decision", _exception("unreadable_document", document=docs["could_not_be_read"][0]))\n', "\n", [TQ], ["exactly_one_lane"]),
+    M(*P("queue: green for something that is not complete", QU), [TQ], ["exactly_one_lane", "every_lane"]),
+    M(*P("queue: an unreadable document is not a decision", QU), [TQ], ["exactly_one_lane"]),
     M("queue: a plain review hides a named problem", QU, 'sorted(flagged, key=lambda f: (f[0], SEVERITY[f[1]], f[2]["key"], f[3]["filename"] or "", f[3]["document"]))[0]', 'sorted(flagged, key=lambda f: (f[2]["key"], f[3]["document"]))[0]', [TQ], ["most_specific"]),
     M("queue: a tie is broken by the random document id", QU, 'f[2]["key"], f[3]["filename"] or "", f[3]["document"]))[0]', 'f[2]["key"], f[3]["document"]))[0]', [TQ], ["most_specific"]),
     M("queue: an item waiting only for the reader needs a person", QU, "plain = [it for it in unclear if not it.get(\"question\") and not reading(it)]", "plain = [it for it in unclear if not it.get(\"question\")]", [TQ], ["exactly_one_lane"]),
@@ -206,7 +208,7 @@ MUT = [
     M("ui: an age of zero reads as 0d", JS, ': r.age_days === 0 ? "new today"', ': r.age_days === 0 ? "0d"', [TU], ["age_is_shown"]),
     M("queue: age counts from any activity", QU, "    since = events.get(event)\n", '    since = events.get("last_activity")\n', [TQ], ["age_counts_from", "needs_a_person_is_the_exception"]),
     M("api: a document finding's age ignores the document", AP, "(SELECT created_at FROM mda.uploads WHERE tenant_id = %s AND id = %s),", "(SELECT NULL::timestamptz WHERE %s IS NOT NULL OR %s IS NULL),", [TQ, TU], ["needs_a_person_is_the_exception", "age_is_shown"]),
-    M("ui: the CSP allows inline script", RP, "CSP = (\"default-src 'none'; script-src 'self';", "CSP = (\"default-src 'none'; script-src 'self' 'unsafe-inline';", [TU], ["csp_holds"]),
+    M(*P("ui: the CSP allows inline script", RP), [TU], ["csp_holds"]),
 ]
 
 

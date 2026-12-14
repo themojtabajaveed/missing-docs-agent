@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 
+import audit_patterns
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(1, str(ROOT / "scripts"))
@@ -62,17 +63,17 @@ def M(name, file, old, new, tests, expect): return {"name": name, "file": file, 
 
 BU, LE, PG, SE, AP = ("src/public/" + f for f in ("business.py", "legal.py", "pages.py", "settings.py", "app.py"))
 TL, TS = "tests/test_public_legal.py", "tests/test_public_site.py"
+P = audit_patterns.patterns(__file__)        # this audit's patterns kept as data: scripts/audit_patterns.py
 MUT = [
     # ---- who runs the site, in one place
-    M("footer: who runs the site is dropped", BU, "    return (f'<p class=\"foot-business\">{e(operated_by())} · {e(LOCATION)} · {mailto()}</p>'\n            f'<nav",
-      "    return (f'<nav", [TL], ["names_who_runs_the_site"]),
+    M(*P("footer: who runs the site is dropped", BU), [TL], ["names_who_runs_the_site"]),
     M("footer: the refunds page is not linked", BU, ', ("/refunds", "Refunds")', "", [TL], ["names_who_runs_the_site"]),
-    M("footer: the demo screen loses the legal links", AP, "\n                        + '<span aria-hidden=\"true\"> · </span>' + business.legal_links()))", "))", [TL], ["names_who_runs_the_site"]),
+    M(*P("footer: the demo screen loses the legal links", AP), [TL], ["names_who_runs_the_site"]),
     M("contact: the address is typed into the layout as well", PG, "{business.footer_html()}</div></footer>", "{business.footer_html()}<p>" + business.CONTACT_EMAIL + "</p></div></footer>",
       [TL], ["written_once"]),
     M("settings: the contact address comes from the environment again", SE, 'contact = (business.CONTACT_EMAIL or "").strip() or None',
       'contact = (env.get("DOCSDUE_CONTACT_EMAIL") or business.CONTACT_EMAIL or "").strip() or None', [TL], ["not_the_environment"]),
-    M("settings: an unusable contact address is shown", SE, "    if contact and not EMAIL.fullmatch(contact): contact = None", "    pass", [TS], ["starts_only_in_public_demo"]),
+    M(*P("settings: an unusable contact address is shown", SE), [TS], ["starts_only_in_public_demo"]),
     M("business: a postal address is made up", BU, "POSTAL_ADDRESS = None", 'POSTAL_ADDRESS = "1 Example Street"', [TL], ["no_business_detail_is_invented"]),
     M("terms: a company number is shown", LE, "<h2>Contact</h2>\n<p>{business.mailto()}</p>", "<h2>Contact</h2>\n<p>{business.mailto()}</p>\n<p>Company number 01234567.</p>",
       [TL], ["no_business_detail_is_invented"]),
@@ -92,7 +93,7 @@ MUT = [
     M("form: a phone number is asked for", PG, '{field("firm", "Firm", maxlength=150, autocomplete="organization")}',
       '{field("firm", "Firm", maxlength=150, autocomplete="organization")}\n{field("phone", "Phone", kind="tel", maxlength=30, autocomplete="tel")}', [TL], ["asks_only_for"]),
     # ---- the other legal pages
-    M("legal: the work-in-progress banner is dropped", LE, "    if business.LEGAL_REVIEWED: return version\n", "    return version\n", [TL], ["served_with_the_banner"]),
+    M(*P("legal: the work-in-progress banner is dropped", LE), [TL], ["served_with_the_banner"]),
     M("legal: a page loads a stylesheet from another origin", LE, '<p class="lede">This site sets no cookies. The one thing it can store on your device',
       '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">\n<p class="lede">This site sets no cookies. The one thing it can store on your device',
       [TL], ["served_with_the_banner"]),
@@ -111,10 +112,7 @@ MUT = [
       "<li>It is not deployed to any firm yet, but it is production-ready.</li>", [TL], ["cannot_back_up"]),
     M("accessibility: claims full conformance", LE, "The site does not meet all of it yet: the known problems are listed below.",
       "The site fully meets it.", [TL], ["what_still_fails"]),
-    M("accessibility: a known problem is dropped", LE,
-      '    ("The demo\'s lists", "Long client names are cut short with “…”, more so with larger letter and word spacing. The full name shows when you select the row.",\n'
-      '     "1.4.12 Text Spacing (AA)"),\n', "",
-      [TL], ["what_still_fails"]),
+    M(*P("accessibility: a known problem is dropped", LE), [TL], ["what_still_fails"]),
     M("terms: the product name is typed", LE, "def terms() -> str:\n    n = e(product.NAME)", 'def terms() -> str:\n    n = "' + NAME_LITERAL + '"', [TL],
       ["never_type_the_product_name", "rename"]),
 ]

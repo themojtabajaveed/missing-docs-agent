@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 
+import audit_patterns
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -156,26 +157,25 @@ def ML(name, file, pairs, tests, expect): return {"name": name, "file": file, "o
 
 CO, AP, MG, JS, SP = "src/drafts/compose.py", "src/api/app.py", "db/migrations/0009_drafts.up.sql", "src/api/static/staff/app.js", "src/api/staff_pages.py"
 TA_, TD, TU = "tests/test_drafts_api.py", "tests/test_drafts_db.py", "tests/test_staff_ui_browser.py"
+P = audit_patterns.patterns(__file__)        # this audit's patterns kept as data: scripts/audit_patterns.py
 MUT = [
     M("compose: unclear items are chased too", CO, 'if i["state"] == "missing"]', 'if i["state"] in ("missing", "unclear")]', [TA_], ["exactly_the_missing", "never_reach_a_draft"]),
     M("compose: an item's explanation (with file names) reaches the draft", CO, '    lines += ["", FOOTER, "", "Thank you,", practice_name]',
       '    lines += [i["explanation"] for i in checklist["items"]]\n    lines += ["", FOOTER, "", "Thank you,", practice_name]', [TA_], ["never_reach_a_draft", "never_carry_document_text"]),
-    M("staleness: a checklist change is ignored", CO, 'if decision["checklist_version"] != checklist_version: out.append("the_checklist_changed_since_approval")', "pass", [TA_, TU], ["arriving_after", "goes_stale"]),
-    M("staleness: a contact change is ignored", CO, 'if contact_email is None or decision["recipient"] != contact_email: out.append("the_client_contact_address_changed")', "pass", [TA_], ["contact_change"]),
-    M("staleness: a newer version is ignored", CO, 'if draft["version"] != latest_version: out.append("a_newer_draft_version_exists")', "pass", [TA_], ["edit_is_a_new_version"]),
-    M("staleness: a revoked approver still counts", CO, 'if approver_role not in ("admin", "reviewer"): out.append("the_approver_is_no_longer_a_reviewer_or_admin")', "pass", [TA_], ["revoked_approver"]),
-    M("api: approval ignores the message hash", AP, 'if body.message_sha256 != d["message_sha256"]:\n                raise HTTPException(409, detail={"error": "message_changed"', 'if False:\n                raise HTTPException(409, detail={"error": "message_changed"', [TA_], ["other_than_the_one_read"]),
+    M(*P("staleness: a checklist change is ignored", CO), [TA_, TU], ["arriving_after", "goes_stale"]),
+    M(*P("staleness: a contact change is ignored", CO), [TA_], ["contact_change"]),
+    M(*P("staleness: a newer version is ignored", CO), [TA_], ["edit_is_a_new_version"]),
+    M(*P("staleness: a revoked approver still counts", CO), [TA_], ["revoked_approver"]),
+    M(*P("api: approval ignores the message hash", AP), [TA_], ["other_than_the_one_read"]),
     M("api: approval of a draft on an old checklist", AP, 'if current != d["checklist_version"] or body.checklist_version != current:', "if False:", [TA_], ["old_checklist"]),
     M("api: approval despite a changed contact", AP, '''            if cur.fetchone()[0] != d["recipient"]:
                 raise HTTPException(409, detail={"error": "contact_changed"''', '''            if False:
                 raise HTTPException(409, detail={"error": "contact_changed"''', [TA_], ["contact_change"]),
-    M("api: a stale approval can be exported", AP, 'if st["status"] != "approved":\n                raise HTTPException(409, detail={"error": "not_exportable"', 'if st["status"] not in ("approved", "approval_stale"):\n                raise HTTPException(409, detail={"error": "not_exportable"', [TA_, TU], ["arriving_after", "contact_change", "edit_is_a_new_version", "goes_stale"]),
-    M("api: drafting from an empty outstanding list", AP, 'except ValueError as exc: raise HTTPException(409, detail={"error": "nothing_to_request"', 'except ValueError as exc: msg = {"recipient": email, "subject": "x" * 5, "body": "y" * 20, "items": [{"key": "none"}]}\n            if False: raise HTTPException(409, detail={"error": "nothing_to_request"', [TA_], ["nothing_to_request"]),
+    M(*P("api: a stale approval can be exported", AP), [TA_, TU], ["arriving_after", "contact_change", "edit_is_a_new_version", "goes_stale"]),
+    M(*P("api: drafting from an empty outstanding list", AP), [TA_], ["nothing_to_request"]),
     M("api: a draft without the current checklist version", AP, '''            locked_inputs(cur, tid, jid, body.checklist_version)
             ck = req_store.compute(cur, tid, jid, True)''', '''            ck = req_store.compute(cur, tid, jid, True)''', [TA_], ["current_checklist_version"]),
-    M("api: the timeline answers for another practice's job", AP, '''            cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", a)
-            if cur.fetchone() is None: raise err(404, "not_found")
-            ev = []''', "            ev = []", [TA_], ["roles_and_other"]),
+    M(*P("api: the timeline answers for another practice's job", AP), [TA_], ["roles_and_other"]),
     M("db: a draft can be rewritten after the fact", MG, "EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE OR TRUNCATE ON mda.%I FOR EACH STATEMENT EXECUTE FUNCTION mda.forbid_change()', t || '_immutable', t);", "NULL;", [TD], ["nothing_is_rewritten", "one_per_version"]),
     M("db: two decisions on one version", MG, "  UNIQUE (tenant_id, draft_id),                                        -- one decision per draft version", "", [TD, TA_], ["one_per_version", "concurrent"]),
     M("db: a decision need not match the draft", MG, "IF NEW.message_sha256 <> d.message_sha256 OR NEW.recipient <> d.recipient OR NEW.checklist_version <> d.checklist_version THEN", "IF false THEN", [TD], ["binds_exactly"]),

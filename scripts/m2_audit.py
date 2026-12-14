@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 
+import audit_patterns
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -113,6 +114,7 @@ def cmd_lifecycle(a):
 def M(name, file, old, new, tests, expect, count=None): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect, "count": count}
 
 
+P = audit_patterns.patterns(__file__)        # this audit's patterns kept as data: scripts/audit_patterns.py
 MUT = [
     M("RLS: drop the tenant-context clause from the clients read policy", "db/migrations/0003_clients_jobs.up.sql", "USING (tenant_id = mda.current_tenant_id() AND mda.actor_role(tenant_id) IS NOT NULL)', t || '_staff_read'",
       "USING (mda.actor_role(tenant_id) IS NOT NULL)', t || '_staff_read'", ["tests/test_isolation.py"], ["multi_tenant_user_is_scoped"]),
@@ -128,12 +130,12 @@ MUT = [
     M("Privilege: provision every runtime role with BYPASSRLS", "src/mdb/roles.py", 'ATTRIBUTES = " NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"', 'ATTRIBUTES = " NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION BYPASSRLS"', ["tests/test_db_security.py"], ["no_role_is_privileged"]),
     M("Actor: allow writes with no actor in the request context", "db/migrations/0001_identity.up.sql", "  IF a IS NULL THEN\n    RAISE EXCEPTION 'write to %.% rejected: no actor in the request context', TG_TABLE_SCHEMA, TG_TABLE_NAME USING ERRCODE = '42501';\n  END IF;\n", "", ["tests/test_db_security.py"], ["write_without_actor"]),
     M("Deployment: let a demo database accept real tenants", "db/migrations/0001_identity.up.sql", "IF env IN ('demo','staging') AND NOT NEW.is_synthetic THEN", "IF false THEN", ["tests/test_db_security.py"], ["demo_deployment_accepts_only_synthetic"]),
-    M("API: remove the tenant membership gate", "src/api/app.py", '            if m is None: raise err(404, "not_found")\n', "", ["tests/test_isolation.py"], ["test_api_cross_tenant_substitution", "revoked_member"]),
-    M("API: stop neutralising spreadsheet formulas", "src/intake/csvsafe.py", "    if probe[i:i + 1] in _TRIGGERS or s[:1] in _TRIGGERS: return \"'\" + s\n", "", ["tests/test_api_functional.py"], ["csv_export_neutralises", "safe_cell"]),
+    M(*P("API: remove the tenant membership gate", "src/api/app.py"), ["tests/test_isolation.py"], ["test_api_cross_tenant_substitution", "revoked_member"]),
+    M(*P("API: stop neutralising spreadsheet formulas", "src/intake/csvsafe.py"), ["tests/test_api_functional.py"], ["csv_export_neutralises", "safe_cell"]),
     M("API: keep path components in uploaded filenames", "src/api/export.py", 'name = re.split(r"[\\\\/]", name)[-1]', "name = name", ["tests/test_api_functional.py"], ["filenames_are_reduced"]),
-    M("Auth: accept any signing algorithm", "src/api/auth.py", 'if header.get("alg") not in ALGORITHMS: raise AuthError("alg_not_allowed")', "pass", ["tests/test_api_auth.py"], ["algorithm_confusion"]),
+    M(*P("Auth: accept any signing algorithm", "src/api/auth.py"), ["tests/test_api_auth.py"], ["algorithm_confusion"]),
     M("Auth: treat every session as MFA-verified", "src/api/auth.py", 'mfa = isinstance(amr, list) and "mfa" in amr', "mfa = True", ["tests/test_api_auth.py"], ["mfa"]),
-    M("Auth: do not check the session against the database", "src/api/db.py", '            if principal.issued_at < row[1]: raise SessionRejected("session_revoked")\n', "", ["tests/test_api_auth.py"], ["watermark"]),
+    M(*P("Auth: do not check the session against the database", "src/api/db.py"), ["tests/test_api_auth.py"], ["watermark"]),
     M("Session: tell the database every request used MFA", "src/mdb/session.py", '"true" if ident.mfa else "false"', '"true"', ["tests/test_db_security.py"], ["requires_mfa_for_admin"]),
     M("Code: build SQL by string interpolation in the API", "src/api/app.py", 'cur.execute("SELECT mda.actor_role(%s)", (str(tid),))', "cur.execute(f\"SELECT mda.actor_role('{tid}')\")", ["tests/test_static_guards.py"], ["no_sql_is_built"]),
     M("Storage: serve stored files with their own content type", "src/api/app.py", 'media_type="application/octet-stream", headers={"Content-Disposition": attachment_header(row["filename"])}', 'media_type="text/html", headers={"Content-Disposition": attachment_header(row["filename"])}', ["tests/test_api_functional.py"], ["roundtrip_serves_safely", "content_type_is_only_metadata"]),
@@ -141,7 +143,7 @@ MUT = [
     # ---- added after review: object store, hashes, foreign keys, immutable columns, role grants, definer functions, JWT claims, FORCE RLS, audit events ----
     M("Store: follow symlinks when opening directories", "src/mdb/store.py", "_DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC", "_DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC", ["tests/test_isolation.py"], ["symlink_anywhere_on_the_path"]),
     M("Store: follow a symlink when opening the object file", "src/mdb/store.py", "os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=t_fd)", "os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=t_fd)", ["tests/test_isolation.py"], ["symlink_in_store_is_refused"]),
-    M("Store: accept files with extra hard links", "src/mdb/store.py", "if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1: raise ObjectNotFound(key)", "if not stat.S_ISREG(st.st_mode): raise ObjectNotFound(key)", ["tests/test_isolation.py"], ["regular_single_link_files"]),
+    M(*P("Store: accept files with extra hard links", "src/mdb/store.py"), ["tests/test_isolation.py"], ["regular_single_link_files"]),
     M("Store: do not notice a root that was swapped after startup", "src/mdb/store.py", 'if getattr(self, "_root_id", None) not in (None, (st.st_dev, st.st_ino)):', "if False:", ["tests/test_isolation.py"], ["symlink_anywhere_on_the_path"]),
     M("Download: skip the SHA-256 check of the stored bytes", "src/api/app.py", 'if hashlib.sha256(data).hexdigest() != row["sha256"]:', "if False:", ["tests/test_api_functional.py"], ["roundtrip", "tamper", "corrupt"]),
     M("Schema: jobs -> clients foreign key without the tenant column", "db/migrations/0003_clients_jobs.up.sql", "FOREIGN KEY (tenant_id, client_id) REFERENCES mda.clients (tenant_id, id)", "FOREIGN KEY (client_id) REFERENCES mda.clients (id)", ["tests/test_db_security.py", "tests/test_isolation.py"], ["composite_foreign_keys", "test_db_cross_tenant_substitution"]),
@@ -151,15 +153,15 @@ MUT = [
     M("Privilege: drop NOINHERIT from the API login", "src/mdb/roles.py", '(" NOINHERIT" if r == "mda_authenticator" else " INHERIT")', '" INHERIT"', ["tests/test_db_security.py"], ["api_login_has_no_privileges", "no_role_is_privileged"]),
     M("Definer: policy function without a pinned search_path", "db/migrations/0001_identity.up.sql", "CREATE FUNCTION mda.actor_role(p_tenant uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, mda AS $$", "CREATE FUNCTION mda.actor_role(p_tenant uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER AS $$", ["tests/test_db_security.py"], ["definer_functions_pin_search_path"]),
     M("Definer: audit function without a pinned search_path", "db/migrations/0002_audit.up.sql", "CREATE FUNCTION mda.audit_row() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, mda AS $$", "CREATE FUNCTION mda.audit_row() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$", ["tests/test_db_security.py"], ["definer_functions_pin_search_path"]),
-    M("JWT: do not check the issuer", "src/api/auth.py", "audience=self.audience, issuer=self.issuer, leeway", "audience=self.audience, leeway", ["tests/test_api_auth.py"], ["bad_tokens_are_rejected"]),
+    M(*P("JWT: do not check the issuer", "src/api/auth.py"), ["tests/test_api_auth.py"], ["bad_tokens_are_rejected"]),
     M("JWT: do not check the audience", "src/api/auth.py", '"verify_aud": True', '"verify_aud": False', ["tests/test_api_auth.py"], ["bad_tokens_are_rejected"]),
     M("JWT: do not check expiry", "src/api/auth.py", '"verify_exp": True', '"verify_exp": False', ["tests/test_api_auth.py"], ["bad_tokens_are_rejected"]),
-    M("JWT: allow any token lifetime", "src/api/auth.py", 'if exp - iat > MAX_LIFETIME_SECONDS or exp <= iat: raise AuthError("lifetime_not_allowed")', "pass", ["tests/test_api_auth.py"], ["bad_tokens_are_rejected"]),
-    M("JWT: do not require a kid", "src/api/auth.py", 'if not isinstance(kid, str) or not kid: raise AuthError("kid_missing")', "pass", ["tests/test_api_auth.py"], ["without_a_usable_kid"]),
-    M("JWT: do not match the key type to the algorithm", "src/api/auth.py", 'if KEY_TYPE[header["alg"]] != jwk.key_type: raise AuthError("key_type_mismatch")', "pass", ["tests/test_api_auth.py"], ["algorithm_confusion"]),
+    M(*P("JWT: allow any token lifetime", "src/api/auth.py"), ["tests/test_api_auth.py"], ["bad_tokens_are_rejected"]),
+    M(*P("JWT: do not require a kid", "src/api/auth.py"), ["tests/test_api_auth.py"], ["without_a_usable_kid"]),
+    M(*P("JWT: do not match the key type to the algorithm", "src/api/auth.py"), ["tests/test_api_auth.py"], ["algorithm_confusion"]),
     M("JWT: accept a non-canonical subject", "src/api/auth.py", 'if str(user_id) != claims["sub"]:', "if False:", ["tests/test_api_auth.py"], ["sub_must_be_a_canonical_uuid"]),
     M("JWKS: accept RSA keys of any size", "src/api/auth.py", 'if k["kty"] == "RSA" and jwk.key.key_size < MIN_RSA_BITS:', "if False:", ["tests/test_api_auth.py"], ["weak_rsa"]),
-    M("JWKS: serve stale keys forever when the provider is down", "src/api/auth.py", "if age > self.ttl + self.stale_grace: raise AuthError(\"jwks_fetch_failed\")", "pass", ["tests/test_api_auth.py"], ["http_jwks_caches_rotates"]),
+    M(*P("JWKS: serve stale keys forever when the provider is down", "src/api/auth.py"), ["tests/test_api_auth.py"], ["http_jwks_caches_rotates"]),
     M("FORCE RLS removed: deployment", "db/migrations/0001_identity.up.sql", "ALTER TABLE mda.deployment ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.deployment FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.deployment ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
     M("FORCE RLS removed: users", "db/migrations/0001_identity.up.sql", "ALTER TABLE mda.users ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.users FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.users ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
     M("FORCE RLS removed: tenants", "db/migrations/0001_identity.up.sql", "ALTER TABLE mda.tenants ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.tenants FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.tenants ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
@@ -170,7 +172,7 @@ MUT = [
     M("Uploads: remove the database rule that refuses uploads in production", "db/migrations/0004_storage_objects.up.sql", "CREATE TRIGGER storage_objects_0_no_upload_in_production BEFORE INSERT ON mda.storage_objects FOR EACH ROW EXECUTE FUNCTION mda.refuse_upload_in_production();\n", "", ["tests/test_api_functional.py"], ["uploads_are_disabled_on_a_production"]),
     M("Operator tool: disabling a user leaves old tokens alive for after re-enabling", "src/mdb/users.py", "coalesce(disabled_at, clock_timestamp()), tokens_valid_after = clock_timestamp() WHERE", "coalesce(disabled_at, clock_timestamp()) WHERE", ["tests/test_api_auth.py"], ["operator_cli"]),
     M("CSV: look only past ASCII spaces and not through NBSP, BOM or full-width forms", "src/intake/csvsafe.py", 'probe = unicodedata.normalize("NFKC", s)', 'probe = s.lstrip(" ")', ["tests/test_api_functional.py"], ["invisible_prefix", "round_trip"]),
-    M("CSV: no row cap on exports", "src/api/app.py", 'if len(data) > export.MAX_EXPORT_ROWS: raise err(413, "export_too_large")', "pass", ["tests/test_api_functional.py"], ["row_cap"]),
+    M(*P("CSV: no row cap on exports", "src/api/app.py"), ["tests/test_api_functional.py"], ["row_cap"]),
 
     # ---- fix-before-merge 1-3: server-originated audit events, authorise-before-buffer uploads, hash-chained audit log ----
     M("Audit: let signed-in staff call record_event with an action of their choosing", "db/migrations/0002_audit.up.sql", "GRANT EXECUTE ON FUNCTION mda.record_event(text, text, uuid, jsonb) TO mda_service;", "GRANT EXECUTE ON FUNCTION mda.record_event(text, text, uuid, jsonb) TO mda_service, mda_authenticated;", ["tests/test_db_security.py", "tests/test_isolation.py"], ["server_originated", "test_read_only_api_and_db"]),
@@ -178,7 +180,7 @@ MUT = [
     M("Audit: the export wrapper accepts a caller with no standing in the tenant", "db/migrations/0002_audit.up.sql", "IF tid IS NULL OR mda.actor_role(tid) IS NULL THEN RAISE EXCEPTION 'audit event rejected: actor has no standing in this tenant' USING ERRCODE = '42501'; END IF;\n  IF p_rows IS NULL", "IF p_rows IS NULL", ["tests/test_db_security.py"], ["server_originated"]),
     M("Audit: the download wrapper does not check the object belongs to the tenant", "db/migrations/0004_storage_objects.up.sql", "IF NOT EXISTS (SELECT 1 FROM mda.storage_objects o WHERE o.tenant_id = tid AND o.id = p_object) THEN", "IF false THEN", ["tests/test_db_security.py"], ["server_originated"]),
     M("Audit: events no longer say where they came from (everything tagged 'database')", "db/migrations/0002_audit.up.sql", "VALUES (tid, mda.current_actor_id(), 'export.csv', 'jobs', NULL, jsonb_build_object('rows', p_rows), 'api')", "VALUES (tid, mda.current_actor_id(), 'export.csv', 'jobs', NULL, jsonb_build_object('rows', p_rows), 'database')", ["tests/test_db_security.py"], ["every_event_says_where"]),
-    M("Upload: read the body before authorising the caller", "src/api/app.py", "        await run_in_threadpool(_authorize_upload, tid, jid, p)      # authorise first; only then touch the body\n", "", ["tests/test_api_functional.py"], ["authorised_before_a_single_byte"]),
+    M(*P("Upload: read the body before authorising the caller", "src/api/app.py"), ["tests/test_api_functional.py"], ["authorised_before_a_single_byte"]),
     M("Audit chain: leave the event content out of the hash", "db/migrations/0002_audit.up.sql", "coalesce(e.entity_id::text, ''), e.source, e.detail::text), 'UTF8'))", "coalesce(e.entity_id::text, ''), e.source), 'UTF8'))", ["tests/test_db_security.py"], ["tampering_with_the_audit_log"]),
     M("Audit chain: do not link events to their predecessor", "db/migrations/0002_audit.up.sql", "NEW.chain := k; NEW.chain_seq := coalesce(last_seq, 0) + 1; NEW.prev_hash := last_hash;", "NEW.chain := k; NEW.chain_seq := coalesce(last_seq, 0) + 1; NEW.prev_hash := NULL;", ["tests/test_db_security.py"], ["chain"]),
     M("Audit chain: verification stops checking the hashes", "db/migrations/0002_audit.up.sql", "WHEN e.row_hash IS DISTINCT FROM mda.audit_hash(e) THEN 'event content does not match its hash' END AS why", "END AS why", ["tests/test_db_security.py"], ["tampering_with_the_audit_log"]),

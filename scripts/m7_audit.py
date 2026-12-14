@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 
+import audit_patterns
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -158,26 +159,27 @@ def M(name, file, old, new, tests, expect): return {"name": name, "file": file, 
 
 WK, TR, AP, MG = "src/dispatch/worker.py", "src/dispatch/transport.py", "src/api/app.py", "db/migrations/0010_dispatch.up.sql"
 TD, TS = "tests/test_dispatch.py", "tests/test_send_races.py"
+P = audit_patterns.patterns(__file__)        # this audit's patterns kept as data: scripts/audit_patterns.py
 MUT = [
     M("worker: a stale approval is sent anyway", WK, "            if stale:\n", "            if False:\n", [TS], ["arriving_before_dispatch", "contact_change_or_revoked", "switching_sending_off"]),
-    M("worker: switching sending off is ignored at dispatch", WK, 'if m == "off": stale = stale or ["sending_is_off"]', "pass", [TS], ["switching_sending_off"]),
-    M("worker: the allowlist is not re-checked at dispatch", WK, 'if cur.fetchone() is None: out.append("recipient_not_on_the_send_allowlist")', "pass", [TS], ["contact_change_or_revoked"]),
+    M(*P("worker: switching sending off is ignored at dispatch", WK), [TS], ["switching_sending_off"]),
+    M(*P("worker: the allowlist is not re-checked at dispatch", WK), [TS], ["contact_change_or_revoked"]),
     M("worker: a dead worker's intent is not reconciled", WK, 'if st == "unknown" or (st == "dispatching" and expired):', 'if st == "unknown":', [TS], ["crash_after", "crash_before"]),
     M("worker: reconciliation resends blindly", WK, "        found = t.lookup(str(iid))", '        found = T.Outcome("permanent")', [TS], ["timeout_after_acceptance", "crash_after"]),
     M("worker: the idempotency key changes per attempt", WK, "out = t.send(str(iid), to, subject, body)", 'out = t.send(f"{iid}-{attempts}", to, subject, body)', [TD, TS], ["handed_over_once", "same_key"]),
     M("worker: Retry-After is ignored", WK, "(out.retry_after or 60, ver + 1", "(0, ver + 1", [TS], ["same_key"]),
     M("worker: a failure is not escalated", WK, """        cur.execute("SELECT mda.record_event('send_intent.failed', 'send_intents', %s, %s::jsonb)", (str(iid), '{"escalate": "staff"}'))\n""", "", [TS], ["revoked_credential"]),
-    M("transport: a timeout is treated as 'not sent'", TR, 'return Outcome("unknown", detail=type(e).__name__)                    # it may', 'return Outcome("retry", detail="x", retry_after=1)                    # it may', [TS], ["timeout_after_acceptance"]),
+    M(*P("transport: a timeout is treated as 'not sent'", TR), [TS], ["timeout_after_acceptance"]),
     M("transport: a rejected credential is retried", TR, 'return Outcome("permanent", detail="credential_rejected" if', 'return Outcome("retry", retry_after=1, detail="credential_rejected" if', [TS], ["revoked_credential"]),
-    M("transport: a non-loopback provider is allowed", TR, 'if u.scheme != "http" or u.hostname not in ("127.0.0.1", "localhost"): raise', "if False: raise", [TD], ["leave_this_machine", "no_live_mode"]),
+    M(*P("transport: a non-loopback provider is allowed", TR), [TD], ["leave_this_machine", "no_live_mode"]),
     M("transport: a live mode exists", TR, 'MODES = ("off", "fake")', 'MODES = ("off", "fake", "live")', [TD], ["no_live_mode"]),
-    M("api: sending is on by default", AP, 'if m == "off": raise HTTPException(409, detail={"error": "sending_disabled"', 'if False: raise HTTPException(409, detail={"error": "sending_disabled"', [TD], ["no_live_mode"]),
-    M("api: the allowlist is not checked", AP, 'if cur.fetchone() is None: raise HTTPException(409, detail={"error": "not_allowlisted"', 'if False: raise HTTPException(409, detail={"error": "not_allowlisted"', [TD], ["allowlisted_address"]),
+    M(*P("api: sending is on by default", AP), [TD], ["no_live_mode"]),
+    M(*P("api: the allowlist is not checked", AP), [TD], ["allowlisted_address"]),
     M("api: an intent for a message other than the approved one", AP, 'if body.message_sha256 != d["message_sha256"] or body.checklist_version != d["checklist_version"]:\n                raise HTTPException(409, detail={"error": "message_changed", "message": "This is not the message you approved.',
       'if False:\n                raise HTTPException(409, detail={"error": "message_changed", "message": "This is not the message you approved.', [TD], ["other_than_the_approved"]),
-    M("api: a stale approval can be sent", AP, '            if st["status"] != "approved":\n                raise HTTPException(409, detail={"error": "not_sendable"', '            if st["status"] not in ("approved", "approval_stale", "awaiting_approval"):\n                raise HTTPException(409, detail={"error": "not_sendable"', [TD], ["allowlisted_address"]),
-    M("api: webhooks are not signature-checked", AP, "if age > 300 or not hmac.compare_digest(good, sig): raise", "if age > 300: raise", [TS], ["signed_deduplicated"]),
-    M("api: an old webhook can be replayed", AP, "if age > 300 or not hmac.compare_digest(good, sig): raise", "if not hmac.compare_digest(good, sig): raise", [TS], ["signed_deduplicated"]),
+    M(*P("api: a stale approval can be sent", AP), [TD], ["allowlisted_address"]),
+    M(*P("api: webhooks are not signature-checked", AP), [TS], ["signed_deduplicated"]),
+    M(*P("api: an old webhook can be replayed", AP), [TS], ["signed_deduplicated"]),
     M("db: two intents for one approval", MG, "  UNIQUE (tenant_id, decision_id),                                     -- one intent per approval: the idempotency of 'send'\n", "", [TD], ["double_click"]),
     M("db: an unsigned event is recorded", MG, "IF current_setting('app.webhook_verified', true) IS DISTINCT FROM 'yes' THEN RAISE", "IF false THEN RAISE", [TS], ["holds_the_line"]),
     M("db: a webhook event is applied twice", MG, "IF EXISTS (SELECT 1 FROM mda.send_events e WHERE e.provider_event_id = p_event_id) THEN RETURN 'duplicate'; END IF;", "", [TS], ["signed_deduplicated"]),

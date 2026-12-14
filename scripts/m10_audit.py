@@ -20,6 +20,7 @@ import sys
 import threading
 import time
 
+import audit_patterns
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(1, str(ROOT / "tests")); sys.path.insert(2, str(ROOT / "scripts"))
@@ -165,17 +166,18 @@ TS, TD, TU = "tests/test_public_site.py", "tests/test_public_db.py", "tests/test
 TN = "tests/test_product_name.py"
 TSD, TSB = "tests/test_sample_demo.py", "tests/test_sample_demo_browser.py"
 BR, TB, TBB, RV = "src/brand.py", "tests/test_brand.py", "tests/test_brand_browser.py", "src/api/static/review/index.html"
+P = audit_patterns.patterns(__file__)        # this audit's patterns kept as data: scripts/audit_patterns.py
 MUT = [
     # ---- start-up, surface, headers
     M("settings: the site starts without MDA_PUBLIC_DEMO=1", SE, '    if (env.get("MDA_PUBLIC_DEMO") or "").strip() != "1":\n', "    if False:\n", [TS], ["starts_only_in_public_demo"]),
     M("app: the staff /review shell is served too", AP, "app.include_router(review_pages.make_router(serve_shell=False))", "app.include_router(review_pages.make_router())", [TS], ["exactly_its_listed_routes"]),
     M("headers: the CSP allows inline script", AP, "\"default-src 'none'; script-src 'self'; style-src", "\"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src", [TS], ["safe_headers"]),
     M("headers: no HSTS", AP, '(b"strict-transport-security", b"max-age=31536000; includeSubDomains"),', "", [TS], ["safe_headers"]),
-    M("headers: framing allowed", AP, "form-action 'self'; \"\n       \"frame-ancestors 'none'; base-uri 'none'\")", "form-action 'self'; \"\n       \"base-uri 'none'\")", [TS], ["safe_headers"]),
+    M(*P("headers: framing allowed", AP), [TS], ["safe_headers"]),
     # ---- the guard
     M("guard: writes to the demo API are not refused as demo-only", AP, '            if path.startswith("/v1/") and method not in ("GET", "HEAD"):\n                return await reply(JSONResponse(DEMO_ONLY, status_code=403))\n', "", [TS], ["can_change_what_another"]),
     M("guard: the Content-Length limit is 100 times too high", AP, "int(length) > self.s.max_body)", "int(length) > self.s.max_body * 100)", [TS], ["oversized_and_malformed"]),
-    M("guard: a streamed body is not capped", AP, 'if seen["n"] > cap: raise BodyTooLarge()', "if False: raise BodyTooLarge()", [TS], ["oversized_and_malformed"]),
+    M(*P("guard: a streamed body is not capped", AP), [TS], ["oversized_and_malformed"]),
     M("guard: the form shares the page limit", AP, "(self.pilot if method == \"POST\" else self.pages).take(ip)", "self.pages.take(ip)", [TS], ["rate_limited_per_address"]),
     M("guard: maintenance leaves the demo open", AP, 'if self.s.maintenance and path != "/healthz" and not (method in ("GET", "HEAD") and path in self.assets):', 'if self.s.maintenance and path not in ("/healthz", "/demo") and not (method in ("GET", "HEAD") and path in self.assets):', [TS], ["maintenance_closes"]),
     # ---- maintenance keeps only its own stylesheet and fonts (integration fix for the accessibility audit's F2)
@@ -204,23 +206,23 @@ MUT = [
       '    @app.post("/upload")\n    async def upload(request: Request): return {"ok": True}\n\n    # ---- the demo dataset: exactly the recorded GET answers, nothing else\n',
       [TS], ["no_route_accepts_a_file"]),
     M("limits: the first (visitor-chosen) forwarded address is trusted", LI, 'last = lines[-1].decode("latin-1").split(",")[-1].strip()', 'last = lines[0].decode("latin-1").split(",")[0].strip()', [TS], ["cannot_be_spoofed"]),
-    M("logs: request paths are logged raw", AP, '    return "".join(ch if 32 <= ord(ch) < 127 else f"\\\\x{ord(ch) & 0xff:02x}" for ch in text[:limit])', "    return text[:limit]", [TS], ["logs_carry_no"]),
+    M(*P("logs: request paths are logged raw", AP), [TS], ["logs_carry_no"]),
     # ---- the demo dataset
     M("demo: an unknown id answers with some other record", AP, '        r = index["responses"].get(key)\n        if r is None:', '        r = index["responses"].get(key) or next(iter(index["responses"].values()))\n        if r is None:', [TS], ["cannot_be_enumerated"]),
-    M("demo: a snapshot file may point outside the snapshot", AP, "            if directory.resolve() not in p.parents: raise ValueError", "            if False: raise ValueError", [TS], ["cannot_escape"]),
+    M(*P("demo: a snapshot file may point outside the snapshot", AP), [TS], ["cannot_escape"]),
     # ---- pages and honesty
     M("pages: the footer's demo disclosure is missing", PG, '<p class="foot-truth">{n} ' + FOOT_TRUTH + '</p>', '<p class="foot-truth"></p>', [TS, TU], ["the_data_is_fictional"]),
     M("name: a page types a name instead of product.NAME", PG, '<title>{e(title)} · {n}</title>', '<title>{e(title)} · Acme</title>', [TN], ["a_rename_is_one_line"]),
     M("pages: the trust page drops 'It never sends email.'", PG, "<li><strong>It never sends email.</strong> The demo has no mail connection", "<li>The demo has no mail connection", [TS], ["trust_page_says_exactly"]),
     M("pages: the landing page drops 'not deployed to any firm'", PG, "It is <strong>not deployed to any firm</strong>, and ", "It is ", [TS], ["claims_are_honest"]),
-    M("pages: a form value is not escaped", PG, '''value="{e(v.get(name, ""))}"{attrs}>')''', '''value="{v.get(name, "")}"{attrs}>')''', [TS], ["shown_only_as_text"]),
+    M(*P("pages: a form value is not escaped", PG), [TS], ["shown_only_as_text"]),
     # ---- the pilot form
     M("pilot: the honeypot is ignored", AP, '        if (form.get("website") or [""])[0]:', "        if False:", [TS], ["honeypot"]),
     M("pilot: no minimum time", PI, "MIN_SECONDS, MAX_SECONDS = 3, 2 * 3600", "MIN_SECONDS, MAX_SECONDS = 0, 2 * 3600", [TS], ["time_token"]),
-    M("pilot: a forged token is accepted", PI, "or not hmac.compare_digest(mac, hmac.new(secret, ts.encode(), hashlib.sha256).hexdigest()): return \"bad_token\"", ': return "bad_token"', [TS], ["time_token"]),
+    M(*P("pilot: a forged token is accepted", PI), [TS], ["time_token"]),
     M("pilot: an email only has to contain an address", PI, "(not EMAIL.fullmatch(em) or", "(not EMAIL.search(em) or", [TS], ["invalid_requests_are_refused"]),
     M("pilot: control characters are kept", PI, '    value = CONTROL.sub("", value) if not multiline else', "    value = value if not multiline else", [TS], ["stored_once"]),
-    M("pilot: the form opens without the operator's details", SE, '        if not (self.operator_name and self.contact_email): return "operator_not_set"\n', "", [TS], ["closed_states"]),
+    M(*P("pilot: the form opens without the operator's details", SE), [TS], ["closed_states"]),
     M("pilot: the CSV export keeps formulas", PI, 'return "\'" + s if s[:1] in ("=", "+", "-", "@", "\\t", "\\r") else s', "return s", [TS, TD], ["shown_only_as_text", "lists_exports_and_purges"]),
     M("readiness: the database error is returned", AP, 'return JSONResponse({"ok": False, "database": "unreachable"}, status_code=503)', 'return JSONResponse({"ok": False, "database": str(ex)}, status_code=503)', [TS], ["never_leaks"]),
     # ---- the database
@@ -233,7 +235,7 @@ MUT = [
     M("review: timeouts not set inside the transaction", PI, '    cur.execute("SET LOCAL statement_timeout = \'5s\'; SET LOCAL lock_timeout = \'2s\'")', "    pass", [TD], ["timeouts_are_set"]),
     M("review: a remote database may fall back to plaintext", PI, "    return None if (not host or host.startswith(\"/\") or host in LOCAL_HOSTS) else \"require\"", "    return None", [TS], ["always_uses_tls"]),
     M("review: /readyz checks the database on every call", AP, 'if ready["at"] is None or now - ready["at"] >= READY_TTL:', "if True:", [TS], ["at_most_every_15"]),
-    M("review: idle addresses are kept forever", LI, "                if now - seen < self.max_idle: break", "                break", [TS], ["forgotten_after_an_hour"]),
+    M(*P("review: idle addresses are kept forever", LI), [TS], ["forgotten_after_an_hour"]),
     # ---- the screen in demo mode
     M("ui: demo actions stay enabled", JS, 'el.querySelectorAll("button:not([data-nav-only])").forEach(b => { b.disabled = true; b.setAttribute("aria-disabled", "true"); b.title = DEMO_NOTE; });',
       'el.querySelectorAll("button:not([data-nav-only])").forEach(b => { b.title = DEMO_NOTE; });', [TU], ["every_action_is_off"]),

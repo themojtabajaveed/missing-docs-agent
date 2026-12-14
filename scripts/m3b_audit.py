@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 
+import audit_patterns
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -257,6 +258,7 @@ def M(name, file, old, new, tests, expect): return {"name": name, "file": file, 
 
 MG, CP, PV, SB, W, AP = "db/migrations/0006_links_previews.up.sql", "src/api/client_pages.py", "src/intake/preview.py", "src/intake/sandbox.py", "src/intake/worker.py", "src/api/app.py"
 TD, TL, TP, TF, TB = "tests/test_links_db.py", "tests/test_links_api.py", "tests/test_preview.py", "tests/test_link_faults.py", "tests/test_upload_page_browser.py"
+P = audit_patterns.patterns(__file__)        # this audit's patterns kept as data: scripts/audit_patterns.py
 MUT = [
     # ---- database: links
     M("DB: links may last a year", MG, "expires_at <= created_at + interval '30 days'", "expires_at <= created_at + interval '365 days'", [TD], ["expires_within_thirty_days"]),
@@ -283,7 +285,7 @@ MUT = [
     M("DB: a preview view can be audited for a preview that does not exist", MG, "  IF NOT EXISTS (SELECT 1 FROM mda.document_previews p WHERE p.tenant_id = tid AND p.upload_id = p_upload AND p.page = p_page) THEN",
       "  IF false THEN", [TP], ["audited_for_a_preview_that_exists"]),
     # ---- the client page
-    M("Page: no per-file size limit while streaming", CP, '            if len(cur_part["data"]) > MAX_FILE: raise TooLarge("file")', "            pass", [TL], ["limits_are_enforced_while_the_body_streams"]),
+    M(*P("Page: no per-file size limit while streaming", CP), [TL], ["limits_are_enforced_while_the_body_streams"]),
     M("Page: no per-send file count", CP, "MAX_FILES_PER_REQUEST = 10", "MAX_FILES_PER_REQUEST = 1000", [TL], ["limits_are_enforced_while_the_body_streams"]),
     M("Page: unbounded multipart headers", CP, "max_header_count=8", "max_header_count=10000", [TL], ["too_many_header_lines"]),
     M("Page: the session cookie is readable by scripts", CP, "httponly=True", "httponly=False", [TL], ["access_code_flow"]),
@@ -291,8 +293,7 @@ MUT = [
     M("Config: the Secure cookie flag is off by default", "src/api/config.py", "link_cookie_secure: bool = True", "link_cookie_secure: bool = False", [TL], ["secure_cookie_flag_is_on_by_default"]),
     M("Page: no HTML escaping", CP, 'autoescape=select_autoescape(["html"])', "autoescape=False", [TL], ["filenames_are_escaped"]),
     M("Page: the CSP allows inline scripts", CP, "PAGE_CSP = \"default-src 'none'; style-src 'self';", "PAGE_CSP = \"default-src 'none'; script-src 'unsafe-inline'; style-src 'self';", [TL, TB], ["practice_and_period_only", "csp_stops_an_injected_script"]),
-    M("Page: the token is logged", CP, "        if not TOKEN_RE.match(token): return invalid()\n        st, files = await run_in_threadpool(view, token_hash(token), session_hash(request))",
-      "        if not TOKEN_RE.match(token): return invalid()\n        log.warning('link opened: %s', token)\n        st, files = await run_in_threadpool(view, token_hash(token), session_hash(request))", [TL], ["never_reaches_the_logs"]),
+    M(*P("Page: the token is logged", CP), [TL], ["never_reaches_the_logs"]),
     M("Page: the file field loses its label", "src/api/templates/upload.html", '<label for="files">Choose files</label>', "<span>Choose files</span>", [TB], ["no_serious_accessibility_problem"]),
     M("Page: no language declared", "src/api/templates/base.html", '<html lang="en-GB">', "<html>", [TB], ["no_serious_accessibility_problem"]),
     M("Page: hint text with too little contrast", "src/api/static/upload.css", "--muted: #484949;", "--muted: #b8b8b8;", [TB], ["no_serious_accessibility_problem"]),
@@ -307,7 +308,7 @@ MUT = [
     M("Preview: CSV columns unbounded", PV, "CSV_COLS = 50", "CSV_COLS = 5000", [TP], ["wide_csv"]),
     M("Worker: a preview failure holds the file back", W, '            return {"preview_status": "unavailable", "preview_reason": "preview_sandbox_unavailable"}, []', '            raise Retry("sandbox_unavailable")', [TP], ["leaves_the_file_clean"]),
     M("Worker: previews rendered from the quarantined original", W, "        pcols, prows = self._previews(c, released)", "        pcols, prows = self._previews(c, self.quarantine.get(c.tenant_id, c.upload_id))", [TP], ["only_ever_sees_the_released_bytes"]),
-    M("Worker: a preview written before a crash is not reused", W, "            try: return self.store.get(tenant, oid)", '            try: raise StoreError("refused")', [TP, TF], ["rendered_twice", "converges_to_one_set"]),
+    M(*P("Worker: a preview written before a crash is not reused", W), [TP, TF], ["rendered_twice", "converges_to_one_set"]),
     M("API: previews served without a sandbox CSP", AP, "    PREVIEW_CSP = \"default-src 'none'; sandbox\"", "    PREVIEW_CSP = \"default-src *\"", [TP], ["locked_down_response"]),
     M("API: preview bytes not checked against their hash", AP, '            if hashlib.sha256(data).hexdigest() != row["sha256"]:\n                log.error("preview bytes', '            if False:\n                log.error("preview bytes', [TP], ["tampered_preview_bytes"]),
     M("API: preview views not audited", AP, '            cur.execute("SELECT mda.audit_preview(%s, %s)", (str(uid), pg))', "            pass", [TP], ["is_audited"]),

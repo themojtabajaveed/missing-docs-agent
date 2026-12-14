@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 
+import audit_patterns
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -206,43 +207,40 @@ def ML(name, file, pairs, tests, expect):
 EN, TP, PE, NA, ST, SF, EV = ("src/requirements/" + f for f in ("engine.py", "template.py", "periods.py", "names.py", "store.py", "safety.py", "evalset.py"))
 AP, MG = "src/api/app.py", "db/migrations/0008_checklist.up.sql"
 TU, TPR, TS, TD, TA_ = ("tests/test_checklist_" + f + ".py" for f in ("units", "properties", "safety", "db", "api"))
+P = audit_patterns.patterns(__file__)        # this audit's patterns kept as data: scripts/audit_patterns.py
 MUT = [
-    M("engine: an out-of-period date passes", EN, 'elif where == "outside": probs.append("outside_period")', 'elif where == "outside": pass', [TPR, TS, TU], ["good_evidence", "bad_document", "boundary", "scenario"]),
-    M("engine: any addressee counts as the client", EN, 'elif not names.matches(f.text, job.client_names): probs.append("possible_wrong_client")', "elif False: pass", [TPR, TS, TU], ["good_evidence", "bad_document", "wrong_client", "scenario"]),
-    M("engine: an ambiguous date is placed by its first reading", EN, 'if f.status in ("confirmed", "corrected"): return [f.date]', "return [f.date]", [TU, TS], ["ambiguous", "scenario"]),
-    M("engine: an unchecked date is trusted", EN, 'elif f.status not in OK_FIELD: probs.append("date_not_checked")', "elif False: pass", [TPR, TU], ["good_evidence", "unchecked_date"]),
+    M(*P("engine: an out-of-period date passes", EN), [TPR, TS, TU], ["good_evidence", "bad_document", "boundary", "scenario"]),
+    M(*P("engine: any addressee counts as the client", EN), [TPR, TS, TU], ["good_evidence", "bad_document", "wrong_client", "scenario"]),
+    M(*P("engine: an ambiguous date is placed by its first reading", EN), [TU, TS], ["ambiguous", "scenario"]),
+    M(*P("engine: an unchecked date is trusted", EN), [TPR, TU], ["good_evidence", "unchecked_date"]),
     M("engine: the policy is always on", EN, "if not probs and job.auto_accept:", "if not probs:", [TU, TPR, TS], ["policy_off", "good_evidence", "scenario"]),
-    M("engine: a rejection is ignored", EN, 'if link.action == "reject": rejected.append(did); continue', "pass", [TU, TA_], ["amended", "latest_word"]),
+    M(*P("engine: a rejection is ignored", EN), [TU, TA_], ["amended", "latest_word"]),
     M("engine: a set completes from a count", EN, 'if accepted and d and d.action == "confirm_set_complete":', "if accepted:", [TU, TPR, TS], ["sets_wait", "partial", "scenario", "bad_document"]),
     M("engine: decisions from another item version apply", EN, "if d and d.item_sha != sha:", "if False:", [TU, TPR], ["rule_update", "changed_item"]),
     M("engine: links from another item version apply", EN, "if link.item_sha != sha:", "if False:", [TU, TPR], ["other_item_version", "changed_item"]),
     M("engine: an unanswered question means not applicable", EN, 'return {**base, "state": "unclear", "reasons": [f"question_unanswered:{w[\'fact\']}"], "question": {"fact": w["fact"], "question": q["question"]}}',
       'return {**base, "state": "not_applicable", "reasons": []}', [TU, TPR, TS], ["unanswered", "unknown_stays", "scenario"]),
-    M("engine: unread documents do not hold items back", EN, 'if unread: waiting.append("documents_still_being_read")', "pass", [TU, TS, TA_], ["still_being_read", "scenario", "uploads_to_a_precise"]),
-    M("engine: unreadable documents do not hold items back", EN, 'if unreadable: waiting.append("documents_could_not_be_read")', "pass", [TU], ["still_being_read", "decided_about"]),
-    M("engine: a period of the wrong shape still completes", EN, 'if r["state"] == "complete": r["state"] = "unclear"', "pass", [TU, TPR, TS], ["boundary", "unknown_stays", "scenario", "nonstandard"]),
-    M("engine: unknown accounts are taken as one", EN, 'if accounts is None: state, reasons = "unclear", [*reasons, "accounts_not_confirmed"]', "pass", [TU], ["unknown_bank_accounts"]),
-    M("engine: one statement serves every account", EN, 'if multi_account: probs.append("statement_needs_account")', "pass", [TU, TS], ["two_accounts", "scenario"]),
+    M(*P("engine: unread documents do not hold items back", EN), [TU, TS, TA_], ["still_being_read", "scenario", "uploads_to_a_precise"]),
+    M(*P("engine: unreadable documents do not hold items back", EN), [TU], ["still_being_read", "decided_about"]),
+    M(*P("engine: a period of the wrong shape still completes", EN), [TU, TPR, TS], ["boundary", "unknown_stays", "scenario", "nonstandard"]),
+    M(*P("engine: unknown accounts are taken as one", EN), [TU], ["unknown_bank_accounts"]),
+    M(*P("engine: one statement serves every account", EN), [TU, TS], ["two_accounts", "scenario"]),
     M("engine: a waiting statement no longer protects a gap", EN, 'state = "missing" if unfilled and not waiting else "unclear"', 'state = "missing"', [TU, TS], ["month_nothing_covers", "scenario", "documents_still"]),
-    ML("engine: a link to a duplicate or unreleased document counts", EN, [('            notices.append({"code": "link_to_document_not_counted", "item": key, "document": did}); continue', "            pass"),
-       ('            notices.append({"code": "link_to_document_not_released", "item": key, "document": did}); continue', "            pass")], [TU], ["duplicate_or_from_another"]),
+    M(*P("engine: a link to a duplicate or unreleased document counts", EN), [TU], ["duplicate_or_from_another"]),
     M("engine: a statement's period is not clipped to the job", EN, "cover = periods.clip(Range(rs[0], re_[0]), job.period)", "cover = Range(rs[0], re_[0])", [TPR, TU], ["coverage_arithmetic", "running_past"]),
-    M("engine: the VAT-number flag changes the state", EN, 'if v is not True: flags.append', 'if v is not True: state = "unclear"; flags.append', [TU], ["vat_number"]),
+    M(*P("engine: the VAT-number flag changes the state", EN), [TU], ["vat_number"]),
     M("periods: touching ranges do not merge", PE, "if out and r.start <= out[-1].end + ONE:", "if out and r.start <= out[-1].end:", [TPR, TU], ["gaps_and_merge", "touching"]),
     M("periods: a tax year may start on 5 April", PE, "if (p.start.month, p.start.day) != (4, 6):", "if (p.start.month, p.start.day) not in ((4, 6), (4, 5)):", [TU], ["tax_year_is"]),
     M("periods: a VAT quarter ignores leap Februaries", PE, "return D(y, m, min(d.day, calendar.monthrange(y, m)[1]))", "return D(y, m, min(d.day, 28))", [TU, TPR], ["vat_quarter", "clip", "leap"]),
     M("names: fuzzy matching", NA, "return bool(v) and any(v == tidy(n) for n in names if n)", "return bool(v) and any(v[:5] == tidy(n)[:5] for n in names if n)", [TU, TS], ["names_match", "scenario"]),
-    M("template: advice wording allowed", TP, 'if w_ in blob: p.append(', "if False: p.append(", [TU, TA_], ["any_defect", "bad_template"]),
+    M(*P("template: advice wording allowed", TP), [TU, TA_], ["any_defect", "bad_template"]),
     M("template: any document type may be matched", TP, "bad = [d for d in dts if d not in MATCHABLE]", "bad = []", [TU, TA_], ["any_defect", "bad_template"]),
-    M("store: the template integrity check is gone", ST, 'if t.sha256 != inp["template"]["sha256"]: raise Integrity(', "if False: raise Integrity(", [TD], ["tampered"]),
+    M(*P("store: the template integrity check is gone", ST), [TD], ["tampered"]),
     M("store: facts are not part of the version", ST, 'return T.sha256({k: v for k, v in inp.items() if k != "checklist"})', 'return T.sha256({k: v for k, v in inp.items() if k not in ("checklist", "facts")})', [TA_], ["stale_checklist"]),
     M("api: no version check on decisions", AP, "if req_store.inputs_sha256(inp) != seen:", "if False:", [TA_], ["stale_checklist"]),
-    M("api: a set may be confirmed with nothing accepted", AP, 'if not now["evidence"]: raise HTTPException(422', "if False: raise HTTPException(422", [TA_], ["make_no_sense"]),
-    M("api: any item key is accepted", AP, 'if cur_item is None: raise HTTPException(422, detail={"error": "unknown_item"})\n            if body.action == "confirm_set_complete":',
-      'if cur_item is None: cur_item = {"item": {"kind": "single"}, "sha256": "0" * 64}\n            if body.action == "confirm_set_complete":', [TA_], ["make_no_sense"]),
-    M("api: history answers for a job you cannot see", AP, '''            cur.execute("SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s", (str(tid), str(jid)))
-            if cur.fetchone() is None: raise err(404, "not_found")
-            out, args''', "            out, args", [TA_], ["roles_and_other"]),
+    M(*P("api: a set may be confirmed with nothing accepted", AP), [TA_], ["make_no_sense"]),
+    M(*P("api: any item key is accepted", AP), [TA_], ["make_no_sense"]),
+    M(*P("api: history answers for a job you cannot see", AP), [TA_], ["roles_and_other"]),
     M("db: decisions can be edited", MG, "EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE OR TRUNCATE ON mda.%I FOR EACH STATEMENT EXECUTE FUNCTION mda.forbid_change()', t || '_immutable', t);",
       "NULL;", [TD], ["append_only"]),
     M("db: read-only members may write history", MG, "mda.actor_role(tenant_id) IN (''admin'',''reviewer''))', t || '_staff_insert', t);", "mda.actor_role(tenant_id) IS NOT NULL)', t || '_staff_insert', t);", [TD, TA_], ["append_only", "roles_and_other"]),

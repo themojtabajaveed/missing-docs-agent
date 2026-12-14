@@ -15,6 +15,7 @@ import sys
 import tempfile
 import time
 
+import audit_patterns
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -187,53 +188,52 @@ def M(name, file, old, new, tests, expect): return {"name": name, "file": file, 
 MG6 = "db/migrations/0006_links_previews.up.sql"         # 0006 replaces mda.upload_transition(): the live state machine is defined there now
 F_, SB, SC, W, MG, AP = "src/intake/formats.py", "src/intake/sandbox.py", "src/intake/scanner.py", "src/intake/worker.py", "db/migrations/0005_intake.up.sql", "src/api/app.py"
 TF, TS, TSC, TD, TA_, TFA = "tests/test_intake_formats.py", "tests/test_intake_sandbox.py", "tests/test_intake_scanner.py", "tests/test_intake_db.py", "tests/test_intake_api.py", "tests/test_upload_faults.py"
+P = audit_patterns.patterns(__file__)        # this audit's patterns kept as data: scripts/audit_patterns.py
 MUT = [
     # ---- formats
-    M("Formats: accept ZIP archives", F_, '"zip": "archive_refused", ', "", [TF], ["test_fixture_reaches_its_named_outcome"]),
-    M("Formats: accept Office/OLE files", F_, '"office": "office_refused", ', "", [TF], ["test_fixture_reaches_its_named_outcome"]),
-    M("Formats: accept executables", F_, '"executable": "executable_refused", ', "", [TF], ["test_fixture_reaches_its_named_outcome"]),
-    M("Formats: skip the raw PDF name scan", F_, '        if n in _PDF_DANGER_NAMES: return f"name /{n}"', "        pass", [TF], ["pdf_hex_escaped_javascript_in_an_unlisted_object"]),
+    M(*P("Formats: accept ZIP archives", F_), [TF], ["test_fixture_reaches_its_named_outcome"]),
+    M(*P("Formats: accept Office/OLE files", F_), [TF], ["test_fixture_reaches_its_named_outcome"]),
+    M(*P("Formats: accept executables", F_), [TF], ["test_fixture_reaches_its_named_outcome"]),
+    M(*P("Formats: skip the raw PDF name scan", F_), [TF], ["pdf_hex_escaped_javascript_in_an_unlisted_object"]),
     M("Formats: do not decode #xx escapes in PDF names", F_, 'return re.sub(rb"#([0-9A-Fa-f]{2})", lambda m: bytes([int(m[1], 16)]), raw).decode("latin-1")', 'return raw.decode("latin-1")', [TF], ["pdf_hex_escaped_javascript_in_an_unlisted_object"]),
-    M("Formats: skip the structural PDF walk", F_, "    if len(ids) > MAX_PDF_OBJECTS: return f\"{len(ids)} objects\"", "    return None", [TF], ["compressed_object_stream"]),
-    M("Formats: ignore dangerous PDF action types", F_, 'if str(o.get("/S", "")) in _PDF_DANGER_ACTIONS: return f"action {o.get(\'/S\')}"', "pass", [TF], ["pdf_launch_action_in_compressed_object_stream"]),
-    M("Formats: allow embedded file specifications", F_, 'if str(o.get("/Type", "")) == "/EmbeddedFile" or ("/EF" in o and str(o.get("/Type", "")) == "/Filespec"): return "embedded file"', "pass", [TF], ["pdf_embedded_file_spec_in_compressed_object_stream"]),
-    M("Formats: accept encrypted PDFs", F_, 'if reader.is_encrypted: return None, None, ("encrypted_pdf", "")', "pass", [TF], ["pdf_encrypted"]),
+    M(*P("Formats: skip the structural PDF walk", F_), [TF], ["compressed_object_stream"]),
+    M(*P("Formats: ignore dangerous PDF action types", F_), [TF], ["pdf_launch_action_in_compressed_object_stream"]),
+    M(*P("Formats: allow embedded file specifications", F_), [TF], ["pdf_embedded_file_spec_in_compressed_object_stream"]),
+    M(*P("Formats: accept encrypted PDFs", F_), [TF], ["pdf_encrypted"]),
     M("Formats: raise the page limit", F_, "MAX_PDF_PAGES = 20", "MAX_PDF_PAGES = 50", [TF], ["pdf_twenty_one_pages"]),
     M("Formats: raise the pixel limit", F_, "MAX_IMAGE_PIXELS = 40_000_000", "MAX_IMAGE_PIXELS = 400_000_000", [TF], ["png_claims_64_megapixels"]),
-    M("Formats: no check for an archive inside the file", F_, 'if _zip_inside(data): return "ZIP archive inside"', "pass", [TF], ["png_with_zip_inside_a_chunk"]),
-    M("Formats: allow data after the end of a PDF", F_, 'if tail: return f"{len(tail)} bytes after the end of the PDF"', "pass", [TF], ["pdf_with_bytes_after_eof"]),
-    M("Formats: allow data after the end of a PNG", F_, 'if end is not None and data[end:]: return f"{len(data) - end} bytes after the end of the image"', "pass", [TF], ["png_with_trailing_bytes"]),
-    M("Formats: allow data after the end of a JPEG", F_, '        if tail: return f"{len(tail)} bytes after the end of the image"', "        pass", [TF], ["jpeg_with_trailing_bytes"]),
-    M("Formats: no scan for scripts or documents hidden in an image", F_, '        if low.find(sig, 1) >= 0: return f"{what} inside"', "        pass", [TF], ["jpeg_with_script_in_comment"]),
-    M("Formats: accept one-column text as CSV", F_, 'if len(r) < 2: return _no("unsupported_type", "one-column text, not a CSV table")', "pass", [TF], ["plain_text_one_column"]),
-    M("Formats: accept ragged rows (prose with a comma)", F_, 'if len(r) != width: return _no("csv_invalid"', 'if False: return _no("csv_invalid"', [TF], ["prose_with_a_comma"]),
+    M(*P("Formats: no check for an archive inside the file", F_), [TF], ["png_with_zip_inside_a_chunk"]),
+    M(*P("Formats: allow data after the end of a PDF", F_), [TF], ["pdf_with_bytes_after_eof"]),
+    M(*P("Formats: allow data after the end of a PNG", F_), [TF], ["png_with_trailing_bytes"]),
+    M(*P("Formats: allow data after the end of a JPEG", F_), [TF], ["jpeg_with_trailing_bytes"]),
+    M(*P("Formats: no scan for scripts or documents hidden in an image", F_), [TF], ["jpeg_with_script_in_comment"]),
+    M(*P("Formats: accept one-column text as CSV", F_), [TF], ["plain_text_one_column"]),
+    M(*P("Formats: accept ragged rows (prose with a comma)", F_), [TF], ["prose_with_a_comma"]),
     M("Formats: raise the CSV column limit", F_, "MAX_CSV_COLUMNS = 200", "MAX_CSV_COLUMNS = 2000", [TF], ["csv_too_many_columns"]),
-    M("CSV intake: treat any leading digit-ish cell as a number", "src/intake/csvsafe.py", "if v and any(c.isdigit() for c in v) and _PLAIN_NUMBER.match(v): return v", "if v and any(c.isdigit() for c in v): return v", [TF], ["plain_numbers_in_a_client_csv"]),
+    M(*P("CSV intake: treat any leading digit-ish cell as a number", "src/intake/csvsafe.py"), [TF], ["plain_numbers_in_a_client_csv"]),
     M("CSV intake: release formula cells unneutralised", F_, "w.writerow([safe_intake_cell(c) for c in r])", "w.writerow(r)", [TF], ["formula_cell_neutralised", "released_csv_has_every_formula_cell"]),
     # ---- sandbox
-    M("Sandbox: no network namespace", "src/intake/_child.py", "    try: os.unshare(os.CLONE_NEWNET)  ", "    try: pass  ", [TS], ["no_network_at_all"]),
+    M(*P("Sandbox: no network namespace", "src/intake/_child.py"), [TS], ["no_network_at_all"]),
     M("Sandbox: keep root", "src/intake/_child.py", "    if os.geteuid() == 0:  ", "    if False:  ", [TS], ["runs_unprivileged"]),
     M("Sandbox: pass the parent's environment (secrets) to the parser", SB, 'env={"LANG": "C.UTF-8"}', "env=dict(os.environ)", [TS], ["runs_unprivileged"]),
-    M("Sandbox: crash instead of refusing when root cannot be dropped", "src/intake/_child.py", "        try: os.setgroups([]); os.setgid(65534); os.setuid(65534)\n        except OSError as e:",
-      "        os.setgroups([]); os.setgid(65534); os.setuid(65534)\n        if False:", [TS], ["cannot_drop_root"]),
+    M(*P("Sandbox: crash instead of refusing when root cannot be dropped", "src/intake/_child.py"), [TS], ["cannot_drop_root"]),
     M("Sandbox: drop root before loading the parser code", "src/intake/_child.py", "    mod = _warm(cfg)\n    _drop_root()", "    _drop_root()\n    mod = _warm(cfg)", [TS], ["no_read_access_to_the_code"]),
     M("Sandbox: no memory limit", "src/intake/_child.py", '(resource.RLIMIT_AS, cfg["mem"])', "(resource.RLIMIT_AS, resource.RLIM_INFINITY)", [TS], ["memory_exhaustion"]),
     M("Sandbox: no CPU limit", "src/intake/_child.py", 'resource.setrlimit(resource.RLIMIT_CPU, (cfg["cpu"], cfg["cpu"] + 1))', "pass", [TS], ["cpu_exhaustion"]),
-    M("Sandbox: treat missing isolation as a verdict on the file", SB, '    if p.returncode == EXIT_ISOLATION: raise SandboxError("isolation_unavailable", p.stderr.decode("utf-8", "replace")[-200:])',
-      '    if p.returncode == EXIT_ISOLATION: return _too_complex("x")', [TS], ["environmental_failures_raise"]),
-    M("Sandbox: trust an 'accepted' answer without released bytes", SB, '    if pages is None and v.ok != (rel is not None): raise SandboxError("bad_output", "accepted without released bytes, or refused with them")', "    pass", [TS], ["environmental_failures_raise"]),
+    M(*P("Sandbox: treat missing isolation as a verdict on the file", SB), [TS], ["environmental_failures_raise"]),
+    M(*P("Sandbox: trust an 'accepted' answer without released bytes", SB), [TS], ["environmental_failures_raise"]),
     # ---- scanner
-    M("Scanner: accept stale signatures", SC, "        if age > self.max_age: raise", "        if False: raise", [TSC, TFA], ["stale_signatures"]),
+    M(*P("Scanner: accept stale signatures", SC), [TSC, TFA], ["stale_signatures"]),
     M("Scanner: treat an error reply as clean", SC, '        raise ScannerUnavailable("scan_error", r[:120])', '        return ScanResult("clean", engine)', [TSC], ["fails_closed"]),
     # ---- worker
-    M("Worker: skip the malware scan", W, "        try: scan = self.scanner.scan(data)", '        try: scan = __import__("intake.scanner", fromlist=["x"]).ScanResult("clean", "skipped")', [TA_], ["malware_is_rejected", "scan_runs_before_the_parser"]),
+    M(*P("Worker: skip the malware scan", W), [TA_], ["malware_is_rejected", "scan_runs_before_the_parser"]),
     M("Worker: no duplicate detection", W, "            if dup:", "            if False:", [TA_], ["is_a_duplicate"]),
     M("Worker: do not check the quarantined bytes against the recorded hash", W, "if hashlib.sha256(data).hexdigest() != sha or len(data) != size:", "if False:", [TFA], ["altered_quarantine_copy"]),
-    M("Worker: no lease fencing", W, "        if cur.rowcount != 1: raise LostLease()\n\n    def _decide", "        pass\n\n    def _decide", [TFA], ["lost_its_lease"]),
+    M(*P("Worker: no lease fencing", W), [TFA], ["lost_its_lease"]),
     M("Worker: retry forever", W, "                if c.attempts >= c.max_attempts:", "                if False:", [TFA, TA_], ["outlasts_the_retries", "needs_attention_is_visible"]),
     M("Worker: no backoff", W, "        delay = min(self.backoff_cap, self.backoff_base * (2 ** (c.attempts - 1)))", "        delay = 0", [TFA], ["backs_off_until_it_returns"]),
     M("Worker: no cap on crash loops", W, "            if c.attempts > c.max_attempts:", "            if False:", [TFA], ["kills_every_worker"]),
-    M("Worker: refuse to reuse a release written before a crash", W, "            try: return self.store.get(tenant, oid)", "            try: raise StoreError(\"refused\")", [TFA], ["before_committing_converges"]),
+    M(*P("Worker: refuse to reuse a release written before a crash", W), [TFA], ["before_committing_converges"]),
     # ---- database
     M("DB: no per-job file limit", MG, "IF n >= 20 THEN", "IF n >= 2000 THEN", [TD, TA_], ["twenty"]),
     M("DB: no queue job for a new upload", MG, "CREATE TRIGGER uploads_3_enqueue AFTER INSERT ON mda.uploads FOR EACH ROW EXECUTE FUNCTION mda.enqueue_upload();", "", [TD], ["exactly_one_job"]),
@@ -247,8 +247,8 @@ MUT = [
     M("DB: allow needs_attention -> clean without a fresh check", MG6, "(OLD.state = 'needs_attention' AND NEW.state IN ('quarantined','rejected'))", "(OLD.state = 'needs_attention' AND NEW.state IN ('quarantined','rejected','clean'))", [TD], ["needs_attention_cannot_jump_to_clean"]),
     M("DB: uploads table without FORCE RLS", MG, "ALTER TABLE mda.uploads ENABLE ROW LEVEL SECURITY; ALTER TABLE mda.uploads FORCE ROW LEVEL SECURITY;", "ALTER TABLE mda.uploads ENABLE ROW LEVEL SECURITY;", ["tests/test_db_security.py"], ["forces_row_level_security"]),
     # ---- API
-    M("API: accept a readable store as the quarantine", AP, '    if not isinstance(quarantine, QuarantineWriter): raise TypeError', "    if False: raise TypeError", [TA_], ["write_only_quarantine"]),
-    M("API: the job file limit becomes a server error", AP, '        if code == "54000": return JSONResponse(', '        if code == "x54000": return JSONResponse(', [TA_], ["twenty_first_file"]),
+    M(*P("API: accept a readable store as the quarantine", AP), [TA_], ["write_only_quarantine"]),
+    M(*P("API: the job file limit becomes a server error", AP), [TA_], ["twenty_first_file"]),
     M("DB: the same bytes to the same job can be recorded twice", MG, "  UNIQUE (tenant_id, job_id, sha256),", "", [TD], ["same_bytes_to_the_same_job_are_one_upload"]),     # the API pre-check is only an optimisation; this is the guarantee
 ]
 

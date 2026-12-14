@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 
+import audit_patterns
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -287,47 +288,45 @@ def _run_mutation(m):
 NO, SC, VE, PR, PV, CH, WK = ("src/extraction/" + f for f in ("normalise.py", "schema.py", "verify.py", "prompt.py", "providers.py", "chain.py", "worker.py"))
 MG, AP, OPS, MET = "db/migrations/0007_extraction.up.sql", "src/api/app.py", "src/extraction/ops.py", "src/evalkit/metrics.py"
 TU, TD, TW, TF, TA, TE = ("tests/test_" + f + ".py" for f in ("extraction_units", "extraction_db", "extraction_worker", "provider_faults", "extraction_api", "evalkit_v3"))
+P = audit_patterns.patterns(__file__)        # this audit's patterns kept as data: scripts/audit_patterns.py
 MUT = [
     # ---- normalisation
-    M("Dates: a day/month reading that works both ways is not flagged", NO, 'if uk and us and uk != us: return DateReading(uk, (us,), (*tuple(flags), "ambiguous_date"))', "if False: pass", [TU, TW], ["ambiguous"]),
-    M("Dates: a month/day (US) date is accepted silently", NO, 'if us: return DateReading(us, (), (*tuple(flags), "not_uk_order"))', "if us: return DateReading(us, (), tuple(flags))", [TU], ["odd_dates"]),
-    M("Money: no currency means GBP", NO, '    if cur is None: flags.append("currency_unknown")', '    if cur is None: cur = "GBP"', [TU, TW], ["currency"]),
-    M("Money: amounts become floats", NO, '    if len(tail) in (1, 2): return Decimal(head + "." + tail), ()', '    if len(tail) in (1, 2): return float(head + "." + tail), ()', [TU], ["never_returns_a_float", "read_back_exactly", "decimal_with"]),
+    M(*P("Dates: a day/month reading that works both ways is not flagged", NO), [TU, TW], ["ambiguous"]),
+    M(*P("Dates: a month/day (US) date is accepted silently", NO), [TU], ["odd_dates"]),
+    M(*P("Money: no currency means GBP", NO), [TU, TW], ["currency"]),
+    M(*P("Money: amounts become floats", NO), [TU], ["never_returns_a_float", "read_back_exactly", "decimal_with"]),
     M("Money: '1,234' read one way without a flag", NO, '        flags.append("ambiguous_amount")', "        pass", [TU], ["could_mean_two_things", "three_digit_tail"]),
     # ---- the reply schema and the prompt frame
-    M("Schema: unknown keys in a reply are allowed", SC, "    if extra: p.append(", "    if False: p.append(", [TU, TW], ["outside_the_contract", "obeys_an_injection", "obeying_an_injected"]),
+    M(*P("Schema: unknown keys in a reply are allowed", SC), [TU, TW], ["outside_the_contract", "obeys_an_injection", "obeying_an_injected"]),
     M("Schema: a page beyond the document is allowed", SC, "pg > (n_pages or 1)", "pg > 999", [TU], ["outside_the_contract"]),
     M("Schema: any doc_type is allowed", SC, 'if not isinstance(dt_, str) or dt_ not in DOC_TYPES:', "if not isinstance(dt_, str):", [TU], ["outside_the_contract"]),
     M("Prompt: frame markers inside a document are not defused", PR, 'body = "\\n".join(f"=== Page {i} ===\\n{defuse(p)}"', 'body = "\\n".join(f"=== Page {i} ===\\n{p}"', [TU, TW], ["close_its_own_frame", "injected_instructions"]),
     # ---- deterministic verification
     M("Verify: the quote is not looked for in the document", VE, "    if q not in squash(pages[rep.page - 1]):", "    if False:", [TU, TW], ["hallucinated", "other_page"]),
-    M("Verify: a picture's values count as verified", VE, '    if pages is None: flags.append("no_text_layer"); return False', "    if pages is None: return True", [TU, TW], ["pictures", "picture"]),
-    M("Verify: links and instructions in values are not flagged", VE, '        if SUSPICIOUS.search(rep.text): flags.append("suspicious_content")', "        pass", [TU], ["instruction_like"]),
+    M(*P("Verify: a picture's values count as verified", VE), [TU, TW], ["pictures", "picture"]),
+    M(*P("Verify: links and instructions in values are not flagged", VE), [TU], ["instruction_like"]),
     M("Verify: a business record with nothing found counts as extracted", VE, ' or "nothing_found" in doc_flags else "extracted"', ' else "extracted"', [TU], ["nothing_found"]),
     M("Verify: a confident model is believed", VE, 'status="verified" if ok and not flags else "needs_review"', 'status="verified" if (ok and not flags) or reply.confidence.get(name, 0) >= 0.9 else "needs_review"', [TU], ["hallucinated"]),
     M("Verify: a reversed statement period is not flagged", VE, "    if s.value_date and e.value_date and s.value_date > e.value_date:", "    if False:", [TU], ["reversed"]),
     # ---- adapters
-    M("Adapters: 'auto' is accepted as a model", PV, 'if not cfg.model_id or cfg.model_id in ("auto", "latest"): raise', "if not cfg.model_id: raise", [TU], ["must_be_pinned"]),
+    M(*P("Adapters: 'auto' is accepted as a model", PV), [TU], ["must_be_pinned"]),
     M("Adapters: a reply from another model is used", PV, "        if seen is not None and seen != self.cfg.model_id:", "        if False:", [TU, TF], ["different_model", "another_model"]),
     M("Adapters: the key goes in the URL", PV, 'f"{self.url}/models/{self.cfg.model_id}:generateContent", headers', 'f"{self.url}/models/{self.cfg.model_id}:generateContent?key={self._key}", headers', [TU], ["only_in_a_header"]),
-    M("Adapters: the endpoint can be pointed at any host", PV, '    if u.scheme != "http" or u.hostname not in ("127.0.0.1", "::1", "localhost"): raise', "    if False: raise", [TU], ["overrides_must_be_loopback"]),
-    M("Adapters: a daily quota looks like a per-minute limit", PV, '    if "per_minute" in msg or "per minute" in msg or "retry in" in msg: return False', "    return False", [TU, TF], ["classified", "daily_quota"]),
+    M(*P("Adapters: the endpoint can be pointed at any host", PV), [TU], ["overrides_must_be_loopback"]),
+    M(*P("Adapters: a daily quota looks like a per-minute limit", PV), [TU, TF], ["classified", "daily_quota"]),
     M("Adapters: Retry-After is ignored", PV, '    v = r.headers.get("retry-after")\n    if v:', '    v = None\n    if v:', [TU, TF], ["classified", "retry_after"]),
     # ---- the chain
-    M("Chain: auth and unknown model are retried", CH, "            if r.outcome in PERMANENT: open_circuit(cfg); break", "            if r.outcome in PERMANENT: open_circuit(cfg)", [TU, TF], ["never_retried"]),
-    M("Chain: calls are made without reserving the budget", CH, '            if not reserve(cfg): note(Attempt(cfg.id, "refused_budget")); return ChainResult(False, None, None, None, "budget_exhausted", attempts)',
-      "            pass", [TU, TF], ["budget"]),
-    M("Chain: a picture is sent to a text-only model", CH, '        if not ad.can_take(doc): note(Attempt(cfg.id, "skipped_unsupported_input"', '        if False: note(Attempt(cfg.id, "skipped_unsupported_input"', [TU, TW], ["text_only"]),
-    ML("Chain: the per-document call cap is ignored (both checks)", CH, [("        while calls < max_calls:", "        while True:"),
-       ("            if calls >= max_calls: break\n            sleep(wait)", "            sleep(wait)"), ("        if calls >= max_calls: break\n    if not took_any", "    if not took_any")],
-       [TU, TF], ["three", "cap"]),
-    M("Worker: the policy's per-document cap is not passed to the chain", WK, "max_calls=max_calls, deadline_s", "max_calls=3 + 5, deadline_s", [TF], ["lower_per_document_cap", "three_failures"]),
-    M("Chain: a wait that does not fit is clipped and the provider hammered", CH, "            if wait > max_wait or wait > deadline_s - (clock() - start) - 2: break", "            if False: break", [TU, TF], ["too_long", "deadline", "requeues"]),
-    M("Chain: an invalid reply is retried until the cap", CH, "                if invalid_tries >= 2: break", "                if invalid_tries >= 9: break", [TU, TF], ["malformed", "one_more_try"]),
+    M(*P("Chain: auth and unknown model are retried", CH), [TU, TF], ["never_retried"]),
+    M(*P("Chain: calls are made without reserving the budget", CH), [TU, TF], ["budget"]),
+    M(*P("Chain: a picture is sent to a text-only model", CH), [TU, TW], ["text_only"]),
+    M(*P("Chain: the per-document call cap is ignored (both checks)", CH), [TU, TF], ["three", "cap"]),
+    M(*P("Worker: the policy's per-document cap is not passed to the chain", WK), [TF], ["lower_per_document_cap", "three_failures"]),
+    M(*P("Chain: a wait that does not fit is clipped and the provider hammered", CH), [TU, TF], ["too_long", "deadline", "requeues"]),
+    M(*P("Chain: an invalid reply is retried until the cap", CH), [TU, TF], ["malformed", "one_more_try"]),
     M("Chain: a resting config is reported as an input problem", CH, '"all_configs_resting" if resting else "no_provider_could_take_input"', '"no_provider_could_take_input"', [TU, TF], ["resting"]),
     # ---- the worker
-    M("Worker: a config approved for another prompt is used (no eval gate)", WK, " and r[7] == prompt.PROMPT_SHA256 and r[8] == prompt.SCHEMA_VERSION", "", [TW], ["eval_gate"]),
-    M("Worker: a retired config is used", WK, 'if r and r[9] == "approved" and', "if r and", [TW, TA], ["retired"]),
+    M(*P("Worker: a config approved for another prompt is used (no eval gate)", WK), [TW], ["eval_gate"]),
+    M(*P("Worker: a retired config is used", WK), [TW, TA], ["retired"]),
     M("Worker: a daily quota does not rest the config", WK, 'block_for_today=lambda cfg: self._block(cfg, "quota_exhausted")', "block_for_today=lambda cfg: None", [TF], ["daily_quota"]),
     M("Worker: a rate limit is treated as permanent", WK, 'TRANSIENT = ("rate_limited", ', "TRANSIENT = (", [TF], ["requeues"]),
     M("Worker: attempts are not recorded", WK, "record=lambda a: self._record(c, seq, a)", "record=lambda a: None", [TW, TF], ["text_pdf", "waits", "attempts"]),
@@ -357,13 +356,12 @@ MUT = [
       "", [TD], ["history_keeps"]),
     # ---- the API and the operator
     M("API: raw replies for reviewers", AP, 'with tenant(p, tid, "admin" if include_raw else "read") as cur:', "with tenant(p, tid) as cur:", [TA], ["raw_replies_only_to_admins"]),
-    M("API: a stale version becomes a server error", AP, '        if code == "40001": return JSONResponse({"error": "version_conflict"', '        if code == "x40001": return JSONResponse({"error": "version_conflict"', [TA], ["stale", "version_check"]),
-    M("API: the policy accepts any config id without a clear answer", AP, '            if cur.fetchone()[0] != len(ids): raise err(422, "config_not_available")', "            cur.fetchone()", [TA], ["bounded"]),
-    M("Ops: a report for another prompt approves a config", OPS, '    if (m.get("prompt") or {}).get("system_sha256") != prompt.PROMPT_SHA256: problems.append("the run used a different prompt than this code\'s")', "    pass", [TA], ["does_not_match"]),
-    M("Ops: a test-endpoint report approves a normal config", OPS, '    if test_ep and not allow_test_endpoint: raise OpsError', "    if False: raise OpsError", [TA], ["test_endpoint"]),
-    M("Ops: a held-out run approves a config", OPS, '    if m.get("final") is not False: problems.append("a final (held-out) run cannot approve a config")', "    pass", [TA], ["does_not_match"]),
-    M("Eval: a v3 document is accepted on model confidence", MET, "            accepted = (v3 is not None and v3.get(\"state\") == \"extracted\" and issue_pred == \"none\" and (pred or {}).get(\"doc_type\") not in (None, \"other\")) if v3 is not None \\\n                else auto_accept(pred, issue_pred, tau)",
-      "            accepted = auto_accept(pred, issue_pred, tau)", [TE], ["hallucinating", "every_value_was_verified"]),
+    M(*P("API: a stale version becomes a server error", AP), [TA], ["stale", "version_check"]),
+    M(*P("API: the policy accepts any config id without a clear answer", AP), [TA], ["bounded"]),
+    M(*P("Ops: a report for another prompt approves a config", OPS), [TA], ["does_not_match"]),
+    M(*P("Ops: a test-endpoint report approves a normal config", OPS), [TA], ["test_endpoint"]),
+    M(*P("Ops: a held-out run approves a config", OPS), [TA], ["does_not_match"]),
+    M(*P("Eval: a v3 document is accepted on model confidence", MET), [TE], ["hallucinating", "every_value_was_verified"]),
 ]
 
 

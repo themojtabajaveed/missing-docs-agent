@@ -1,0 +1,663 @@
+{
+ "compliance_audit.py": {
+  "accessibility: a known problem is dropped": {
+   "file": "src/public/legal.py",
+   "new": "",
+   "old": "    (\"The demo's lists\", \"Long client names are cut short with “…”, more so with larger letter and word spacing. The full name shows when you select the row.\",\n     \"1.4.12 Text Spacing (AA)\"),\n"
+  },
+  "footer: the demo screen loses the legal links": {
+   "file": "src/public/app.py",
+   "new": "))",
+   "old": "\n                        + '<span aria-hidden=\"true\"> · </span>' + business.legal_links()))"
+  },
+  "footer: who runs the site is dropped": {
+   "file": "src/public/business.py",
+   "new": "    return (f'<nav",
+   "old": "    return (f'<p class=\"foot-business\">{e(operated_by())} · {e(LOCATION)} · {mailto()}</p>'\n            f'<nav"
+  },
+  "legal: the work-in-progress banner is dropped": {
+   "file": "src/public/legal.py",
+   "new": "    return version\n",
+   "old": "    if business.LEGAL_REVIEWED: return version\n"
+  },
+  "settings: an unusable contact address is shown": {
+   "file": "src/public/settings.py",
+   "new": "    pass",
+   "old": "    if contact and not EMAIL.fullmatch(contact): contact = None"
+  }
+ },
+ "m10_audit.py": {
+  "demo: a snapshot file may point outside the snapshot": {
+   "file": "src/public/app.py",
+   "new": "            if False: raise ValueError",
+   "old": "            if directory.resolve() not in p.parents: raise ValueError"
+  },
+  "guard: a streamed body is not capped": {
+   "file": "src/public/app.py",
+   "new": "if False: raise BodyTooLarge()",
+   "old": "if seen[\"n\"] > cap: raise BodyTooLarge()"
+  },
+  "headers: framing allowed": {
+   "file": "src/public/app.py",
+   "new": "form-action 'self'; \"\n       \"base-uri 'none'\")",
+   "old": "form-action 'self'; \"\n       \"frame-ancestors 'none'; base-uri 'none'\")"
+  },
+  "logs: request paths are logged raw": {
+   "file": "src/public/app.py",
+   "new": "    return text[:limit]",
+   "old": "    return \"\".join(ch if 32 <= ord(ch) < 127 else f\"\\\\x{ord(ch) & 0xff:02x}\" for ch in text[:limit])"
+  },
+  "pages: a form value is not escaped": {
+   "file": "src/public/pages.py",
+   "new": "value=\"{v.get(name, \"\")}\"{attrs}>')",
+   "old": "value=\"{e(v.get(name, \"\"))}\"{attrs}>')"
+  },
+  "pilot: a forged token is accepted": {
+   "file": "src/public/pilot.py",
+   "new": ": return \"bad_token\"",
+   "old": "or not hmac.compare_digest(mac, hmac.new(secret, ts.encode(), hashlib.sha256).hexdigest()): return \"bad_token\""
+  },
+  "pilot: the form opens without the operator's details": {
+   "file": "src/public/settings.py",
+   "new": "",
+   "old": "        if not (self.operator_name and self.contact_email): return \"operator_not_set\"\n"
+  },
+  "review: idle addresses are kept forever": {
+   "file": "src/public/limits.py",
+   "new": "                break",
+   "old": "                if now - seen < self.max_idle: break"
+  }
+ },
+ "m2_audit.py": {
+  "API: remove the tenant membership gate": {
+   "file": "src/api/app.py",
+   "new": "",
+   "old": "            if m is None: raise err(404, \"not_found\")\n"
+  },
+  "API: stop neutralising spreadsheet formulas": {
+   "file": "src/intake/csvsafe.py",
+   "new": "",
+   "old": "    if probe[i:i + 1] in _TRIGGERS or s[:1] in _TRIGGERS: return \"'\" + s\n"
+  },
+  "Auth: accept any signing algorithm": {
+   "file": "src/api/auth.py",
+   "new": "pass",
+   "old": "if header.get(\"alg\") not in ALGORITHMS: raise AuthError(\"alg_not_allowed\")"
+  },
+  "Auth: do not check the session against the database": {
+   "file": "src/api/db.py",
+   "new": "",
+   "old": "            if principal.issued_at < row[1]: raise SessionRejected(\"session_revoked\")\n"
+  },
+  "CSV: no row cap on exports": {
+   "file": "src/api/app.py",
+   "new": "pass",
+   "old": "if len(data) > export.MAX_EXPORT_ROWS: raise err(413, \"export_too_large\")"
+  },
+  "JWKS: serve stale keys forever when the provider is down": {
+   "file": "src/api/auth.py",
+   "new": "pass",
+   "old": "if age > self.ttl + self.stale_grace: raise AuthError(\"jwks_fetch_failed\")"
+  },
+  "JWT: allow any token lifetime": {
+   "file": "src/api/auth.py",
+   "new": "pass",
+   "old": "if exp - iat > MAX_LIFETIME_SECONDS or exp <= iat: raise AuthError(\"lifetime_not_allowed\")"
+  },
+  "JWT: do not check the issuer": {
+   "file": "src/api/auth.py",
+   "new": "audience=self.audience, leeway",
+   "old": "audience=self.audience, issuer=self.issuer, leeway"
+  },
+  "JWT: do not match the key type to the algorithm": {
+   "file": "src/api/auth.py",
+   "new": "pass",
+   "old": "if KEY_TYPE[header[\"alg\"]] != jwk.key_type: raise AuthError(\"key_type_mismatch\")"
+  },
+  "JWT: do not require a kid": {
+   "file": "src/api/auth.py",
+   "new": "pass",
+   "old": "if not isinstance(kid, str) or not kid: raise AuthError(\"kid_missing\")"
+  },
+  "Store: accept files with extra hard links": {
+   "file": "src/mdb/store.py",
+   "new": "if not stat.S_ISREG(st.st_mode): raise ObjectNotFound(key)",
+   "old": "if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1: raise ObjectNotFound(key)"
+  },
+  "Upload: read the body before authorising the caller": {
+   "file": "src/api/app.py",
+   "new": "",
+   "old": "        await run_in_threadpool(_authorize_upload, tid, jid, p)      # authorise first; only then touch the body\n"
+  }
+ },
+ "m3a_audit.py": {
+  "API: accept a readable store as the quarantine": {
+   "file": "src/api/app.py",
+   "new": "    if False: raise TypeError",
+   "old": "    if not isinstance(quarantine, QuarantineWriter): raise TypeError"
+  },
+  "API: the job file limit becomes a server error": {
+   "file": "src/api/app.py",
+   "new": "        if code == \"x54000\": return JSONResponse(",
+   "old": "        if code == \"54000\": return JSONResponse("
+  },
+  "CSV intake: treat any leading digit-ish cell as a number": {
+   "file": "src/intake/csvsafe.py",
+   "new": "if v and any(c.isdigit() for c in v): return v",
+   "old": "if v and any(c.isdigit() for c in v) and _PLAIN_NUMBER.match(v): return v"
+  },
+  "Formats: accept Office/OLE files": {
+   "file": "src/intake/formats.py",
+   "new": "",
+   "old": "\"office\": \"office_refused\", "
+  },
+  "Formats: accept ZIP archives": {
+   "file": "src/intake/formats.py",
+   "new": "",
+   "old": "\"zip\": \"archive_refused\", "
+  },
+  "Formats: accept encrypted PDFs": {
+   "file": "src/intake/formats.py",
+   "new": "pass",
+   "old": "if reader.is_encrypted: return None, None, (\"encrypted_pdf\", \"\")"
+  },
+  "Formats: accept executables": {
+   "file": "src/intake/formats.py",
+   "new": "",
+   "old": "\"executable\": \"executable_refused\", "
+  },
+  "Formats: accept one-column text as CSV": {
+   "file": "src/intake/formats.py",
+   "new": "pass",
+   "old": "if len(r) < 2: return _no(\"unsupported_type\", \"one-column text, not a CSV table\")"
+  },
+  "Formats: accept ragged rows (prose with a comma)": {
+   "file": "src/intake/formats.py",
+   "new": "if False: return _no(\"csv_invalid\"",
+   "old": "if len(r) != width: return _no(\"csv_invalid\""
+  },
+  "Formats: allow data after the end of a JPEG": {
+   "file": "src/intake/formats.py",
+   "new": "        pass",
+   "old": "        if tail: return f\"{len(tail)} bytes after the end of the image\""
+  },
+  "Formats: allow data after the end of a PDF": {
+   "file": "src/intake/formats.py",
+   "new": "pass",
+   "old": "if tail: return f\"{len(tail)} bytes after the end of the PDF\""
+  },
+  "Formats: allow data after the end of a PNG": {
+   "file": "src/intake/formats.py",
+   "new": "pass",
+   "old": "if end is not None and data[end:]: return f\"{len(data) - end} bytes after the end of the image\""
+  },
+  "Formats: allow embedded file specifications": {
+   "file": "src/intake/formats.py",
+   "new": "pass",
+   "old": "if str(o.get(\"/Type\", \"\")) == \"/EmbeddedFile\" or (\"/EF\" in o and str(o.get(\"/Type\", \"\")) == \"/Filespec\"): return \"embedded file\""
+  },
+  "Formats: ignore dangerous PDF action types": {
+   "file": "src/intake/formats.py",
+   "new": "pass",
+   "old": "if str(o.get(\"/S\", \"\")) in _PDF_DANGER_ACTIONS: return f\"action {o.get('/S')}\""
+  },
+  "Formats: no check for an archive inside the file": {
+   "file": "src/intake/formats.py",
+   "new": "pass",
+   "old": "if _zip_inside(data): return \"ZIP archive inside\""
+  },
+  "Formats: no scan for scripts or documents hidden in an image": {
+   "file": "src/intake/formats.py",
+   "new": "        pass",
+   "old": "        if low.find(sig, 1) >= 0: return f\"{what} inside\""
+  },
+  "Formats: skip the raw PDF name scan": {
+   "file": "src/intake/formats.py",
+   "new": "        pass",
+   "old": "        if n in _PDF_DANGER_NAMES: return f\"name /{n}\""
+  },
+  "Formats: skip the structural PDF walk": {
+   "file": "src/intake/formats.py",
+   "new": "    return None",
+   "old": "    if len(ids) > MAX_PDF_OBJECTS: return f\"{len(ids)} objects\""
+  },
+  "Sandbox: crash instead of refusing when root cannot be dropped": {
+   "file": "src/intake/_child.py",
+   "new": "        os.setgroups([]); os.setgid(65534); os.setuid(65534)\n        if False:",
+   "old": "        try: os.setgroups([]); os.setgid(65534); os.setuid(65534)\n        except OSError as e:"
+  },
+  "Sandbox: no network namespace": {
+   "file": "src/intake/_child.py",
+   "new": "    try: pass  ",
+   "old": "    try: os.unshare(os.CLONE_NEWNET)  "
+  },
+  "Sandbox: treat missing isolation as a verdict on the file": {
+   "file": "src/intake/sandbox.py",
+   "new": "    if p.returncode == EXIT_ISOLATION: return _too_complex(\"x\")",
+   "old": "    if p.returncode == EXIT_ISOLATION: raise SandboxError(\"isolation_unavailable\", p.stderr.decode(\"utf-8\", \"replace\")[-200:])"
+  },
+  "Sandbox: trust an 'accepted' answer without released bytes": {
+   "file": "src/intake/sandbox.py",
+   "new": "    pass",
+   "old": "    if pages is None and v.ok != (rel is not None): raise SandboxError(\"bad_output\", \"accepted without released bytes, or refused with them\")"
+  },
+  "Scanner: accept stale signatures": {
+   "file": "src/intake/scanner.py",
+   "new": "        if False: raise",
+   "old": "        if age > self.max_age: raise"
+  },
+  "Worker: no lease fencing": {
+   "file": "src/intake/worker.py",
+   "new": "        pass\n\n    def _decide",
+   "old": "        if cur.rowcount != 1: raise LostLease()\n\n    def _decide"
+  },
+  "Worker: refuse to reuse a release written before a crash": {
+   "file": "src/intake/worker.py",
+   "new": "            try: raise StoreError(\"refused\")",
+   "old": "            try: return self.store.get(tenant, oid)"
+  },
+  "Worker: skip the malware scan": {
+   "file": "src/intake/worker.py",
+   "new": "        try: scan = __import__(\"intake.scanner\", fromlist=[\"x\"]).ScanResult(\"clean\", \"skipped\")",
+   "old": "        try: scan = self.scanner.scan(data)"
+  }
+ },
+ "m3b_audit.py": {
+  "Page: no per-file size limit while streaming": {
+   "file": "src/api/client_pages.py",
+   "new": "            pass",
+   "old": "            if len(cur_part[\"data\"]) > MAX_FILE: raise TooLarge(\"file\")"
+  },
+  "Page: the token is logged": {
+   "file": "src/api/client_pages.py",
+   "new": "        if not TOKEN_RE.match(token): return invalid()\n        log.warning('link opened: %s', token)\n        st, files = await run_in_threadpool(view, token_hash(token), session_hash(request))",
+   "old": "        if not TOKEN_RE.match(token): return invalid()\n        st, files = await run_in_threadpool(view, token_hash(token), session_hash(request))"
+  },
+  "Worker: a preview written before a crash is not reused": {
+   "file": "src/intake/worker.py",
+   "new": "            try: raise StoreError(\"refused\")",
+   "old": "            try: return self.store.get(tenant, oid)"
+  }
+ },
+ "m4_audit.py": {
+  "API: a stale version becomes a server error": {
+   "file": "src/api/app.py",
+   "new": "        if code == \"x40001\": return JSONResponse({\"error\": \"version_conflict\"",
+   "old": "        if code == \"40001\": return JSONResponse({\"error\": \"version_conflict\""
+  },
+  "API: the policy accepts any config id without a clear answer": {
+   "file": "src/api/app.py",
+   "new": "            cur.fetchone()",
+   "old": "            if cur.fetchone()[0] != len(ids): raise err(422, \"config_not_available\")"
+  },
+  "Adapters: 'auto' is accepted as a model": {
+   "file": "src/extraction/providers.py",
+   "new": "if not cfg.model_id: raise",
+   "old": "if not cfg.model_id or cfg.model_id in (\"auto\", \"latest\"): raise"
+  },
+  "Adapters: a daily quota looks like a per-minute limit": {
+   "file": "src/extraction/providers.py",
+   "new": "    return False",
+   "old": "    if \"per_minute\" in msg or \"per minute\" in msg or \"retry in\" in msg: return False"
+  },
+  "Adapters: the endpoint can be pointed at any host": {
+   "file": "src/extraction/providers.py",
+   "new": "    if False: raise",
+   "old": "    if u.scheme != \"http\" or u.hostname not in (\"127.0.0.1\", \"::1\", \"localhost\"): raise"
+  },
+  "Chain: a picture is sent to a text-only model": {
+   "file": "src/extraction/chain.py",
+   "new": "        if False: note(Attempt(cfg.id, \"skipped_unsupported_input\"",
+   "old": "        if not ad.can_take(doc): note(Attempt(cfg.id, \"skipped_unsupported_input\""
+  },
+  "Chain: a wait that does not fit is clipped and the provider hammered": {
+   "file": "src/extraction/chain.py",
+   "new": "            if False: break",
+   "old": "            if wait > max_wait or wait > deadline_s - (clock() - start) - 2: break"
+  },
+  "Chain: an invalid reply is retried until the cap": {
+   "file": "src/extraction/chain.py",
+   "new": "                if invalid_tries >= 9: break",
+   "old": "                if invalid_tries >= 2: break"
+  },
+  "Chain: auth and unknown model are retried": {
+   "file": "src/extraction/chain.py",
+   "new": "            if r.outcome in PERMANENT: open_circuit(cfg)",
+   "old": "            if r.outcome in PERMANENT: open_circuit(cfg); break"
+  },
+  "Chain: calls are made without reserving the budget": {
+   "file": "src/extraction/chain.py",
+   "new": "            pass",
+   "old": "            if not reserve(cfg): note(Attempt(cfg.id, \"refused_budget\")); return ChainResult(False, None, None, None, \"budget_exhausted\", attempts)"
+  },
+  "Chain: the per-document call cap is ignored (both checks)": {
+   "file": "src/extraction/chain.py",
+   "new": [
+    "        while True:",
+    "            sleep(wait)",
+    "    if not took_any"
+   ],
+   "old": [
+    "        while calls < max_calls:",
+    "            if calls >= max_calls: break\n            sleep(wait)",
+    "        if calls >= max_calls: break\n    if not took_any"
+   ]
+  },
+  "Dates: a day/month reading that works both ways is not flagged": {
+   "file": "src/extraction/normalise.py",
+   "new": "if False: pass",
+   "old": "if uk and us and uk != us: return DateReading(uk, (us,), (*tuple(flags), \"ambiguous_date\"))"
+  },
+  "Dates: a month/day (US) date is accepted silently": {
+   "file": "src/extraction/normalise.py",
+   "new": "if us: return DateReading(us, (), tuple(flags))",
+   "old": "if us: return DateReading(us, (), (*tuple(flags), \"not_uk_order\"))"
+  },
+  "Eval: a v3 document is accepted on model confidence": {
+   "file": "src/evalkit/metrics.py",
+   "new": "            accepted = auto_accept(pred, issue_pred, tau)",
+   "old": "            accepted = (v3 is not None and v3.get(\"state\") == \"extracted\" and issue_pred == \"none\" and (pred or {}).get(\"doc_type\") not in (None, \"other\")) if v3 is not None \\\n                else auto_accept(pred, issue_pred, tau)"
+  },
+  "Money: amounts become floats": {
+   "file": "src/extraction/normalise.py",
+   "new": "    if len(tail) in (1, 2): return float(head + \".\" + tail), ()",
+   "old": "    if len(tail) in (1, 2): return Decimal(head + \".\" + tail), ()"
+  },
+  "Money: no currency means GBP": {
+   "file": "src/extraction/normalise.py",
+   "new": "    if cur is None: cur = \"GBP\"",
+   "old": "    if cur is None: flags.append(\"currency_unknown\")"
+  },
+  "Ops: a held-out run approves a config": {
+   "file": "src/extraction/ops.py",
+   "new": "    pass",
+   "old": "    if m.get(\"final\") is not False: problems.append(\"a final (held-out) run cannot approve a config\")"
+  },
+  "Ops: a report for another prompt approves a config": {
+   "file": "src/extraction/ops.py",
+   "new": "    pass",
+   "old": "    if (m.get(\"prompt\") or {}).get(\"system_sha256\") != prompt.PROMPT_SHA256: problems.append(\"the run used a different prompt than this code's\")"
+  },
+  "Ops: a test-endpoint report approves a normal config": {
+   "file": "src/extraction/ops.py",
+   "new": "    if False: raise OpsError",
+   "old": "    if test_ep and not allow_test_endpoint: raise OpsError"
+  },
+  "Schema: unknown keys in a reply are allowed": {
+   "file": "src/extraction/schema.py",
+   "new": "    if False: p.append(",
+   "old": "    if extra: p.append("
+  },
+  "Verify: a picture's values count as verified": {
+   "file": "src/extraction/verify.py",
+   "new": "    if pages is None: return True",
+   "old": "    if pages is None: flags.append(\"no_text_layer\"); return False"
+  },
+  "Verify: links and instructions in values are not flagged": {
+   "file": "src/extraction/verify.py",
+   "new": "        pass",
+   "old": "        if SUSPICIOUS.search(rep.text): flags.append(\"suspicious_content\")"
+  },
+  "Worker: a config approved for another prompt is used (no eval gate)": {
+   "file": "src/extraction/worker.py",
+   "new": "",
+   "old": " and r[7] == prompt.PROMPT_SHA256 and r[8] == prompt.SCHEMA_VERSION"
+  },
+  "Worker: a retired config is used": {
+   "file": "src/extraction/worker.py",
+   "new": "if r and",
+   "old": "if r and r[9] == \"approved\" and"
+  },
+  "Worker: the policy's per-document cap is not passed to the chain": {
+   "file": "src/extraction/worker.py",
+   "new": "max_calls=3 + 5, deadline_s",
+   "old": "max_calls=max_calls, deadline_s"
+  }
+ },
+ "m5_audit.py": {
+  "api: a set may be confirmed with nothing accepted": {
+   "file": "src/api/app.py",
+   "new": "if False: raise HTTPException(422",
+   "old": "if not now[\"evidence\"]: raise HTTPException(422"
+  },
+  "api: any item key is accepted": {
+   "file": "src/api/app.py",
+   "new": "if cur_item is None: cur_item = {\"item\": {\"kind\": \"single\"}, \"sha256\": \"0\" * 64}\n            if body.action == \"confirm_set_complete\":",
+   "old": "if cur_item is None: raise HTTPException(422, detail={\"error\": \"unknown_item\"})\n            if body.action == \"confirm_set_complete\":"
+  },
+  "api: history answers for a job you cannot see": {
+   "file": "src/api/app.py",
+   "new": "            out, args",
+   "old": "            cur.execute(\"SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s\", (str(tid), str(jid)))\n            if cur.fetchone() is None: raise err(404, \"not_found\")\n            out, args"
+  },
+  "engine: a link to a duplicate or unreleased document counts": {
+   "file": "src/requirements/engine.py",
+   "new": [
+    "            pass",
+    "            pass"
+   ],
+   "old": [
+    "            notices.append({\"code\": \"link_to_document_not_counted\", \"item\": key, \"document\": did}); continue",
+    "            notices.append({\"code\": \"link_to_document_not_released\", \"item\": key, \"document\": did}); continue"
+   ]
+  },
+  "engine: a period of the wrong shape still completes": {
+   "file": "src/requirements/engine.py",
+   "new": "pass",
+   "old": "if r[\"state\"] == \"complete\": r[\"state\"] = \"unclear\""
+  },
+  "engine: a rejection is ignored": {
+   "file": "src/requirements/engine.py",
+   "new": "pass",
+   "old": "if link.action == \"reject\": rejected.append(did); continue"
+  },
+  "engine: an ambiguous date is placed by its first reading": {
+   "file": "src/requirements/engine.py",
+   "new": "return [f.date]",
+   "old": "if f.status in (\"confirmed\", \"corrected\"): return [f.date]"
+  },
+  "engine: an out-of-period date passes": {
+   "file": "src/requirements/engine.py",
+   "new": "elif where == \"outside\": pass",
+   "old": "elif where == \"outside\": probs.append(\"outside_period\")"
+  },
+  "engine: an unchecked date is trusted": {
+   "file": "src/requirements/engine.py",
+   "new": "elif False: pass",
+   "old": "elif f.status not in OK_FIELD: probs.append(\"date_not_checked\")"
+  },
+  "engine: any addressee counts as the client": {
+   "file": "src/requirements/engine.py",
+   "new": "elif False: pass",
+   "old": "elif not names.matches(f.text, job.client_names): probs.append(\"possible_wrong_client\")"
+  },
+  "engine: one statement serves every account": {
+   "file": "src/requirements/engine.py",
+   "new": "pass",
+   "old": "if multi_account: probs.append(\"statement_needs_account\")"
+  },
+  "engine: the VAT-number flag changes the state": {
+   "file": "src/requirements/engine.py",
+   "new": "if v is not True: state = \"unclear\"; flags.append",
+   "old": "if v is not True: flags.append"
+  },
+  "engine: unknown accounts are taken as one": {
+   "file": "src/requirements/engine.py",
+   "new": "pass",
+   "old": "if accounts is None: state, reasons = \"unclear\", [*reasons, \"accounts_not_confirmed\"]"
+  },
+  "engine: unread documents do not hold items back": {
+   "file": "src/requirements/engine.py",
+   "new": "pass",
+   "old": "if unread: waiting.append(\"documents_still_being_read\")"
+  },
+  "engine: unreadable documents do not hold items back": {
+   "file": "src/requirements/engine.py",
+   "new": "pass",
+   "old": "if unreadable: waiting.append(\"documents_could_not_be_read\")"
+  },
+  "store: the template integrity check is gone": {
+   "file": "src/requirements/store.py",
+   "new": "if False: raise Integrity(",
+   "old": "if t.sha256 != inp[\"template\"][\"sha256\"]: raise Integrity("
+  },
+  "template: advice wording allowed": {
+   "file": "src/requirements/template.py",
+   "new": "if False: p.append(",
+   "old": "if w_ in blob: p.append("
+  }
+ },
+ "m6_audit.py": {
+  "api: a stale approval can be exported": {
+   "file": "src/api/app.py",
+   "new": "if st[\"status\"] not in (\"approved\", \"approval_stale\"):\n                raise HTTPException(409, detail={\"error\": \"not_exportable\"",
+   "old": "if st[\"status\"] != \"approved\":\n                raise HTTPException(409, detail={\"error\": \"not_exportable\""
+  },
+  "api: approval ignores the message hash": {
+   "file": "src/api/app.py",
+   "new": "if False:\n                raise HTTPException(409, detail={\"error\": \"message_changed\"",
+   "old": "if body.message_sha256 != d[\"message_sha256\"]:\n                raise HTTPException(409, detail={\"error\": \"message_changed\""
+  },
+  "api: drafting from an empty outstanding list": {
+   "file": "src/api/app.py",
+   "new": "except ValueError as exc: msg = {\"recipient\": email, \"subject\": \"x\" * 5, \"body\": \"y\" * 20, \"items\": [{\"key\": \"none\"}]}\n            if False: raise HTTPException(409, detail={\"error\": \"nothing_to_request\"",
+   "old": "except ValueError as exc: raise HTTPException(409, detail={\"error\": \"nothing_to_request\""
+  },
+  "api: the timeline answers for another practice's job": {
+   "file": "src/api/app.py",
+   "new": "            ev = []",
+   "old": "            cur.execute(\"SELECT 1 FROM mda.jobs WHERE tenant_id = %s AND id = %s\", a)\n            if cur.fetchone() is None: raise err(404, \"not_found\")\n            ev = []"
+  },
+  "staleness: a checklist change is ignored": {
+   "file": "src/drafts/compose.py",
+   "new": "pass",
+   "old": "if decision[\"checklist_version\"] != checklist_version: out.append(\"the_checklist_changed_since_approval\")"
+  },
+  "staleness: a contact change is ignored": {
+   "file": "src/drafts/compose.py",
+   "new": "pass",
+   "old": "if contact_email is None or decision[\"recipient\"] != contact_email: out.append(\"the_client_contact_address_changed\")"
+  },
+  "staleness: a newer version is ignored": {
+   "file": "src/drafts/compose.py",
+   "new": "pass",
+   "old": "if draft[\"version\"] != latest_version: out.append(\"a_newer_draft_version_exists\")"
+  },
+  "staleness: a revoked approver still counts": {
+   "file": "src/drafts/compose.py",
+   "new": "pass",
+   "old": "if approver_role not in (\"admin\", \"reviewer\"): out.append(\"the_approver_is_no_longer_a_reviewer_or_admin\")"
+  }
+ },
+ "m7_audit.py": {
+  "api: a stale approval can be sent": {
+   "file": "src/api/app.py",
+   "new": "            if st[\"status\"] not in (\"approved\", \"approval_stale\", \"awaiting_approval\"):\n                raise HTTPException(409, detail={\"error\": \"not_sendable\"",
+   "old": "            if st[\"status\"] != \"approved\":\n                raise HTTPException(409, detail={\"error\": \"not_sendable\""
+  },
+  "api: an old webhook can be replayed": {
+   "file": "src/api/app.py",
+   "new": "if not hmac.compare_digest(good, sig): raise",
+   "old": "if age > 300 or not hmac.compare_digest(good, sig): raise"
+  },
+  "api: sending is on by default": {
+   "file": "src/api/app.py",
+   "new": "if False: raise HTTPException(409, detail={\"error\": \"sending_disabled\"",
+   "old": "if m == \"off\": raise HTTPException(409, detail={\"error\": \"sending_disabled\""
+  },
+  "api: the allowlist is not checked": {
+   "file": "src/api/app.py",
+   "new": "if False: raise HTTPException(409, detail={\"error\": \"not_allowlisted\"",
+   "old": "if cur.fetchone() is None: raise HTTPException(409, detail={\"error\": \"not_allowlisted\""
+  },
+  "api: webhooks are not signature-checked": {
+   "file": "src/api/app.py",
+   "new": "if age > 300: raise",
+   "old": "if age > 300 or not hmac.compare_digest(good, sig): raise"
+  },
+  "transport: a non-loopback provider is allowed": {
+   "file": "src/dispatch/transport.py",
+   "new": "if False: raise",
+   "old": "if u.scheme != \"http\" or u.hostname not in (\"127.0.0.1\", \"localhost\"): raise"
+  },
+  "transport: a timeout is treated as 'not sent'": {
+   "file": "src/dispatch/transport.py",
+   "new": "return Outcome(\"retry\", detail=\"x\", retry_after=1)                    # it may",
+   "old": "return Outcome(\"unknown\", detail=type(e).__name__)                    # it may"
+  },
+  "worker: switching sending off is ignored at dispatch": {
+   "file": "src/dispatch/worker.py",
+   "new": "pass",
+   "old": "if m == \"off\": stale = stale or [\"sending_is_off\"]"
+  },
+  "worker: the allowlist is not re-checked at dispatch": {
+   "file": "src/dispatch/worker.py",
+   "new": "pass",
+   "old": "if cur.fetchone() is None: out.append(\"recipient_not_on_the_send_allowlist\")"
+  }
+ },
+ "m8_audit.py": {
+  "api: a correction without a note": {
+   "file": "src/api/app.py",
+   "new": "if False: raise",
+   "old": "if n == 1 and not body.note: raise"
+  },
+  "api: a hand-off despite a system send": {
+   "file": "src/api/app.py",
+   "new": "if False: raise HTTPException(409, detail={\"error\": \"already_sent_by_system\", \"message\": \"This approval was handed to the test transport. Handing it off too",
+   "old": "if st[\"handoff\"][\"system_send\"]: raise HTTPException(409, detail={\"error\": \"already_sent_by_system\", \"message\": \"This approval was handed to the test transport. Handing it off too"
+  },
+  "api: a reported bounce does not flag the job": {
+   "file": "src/api/app.py",
+   "new": "        if False: return {\"not_delivered\": True",
+   "old": "        if nd: return {\"not_delivered\": True"
+  },
+  "api: a stale approval is handed off": {
+   "file": "src/api/app.py",
+   "new": "if st[\"status\"] not in (\"approved\", \"approval_stale\"):\n                raise HTTPException(409, detail={\"error\": \"not_handoffable\"",
+   "old": "if st[\"status\"] != \"approved\":\n                raise HTTPException(409, detail={\"error\": \"not_handoffable\""
+  },
+  "api: a system send despite a hand-off": {
+   "file": "src/api/app.py",
+   "new": "if False:\n                raise HTTPException(409, detail={\"error\": \"handed_off\"",
+   "old": "if st[\"handoff\"][\"opened_count\"]:\n                raise HTTPException(409, detail={\"error\": \"handed_off\""
+  },
+  "links: no length limit": {
+   "file": "src/drafts/handoff.py",
+   "new": "if False: raise",
+   "old": "if len(url) > GMAIL_MAX: raise"
+  },
+  "links: the recipient is not checked": {
+   "file": "src/drafts/handoff.py",
+   "new": "if False: raise",
+   "old": "if not isinstance(to, str) or len(to) > 254 or not _ADDRESS.fullmatch(to): raise"
+  }
+ },
+ "m9_audit.py": {
+  "queue: a bounce is not shown first": {
+   "file": "src/api/queue.py",
+   "new": "\n",
+   "old": "    if delivery and delivery.get(\"not_delivered\"): return out(\"not_delivered\", _exception(\"not_delivered\"))\n"
+  },
+  "queue: a stale approval shows as ready to send": {
+   "file": "src/api/queue.py",
+   "new": "if status == \"approval_stale\": return out(\"ready_to_send\", _exception(\"ready_to_send\"",
+   "old": "if status == \"approval_stale\": return out(\"needs_decision\", _exception(\"approval_stale\""
+  },
+  "queue: an unreadable document is not a decision": {
+   "file": "src/api/queue.py",
+   "new": "\n",
+   "old": "    if docs.get(\"could_not_be_read\"): return out(\"needs_decision\", _exception(\"unreadable_document\", document=docs[\"could_not_be_read\"][0]))\n"
+  },
+  "queue: green for something that is not complete": {
+   "file": "src/api/queue.py",
+   "new": "\"ready_to_send\": \"green\", \"waiting_on_client\"",
+   "old": "\"ready_to_send\": \"neutral\", \"waiting_on_client\""
+  },
+  "ui: the CSP allows inline script": {
+   "file": "src/api/review_pages.py",
+   "new": "CSP = (\"default-src 'none'; script-src 'self' 'unsafe-inline';",
+   "old": "CSP = (\"default-src 'none'; script-src 'self';"
+  }
+ }
+}
