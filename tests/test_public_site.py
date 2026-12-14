@@ -1,7 +1,7 @@
 """The public demo site (M10) over HTTP, without a database (storage is a recording fake). Part of: make test-public.
 
 Proves: the app starts only with MDA_PUBLIC_DEMO=1 and exposes exactly its listed routes; safe headers and no cookie on every response,
-including errors; the banner and the honest claims on every page; no inline script or style; the demo dataset is read-only and identical for
+including errors; the footer's demo disclosure (and no banner above the header) and the honest claims on every page; no inline script or style; the demo dataset is read-only and identical for
 every visitor; the pilot form's validation, honeypot, time token, closed states, success and failure states; rate limits and the proxy rule;
 body and method limits; and the abuse cases of docs/milestones/M10_PLAN.md section 10 (oversized, malformed, injection, CRLF, path traversal,
 enumeration, repeated posts, open redirect, SSRF, log injection). It also proves the app opens no outbound connection and reads no key."""
@@ -110,7 +110,7 @@ def test_no_outbound_connection_is_opened_while_every_page_is_served(monkeypatch
     assert opened == [], f"the public app opened {opened}"
 
 
-# ============================================================================================ headers, banner, honesty
+# ============================================================================================ headers, disclosure, honesty
 HTML_PAGES = ("/", "/demo", "/pilot", "/privacy", "/trust", "/pilot/thanks", "/no-such-page")
 
 
@@ -130,11 +130,16 @@ def test_every_response_has_the_safe_headers_and_none_sets_a_cookie():
     assert c.get("/v1/me").headers["x-robots-tag"] == "noindex, nofollow" and c.get("/demo").headers["x-robots-tag"] == "noindex, nofollow"
 
 
-def test_every_page_carries_the_banner_and_no_inline_script_or_style():
+# what every public page's footer says (after the product's name); the banner that once sat above the header is gone, and the footer carries this
+DISCLOSURE = "is a demo on synthetic data. It is not deployed to any firm, no firm is using it, and it never sends email. Not for real client documents."
+
+
+def test_every_page_says_the_data_is_fictional_and_has_no_inline_script_or_style():
     c, _, _ = site()
     for p in HTML_PAGES:
         html = c.get(p).text
-        assert (pages.DEMO_BANNER if p == "/demo" else pages.BANNER) in html, p
+        if p == "/demo": assert pages.DEMO_BANNER in html, p
+        else: assert DISCLOSURE in html and 'class="demo-banner"' not in html and "Synthetic data. Not for real client documents." not in html, p
         assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html, re.I) and not re.search(r"\sstyle\s*=", html, re.I) and not re.search(r"\son[a-z]+\s*=", html, re.I), p
         assert not re.search(r"""(src|href)\s*=\s*["']?(https?:)?//""", html.replace('href="mailto:', 'href="x')), f"{p} loads nothing from another origin"
     demo = c.get("/demo").text
@@ -324,7 +329,7 @@ def test_an_injected_value_is_stored_as_given_and_shown_only_as_text():
 def test_oversized_and_malformed_bodies_are_refused():
     c, st, _ = site(per_ip_pilot_per_hour=100)
     r = c.post("/pilot", content=b"a" * 20_000, headers={"content-type": "application/x-www-form-urlencoded"})
-    assert r.status_code == 413 and pages.BANNER in r.text
+    assert r.status_code == 413 and DISCLOSURE in r.text
     def chunks():
         for _ in range(40): yield b"name=" + b"a" * 1000 + b"&"
     r = c.post("/pilot", content=chunks(), headers={"content-type": "application/x-www-form-urlencoded"})
@@ -356,7 +361,7 @@ def test_pages_and_the_form_are_rate_limited_per_address():
     codes = [c.get("/privacy").status_code for _ in range(burst + 10)]
     assert codes == [200] * burst + [429] * 10, "exactly the burst is answered, then a flood of pages from one address is refused"
     r = c.get("/privacy")
-    assert r.status_code == 429 and int(r.headers["retry-after"]) >= 1 and pages.BANNER in r.text
+    assert r.status_code == 429 and int(r.headers["retry-after"]) >= 1 and DISCLOSURE in r.text
     assert c.get("/healthz").status_code == 200, "the health check is never limited"
     c, st, app = site(); frozen_limits(app)
     results = [post(c, good(c)).status_code for _ in range(7)]
@@ -376,7 +381,7 @@ def test_maintenance_closes_everything_but_the_health_check():
     for p in ("/", "/demo", "/pilot", "/v1/me"):
         r = c.get(p)
         assert r.status_code == 503 and r.headers["retry-after"] == "600", p
-    assert pages.BANNER in c.get("/").text and "Down for maintenance" in c.get("/").text
+    assert DISCLOSURE in c.get("/").text and "Down for maintenance" in c.get("/").text
     assert c.get("/healthz").json() == {"ok": True}
 
 
@@ -480,13 +485,13 @@ def test_logs_carry_no_submitted_text_and_cannot_be_forged(caplog):
 def test_errors_are_friendly_pages_without_internals():
     c, _, app = site()
     r = c.get("/nope")
-    assert r.status_code == 404 and "Page not found" in r.text and pages.BANNER in r.text
+    assert r.status_code == 404 and "Page not found" in r.text and DISCLOSURE in r.text
     assert c.get("/v1/tenants/nope").json() == {"error": "not_found"}
     orig = pages.landing
     pages.landing = lambda *_: (_ for _ in ()).throw(RuntimeError("internal detail: /etc/secret"))
     try: r = c.get("/")
     finally: pages.landing = orig
-    assert r.status_code == 500 and "Something went wrong" in r.text and "internal detail" not in r.text and "Traceback" not in r.text and pages.BANNER in r.text
+    assert r.status_code == 500 and "Something went wrong" in r.text and "internal detail" not in r.text and "Traceback" not in r.text and DISCLOSURE in r.text
 
 
 def test_readiness_never_leaks_the_database_address():

@@ -1,5 +1,5 @@
 """Server-rendered pages of the public demo site (M10): landing, pilot request, privacy notice and error pages. Plain HTML, no script,
-UK spelling. Every dynamic value is escaped. Every page carries the banner "Synthetic data. Not for real client documents." The claims are
+UK spelling. Every dynamic value is escaped. Every page's footer says the site is a demo on synthetic data, not for real client documents. The claims are
 deliberately modest: the product is a demo on a fixed fictional dataset; it is not deployed to any firm, no firm uses it, and it never sends email.
 
 The product pictures on the landing page are real screenshots of the demo screens (scripts/capture_product_shots.py), not mock-ups; their
@@ -9,7 +9,6 @@ from html import escape as e
 import brand, product
 from . import business
 
-BANNER = "Synthetic data. Not for real client documents."
 NOTICE_VERSION = business.LEGAL_VERSION                    # the privacy notice's version, stored with each pilot request
 # the hands-on sample demo (/demo): these three sentences are shown exactly as written, and tests compare them character for character
 DEMO_BANNER = "Interactive demo using sample data. Changes reset. No real documents or emails."
@@ -74,7 +73,6 @@ def layout(title: str, body: str, current: str | None = None) -> str:
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<p class="demo-banner" role="region" aria-label="About this demo"><strong>{BANNER}</strong> {n} is a demo on a fixed fictional dataset.</p>
 <header class="site-head"><div class="wrap head-row"><a class="brand" href="/">{brand.symbol_svg("brand-mark")}<span class="brand-name">{n}</span> <span class="brand-tag">Demo</span></a><nav class="site-nav" aria-label="Main">{nav}</nav></div></header>
 <main id="main" tabindex="-1">
 {body}

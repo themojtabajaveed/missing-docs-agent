@@ -1,6 +1,6 @@
 """The public site's legal pages and business details (compliance pass, session D). Part of: make test-public.
 
-Proves: the privacy notice, terms, cookies and refunds pages are served like every other page (banner, safe headers, no cookie, nothing from
+Proves: the privacy notice, terms, cookies and refunds pages are served like every other page (the footer's demo disclosure, safe headers, no cookie, nothing from
 another origin) and say they are drafts until a solicitor has reviewed them; every page names who runs the site, where, how to reach them,
 and links to the legal pages; the contact address and location are each written once in configuration (src/public/business.py), so a
 swap is one line and reaches every page; the operator's legal name is in no tracked file but that one and two frozen records, and the
@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 import product
 from public import app as P, business, legal, pages
 from public.settings import Settings, from_env
+from test_public_site import DISCLOSURE
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LEGAL = ("/privacy", "/terms", "/cookies", "/refunds", "/accessibility")
@@ -52,7 +53,7 @@ def test_the_legal_pages_are_served_with_the_banner_safe_headers_and_no_cookie()
         assert r.status_code == 200 and r.headers["content-type"].startswith("text/html"), path
         assert r.headers["content-security-policy"] == P.CSP and r.headers["x-frame-options"] == "DENY" and "set-cookie" not in r.headers, path
         page = r.text
-        assert pages.BANNER in page and f"<title>{TITLES[path]} · {html.escape(product.NAME)}</title>" in page and f"<h1>{TITLES[path]}</h1>" in page, path
+        assert DISCLOSURE in page and 'class="demo-banner"' not in page and f"<title>{TITLES[path]} · {html.escape(product.NAME)}</title>" in page and f"<h1>{TITLES[path]}</h1>" in page, path
         assert not re.search(r"<script|\sstyle\s*=|\son[a-z]+\s*=", page, re.I), f"{path}: no script, inline style or handler"
         assert not re.search(r"""(src|href)\s*=\s*["']?(https?:)?//""", page.replace('href="mailto:', 'href="x')), f"{path} loads nothing from another origin"
         assert f"Version {business.LEGAL_VERSION}." in text(page), path

@@ -348,7 +348,7 @@ verify-m9: test-review test-review-ui evidence-m9 negative-check-m9
 # Demo only: NOT deployed (render.yaml and docs/DEPLOY_DEMO.md are files only). The public site makes no model call and sends no email.
 M10_EVIDENCE := artifacts/milestones/M10
 
-# The site over HTTP without a database: routes, headers, banner, honest claims, the read-only dataset, the form, limits and every abuse case.
+# The site over HTTP without a database: routes, headers, the demo disclosure, honest claims, the read-only dataset, the form, limits and every abuse case.
 test-public:
 	mkdir -p $(M10_EVIDENCE)
 	$(M2_PYTEST) tests/test_public_site.py tests/test_product_name.py tests/test_public_legal.py tests/test_sample_demo.py tests/test_brand.py --junitxml=$(M10_EVIDENCE)/public_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public.log

@@ -1,7 +1,7 @@
 """M10 evidence: the public demo site's lifecycle, the planted-defect negative check, and verify-m10.
 
   lifecycle       the real public app under uvicorn on a loopback TCP port, with its own throwaway PostgreSQL 16 (db/public/*.sql, the
-                  least-privilege login): every page and its headers, the banner, the demo dataset, writes refused, one pilot request stored and
+                  least-privilege login): every page and its headers, its demo disclosure, the demo dataset, writes refused, one pilot request stored and
                   read back with the operator's command line, the honeypot, the time token, the rate limit, an oversized body, path traversal,
                   then purge. Synthetic data; no outbound connection; nothing is deployed. Writes lifecycle_transcript.txt.
   negative-check  plant defects one at a time in a copy of the tree; each must make a named test fail (with an unmutated control first)
@@ -14,6 +14,8 @@ import product  # noqa: E402
 EVID = ROOT / "artifacts" / "milestones" / "M10"
 JUNIT = {"public_junit.xml": 50, "public_db_junit.xml": 7, "public_ui_junit.xml": 6}
 MIN_MUTATIONS = 31
+# what every public page but /demo says in its footer, after the product's name (src/public/pages.py)
+FOOT_TRUTH = "is a demo on synthetic data. It is not deployed to any firm, no firm is using it, and it never sends email. Not for real client documents."
 MIN_LIFECYCLE_STEPS = 28
 SECRET = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|AIza[0-9A-Za-z_\-]{20,}|sk-[A-Za-z0-9_\-]{20,}|gsk_[A-Za-z0-9]{20,}|Bearer ey|token=ey|eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")
 
@@ -70,7 +72,7 @@ def cmd_lifecycle(a):
                    "# Synthetic data only. Nothing is deployed and the system sends nothing.")
         for path, head in (("/", "Know which client documents"), ("/demo", f"{product.NAME} demo"), ("/pilot", "Request a pilot"), ("/privacy", "Privacy notice")):
             r = req(f"the {path} page", "GET", path, 200)
-            expect((pages.DEMO_BANNER if path == "/demo" else pages.BANNER) in r.text and head in r.text, f"{path}: the banner and its content")
+            expect((pages.DEMO_BANNER if path == "/demo" else FOOT_TRUTH) in r.text and head in r.text, f"{path}: the demo disclosure and its content")
             expect(r.headers.get("content-security-policy") == P.CSP and "strict-transport-security" in r.headers and r.headers.get("x-frame-options") == "DENY"
                    and "set-cookie" not in r.headers, f"{path}: CSP, HSTS, frame denial, and no cookie")
         r = req("the demo dataset: who is visiting", "GET", "/v1/me", 200, show=lambda r: json.dumps(r.json())[:300])
@@ -189,7 +191,7 @@ MUT = [
     M("demo: an unknown id answers with some other record", AP, '        r = index["responses"].get(key)\n        if r is None:', '        r = index["responses"].get(key) or next(iter(index["responses"].values()))\n        if r is None:', [TS], ["cannot_be_enumerated"]),
     M("demo: a snapshot file may point outside the snapshot", AP, "            if directory.resolve() not in p.parents: raise ValueError", "            if False: raise ValueError", [TS], ["cannot_escape"]),
     # ---- pages and honesty
-    M("pages: the banner is missing", PG, '<p class="demo-banner" role="region" aria-label="About this demo"><strong>{BANNER}</strong> {n} is a demo on a fixed fictional dataset.</p>', "", [TS, TU], ["carries_the_banner", "carry_the_banner"]),
+    M("pages: the footer's demo disclosure is missing", PG, '<p class="foot-truth">{n} ' + FOOT_TRUTH + '</p>', '<p class="foot-truth"></p>', [TS, TU], ["the_data_is_fictional"]),
     M("name: a page types a name instead of product.NAME", PG, '<title>{e(title)} · {n}</title>', '<title>{e(title)} · Acme</title>', [TN], ["a_rename_is_one_line"]),
     M("pages: the trust page drops 'It never sends email.'", PG, "<li><strong>It never sends email.</strong> The demo has no mail connection", "<li>The demo has no mail connection", [TS], ["trust_page_says_exactly"]),
     M("pages: the landing page drops 'not deployed to any firm'", PG, "It is <strong>not deployed to any firm</strong>, and ", "It is ", [TS], ["claims_are_honest"]),

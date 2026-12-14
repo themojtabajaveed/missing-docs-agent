@@ -50,7 +50,7 @@ The site is a **demo on synthetic data**:
 
 - [ ] `python scripts/warmup.py https://<service>.onrender.com`. It wakes the site and checks `/healthz`, `/readyz`, `/`, `/demo` and `/v1/me`.
 - [ ] In a browser, open `/`, `/demo`, `/pilot` and `/privacy`.
-  - The banner "Synthetic data. Not for real client documents." is on every public page; `/demo` shows exactly "Interactive demo using sample data. Changes reset. No real documents or emails."
+  - No banner sits above the header; every public page's footer says the site is a demo on synthetic data, "Not for real client documents."; `/demo` shows exactly "Interactive demo using sample data. Changes reset. No real documents or emails."
   - In the demo, decisions change only your tab and **Reset demo** puts them back; **Upload documents** accepts no file and says "To try it with your own files, contact us."
   - Each legal page (privacy, terms, cookies, refunds, accessibility) shows the "Work in progress" banner and `hello@docsdue.uk`.
 - [ ] `/pilot` says requests are closed and shows the contact address: the form is **off** at launch (`DOCSDUE_PILOT_FORM=off`).
