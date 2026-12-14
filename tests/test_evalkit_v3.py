@@ -40,7 +40,7 @@ def test_a_v3_run_records_what_approval_needs_and_reconciles(v3env, fake):
     assert mt["reconciliation"]["ok"] and mt["counts"]["manifest_total"] == 126
     assert "evidence" in mt and sum(mt["evidence"]["states"].values()) == mt["evidence"]["documents"]
     assert "confidence is not used" in mt["review"]["definition"]
-    sent = [r for r in fake.requests]
+    sent = list(fake.requests)
     assert all(r["path"] == "/models/gemini-3.5-flash-lite:generateContent" for r in sent) and len(sent) == sum(1 for r in rows if r["call"] in ("ok", "exception"))
 
 

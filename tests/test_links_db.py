@@ -108,7 +108,7 @@ def test_the_client_sees_the_practice_name_and_period_only(env):
     token, _ = make_link(env)
     status, practice, start, end, remaining = view(env, token)
     assert status == "ok" and practice == "Alder Row Accountancy (SYNTHETIC)" and (start, end) == (dt.date(2024, 4, 6), dt.date(2025, 4, 5)) and remaining == 20
-    cols = [d for d in client(env, "SELECT * FROM mda.link_view(%s, NULL)", (h(token),))[1][0]]
+    cols = list(client(env, "SELECT * FROM mda.link_view(%s, NULL)", (h(token),))[1][0])
     assert len(cols) == 6, "status, practice, period start and end, expiry, files remaining: no client name, no job title"
 
 

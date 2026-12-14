@@ -33,7 +33,7 @@ def test_type_is_decided_by_content_not_by_name_or_declared_type():
 
 
 def test_released_csv_has_every_formula_cell_neutralised_and_nothing_else_changed():
-    data = dict((n, f) for n, f, *_ in X.FIXTURES)["csv_with_formula_cells"]()
+    data = {n: f for n, f, *_ in X.FIXTURES}["csv_with_formula_cells"]()
     v = F.inspect(data)
     assert v.ok and v.formula_cells == 3
     out = list(csv.reader(io.StringIO(F.release(v, data).decode())))

@@ -23,7 +23,7 @@ def test_the_eicar_test_file_is_detected(clamd):
 
 @pytest.mark.parametrize("name", ["pdf_one_page", "png_photo", "jpeg_photo", "csv_bank_statement"])
 def test_ordinary_documents_scan_clean(clamd, name):
-    data = dict((n, f) for n, f, *_ in X.FIXTURES)[name]()
+    data = {n: f for n, f, *_ in X.FIXTURES}[name]()
     assert ClamdScanner(clamd.socket).scan(data).verdict == "clean"
 
 

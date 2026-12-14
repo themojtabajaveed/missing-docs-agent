@@ -102,7 +102,7 @@ def cmd_lifecycle(a):
         up = lambda job=J1: f"/v1/tenants/{T}/jobs/{job}/uploads"
         files = {"receipt.pdf": X.mini_pdf(pages=2), "photo.png": X.png(), "statement.csv": b'date,payee,amount\n2025-04-07,"=HYPERLINK(""http://x.test"")",-12.50\n2025-04-08,Bakery,3.20\n',
                  "invoice.pdf (EICAR test file)": X.EICAR, "receipts.zip": X.zip_bytes(), "locked.pdf": X.encrypted_pdf(),
-                 "form.pdf (JavaScript)": dict((n, f) for n, f, *_ in X.FIXTURES)["pdf_javascript_open_action"](), "picture.png (PNG with a PDF appended)": X.png() + X.mini_pdf()}
+                 "form.pdf (JavaScript)": {n: f for n, f, *_ in X.FIXTURES}["pdf_javascript_open_action"](), "picture.png (PNG with a PDF appended)": X.png() + X.mini_pdf()}
         ids = {}
         for name, data in files.items():
             ids[name] = http(f"upload {name}", "post", up(), 202, params={"filename": name.split(" ")[0]}, content=data).json()["id"]

@@ -32,7 +32,7 @@ def test_no_role_is_privileged(env):
         assert not (sup or crole or cdb or repl or bypass), f"{name} has a privileged attribute"
     login = {r[0] for r in rows if r[6]}
     assert login == {"mda_authenticator", "mda_service"}, f"only the API login and the service login may log in, got {login}"
-    assert dict((r[0], r[7]) for r in rows)["mda_authenticator"] is False, "the API login must be NOINHERIT"
+    assert {r[0]: r[7] for r in rows}["mda_authenticator"] is False, "the API login must be NOINHERIT"
 
 
 def test_the_api_login_has_no_privileges_of_its_own(env):

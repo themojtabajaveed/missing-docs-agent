@@ -178,7 +178,7 @@ def build(result: dict, top_html: str = "", notes: dict | None = None, title: st
                          for c in f.verified.candidates if c.status != "absent")
             kind = f'<dt>Kind</dt><dd>{e(TYPE_TEXT.get(f.verified.doc_type, f.verified.doc_type.replace("_", " ")))}</dd>'
             fields = f'<dl class="sr-fields">{kind}{dl}</dl>'
-        g = dict((k, (t, tone)) for k, t, tone in GROUPS)[r["group"]]
+        g = {k: (t, tone) for k, t, tone in GROUPS}[r["group"]]
         return (f'<li class="sr-card" data-file="{e(f.filename)}" data-group="{r["group"]}"><h3>{e(f.filename)} {chip(*g)}</h3>'
                 + "".join(f'<p class="sr-flag" data-note>{e(x)}</p>' for x in notes.get(f.id, ()))
                 + "".join(f"<p>{e(x)}</p>" for x in r["lines"]) + fields + "</li>")

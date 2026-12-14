@@ -835,7 +835,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         out = {"opened": {}, "opened_count": 0, "reports": [], "outcome": None, "system_send": False, "options": None}
         if dec and dec["action"] == "approve":
             cur.execute("SELECT kind, count(*) FROM mda.draft_handoffs WHERE tenant_id = %s AND decision_id = %s GROUP BY kind", (str(tid), str(dec["id"])))
-            out["opened"] = {k: n for k, n in cur.fetchall()}; out["opened_count"] = sum(out["opened"].values())
+            out["opened"] = dict(cur.fetchall()); out["opened_count"] = sum(out["opened"].values())
             cur.execute("""SELECT r.kind, r.seq, r.note, r.created_at, coalesce(mda.member_name(r.tenant_id, r.created_by), 'a member') FROM mda.staff_send_reports r
                            WHERE r.tenant_id = %s AND r.decision_id = %s ORDER BY r.created_at, r.seq""", (str(tid), str(dec["id"])))
             out["reports"] = [{"kind": k, "seq": q, "note": n, "at": a.isoformat(), "by": b, "text": REPORT_TEXT[k]} for k, q, n, a, b in cur.fetchall()]

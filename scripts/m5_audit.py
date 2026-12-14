@@ -95,7 +95,7 @@ def cmd_lifecycle(a):
         tpls = http("the templates the practice may use", "get", f"/v1/tenants/{T}/requirement-templates", 200, show=lambda b: [(t["key"], t["version"], t["supported_for_pilot"], t["practitioner_reviewed"]) for t in b["items"]])
         vat = next(t["id"] for t in tpls["items"] if t["builtin"] and t["key"] == "vat_quarterly")
         ck = http("the reviewer pins the job to the built-in VAT template", "put", J("/checklist"), 200, json={"template_id": vat}, show=summary)
-        expect(set(q["fact"] for q in ck["questions"]) == {"bank_accounts", "issued_credit_notes", "vat_scheme"} and item(ck, "credit_notes")["state"] == "unclear",
+        expect({q["fact"] for q in ck["questions"]} == {"bank_accounts", "issued_credit_notes", "vat_scheme"} and item(ck, "credit_notes")["state"] == "unclear",
                "unanswered questions are asked, and their items are unclear (never silently not applicable)")
         v0 = ck["checklist_version"]
         for k, v in (("bank_accounts", ["Main current account"]), ("issued_credit_notes", False), ("vat_scheme", "standard")):
