@@ -1,7 +1,6 @@
 """Human approval step. Usage: python src/approve.py <client_id> --user <name> [--reject]
 Reads outputs/<id>.json, records approval in the audit trail and writes outbox/<id>.json (READY_FOR_HUMAN_SEND). Never sends."""
 import argparse
-import datetime as dt
 import json
 import pathlib
 import sys

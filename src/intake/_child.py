@@ -19,10 +19,8 @@ def _warm(cfg):
     try:
         from PIL import Image
         Image.init()
-        import pypdf
-        import pypdf.filters
-        import pypdf.generic
-        import pypdfium2  # loads the PDFium shared library now, while it is readable
+        for name in ("pypdf", "pypdf.generic", "pypdf.filters", "pypdfium2"):     # pypdfium2 loads the PDFium shared library now, while it is readable
+            importlib.import_module(name)
     except ImportError: pass
     return mod
 

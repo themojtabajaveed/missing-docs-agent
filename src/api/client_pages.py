@@ -7,7 +7,6 @@ sandbox, state machine) like any other upload. The page is plain server-rendered
 Limits, enforced while the body streams in (never after buffering it): 20 MB per file, 10 files and 100 MB per request, bounded multipart headers.
 Each file is handled on its own as soon as it has arrived, so one bad file does not lose the others. The page reveals the practice name and the period
 only (founder decision): no client name, no job title. Unknown, expired and revoked links get the same page. Logs carry the route template, not the token."""
-import base64
 import datetime as dt
 import hashlib
 import logging

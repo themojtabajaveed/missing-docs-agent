@@ -2,7 +2,6 @@
 Input: client profile + list of classified docs. Output: complete / missing / unclear per rule."""
 import json
 import pathlib
-import sys
 
 import yaml
 

@@ -12,7 +12,6 @@ raises SandboxError, the worker retries later and the upload stays quarantined (
 import base64
 import dataclasses
 import json
-import os
 import pathlib
 import signal
 import subprocess

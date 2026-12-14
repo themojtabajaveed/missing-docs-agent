@@ -6,7 +6,7 @@ import pathlib
 import re
 import sys
 
-from . import ROOT, ledger, manifest, runner
+from . import ROOT, manifest, runner
 
 
 def _manifests(root=ROOT):

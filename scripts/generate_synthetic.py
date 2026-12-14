@@ -1,7 +1,6 @@
 """Generate the SYNTHETIC client pack. All data is fictional. Every file carries a SYNTHETIC marker.
 Run: python scripts/generate_synthetic.py   (deterministic, seed fixed)"""
 import csv
-import datetime as dt
 import json
 import pathlib
 import random

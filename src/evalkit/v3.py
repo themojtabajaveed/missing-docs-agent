@@ -14,7 +14,6 @@ from extraction import prompt as p3
 from extraction import providers as xp
 from extraction import schema as xs
 from extraction import verify as xv
-from extraction.normalise import parse_date
 from requirements import direction
 
 from . import ROOT, inputs, manifest

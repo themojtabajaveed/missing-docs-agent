@@ -20,7 +20,6 @@ None is a superuser, none has BYPASSRLS, none can create roles or databases."""
 import os
 import sys
 
-import psycopg2
 from psycopg2 import sql
 
 LOGIN_ROLES = ("mda_authenticator", "mda_service")
