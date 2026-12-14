@@ -10,6 +10,7 @@
 # ledger | 2026-12-12 | +203 -0 = 203 | pre-CI findings in main when the gate arrived (PR #75)
 # ledger | 2026-12-12 | +3 -0 = 206 | pre-CI findings inherited from PR #72 (claude/a-v4-3-issuer-counterparty), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
 # ledger | 2026-12-12 | +16 -0 = 222 | pre-CI findings inherited from PR #73 (docsdue/firm-demo-v4-3), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
+# ledger | 2026-12-14 | +0 -1 = 221 | findings fixed
 scripts/a11y_audit.py
 scripts/apply_schema.py
 scripts/build_demo_snapshot.py
@@ -70,7 +71,6 @@ src/dispatch/worker.py
 src/drafts/compose.py
 src/drafts/handoff.py
 src/evalkit/__init__.py
-src/evalkit/__main__.py
 src/evalkit/cli.py
 src/evalkit/inputs.py
 src/evalkit/ledger.py
