@@ -29,7 +29,7 @@ def run_dev(tmp, run_id="dev_v1__v3__fake"):
                    "--sleep", "0", "--run-id", run_id])
     assert rc == 0
     d = tmp / "runs" / run_id
-    return d, json.loads((d / "report.json").read_text()), [json.loads(l) for l in (d / "raw.jsonl").read_text().splitlines()]
+    return d, json.loads((d / "report.json").read_text()), [json.loads(line) for line in (d / "raw.jsonl").read_text().splitlines()]
 
 
 def test_a_v3_run_records_what_approval_needs_and_reconciles(v3env, fake):

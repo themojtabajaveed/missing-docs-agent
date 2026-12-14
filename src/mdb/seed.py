@@ -78,15 +78,15 @@ def seed(svc_conn, store, environment: str, with_jobs: bool = True) -> dict:
                                 (str(job_id(p.key, ref, n)), str(T), str(client_id(p.key, ref)), f"Year end {2024 + n} - {ref}", f"{2024 + n - 1}-04-06", f"{2024 + n}-04-05"))
                     out["jobs"] += cur.rowcount
             if not with_jobs: continue
-            data, O = SAMPLE_BYTES[p.key], object_id(p.key)
+            data, oid = SAMPLE_BYTES[p.key], object_id(p.key)
             cur.execute("""INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256)
                            VALUES (%s, %s, %s, %s, 'receipt-synthetic.txt', 'text/plain', %s, %s) ON CONFLICT (id) DO NOTHING""",
-                        (str(O), str(T), str(job_id(p.key, CLIENTS[0][1], 1)), object_key(T, O), len(data), hashlib.sha256(data).hexdigest()))
+                        (str(oid), str(T), str(job_id(p.key, CLIENTS[0][1], 1)), object_key(T, oid), len(data), hashlib.sha256(data).hexdigest()))
             if cur.rowcount:
                 out["objects"] += 1
-                try: store.put(T, O, data)
+                try: store.put(T, oid, data)
                 except StoreError:                       # a rolled-back-and-restored database may still have the file: accept it only if the bytes are identical
-                    if store.get(T, O) != data: raise
+                    if store.get(T, oid) != data: raise
     return out
 
 

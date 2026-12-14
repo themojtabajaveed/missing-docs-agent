@@ -301,7 +301,7 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps"):
         if h not in m2: problems.append(f"docs/milestones/M2.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m2)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "ADR-007" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-007 is missing from docs/DECISIONS.md")
     risks = (ROOT / "docs/RISK_REGISTER.md").read_text()
     for r in ("R26", "R27", "R28", "R29"):

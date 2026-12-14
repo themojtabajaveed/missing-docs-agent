@@ -136,7 +136,7 @@ def test_a_reviewer_goes_from_evidence_to_an_approved_export(ui, browser, tmp_pa
         assert text.startswith("To: accounts@fenwick-bakery.example.test") and "NOT SENT" in text
         page.wait_for_selector("text=exported for manual sending (not sent by the system)")
         labels = page.eval_on_selector_all("button, a, input[type=submit]", "els => els.map(e => (e.innerText || e.value || '').trim())")
-        assert not [l for l in labels if re.match(r"(?i)^send\b", l)], ("there is no send control", labels)
+        assert not [lab for lab in labels if re.match(r"(?i)^send\b", lab)], ("there is no send control", labels)
     finally: ctx.close()
 
 

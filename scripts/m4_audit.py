@@ -423,14 +423,14 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps", "## Verified"):
         if h not in m4: problems.append(f"docs/milestones/M4.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m4)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "PENDING" in m4: problems.append("docs/milestones/M4.md still has PENDING results")
     if "ADR-010" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-010 is missing from docs/DECISIONS.md")
     risks = (ROOT / "docs/RISK_REGISTER.md").read_text()
     for r in ("R39", "R40", "R41"):
         if f"| {r} |" not in risks: problems.append(f"docs/RISK_REGISTER.md lacks {r}")
     for r in ("R3", "R8", "R13"):
-        row = next((l for l in risks.splitlines() if l.startswith(f"| {r} |")), "")
+        row = next((line for line in risks.splitlines() if line.startswith(f"| {r} |")), "")
         if "M4" not in row or not re.search(r"\| (Mitigated|Closed|Partly mitigated)[^|]*\|\s*$", row): problems.append(f"docs/RISK_REGISTER.md: {r} is not updated for M4")
     readme = (ROOT / "README.md").read_text()
     for t in ("make verify-m4", "SCHEMA=v3", "extraction.ops approve-config"):

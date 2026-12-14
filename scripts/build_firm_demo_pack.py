@@ -69,7 +69,7 @@ def photo(r: random.Random, lines: list[str], rot: float = 6.0) -> Image.Image:
     font = ImageFont.truetype(FONT, 20)
     lines = [*lines, "", MARK]
     img = Image.new("RGB", (760, 100 + 32 * len(lines)), (240, 235, 222)); d = ImageDraw.Draw(img)
-    for i, l in enumerate(lines): d.text((36 + r.randint(-5, 5), 36 + 32 * i + r.randint(-3, 3)), l, fill=(28, 28, 62), font=font)
+    for i, line in enumerate(lines): d.text((36 + r.randint(-5, 5), 36 + 32 * i + r.randint(-3, 3)), line, fill=(28, 28, 62), font=font)
     for _ in range(1500):
         x, y, g = r.randrange(img.width), r.randrange(img.height), r.randint(150, 225); d.point((x, y), fill=(g, g, g))
     return img.rotate(r.uniform(-rot, rot), expand=True, fillcolor=(80, 80, 80)).filter(ImageFilter.GaussianBlur(r.uniform(0.6, 1.2)))

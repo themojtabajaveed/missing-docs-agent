@@ -212,10 +212,10 @@ MUT = [
     M("engine: an ambiguous date is placed by its first reading", EN, 'if f.status in ("confirmed", "corrected"): return [f.date]', "return [f.date]", [TU, TS], ["ambiguous", "scenario"]),
     M("engine: an unchecked date is trusted", EN, 'elif f.status not in OK_FIELD: probs.append("date_not_checked")', "elif False: pass", [TPR, TU], ["good_evidence", "unchecked_date"]),
     M("engine: the policy is always on", EN, "if not probs and job.auto_accept:", "if not probs:", [TU, TPR, TS], ["policy_off", "good_evidence", "scenario"]),
-    M("engine: a rejection is ignored", EN, 'if l.action == "reject": rejected.append(did); continue', "pass", [TU, TA_], ["amended", "latest_word"]),
+    M("engine: a rejection is ignored", EN, 'if link.action == "reject": rejected.append(did); continue', "pass", [TU, TA_], ["amended", "latest_word"]),
     M("engine: a set completes from a count", EN, 'if accepted and d and d.action == "confirm_set_complete":', "if accepted:", [TU, TPR, TS], ["sets_wait", "partial", "scenario", "bad_document"]),
     M("engine: decisions from another item version apply", EN, "if d and d.item_sha != sha:", "if False:", [TU, TPR], ["rule_update", "changed_item"]),
-    M("engine: links from another item version apply", EN, "if l.item_sha != sha:", "if False:", [TU, TPR], ["other_item_version", "changed_item"]),
+    M("engine: links from another item version apply", EN, "if link.item_sha != sha:", "if False:", [TU, TPR], ["other_item_version", "changed_item"]),
     M("engine: an unanswered question means not applicable", EN, 'return {**base, "state": "unclear", "reasons": [f"question_unanswered:{w[\'fact\']}"], "question": {"fact": w["fact"], "question": q["question"]}}',
       'return {**base, "state": "not_applicable", "reasons": []}', [TU, TPR, TS], ["unanswered", "unknown_stays", "scenario"]),
     M("engine: unread documents do not hold items back", EN, 'if unread: waiting.append("documents_still_being_read")', "pass", [TU, TS, TA_], ["still_being_read", "scenario", "uploads_to_a_precise"]),
@@ -340,12 +340,12 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps", "## Verified"):
         if h not in m5: problems.append(f"docs/milestones/M5.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m5)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "PENDING" in m5: problems.append("docs/milestones/M5.md still has PENDING results")
     if "ADR-011" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-011 is missing from docs/DECISIONS.md")
     risks = (ROOT / "docs/RISK_REGISTER.md").read_text()
     for r in ("R1", "R2", "R4", "R10", "R11"):
-        row = next((l for l in risks.splitlines() if l.startswith(f"| {r} |")), "")
+        row = next((line for line in risks.splitlines() if line.startswith(f"| {r} |")), "")
         if "M5" not in row: problems.append(f"docs/RISK_REGISTER.md: {r} is not updated for M5")
     readme = (ROOT / "README.md").read_text()
     for t in ("make verify-m5", "requirements.ops publish-builtins", "/requirements"):

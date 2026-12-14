@@ -114,7 +114,7 @@ class Builder:
         docs = {d.id: str(uuid.uuid4()) for d in case.docs}
         self.documents(case, jid, docs)
         refused = []
-        steps = sorted([("link", l.seq, l) for l in case.links] + [("decision", d.seq, d) for d in case.decisions], key=lambda x: x[1])
+        steps = sorted([("link", link.seq, link) for link in case.links] + [("decision", d.seq, d) for d in case.decisions], key=lambda x: x[1])
         for kind, _, x in steps:
             if kind == "link":
                 self.call("POST", f"/jobs/{jid}/requirements/links", {"item_key": x.item, "upload_id": docs[x.document], "action": x.action, "reason": x.reason,

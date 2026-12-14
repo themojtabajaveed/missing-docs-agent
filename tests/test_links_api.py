@@ -39,7 +39,7 @@ def test_creating_a_link_shows_the_token_once_and_never_again(api, env):
     token = link["url_path"].split("/u/")[1]
     assert re.fullmatch(r"[A-Za-z0-9_-]{43}", token) and link["access_code"] is None and link["max_files"] == 20 and link["status"] == "active"
     listed = api.get(LINKS, headers=H()).json()["items"]
-    assert [l["id"] for l in listed] == [link["id"]] and token not in str(listed) and "url_path" not in listed[0]
+    assert [link["id"] for link in listed] == [link["id"]] and token not in str(listed) and "url_path" not in listed[0]
     c = env.admin()
     try:
         with c.cursor() as cur:

@@ -166,7 +166,7 @@ def test_unsupported_formats_are_refused_before_any_provider_call_with_the_plant
     prov = S.Scripted(good); rep = run_with(mini, prov, tmp_path)["metrics"]
     assert len(prov.calls) == 5                                                  # only the five extractable files were sent
     assert rep["counts"]["expected_unsupported_handled_correctly"] == 5 and rep["counts"]["expected_unsupported_not_refused_or_wrong_reason"] == 0
-    rows = [json.loads(l) for l in (tmp_path / "runs" / "r" / "raw.jsonl").read_text().splitlines()]
+    rows = [json.loads(line) for line in (tmp_path / "runs" / "r" / "raw.jsonl").read_text().splitlines()]
     assert all(r["call"] == "preflight_refused" and r["sent_sha256"] is None and r["latency_ms"] is None for r in rows if r["id"].startswith("u-"))
 
 
@@ -195,7 +195,7 @@ def test_exact_bytes_reach_the_adapter_for_text_png_jpeg_and_pdf(mini, tmp_path)
     want = {d["sha256"]: d["mime"] for d in m["docs"] if d["expected_outcome"] == "extract"}
     assert set(sent) == set(want)
     for sha, mime in want.items(): assert sent[sha] == (None if mime == "text/plain" else mime)               # text goes as text; image/png, image/jpeg, application/pdf go as inline bytes
-    rows = [json.loads(l) for l in (tmp_path / "runs" / "r" / "raw.jsonl").read_text().splitlines()]
+    rows = [json.loads(line) for line in (tmp_path / "runs" / "r" / "raw.jsonl").read_text().splitlines()]
     assert {r["sent_sha256"] for r in rows if r["sent_sha256"]} == set(want)
 
 

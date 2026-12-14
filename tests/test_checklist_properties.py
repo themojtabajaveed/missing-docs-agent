@@ -118,7 +118,7 @@ def passes_every_check_independently(d, it, job):
 
 def current_links(t, job):
     latest = {}
-    for l in sorted(job.links, key=lambda l: l.seq): latest[(l.item, l.document)] = l
+    for link in sorted(job.links, key=lambda link: link.seq): latest[(link.item, link.document)] = link
     return latest
 
 
@@ -135,8 +135,8 @@ def test_only_good_evidence_completes_anything(job):
             d = by[ev["document"]]
             assert d.upload_state == "clean"
             if ev["by"] == "person":
-                l = latest[(it["key"], d.id)]
-                assert l.action == "accept" and l.item_sha == it["item_sha256"]
+                link = latest[(it["key"], d.id)]
+                assert link.action == "accept" and link.item_sha == it["item_sha256"]
             else:
                 assert ev["by"] == "practice_policy" and job.auto_accept
                 tit = next(x for x in t.items if x["key"] == it["item"])
@@ -169,7 +169,7 @@ def bad_docs(job, base_id=900):
 
 def with_sets_confirmed(job):
     """The hardest case for rule 2: every set already confirmed by a practitioner, so one wrongly accepted document would complete it."""
-    seq = max([0, *(l.seq for l in job.links), *(d.seq for d in job.decisions)])
+    seq = max([0, *(link.seq for link in job.links), *(d.seq for d in job.decisions)])
     extra = tuple(E.Decision(i["key"], "confirm_set_complete", VAT.item_sha(i["key"]), "confirmed", "u", seq + n + 1)
                   for n, i in enumerate(x for x in VAT.items if x["kind"] == "collection"))
     return dataclasses.replace(job, decisions=job.decisions + extra)
@@ -228,7 +228,7 @@ def test_a_changed_item_ignores_what_was_decided_on_its_old_definition(job, data
     next(i for i in d["items"] if i["key"] == k)["label"] += " (revised)"
     v2 = T.from_dict(d)
     r2 = {i["key"]: i for i in E.evaluate(v2, job)["items"]}
-    stripped = dataclasses.replace(job, links=tuple(l for l in job.links if l.item.split("@")[0] != k), decisions=tuple(x for x in job.decisions if x.item.split("@")[0] != k))
+    stripped = dataclasses.replace(job, links=tuple(link for link in job.links if link.item.split("@")[0] != k), decisions=tuple(x for x in job.decisions if x.item.split("@")[0] != k))
     r3 = {i["key"]: i for i in E.evaluate(v2, stripped)["items"]}
     for key in r2:
         if r2[key]["item"] == k:

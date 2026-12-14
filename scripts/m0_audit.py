@@ -68,9 +68,9 @@ def git(*args):
 
 
 def repo_state():
-    porcelain = [l for l in git("status", "--porcelain").stdout.splitlines() if not l[3:].startswith("artifacts/")]
+    porcelain = [line for line in git("status", "--porcelain").stdout.splitlines() if not line[3:].startswith("artifacts/")]
     return {"commit": git("rev-parse", "HEAD").stdout.strip(), "branch": git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip(),
-                "dirty": bool(porcelain), "dirty_paths": [l[3:] for l in porcelain][:50]}
+                "dirty": bool(porcelain), "dirty_paths": [line[3:] for line in porcelain][:50]}
 
 
 def write_json(name, obj):
@@ -199,7 +199,7 @@ def sniff(data):
 def collect_tests():
     p = subprocess.run([sys.executable, "-m", "pytest", "tests", "--collect-only", "-q", "-p", "no:cacheprovider"], cwd=ROOT, capture_output=True, text=True,
                        env={**scrubbed_env(), "PYTHONDONTWRITEBYTECODE": "1"})
-    return [l.strip() for l in p.stdout.splitlines() if "::" in l], p.returncode
+    return [line.strip() for line in p.stdout.splitlines() if "::" in line], p.returncode
 
 
 def cmd_audit(_):
@@ -327,11 +327,11 @@ def cmd_verify(_):
         exists = bool(list(ROOT.glob(tok))) if "*" in tok else (ROOT / tok.rstrip("/")).exists()
         if not exists: problems.append(f"STATUS.md cites a path that does not exist: {tok}")
     m = re.search(r"^## (?:\d+\. )?Gap matrix\n(.*?)(?=^## |\Z)", status, re.M | re.S)
-    rows = [l for l in (m.group(1).splitlines() if m else []) if l.startswith("|") and not re.match(r"^\|[\s:-]+\|", l)][1:]
+    rows = [line for line in (m.group(1).splitlines() if m else []) if line.startswith("|") and not re.match(r"^\|[\s:-]+\|", line)][1:]
     if len(rows) < 15: problems.append(f"gap matrix has only {len(rows)} rows")
-    for l in rows:
-        cells = [c.strip() for c in l.strip().strip("|").split("|")]
-        if len(cells) != 5: problems.append(f"gap matrix row does not have 5 columns: {l[:60]}"); continue
+    for line in rows:
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 5: problems.append(f"gap matrix row does not have 5 columns: {line[:60]}"); continue
         comp, st, paths, tests, _n = cells
         if st not in STATUS_VALUES: problems.append(f"gap matrix status '{st}' not in {sorted(STATUS_VALUES)} for {comp}")
         if st == "tested" and not TEST_TOKEN.search(tests): problems.append(f"'{comp}' is marked tested but cites no test ID")

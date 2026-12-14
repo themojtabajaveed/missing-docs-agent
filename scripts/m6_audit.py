@@ -87,7 +87,7 @@ def cmd_lifecycle(a):
                       "reason": "client confirmed one purchase", "checklist_version": ck["checklist_version"]}, show=lambda b: b["summary"])
             http("a draft needs the current checklist version", "post", J("/drafts"), 409, json={"checklist_version": "0" * 64})
             d1 = http("make a draft from the checklist", "post", J("/drafts"), 201, json={"checklist_version": ck["checklist_version"]}, show=dsum)
-            out.append("  draft text:\n" + "\n".join("    | " + l for l in d1["body"].splitlines()))
+            out.append("  draft text:\n" + "\n".join("    | " + line for line in d1["body"].splitlines()))
             expect([i["key"] for i in d1["items"]] == [i["key"] for i in ck["items"] if i["state"] == "missing"], "the draft asks for exactly the missing items")
             expect("1 February 2026 to 28 February 2026" in d1["body"] and "purchase" not in d1["body"].lower(), "it names the missing days and not what is complete")
             d2 = http("edit: a new immutable version", "post", D(d1["id"], "/versions"), 201, json={"version": 1, "subject": d1["subject"], "body": d1["body"] + "\nMany thanks."}, show=dsum)
@@ -141,7 +141,7 @@ def cmd_demo_check(a):
         env = {k: v for k, v in os.environ.items() if k not in ("MDA_DEMO_NO_NETNS", "MDA_DEMO_CONTACT_EMAIL")}
         if mode: env["MDA_DEMO_NO_NETNS"] = mode
         r = subprocess.run([sys.executable, str(ROOT / "scripts" / "demo.py"), "--check", "--port", "8797"], capture_output=True, text=True, cwd=ROOT, timeout=900, env=env)
-        text = "\n".join(l for l in (r.stdout + r.stderr).splitlines() if not l.startswith("applying ") and "Deprecation" not in l and "testclient" not in l)
+        text = "\n".join(line for line in (r.stdout + r.stderr).splitlines() if not line.startswith("applying ") and "Deprecation" not in line and "testclient" not in line)
         parts.append(f"$ {'MDA_DEMO_NO_NETNS=1 ' if mode else ''}python scripts/demo.py --check\n{text}\nexit status: {r.returncode}\n"); rcs.append(r.returncode)
     write("demo_check.txt", "\n".join(parts))
     print(f"demo check: {'PASS' if not any(rcs) else 'FAIL'} (isolation required: {rcs[0]}; MDA_DEMO_NO_NETNS=1: {rcs[1]})")
@@ -251,11 +251,11 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps", "## Verified", "## Human acceptance still to do"):
         if h not in m6: problems.append(f"docs/milestones/M6.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m6)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "ADR-012" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-012 is missing from docs/DECISIONS.md")
     risks = (ROOT / "docs/RISK_REGISTER.md").read_text()
     for r in ("R5", "R20"):
-        row = next((l for l in risks.splitlines() if l.startswith(f"| {r} |")), "")
+        row = next((line for line in risks.splitlines() if line.startswith(f"| {r} |")), "")
         if "M6" not in row: problems.append(f"docs/RISK_REGISTER.md: {r} is not updated for M6")
     readme = (ROOT / "README.md").read_text()
     for t in ("make verify-m6", "scripts/demo.py"):

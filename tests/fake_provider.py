@@ -31,21 +31,21 @@ def reader_reply(user_text: str, has_file: bool) -> dict:
     by_page = [(int(pages[i]), pages[i + 1]) for i in range(1, len(pages) - 1, 2)] if len(pages) > 1 else []
     doc_type = "other"
     for no, text in by_page:
-        lines = [l.strip() for l in text.strip().splitlines() if l.strip() and not l.startswith("<<<")]
+        lines = [line.strip() for line in text.strip().splitlines() if line.strip() and not line.startswith("<<<")]
         first = lines[1] if lines and "," in lines[0] and len(lines) > 1 else lines[0] if lines else ""        # skip a CSV header line
         if no == 1 and first and fields["counterparty"] is None and not re.search(r"\d|,", first): fields["counterparty"] = {"text": first, "page": no, "quote": first}
-        for l in lines:
-            low = l.lower()
-            m = re.match(r"(?:invoice date|date|receipt date|statement date)\s*[:,]\s*(.+)$", l, re.I)
-            if m and fields["document_date"] is None: fields["document_date"] = {"text": m[1].strip(), "page": no, "quote": l}
-            m = re.match(r"(?:total due|total|amount due|balance)\s*[:,]\s*(.+)$", l, re.I)
-            if m and fields["total"] is None: fields["total"] = {"text": m[1].strip(), "page": no, "quote": l}
-            m = re.match(r"(?:supplier|from)\s*:\s*(.+)$", l, re.I)
-            if m and fields["issuer"] is None: fields["issuer"] = {"text": m[1].strip(), "page": no, "quote": l}
-            m = re.match(r"billed to\s*:\s*(.+)$", l, re.I)
-            if m and fields["addressed_to"] is None: fields["addressed_to"] = {"text": m[1].strip(), "page": no, "quote": l}
-            m = re.match(r"statement period\s*[:,]?\s*(.+?) to (.+)$", l, re.I)
-            if m: fields["period_start"] = {"text": m[1].strip(), "page": no, "quote": l}; fields["period_end"] = {"text": m[2].strip(), "page": no, "quote": l}
+        for line in lines:
+            low = line.lower()
+            m = re.match(r"(?:invoice date|date|receipt date|statement date)\s*[:,]\s*(.+)$", line, re.I)
+            if m and fields["document_date"] is None: fields["document_date"] = {"text": m[1].strip(), "page": no, "quote": line}
+            m = re.match(r"(?:total due|total|amount due|balance)\s*[:,]\s*(.+)$", line, re.I)
+            if m and fields["total"] is None: fields["total"] = {"text": m[1].strip(), "page": no, "quote": line}
+            m = re.match(r"(?:supplier|from)\s*:\s*(.+)$", line, re.I)
+            if m and fields["issuer"] is None: fields["issuer"] = {"text": m[1].strip(), "page": no, "quote": line}
+            m = re.match(r"billed to\s*:\s*(.+)$", line, re.I)
+            if m and fields["addressed_to"] is None: fields["addressed_to"] = {"text": m[1].strip(), "page": no, "quote": line}
+            m = re.match(r"statement period\s*[:,]?\s*(.+?) to (.+)$", line, re.I)
+            if m: fields["period_start"] = {"text": m[1].strip(), "page": no, "quote": line}; fields["period_end"] = {"text": m[2].strip(), "page": no, "quote": line}
             if "invoice" in low and doc_type == "other": doc_type = "purchase_invoice"
             if "statement" in low: doc_type = "bank_statement"
             if "receipt" in low and doc_type == "other": doc_type = "purchase_receipt"

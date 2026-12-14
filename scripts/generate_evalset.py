@@ -41,7 +41,7 @@ def fmt_doc(kind, fmt, date, total, cp, to):
 def render(text, path):
     f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 22); lines = text.splitlines()
     img = Image.new("RGB", (820, 110 + 36 * len(lines)), (238, 232, 218)); d = ImageDraw.Draw(img)
-    for i, l in enumerate(lines): d.text((40 + random.randint(-6, 6), 40 + 36 * i + random.randint(-3, 3)), l, fill=(25, 25, 60), font=f)   # wobbly baseline
+    for i, line in enumerate(lines): d.text((40 + random.randint(-6, 6), 40 + 36 * i + random.randint(-3, 3)), line, fill=(25, 25, 60), font=f)   # wobbly baseline
     img = img.rotate(random.uniform(-9, 9), expand=True, fillcolor=(70, 70, 70)).filter(ImageFilter.GaussianBlur(random.uniform(0.8, 1.6))); img.save(path)
 labels = []; n = 0
 def add(kind, fmt, year_shift=0, to=CLIENT, issue="none", png=False):
@@ -69,4 +69,4 @@ for j in junk:
     labels.append({"file": name + ".txt", "doc_type": "other", "date": None, "total": None, "counterparty": None, "addressed_to": None, "issue": "not_a_business_doc", "category": "junk"})
 (OUT / "labels.json").write_text(json.dumps({"synthetic": True, "client": CLIENT, "period": ["2025-04-06", "2026-04-05"], "docs": labels}, indent=2))
 print(len(labels), "labelled docs")
-print(dict(collections.Counter(l["category"] for l in labels)), dict(collections.Counter(l["issue"] for l in labels)))
+print(dict(collections.Counter(lab["category"] for lab in labels)), dict(collections.Counter(lab["issue"] for lab in labels)))

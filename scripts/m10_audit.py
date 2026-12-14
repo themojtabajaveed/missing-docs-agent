@@ -333,7 +333,7 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## What is proven and what is not", "## Routes and behaviour", "## Security findings", "## Known gaps", "## Verified", "## Founder's next manual steps"):
         if h not in m10: problems.append(f"docs/milestones/M10.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+(.*?)\n## ", m10, re.S)                # the section up to the next heading (items may have sub-bullets)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     plain = re.sub(r"(?i)not (yet )?deployed|not production-ready|never (deployed|production)|no deployment|nothing (is|was) deployed|before (you )?deploy\w*|deploy(s|ed|ing)? (it )?(later|by hand)", "", m10)
     if re.search(r"(?i)\bis (now )?(live|deployed)\b|\bin production\b|\bproduction-ready\b", plain): problems.append("docs/milestones/M10.md claims a deployment or production readiness")
     if "ADR-016" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-016 is missing from docs/DECISIONS.md")

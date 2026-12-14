@@ -125,7 +125,7 @@ def test_the_only_bulk_action_is_an_export_and_nothing_can_be_sent_from_the_queu
         assert {r["client"] for r in got} == {r["client"] for r in queue_rows(api) if r["id"] in (jid, j2)} | {"'" + FORMULA}, "a formula is written as text"
         assert all(not re.match(r"[=+\-@]", v) for r in got for v in r.values()), "no cell can start a spreadsheet formula"
         labels = page.eval_on_selector_all("button, a", "els => els.map(e => (e.innerText || '').trim())")
-        assert not [l for l in labels if re.match(r"(?i)^(send|approve)\b", l)], ("the queue has no send or approve control", labels)
+        assert not [lab for lab in labels if re.match(r"(?i)^(send|approve)\b", lab)], ("the queue has no send or approve control", labels)
         assert page.locator("[data-gmail='preview']").is_disabled(), "no approved message yet: Gmail is locked in the preview"
     finally: ctx.close()
 

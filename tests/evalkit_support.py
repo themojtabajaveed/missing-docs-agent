@@ -20,10 +20,10 @@ def lab(doc_type="sales_invoice", date="2025-06-01", total=100.0, cp="Acme (SYN)
     return {"doc_type": doc_type, "date": date, "total": total, "counterparty": cp, "addressed_to": to, "issue": issue, "vat_number_present": vat}
 
 
-def reply(l, conf=0.9, **over):
+def reply(lab, conf=0.9, **over):
     """The JSON a perfect model would return for labels `l`, with overrides."""
-    r = {k: l[k] for k in ("doc_type", "date", "total", "counterparty", "addressed_to")} | {"vat_number_present": False,
-         "confidence": {k: (conf if l[k] is not None else 0.0) for k in ("doc_type", "date", "total", "counterparty")}}
+    r = {k: lab[k] for k in ("doc_type", "date", "total", "counterparty", "addressed_to")} | {"vat_number_present": False,
+         "confidence": {k: (conf if lab[k] is not None else 0.0) for k in ("doc_type", "date", "total", "counterparty")}}
     r.update(over); return r
 
 

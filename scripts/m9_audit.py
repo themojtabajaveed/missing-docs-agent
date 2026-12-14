@@ -277,7 +277,7 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## What is real and what is not", "## New read-only endpoints", "## Differences from the mockups", "## Known gaps", "## Verified", "## Human acceptance still to do"):
         if h not in m9: problems.append(f"docs/milestones/M9.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,10})", m9)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if re.search(r"(?i)\b(deployed|in production|live for)\b", m9.replace("not deployed", "")): problems.append("docs/milestones/M9.md claims a deployment")
     if "ADR-015" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-015 is missing from docs/DECISIONS.md")
     readme = (ROOT / "README.md").read_text()

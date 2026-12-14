@@ -171,7 +171,7 @@ class Splitter:
         c = canvas.Canvas(buf, pagesize=A4, invariant=1, pageCompression=1, encrypt=encrypt)
         for lines in pages:
             c.setFont("Helvetica", 11); y = 800
-            for l in lines: c.drawString(60, y, l); y -= 18
+            for line in lines: c.drawString(60, y, line); y -= 18
             c.showPage()
         c.save()
         return buf.getvalue()
@@ -180,7 +180,7 @@ class Splitter:
         r = self.r
         font = ImageFont.truetype(FONT, 20)
         img = Image.new("RGB", (720, 100 + 32 * len(lines)), (240, 235, 222)); d = ImageDraw.Draw(img)
-        for i, l in enumerate(lines): d.text((36 + r.randint(-5, 5), 36 + 32 * i + r.randint(-3, 3)), l, fill=(28, 28, 62), font=font)
+        for i, line in enumerate(lines): d.text((36 + r.randint(-5, 5), 36 + 32 * i + r.randint(-3, 3)), line, fill=(28, 28, 62), font=font)
         for _ in range(1500):
             x, y, g = r.randrange(img.width), r.randrange(img.height), r.randint(150, 225); d.point((x, y), fill=(g, g, g))
         return img.rotate(r.uniform(-rot, rot), expand=True, fillcolor=(80, 80, 80)).filter(ImageFilter.GaussianBlur(r.uniform(0.6, 1.3)))
@@ -349,18 +349,18 @@ def build_regression(base=ROOT):
     """Manifest over the original 53-doc set. File bytes and labels are untouched; only metadata is added."""
     src = json.loads((pathlib.Path(base) / "data" / "evalset" / "labels.json").read_text())
     docs = []
-    for l in src["docs"]:
-        rel = f"data/evalset/{l['file']}"; data = (pathlib.Path(base) / rel).read_bytes(); c = inputs.check_bytes(data)
+    for label in src["docs"]:
+        rel = f"data/evalset/{label['file']}"; data = (pathlib.Path(base) / rel).read_bytes(); c = inputs.check_bytes(data)
         if not c.ok: raise SystemExit(f"regression doc {rel} unreadable: {c.reason}")
-        junk = l["issue"] == "not_a_business_doc"
-        lab = {k: l[k] for k in ("doc_type", "date", "total", "counterparty", "addressed_to", "issue")} | {"vat_number_present": False}
-        if "issuer" in l: lab["issuer"] = l["issuer"]                     # v4.1: the Supplier line, written by generate_evalset.py
+        junk = label["issue"] == "not_a_business_doc"
+        lab = {k: label[k] for k in ("doc_type", "date", "total", "counterparty", "addressed_to", "issue")} | {"vat_number_present": False}
+        if "issuer" in label: lab["issuer"] = label["issuer"]                     # v4.1: the Supplier line, written by generate_evalset.py
         flags = {"null_fields": ["date", "total", "counterparty", "addressed_to"]} if junk else {}
-        if l["category"].startswith("numeric_date") and l["date"] and int(l["date"][8:]) <= 12 and int(l["date"][8:]) != int(l["date"][5:7]): flags["ambiguous_fields"] = ["date"]
-        d = {"id": "reg-" + l["file"].rsplit(".", 1)[0], "path": rel, "sha256": manifest.sha256_bytes(data), "bytes": len(data), "category": l["category"], "format": l["file"].rsplit(".", 1)[1],
+        if label["category"].startswith("numeric_date") and label["date"] and int(label["date"][8:]) <= 12 and int(label["date"][8:]) != int(label["date"][5:7]): flags["ambiguous_fields"] = ["date"]
+        d = {"id": "reg-" + label["file"].rsplit(".", 1)[0], "path": rel, "sha256": manifest.sha256_bytes(data), "bytes": len(data), "category": label["category"], "format": label["file"].rsplit(".", 1)[1],
                  "expected_outcome": "extract", "modality": c.modality, "mime": c.mime, "pages": c.pages, "labels": lab, "flags": flags,
                  "review": {"status": "needs_double_review" if "ambiguous_fields" in flags else "legacy_by_construction"}}
-        if c.modality == "text" and l["category"].startswith("ocr_noise") and lab["counterparty"]:   # what is actually printed, read from the file
+        if c.modality == "text" and label["category"].startswith("ocr_noise") and lab["counterparty"]:   # what is actually printed, read from the file
             # generate_evalset.py: line 4 names the supplier; the counterparty of a sales invoice is its customer, on line 5 (Billed to)
             printed = data.decode().splitlines()[4 if lab["doc_type"] == "sales_invoice" and "issuer" in lab else 3].split(":", 1)[1].strip()
             if printed != lab["counterparty"]: d["counterparty_printed"] = printed

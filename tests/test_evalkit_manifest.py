@@ -58,8 +58,8 @@ def test_required_input_variety_is_present(ms, name):
     assert max(d["pages"] for d in docs if d["modality"] == "pdf") > 1                  # multipage
     assert any(d["category"] == "pdf_scanned" and d["modality"] == "pdf" for d in docs)
     lab = [d["labels"] for d in docs if d["expected_outcome"] == "extract"]
-    assert any(l["date"] is None and l["issue"] == "none" for l in lab) and any(l["total"] is None and l["issue"] == "none" for l in lab)
-    assert {l["issue"] for l in lab} == set(manifest.ISSUES)
+    assert any(entry["date"] is None and entry["issue"] == "none" for entry in lab) and any(entry["total"] is None and entry["issue"] == "none" for entry in lab)
+    assert {entry["issue"] for entry in lab} == set(manifest.ISSUES)
     assert any(d["flags"].get("ambiguous_fields") == ["date"] for d in docs)
     reasons = {d["unsupported_reason"] for d in docs if d["expected_outcome"] == "unsupported"}
     assert {"corrupt_file", "unsupported_type", "encrypted_pdf", "too_many_pages"} <= reasons

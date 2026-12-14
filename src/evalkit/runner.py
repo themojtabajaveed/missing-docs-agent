@@ -213,7 +213,7 @@ def rescore(run_dir, root=ROOT):
         m = manifest.load(old) if old.is_file() else None
         if m is None or manifest.content_sha256(m["docs"]) != meta["dataset"]["content_sha256"]:
             return False, "the manifest changed since this run was made (content_sha256 differs, and no archived manifest has the run's hash)"
-    rows = [json.loads(l) for l in (run_dir / "raw.jsonl").read_text().splitlines() if l.strip()]
+    rows = [json.loads(line) for line in (run_dir / "raw.jsonl").read_text().splitlines() if line.strip()]
     fresh = metrics.score(m, rows, meta["threshold"]["auto_accept_min_confidence"], meta.get("prices"))
     if json.loads(json.dumps(fresh, sort_keys=True)) == json.loads(json.dumps(stored["metrics"], sort_keys=True)): return True, f"IDENTICAL: metrics recomputed from {len(rows)} raw rows equal the stored report"
     diff = [k for k in fresh if json.loads(json.dumps(fresh[k], sort_keys=True)) != json.loads(json.dumps(stored["metrics"].get(k), sort_keys=True))]

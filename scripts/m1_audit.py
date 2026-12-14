@@ -223,7 +223,7 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps"):
         if h not in m1: problems.append(f"docs/milestones/M1.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m1)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     for p in list(EVID.rglob("*")) + list(RUNS.rglob("*")):
         if p.is_file() and re.search(r"AIza[0-9A-Za-z_\-]{20,}|gsk_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_\-]{20,}", p.read_text(errors="ignore")): problems.append(f"credential-like string in {p.relative_to(ROOT)}")
     return finish(problems)

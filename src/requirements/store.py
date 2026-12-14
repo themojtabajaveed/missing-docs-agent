@@ -88,7 +88,7 @@ def to_engine(inp: dict) -> tuple[T.Template, E.Job]:
     docs = tuple(E.Document(d["id"], d["filename"], d["upload_state"], d["extraction_state"], d["doc_type"], {n: F(f) for n, f in d["fields"].items()},
                             d["vat_number_present"], d["duplicate_of"]) for d in inp["documents"])
     job = E.Job(Range(dt.date.fromisoformat(inp["period"]["start"]), dt.date.fromisoformat(inp["period"]["end"])), tuple(inp["client_names"]), inp["facts"], docs,
-                tuple(E.Link(**l) for l in inp["links"]), tuple(E.Decision(**d) for d in inp["decisions"]), inp["auto_accept"], tuple(inp["manual_items"]))
+                tuple(E.Link(**link) for link in inp["links"]), tuple(E.Decision(**d) for d in inp["decisions"]), inp["auto_accept"], tuple(inp["manual_items"]))
     return t, job
 
 

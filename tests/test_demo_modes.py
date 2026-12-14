@@ -105,9 +105,9 @@ def test_on_macos_the_strict_child_crashes_as_reported_and_the_demo_child_runs(t
 
 def test_the_demo_names_every_limit_it_lowered_or_could_not_enforce(tmp_path):
     lines = demo.limit_report(child=stub(tmp_path, demo.DEMO_CHILD))
-    assert any("RLIMIT_AS (memory): NOT ENFORCED on this machine" in l and "current limit exceeds maximum limit" in l for l in lines), lines
-    assert any("RLIMIT_CPU (CPU seconds): lowered from 21 to this machine's maximum 10" in l for l in lines), lines
-    assert {l.split(")")[0] for l in lines} == {"sandbox limit (inspect", "sandbox limit (preview", "sandbox limit (text layer"}, "each of the three sandbox calls"
+    assert any("RLIMIT_AS (memory): NOT ENFORCED on this machine" in line and "current limit exceeds maximum limit" in line for line in lines), lines
+    assert any("RLIMIT_CPU (CPU seconds): lowered from 21 to this machine's maximum 10" in line for line in lines), lines
+    assert {line.split(")")[0] for line in lines} == {"sandbox limit (inspect", "sandbox limit (preview", "sandbox limit (text layer"}, "each of the three sandbox calls"
     linux = demo.limit_report()
     assert linux == [f"sandbox limits ({n}): all applied as in a deployment" for n in ("inspect", "preview", "text layer")], "on this Linux machine nothing is relaxed"
 
@@ -132,7 +132,7 @@ def test_machine_preparation_off_linux(monkeypatch, tmp_path):
     lines = demo.prepare_machine(env, platform="darwin", euid=501, packaged_pg=str(tmp_path / "no-apt-postgres" / "initdb"))
     assert sandbox.CHILD == demo.DEMO_CHILD
     assert env["PATH"].startswith(str(fake_pg) + os.pathsep) and f"PostgreSQL: using {fake_pg}" in lines
-    assert env["MDA_PG_TMP"] == "/tmp" and any("socket directory: /tmp" in l for l in lines)
+    assert env["MDA_PG_TMP"] == "/tmp" and any("socket directory: /tmp" in line for line in lines)
     env2 = {"PATH": os.environ["PATH"], "MDA_PG_TMP": "/var/tmp"}
     demo.prepare_machine(env2, platform="darwin", euid=501)                      # PostgreSQL is found where the harness looks already
     assert env2["MDA_PG_TMP"] == "/var/tmp" and env2["PATH"] == os.environ["PATH"], "an explicit setting and a PostgreSQL already on PATH are left alone"
@@ -236,13 +236,13 @@ def test_with_the_switch_dyld_library_path_and_nothing_else_reaches_the_parser(t
     assert child_env(tmp_path, lax) == {"LANG": "C.UTF-8", "DYLD_LIBRARY_PATH": "/opt/homebrew/opt/expat/lib"}, "one variable, not DYLD_INSERT_LIBRARIES, keys or HOME"
     v, rel = sandbox.inspect(CSV, lax)
     assert v.ok and rel is not None, "the parser runs through the launcher"
-    assert any("all applied" in l for l in demo.limit_report(env={**os.environ})), "the limit probe runs with the same environment"
+    assert any("all applied" in line for line in demo.limit_report(env={**os.environ})), "the limit probe runs with the same environment"
 
 
 def test_with_the_switch_but_no_dyld_library_path_nothing_is_passed(tmp_path, monkeypatch):
     monkeypatch.delenv("DYLD_LIBRARY_PATH", raising=False); monkeypatch.setenv("GEMINI_API_KEY", "not-a-real-key")
     lines = demo.prepare_machine({**os.environ}, platform="darwin", euid=501)
-    assert sandbox.CHILD == demo.DEMO_CHILD and not any("DYLD_LIBRARY_PATH" in l for l in lines)
+    assert sandbox.CHILD == demo.DEMO_CHILD and not any("DYLD_LIBRARY_PATH" in line for line in lines)
     assert child_env(tmp_path, dataclasses.replace(sandbox.DEFAULT, require_network_isolation=False)) == {"LANG": "C.UTF-8"}
 
 

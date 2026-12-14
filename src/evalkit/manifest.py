@@ -81,8 +81,8 @@ def validate(m: dict, root=ROOT, check_files=True) -> list[str]:
 
 
 def doc_key(d):
-    l = d.get("labels") or {}
-    return (l.get("doc_type"), l.get("date"), l.get("total"), l.get("counterparty")) if l and all(l.get(k) is not None for k in ("date", "total", "counterparty")) else None
+    labels = d.get("labels") or {}
+    return (labels.get("doc_type"), labels.get("date"), labels.get("total"), labels.get("counterparty")) if labels and all(labels.get(k) is not None for k in ("date", "total", "counterparty")) else None
 
 
 def check_disjoint(manifests: list[dict]) -> list[str]:

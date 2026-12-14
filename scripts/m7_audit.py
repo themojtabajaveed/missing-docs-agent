@@ -244,7 +244,7 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps", "## Verified", "## Human acceptance still to do"):
         if h not in m7: problems.append(f"docs/milestones/M7.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m7)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "ADR-013" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-013 is missing from docs/DECISIONS.md")
     if "make verify-m7" not in (ROOT / "README.md").read_text(): problems.append("README.md does not document make verify-m7")
     src = (ROOT / "src/dispatch/transport.py").read_text()

@@ -50,8 +50,8 @@ def test_two_runs_write_the_same_bytes_as_the_committed_expected_output(two_runs
 def test_the_manifest_covers_every_output_and_the_sample_pack(two_runs):
     import hashlib
     a, _, _ = two_runs
-    lines = [l for l in (a / "MANIFEST.txt").read_text().splitlines() if re.match(r"^[0-9a-f]{64}  ", l)]
-    named = {l[66:]: l[:64] for l in lines}
+    lines = [line for line in (a / "MANIFEST.txt").read_text().splitlines() if re.match(r"^[0-9a-f]{64}  ", line)]
+    named = {line[66:]: line[:64] for line in lines}
     for n, data in files(a).items():
         if n != "MANIFEST.txt": assert named[n] == hashlib.sha256(data).hexdigest(), n
     pack = ROOT / "artifacts" / "firm_sample_run"

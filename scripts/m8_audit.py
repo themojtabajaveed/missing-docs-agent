@@ -85,7 +85,7 @@ def cmd_lifecycle(a):
         expect(decode_gmail(g["url"]) == (EMAIL, d1["subject"], d1["body"]), "the Gmail link decodes to exactly the approved recipient, subject and body")
         m = http("Open in mail app", "post", D(d1["id"], "/handoffs"), 201, json={"kind": "mailto"}, show=lambda b: {k: b.get(k) for k in ("kind", "url", "opened_count", "warning")})
         expect(decode_mailto(m["url"]) == (EMAIL, d1["subject"], d1["body"]) and m["warning"] == "You opened this 2 times. Send it only once.", "the mailto: link too, and a second opening warns")
-        t = http("Copy text", "post", D(d1["id"], "/handoffs"), 201, json={"kind": "text"}, show=lambda b: {"kind": b["kind"], "text_starts": b["text"][:60], "footer": next((l for l in b["text"].splitlines() if "NOT SENT" in l), None)})
+        t = http("Copy text", "post", D(d1["id"], "/handoffs"), 201, json={"kind": "text"}, show=lambda b: {"kind": b["kind"], "text_starts": b["text"][:60], "footer": next((line for line in b["text"].splitlines() if "NOT SENT" in line), None)})
         expect("NOT SENT" in t["text"], "the copied text says it was not sent by the system")
         os.environ["MDA_SEND_MODE"] = "fake"
         r = http("the test transport refuses a handed-off approval (one message per approval)", "post", D(d1["id"], "/send-intents"), 409, json=bind(d1))
@@ -236,11 +236,11 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps", "## Verified", "## Human acceptance still to do"):
         if h not in m8: problems.append(f"docs/milestones/M8.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,10})", m8)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "ADR-014" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-014 is missing from docs/DECISIONS.md")
     risks = (ROOT / "docs/RISK_REGISTER.md").read_text()
     for r in ("R44", "R47"):
-        row = next((l for l in risks.splitlines() if l.startswith(f"| {r} |")), "")
+        row = next((line for line in risks.splitlines() if line.startswith(f"| {r} |")), "")
         if "M8" not in row or "build pending" in row: problems.append(f"docs/RISK_REGISTER.md: {r} is not updated for the M8 build")
     if "make verify-m8" not in (ROOT / "README.md").read_text(): problems.append("README.md does not document make verify-m8")
     for p in EVID.rglob("*"):
