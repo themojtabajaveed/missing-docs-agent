@@ -49,7 +49,7 @@ class StaticJwks:
             if k.get("kty") not in ("RSA", "EC"): continue
             if "d" in k or "p" in k or "q" in k: raise AuthError("jwks_contains_private_key")      # a private key in the JWKS is a configuration disaster
             try: jwk = PyJWK.from_dict(k)
-            except Exception: raise AuthError("jwks_key_unparseable")
+            except Exception as exc: raise AuthError("jwks_key_unparseable") from exc
             if k["kty"] == "RSA" and jwk.key.key_size < MIN_RSA_BITS: raise AuthError("jwks_rsa_key_too_small")     # a weak key must not be loadable at all
             if k["kty"] == "EC" and jwk.key.curve.name != "secp256r1": raise AuthError("jwks_ec_curve_not_p256")    # ES256 is P-256 only
             self._keys[k["kid"]] = jwk
@@ -113,7 +113,7 @@ class HttpJwks:
         except AuthError as e:
             if e.reason != "unknown_kid": raise
             if age > self.ttl or not self._claim(now): raise            # stale sets never answer for a kid they lack
-            if not self._fetch(): raise AuthError("jwks_fetch_failed")
+            if not self._fetch(): raise AuthError("jwks_fetch_failed") from e
             with self._lock: cur = self._set if self._set is not None else cur
             return cur.key_for(kid)
 
@@ -127,8 +127,8 @@ class TokenVerifier:
         if not isinstance(token, str) or not token or len(token) > 8192: raise AuthError("malformed")
         try:
             header = jwt.get_unverified_header(token)
-        except jwt.PyJWTError:
-            raise AuthError("malformed")
+        except jwt.PyJWTError as exc:
+            raise AuthError("malformed") from exc
         if header.get("alg") not in ALGORITHMS: raise AuthError("alg_not_allowed")
         kid = header.get("kid")
         if not isinstance(kid, str) or not kid: raise AuthError("kid_missing")
@@ -138,17 +138,17 @@ class TokenVerifier:
             claims = jwt.decode(token, key=jwk.key, algorithms=list(ALGORITHMS), audience=self.audience, issuer=self.issuer, leeway=LEEWAY_SECONDS,
                                 options={"require": ["exp", "iat", "iss", "aud", "sub"], "verify_signature": True, "verify_exp": True, "verify_iat": True,
                                          "verify_aud": True, "verify_iss": True})
-        except jwt.ExpiredSignatureError: raise AuthError("expired")
-        except jwt.InvalidAudienceError: raise AuthError("bad_audience")
-        except jwt.InvalidIssuerError: raise AuthError("bad_issuer")
-        except jwt.PyJWTError as e: raise AuthError("invalid:" + type(e).__name__)
-        except (TypeError, ValueError): raise AuthError("invalid_key")
+        except jwt.ExpiredSignatureError as exc: raise AuthError("expired") from exc
+        except jwt.InvalidAudienceError as exc: raise AuthError("bad_audience") from exc
+        except jwt.InvalidIssuerError as exc: raise AuthError("bad_issuer") from exc
+        except jwt.PyJWTError as e: raise AuthError("invalid:" + type(e).__name__) from e
+        except (TypeError, ValueError) as exc: raise AuthError("invalid_key") from exc
         iat, exp = claims["iat"], claims["exp"]
         if not isinstance(iat, (int, float)) or not isinstance(exp, (int, float)) or isinstance(iat, bool) or isinstance(exp, bool): raise AuthError("bad_time_claims")
         if exp - iat > MAX_LIFETIME_SECONDS or exp <= iat: raise AuthError("lifetime_not_allowed")
         if not isinstance(claims["sub"], str): raise AuthError("sub_not_uuid")
         try: user_id = uuid.UUID(claims["sub"])
-        except ValueError: raise AuthError("sub_not_uuid")
+        except ValueError as exc: raise AuthError("sub_not_uuid") from exc
         if str(user_id) != claims["sub"]: raise AuthError("sub_not_canonical_uuid")             # lower-case hyphenated form only: one spelling per user
         amr = claims.get("amr", [])
         mfa = isinstance(amr, list) and "mfa" in amr

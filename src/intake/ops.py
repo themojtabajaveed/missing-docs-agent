@@ -90,7 +90,7 @@ def main(argv=None) -> int:
         if a.cmd == "health": out = health(conn)
         elif a.cmd == "retry":
             try: tid, uid = uuid.UUID(a.tenant), uuid.UUID(a.upload)
-            except ValueError: raise OpsError("--tenant and --upload must be UUIDs")
+            except ValueError as exc: raise OpsError("--tenant and --upload must be UUIDs") from exc
             out = retry(conn, tid, uid)
         else:
             if not a.quarantine_dir: raise OpsError("--quarantine-dir (or MDA_QUARANTINE_DIR) is required")

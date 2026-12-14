@@ -136,9 +136,9 @@ class Worker:
             seq = [cur.fetchone()[0]]
         try: data = self.store.get(c.tenant_id, uuid.UUID(str(object_id)))
         except ObjectNotFound: return self._give_up_tx(c, "released_copy_missing")
-        except StoreError: raise Retry("store_unreadable")
+        except StoreError as exc: raise Retry("store_unreadable") from exc
         try: tv, pages = self.text_layer(data)
-        except SandboxError as e: log.warning("job=%s sandbox unavailable: %s", c.job_id, e.kind); raise Retry("sandbox_unavailable")
+        except SandboxError as e: log.warning("job=%s sandbox unavailable: %s", c.job_id, e.kind); raise Retry("sandbox_unavailable") from e
         if not tv.ok: return self._give_up_tx(c, "text_layer_failed")
         doc = Document(pages, None if pages is not None else data, MIME.get(kind), len(pages) if pages is not None else (tv.pages if kind == "pdf" else None))
         adapters = []

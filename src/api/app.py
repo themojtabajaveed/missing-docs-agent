@@ -157,8 +157,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         try: return verifier.verify(creds.credentials)
         except AuthError as e:
             log.info("token rejected: %s", e.reason)
-            if e.reason == "jwks_fetch_failed": raise err(503, "unavailable")
-            raise err(401, "unauthorized", **{"WWW-Authenticate": "Bearer"})
+            if e.reason == "jwks_fetch_failed": raise err(503, "unavailable") from e
+            raise err(401, "unauthorized", **{"WWW-Authenticate": "Bearer"}) from e
 
     @contextlib.contextmanager
     def tenant(principal: Principal, tid: uuid.UUID, need: str = "read", readonly: bool | None = None):
@@ -372,9 +372,9 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             row = one(cur)
             if row is None: raise err(404, "not_found")
             try: data = store.get(tid, oid)
-            except ObjectNotFound:
+            except ObjectNotFound as exc:
                 log.error("object bytes missing for a committed row (integrity failure)")
-                raise err(500, "object_missing")
+                raise err(500, "object_missing") from exc
             if hashlib.sha256(data).hexdigest() != row["sha256"]:
                 log.error("object bytes do not match the recorded hash (integrity failure)")
                 raise err(500, "object_corrupt")
@@ -400,9 +400,9 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             row = one(cur)
             if row is None: raise err(404, "not_found")
             try: data = store.get(tid, uuid.UUID(str(row["id"])))
-            except ObjectNotFound:
+            except ObjectNotFound as exc:
                 log.error("preview bytes missing for a committed row (integrity failure)")
-                raise err(500, "object_missing")
+                raise err(500, "object_missing") from exc
             if hashlib.sha256(data).hexdigest() != row["sha256"]:
                 log.error("preview bytes do not match the recorded hash (integrity failure)")
                 raise err(500, "object_corrupt")
@@ -591,7 +591,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
     @app.post("/v1/tenants/{tid}/requirement-templates", status_code=201)
     def create_template(tid: uuid.UUID, body: TemplateBody, p: Principal = Depends(auth)):
         try: t = req_template.from_dict(body.content)
-        except req_template.TemplateError as e: raise HTTPException(422, detail={"error": "invalid_template", "problems": e.problems[:40]})
+        except req_template.TemplateError as e: raise HTTPException(422, detail={"error": "invalid_template", "problems": e.problems[:40]}) from e
         if t.content["practitioner_reviewed"]: raise HTTPException(422, detail={"error": "invalid_template", "problems": ["a practice copy cannot mark itself practitioner-reviewed (decision 1)"]})
         with tenant(p, tid, "admin") as cur:
             if body.based_on is not None:
@@ -607,8 +607,8 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
 
     def checklist_answer(cur, tid, jid, persist):
         try: return req_store.compute(cur, tid, jid, persist)
-        except req_store.NotFound: raise err(404, "not_found")
-        except req_store.NoTemplate: raise HTTPException(409, detail={"error": "no_template_assigned", "message": "Choose a requirement template for this job first."})
+        except req_store.NotFound as exc: raise err(404, "not_found") from exc
+        except req_store.NoTemplate as exc: raise HTTPException(409, detail={"error": "no_template_assigned", "message": "Choose a requirement template for this job first."}) from exc
 
     @app.put("/v1/tenants/{tid}/jobs/{jid}/checklist")
     def assign_template(tid: uuid.UUID, jid: uuid.UUID, body: ChecklistAssign, p: Principal = Depends(auth)):
@@ -887,7 +887,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             cname, email, practice = cur.fetchone()
             if not email: raise HTTPException(422, detail={"error": "no_contact_email", "message": "Add the client's contact email before drafting a request."})
             try: msg = drafting.compose(ck, cname, practice, email)
-            except ValueError: raise HTTPException(409, detail={"error": "nothing_to_request", "message": "Nothing on the checklist is missing, so there is nothing to ask the client for."})
+            except ValueError as exc: raise HTTPException(409, detail={"error": "nothing_to_request", "message": "Nothing on the checklist is missing, so there is nothing to ask the client for."}) from exc
             cur.execute("SELECT coalesce(max(version), 0) + 1 FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s", (str(tid), str(jid)))
             v = cur.fetchone()[0]
             cur.execute(sql.SQL("""INSERT INTO mda.chase_drafts (tenant_id, job_id, version, snapshot_id, checklist_version, recipient, subject, body, items, origin)
@@ -990,7 +990,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             else:
                 try: url = handing.build(body.kind, d["recipient"], d["subject"], d["body"])
                 except handing.NoLink as e:
-                    raise HTTPException(409, detail={"error": "no_link", "reason": str(e), "message": handing.NO_LINK_TEXT.get(str(e), "Use Copy text.")})
+                    raise HTTPException(409, detail={"error": "no_link", "reason": str(e), "message": handing.NO_LINK_TEXT.get(str(e), "Use Copy text.")}) from e
             cur.execute("INSERT INTO mda.draft_handoffs (tenant_id, job_id, draft_id, decision_id, kind, message_sha256) VALUES (%s, %s, %s, %s, %s, %s)",
                         (str(tid), str(d["job_id"]), str(did), str(dec["id"]), body.kind, dec["message_sha256"]))
             cur.execute("SELECT count(*) FROM mda.draft_handoffs WHERE tenant_id = %s AND decision_id = %s", (str(tid), str(dec["id"])))
@@ -1296,13 +1296,13 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
         if not secret or len(raw) > 16384: raise err(401, "unauthorized")
         ts, sig = request.headers.get("x-mail-timestamp", ""), request.headers.get("x-mail-signature", "")
         try: age = abs(time.time() - int(ts))
-        except ValueError: raise err(401, "unauthorized")
+        except ValueError as exc: raise err(401, "unauthorized") from exc
         good = hmac.new(secret.encode(), ts.encode() + b"." + raw, hashlib.sha256).hexdigest()
         if age > 300 or not hmac.compare_digest(good, sig): raise err(401, "unauthorized")
         try:
             ev = json.loads(raw); eid, kind, mid = str(ev["id"]), str(ev["type"]), str(ev["message_id"])
             at = dt.datetime.fromisoformat(str(ev["occurred_at"]).replace("Z", "+00:00"))
-        except (ValueError, KeyError, TypeError): raise err(422, "invalid_request")
+        except (ValueError, KeyError, TypeError) as exc: raise err(422, "invalid_request") from exc
         if kind not in ("delivered", "bounced", "failed") or not (1 <= len(eid) <= 200) or not (1 <= len(mid) <= 200): raise err(422, "invalid_request")
         def record():
             with db.webhook() as cur:

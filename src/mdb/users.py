@@ -29,7 +29,7 @@ class UserActionError(Exception): pass
 
 def parse_user_id(raw: str) -> uuid.UUID:
     try: u = uuid.UUID(raw)
-    except (ValueError, AttributeError, TypeError): raise UserActionError("--user must be a UUID")
+    except (ValueError, AttributeError, TypeError) as exc: raise UserActionError("--user must be a UUID") from exc
     if str(u) != raw: raise UserActionError("--user must be the lower-case hyphenated UUID form")
     if u == SYSTEM_PRINCIPAL: raise UserActionError("the system principal cannot be changed with this tool")
     return u

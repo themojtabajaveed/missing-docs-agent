@@ -78,7 +78,7 @@ def build_provider(spec, m):
         from .oracle import Oracle
         return Oracle(m)
     try: return providers.get_chain(spec)
-    except KeyError as e: raise SystemExit(f"missing credential: environment variable {e.args[0]} is not set (name only; values are never printed)")
+    except KeyError as e: raise SystemExit(f"missing credential: environment variable {e.args[0]} is not set (name only; values are never printed)") from e
 
 
 def _reset_usage(provider):

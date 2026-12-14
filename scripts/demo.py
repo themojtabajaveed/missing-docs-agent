@@ -54,7 +54,7 @@ def demo_contact(env=os.environ):
     if not v: return None
     from drafts import handoff
     try: return handoff.plain_address(v)
-    except handoff.NoLink: raise SystemExit("MDA_DEMO_CONTACT_EMAIL must be one plain email address")
+    except handoff.NoLink as exc: raise SystemExit("MDA_DEMO_CONTACT_EMAIL must be one plain email address") from exc
 
 
 NO_NETNS_LINE = "network isolation OFF (developer machine, MDA_DEMO_NO_NETNS=1): the parser sandbox does not require a network namespace"

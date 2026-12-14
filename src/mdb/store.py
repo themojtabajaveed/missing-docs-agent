@@ -75,7 +75,7 @@ class LocalObjectStore:
             try: os.mkdir(name, 0o700, dir_fd=root_fd)
             except FileExistsError: pass
         try: return os.open(name, _DIR_FLAGS, dir_fd=root_fd)
-        except FileNotFoundError: raise ObjectNotFound(name)
+        except FileNotFoundError as exc: raise ObjectNotFound(name) from exc
         except OSError as e: raise StoreError("tenant directory is not a plain directory inside the store") from e
 
     def put(self, tenant_id, object_id, data: bytes) -> str:

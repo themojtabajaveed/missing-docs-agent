@@ -34,7 +34,7 @@ class V3Provider:
         pdf, img = CAPS[name]
         self.cfg = xp.ModelConfig("eval", name, model, KEY_ENV[name], pdf, img)
         try: self.adapter = xp.adapter(self.cfg, env)
-        except xp.ConfigError as e: raise SystemExit(str(e))
+        except xp.ConfigError as e: raise SystemExit(str(e)) from e
         self.name, self.model = name, model
         self.endpoint = "official" if xp.base_url(name, env) == xp.OFFICIAL[name] else "loopback_test"
         self.models_seen = set()

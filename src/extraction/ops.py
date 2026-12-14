@@ -106,7 +106,7 @@ def main(argv=None) -> int:
         elif a.cmd == "list-configs": out = list_configs(conn)
         elif a.cmd == "retire-config":
             try: cid = uuid.UUID(a.id)
-            except ValueError: raise OpsError("--id must be a UUID")
+            except ValueError as exc: raise OpsError("--id must be a UUID") from exc
             out = retire_config(conn, cid)
         else: out = health(conn)
     except OpsError as e:

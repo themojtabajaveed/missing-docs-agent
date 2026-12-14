@@ -144,18 +144,18 @@ class Worker:
                 self._finish(cur, c); self._decide(cur, c, "duplicate", duplicate_of=dup[0]); return "duplicate"
         try: data = self.quarantine.get(c.tenant_id, c.upload_id)
         except ObjectNotFound: return self._give_up(c, "quarantine_missing")
-        except StoreError: raise Retry("quarantine_unreadable")
+        except StoreError as exc: raise Retry("quarantine_unreadable") from exc
         if hashlib.sha256(data).hexdigest() != sha or len(data) != size: return self._give_up(c, "quarantine_corrupt")
         try: scan = self.scanner.scan(data)
         except ScannerUnavailable as e:
-            log.warning("job=%s scanner unavailable: %s", c.job_id, e.kind); raise Retry("scan_unavailable")
+            log.warning("job=%s scanner unavailable: %s", c.job_id, e.kind); raise Retry("scan_unavailable") from e
         if scan.verdict == "infected":
             with self._tx(c.tenant_id) as cur:
                 self._finish(cur, c); self._decide(cur, c, "rejected", reason="malware_detected", scan_engine=scan.engine, scan_signature=scan.signature)
             return "rejected:malware_detected"
         try: v, released = self.inspect(data)
         except SandboxError as e:
-            log.warning("job=%s sandbox unavailable: %s", c.job_id, e.kind); raise Retry("sandbox_unavailable")
+            log.warning("job=%s sandbox unavailable: %s", c.job_id, e.kind); raise Retry("sandbox_unavailable") from e
         if not v.ok:
             with self._tx(c.tenant_id) as cur:
                 self._finish(cur, c); self._decide(cur, c, "rejected", reason=v.reason, scan_engine=scan.engine)
