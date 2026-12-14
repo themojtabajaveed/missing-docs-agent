@@ -1,6 +1,7 @@
 """Upload-to-decision through the real API, the real worker and the real sandbox, on a real database. Part of: make test-intake.
 The scanner is a scriptable stand-in here (the real ClamAV is in tests/test_scanner_clamav.py). Writes the intake matrix evidence when
 MDA_INTAKE_MATRIX_OUT is set: one row per fixture with the expected and observed outcome."""
+
 import hashlib
 import inspect as pyinspect
 import json
@@ -29,11 +30,13 @@ def post(api, data, name="upload.bin", headers=None, path=UP):
     return api.post(path, params={"filename": name}, headers={**H(), **(headers or {})}, content=data)
 
 
-def status(api, uid, tenant=TA, who="reviewer"): return api.get(f"/v1/tenants/{tenant}/uploads/{uid}", headers=H(who)).json()
+def status(api, uid, tenant=TA, who="reviewer"):
+    return api.get(f"/v1/tenants/{tenant}/uploads/{uid}", headers=H(who)).json()
 
 
 @pytest.fixture
-def api(env): return env.client()
+def api(env):
+    return env.client()
 
 
 # ---------------------------------------------------------------------------------------------- every fixture, end to end
@@ -42,10 +45,11 @@ def test_every_fixture_reaches_its_outcome_through_the_api_and_the_worker(env, a
     data = factory()
     r = post(api, data)
     row = {"fixture": name, "expected": "clean" if ok else f"rejected:{reason}"}
-    if r.status_code in (413, 422):                                     # refused at the door, before any byte is stored
+    if r.status_code in (413, 422):  # refused at the door, before any byte is stored
         assert not ok and reason in ("too_large", "empty_file") and r.json()["error"] == reason
         assert not (env.quarantine_dir / str(TA)).exists() or not any((env.quarantine_dir / str(TA)).iterdir())
-        MATRIX.append({**row, "observed": f"api:{r.status_code}:{r.json()['error']}", "layer": "api", "match": True}); return
+        MATRIX.append({**row, "observed": f"api:{r.status_code}:{r.json()['error']}", "layer": "api", "match": True})
+        return
     assert r.status_code == 202 and r.json()["state"] == "quarantined"
     uid = r.json()["id"]
     assert env.drain() == ["clean" if ok else f"rejected:{reason}"]
@@ -71,9 +75,13 @@ def test_malware_is_rejected_with_its_signature_and_never_released(env, api):
     c = env.admin()
     try:
         with c.cursor() as cur:
-            cur.execute("SELECT scan_signature, scan_engine FROM mda.uploads WHERE id = %s", (u["id"],)); assert cur.fetchone() == ("Fake.Test-Signature", "FakeAV 1/1")
-    finally: c.close()
-    MATRIX.append({"fixture": "eicar_test_file", "expected": "rejected:malware_detected", "observed": "rejected:malware_detected", "layer": "worker", "match": True})
+            cur.execute("SELECT scan_signature, scan_engine FROM mda.uploads WHERE id = %s", (u["id"],))
+            assert cur.fetchone() == ("Fake.Test-Signature", "FakeAV 1/1")
+    finally:
+        c.close()
+    MATRIX.append(
+        {"fixture": "eicar_test_file", "expected": "rejected:malware_detected", "observed": "rejected:malware_detected", "layer": "worker", "match": True}
+    )
 
 
 def test_scan_runs_before_the_parser_sees_the_bytes(env, api):
@@ -82,8 +90,10 @@ def test_scan_runs_before_the_parser_sees_the_bytes(env, api):
     calls = []
     post(api, pdf)
     w = env.worker(M.FakeScanner(infected={pdf}), inspect=lambda d: calls.append(d) or (_ for _ in ()).throw(AssertionError("parser reached")))
-    try: assert w.run_once() == "rejected:malware_detected" and calls == []
-    finally: w.close()
+    try:
+        assert w.run_once() == "rejected:malware_detected" and calls == []
+    finally:
+        w.close()
 
 
 def test_the_intake_matrix_is_complete_and_written(env):
@@ -92,14 +102,25 @@ def test_the_intake_matrix_is_complete_and_written(env):
     assert all(r["match"] for r in MATRIX)
     out = os.environ.get("MDA_INTAKE_MATRIX_OUT")
     if out:
-        pathlib.Path(out).write_text(json.dumps({"fixtures": len(MATRIX), "accepted": sum(r["observed"] == "clean" for r in MATRIX),
-                                                 "refused": sum(r["observed"] != "clean" for r in MATRIX), "rows": sorted(MATRIX, key=lambda r: r["fixture"])}, indent=1) + "\n")
+        pathlib.Path(out).write_text(
+            json.dumps(
+                {
+                    "fixtures": len(MATRIX),
+                    "accepted": sum(r["observed"] == "clean" for r in MATRIX),
+                    "refused": sum(r["observed"] != "clean" for r in MATRIX),
+                    "rows": sorted(MATRIX, key=lambda r: r["fixture"]),
+                },
+                indent=1,
+            )
+            + "\n"
+        )
 
 
 # ---------------------------------------------------------------------------------------------- the flow
 def test_nothing_is_downloadable_until_it_is_clean(env, api):
     r = post(api, X.mini_pdf(), "a.pdf")
-    uid = uuid.UUID(r.json()["id"]); oid = released_object_id(uid)
+    uid = uuid.UUID(r.json()["id"])
+    oid = released_object_id(uid)
     assert api.get(f"/v1/tenants/{TA}/objects/{oid}", headers=H()).status_code == 404
     assert str(oid) not in {o["id"] for o in api.get(f"/v1/tenants/{TA}/jobs/{A_JOB}/objects", headers=H()).json()["items"]}
     assert not (env.store_dir / str(TA) / str(oid)).exists(), "quarantined bytes are not in the object store at all"
@@ -126,8 +147,9 @@ def test_the_same_file_in_another_job_is_a_duplicate_but_never_across_tenants(en
     assert status(api, a1)["state"] == "clean"
     d = status(api, a2)
     assert (d["state"], d["duplicate_of"], d["released_object_id"]) == ("duplicate", a1, None) and "already received" in d["message"]
-    assert api.get(f"/v1/tenants/{TB}/uploads/{b1}", headers=H("reviewer", "brindle")).json()["state"] == "clean", \
+    assert api.get(f"/v1/tenants/{TB}/uploads/{b1}", headers=H("reviewer", "brindle")).json()["state"] == "clean", (
         "another practice's identical file is processed on its own: nothing reveals that the bytes exist elsewhere"
+    )
 
 
 def test_formula_cells_are_neutralised_in_the_released_copy(env, api):
@@ -143,7 +165,8 @@ def test_formula_cells_are_neutralised_in_the_released_copy(env, api):
 
 def test_a_job_refuses_its_twenty_first_file_with_an_actionable_error(env, api):
     path = f"/v1/tenants/{TA}/jobs/{seed.job_id(A, 'QC03', 1)}/uploads"
-    for i in range(20): assert post(api, f"a,b\n{i},x\n".encode(), path=path).status_code == 202
+    for i in range(20):
+        assert post(api, f"a,b\n{i},x\n".encode(), path=path).status_code == 202
     r = post(api, b"a,b\n99,x\n", path=path)
     assert r.status_code == 409 and r.json()["error"] == "too_many_files" and "20 files" in r.json()["message"]
 
@@ -153,8 +176,13 @@ def test_status_is_visible_to_every_member_and_to_no_one_else(env, api):
     assert api.get(f"/v1/tenants/{TA}/uploads/{uid}", headers=H("readonly")).status_code == 200
     assert api.get(f"/v1/tenants/{TA}/jobs/{A_JOB}/uploads", headers=H("readonly")).json()["items"][0]["id"] == uid
     assert post(api, X.png(), headers=H("readonly")).status_code == 403
-    for hdr, url in ((H("admin", "brindle"), f"/v1/tenants/{TB}/uploads/{uid}"), (H("admin", "brindle"), f"/v1/tenants/{TA}/uploads/{uid}"),
-                     (H("revoked"), f"/v1/tenants/{TA}/uploads/{uid}"), (H("admin", "brindle"), f"/v1/tenants/{TA}/jobs/{A_JOB}/uploads"), ({}, f"/v1/tenants/{TA}/uploads/{uid}")):
+    for hdr, url in (
+        (H("admin", "brindle"), f"/v1/tenants/{TB}/uploads/{uid}"),
+        (H("admin", "brindle"), f"/v1/tenants/{TA}/uploads/{uid}"),
+        (H("revoked"), f"/v1/tenants/{TA}/uploads/{uid}"),
+        (H("admin", "brindle"), f"/v1/tenants/{TA}/jobs/{A_JOB}/uploads"),
+        ({}, f"/v1/tenants/{TA}/uploads/{uid}"),
+    ):
         r = api.get(url, headers=hdr)
         assert r.status_code in (401, 403, 404) and uid not in r.text, (url, r.status_code)
 
@@ -176,5 +204,7 @@ def test_the_api_holds_a_write_only_quarantine_and_never_parses_files():
         assert banned not in src, f"the API must not parse uploads ({banned})"
     w = QuarantineWriter(LocalObjectStore(pathlib.Path("/tmp") / f"q-{uuid.uuid4().hex}"))
     assert not hasattr(w, "get") and not hasattr(w, "_get")
-    with pytest.raises(AttributeError): w.get = lambda *a: b""
-    with pytest.raises(TypeError): M.create_app(None, None, None, None, LocalObjectStore(pathlib.Path("/tmp") / f"q-{uuid.uuid4().hex}"))
+    with pytest.raises(AttributeError):
+        w.get = lambda *a: b""
+    with pytest.raises(TypeError):
+        M.create_app(None, None, None, None, LocalObjectStore(pathlib.Path("/tmp") / f"q-{uuid.uuid4().hex}"))

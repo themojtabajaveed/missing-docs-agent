@@ -1,6 +1,7 @@
 """Extraction guarantees enforced by the DATABASE (db/migrations/0007_extraction.up.sql), checked as the real runtime roles. Part of: make test-extraction.
 The model registry and its eval gate, the tenant policy, the queue, the budget (exact under concurrency), the result state machine, who may write
 fields, the review function (version check, reasons, history), retry, attempts and raw replies, and tenant isolation."""
+
 import json
 import threading
 import uuid
@@ -16,11 +17,13 @@ from mdb import session as S
 
 REV, ADM, RO = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), seed.user_id(A, "readonly")
 B_ADM = seed.user_id("brindle", "admin")
-XW = uuid.UUID("00000000-0000-4000-8000-000000000004")                     # the Extraction worker service user
-OP = {"actor": S.SYSTEM_PRINCIPAL, "as_service": True}                        # the operator (python -m extraction.ops)
+XW = uuid.UUID("00000000-0000-4000-8000-000000000004")  # the Extraction worker service user
+OP = {"actor": S.SYSTEM_PRINCIPAL, "as_service": True}  # the operator (python -m extraction.ops)
 W = {"actor": XW, "tenant": TA, "as_service": True}
-CFG_INS = ("INSERT INTO mda.model_configs (provider, model_id, key_env, supports_pdf, supports_images, prompt_version, prompt_sha256, schema_version, purpose, "
-           "eval_run_id, eval_report_sha256, approved_by) VALUES (%s, %s, 'GEMINI_API_KEY', true, true, 'v3', %s, 3, %s, 'dev_v1__run', %s, 'founder (test)') RETURNING id")
+CFG_INS = (
+    "INSERT INTO mda.model_configs (provider, model_id, key_env, supports_pdf, supports_images, prompt_version, prompt_sha256, schema_version, purpose, "
+    "eval_run_id, eval_report_sha256, approved_by) VALUES (%s, %s, 'GEMINI_API_KEY', true, true, 'v3', %s, 3, %s, 'dev_v1__run', %s, 'founder (test)') RETURNING id"
+)
 
 
 def config(env, model="gemini-3.5-flash-lite", purpose="synthetic", sha=None):
@@ -32,14 +35,26 @@ def config(env, model="gemini-3.5-flash-lite", purpose="synthetic", sha=None):
 def policy(env, cfgs, actor=ADM, tenant=TA, **caps):
     cols = ", ".join(["tenant_id", "config_ids", *caps])
     vals = ", ".join(["%s", "%s::uuid[]", *["%s"] * len(caps)])
-    return db(env, f"INSERT INTO mda.tenant_extraction_policy ({cols}) VALUES ({vals})", (str(tenant), [str(c) for c in cfgs], *caps.values()), actor=actor, tenant=tenant)
+    return db(
+        env,
+        f"INSERT INTO mda.tenant_extraction_policy ({cols}) VALUES ({vals})",
+        (str(tenant), [str(c) for c in cfgs], *caps.values()),
+        actor=actor,
+        tenant=tenant,
+    )
 
 
 def clean_upload(env, job=A_JOB):
     """An upload made clean by the intake worker: this is what creates the pending result and the extraction job."""
     uid, oid = new_upload(env, job=job), release_object(env, job=job)
-    assert db(env, "UPDATE mda.uploads SET state = 'clean', released_object_id = %s, detected_type = 'pdf', scan_engine = 'FakeAV' WHERE id = %s",
-              (str(oid), str(uid)), actor=INTAKE_WORKER, tenant=TA, as_service=True) == ("rowcount", 1)
+    assert db(
+        env,
+        "UPDATE mda.uploads SET state = 'clean', released_object_id = %s, detected_type = 'pdf', scan_engine = 'FakeAV' WHERE id = %s",
+        (str(oid), str(uid)),
+        actor=INTAKE_WORKER,
+        tenant=TA,
+        as_service=True,
+    ) == ("rowcount", 1)
     return uid
 
 
@@ -49,14 +64,36 @@ def worker_decide(env, uid, cfg, state="needs_review", fields=(("total", "needs_
     try:
         with S.transaction(c, "mda_service", S.Identity(XW, TA), switch_role=False) as cur:
             for name, status in fields:
-                vals = {"value_amount": "12.50", "currency": "GBP"} if name == "total" and status != "absent" else {"value_text": "Acme Ltd"} if status != "absent" and name == "counterparty" else {}
-                cur.execute(f"INSERT INTO mda.extraction_fields (tenant_id, upload_id, name, status, original_text, page, quote, evidence_verified, flags{''.join(', ' + k for k in vals)}) "
-                            f"VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s{', %s' * len(vals)})",
-                            (str(TA), str(uid), name, status, None if status == "absent" else "£12.50", None if status == "absent" else 1, None if status == "absent" else "Total £12.50",
-                             status == "verified", [] if status in ("verified", "absent") else ["ambiguous_amount"], *vals.values()))
-            cur.execute("UPDATE mda.extraction_results SET state = %s, doc_type = 'purchase_invoice', config_id = %s, prompt_version = 'v3', prompt_sha256 = %s, schema_version = 3, "
-                        "flags = %s, version = %s WHERE upload_id = %s", (state, str(cfg), "a" * 64, [] if state == "extracted" else ["ambiguous_amount"], version + 1, str(uid)))
-    finally: c.close()
+                vals = (
+                    {"value_amount": "12.50", "currency": "GBP"}
+                    if name == "total" and status != "absent"
+                    else {"value_text": "Acme Ltd"}
+                    if status != "absent" and name == "counterparty"
+                    else {}
+                )
+                cur.execute(
+                    f"INSERT INTO mda.extraction_fields (tenant_id, upload_id, name, status, original_text, page, quote, evidence_verified, flags{''.join(', ' + k for k in vals)}) "
+                    f"VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s{', %s' * len(vals)})",
+                    (
+                        str(TA),
+                        str(uid),
+                        name,
+                        status,
+                        None if status == "absent" else "£12.50",
+                        None if status == "absent" else 1,
+                        None if status == "absent" else "Total £12.50",
+                        status == "verified",
+                        [] if status in ("verified", "absent") else ["ambiguous_amount"],
+                        *vals.values(),
+                    ),
+                )
+            cur.execute(
+                "UPDATE mda.extraction_results SET state = %s, doc_type = 'purchase_invoice', config_id = %s, prompt_version = 'v3', prompt_sha256 = %s, schema_version = 3, "
+                "flags = %s, version = %s WHERE upload_id = %s",
+                (state, str(cfg), "a" * 64, [] if state == "extracted" else ["ambiguous_amount"], version + 1, str(uid)),
+            )
+    finally:
+        c.close()
 
 
 def superuser(env, q, params=(), match=""):
@@ -66,8 +103,10 @@ def superuser(env, q, params=(), match=""):
         c.autocommit = True
         with c.cursor() as cur:
             cur.execute("SELECT set_config('app.actor_id', %s, false)", (str(S.SYSTEM_PRINCIPAL),))
-            with pytest.raises(psycopg2.Error, match=match): cur.execute(q, params or None)
-    finally: c.close()
+            with pytest.raises(psycopg2.Error, match=match):
+                cur.execute(q, params or None)
+    finally:
+        c.close()
 
 
 def result(env, uid):
@@ -98,8 +137,10 @@ def test_no_config_for_real_documents_before_the_security_gate(env):
 
 
 def test_a_model_config_cannot_be_created_without_eval_evidence(env):
-    q = ("INSERT INTO mda.model_configs (provider, model_id, key_env, supports_pdf, supports_images, prompt_version, prompt_sha256, schema_version, purpose, approved_by) "
-         "VALUES ('gemini', 'gemini-3.5-flash-lite', 'GEMINI_API_KEY', true, true, 'v3', %s, 3, 'synthetic', 'x')")
+    q = (
+        "INSERT INTO mda.model_configs (provider, model_id, key_env, supports_pdf, supports_images, prompt_version, prompt_sha256, schema_version, purpose, approved_by) "
+        "VALUES ('gemini', 'gemini-3.5-flash-lite', 'GEMINI_API_KEY', true, true, 'v3', %s, 3, 'synthetic', 'x')"
+    )
     assert db(env, q, (uuid.uuid4().hex * 2,), **OP) == ("error", "23502")
 
 
@@ -140,7 +181,8 @@ def test_a_policy_lists_only_approved_configs_once_within_the_caps(env):
 
 
 def test_policy_changes_move_the_version_by_exactly_one(env):
-    cid = config(env); policy(env, [cid])
+    cid = config(env)
+    policy(env, [cid])
     upd = "UPDATE mda.tenant_extraction_policy SET deadline_seconds = 60, version = %s WHERE tenant_id = %s"
     assert db(env, upd, (3, str(TA)), actor=ADM, tenant=TA) == ("error", "40001")
     assert db(env, upd, (2, str(TA)), actor=ADM, tenant=TA) == ("rowcount", 1)
@@ -156,7 +198,9 @@ def test_a_clean_upload_gets_one_pending_result_and_one_job_in_the_same_transact
 
 def test_a_quarantined_or_rejected_upload_gets_no_extraction(env):
     uid = new_upload(env)
-    assert db(env, "UPDATE mda.uploads SET state = 'rejected', reason = 'archive_refused' WHERE id = %s", (str(uid),), actor=INTAKE_WORKER, tenant=TA, as_service=True) == ("rowcount", 1)
+    assert db(
+        env, "UPDATE mda.uploads SET state = 'rejected', reason = 'archive_refused' WHERE id = %s", (str(uid),), actor=INTAKE_WORKER, tenant=TA, as_service=True
+    ) == ("rowcount", 1)
     assert db(env, "SELECT count(*) FROM mda.extraction_results WHERE upload_id = %s", (str(uid),), actor=REV, tenant=TA) == ("rows", [(0,)])
 
 
@@ -169,15 +213,23 @@ def test_only_the_service_claims_extraction_jobs(env):
 
 def test_staff_cannot_write_results_or_fields(env):
     uid, cid = clean_upload(env), config(env)
-    for q in ("UPDATE mda.extraction_results SET state = 'extracted', version = 2 WHERE upload_id = %s",
-              "UPDATE mda.extraction_results SET doc_type = 'sales_invoice', version = 2 WHERE upload_id = %s"):
+    for q in (
+        "UPDATE mda.extraction_results SET state = 'extracted', version = 2 WHERE upload_id = %s",
+        "UPDATE mda.extraction_results SET doc_type = 'sales_invoice', version = 2 WHERE upload_id = %s",
+    ):
         assert db(env, q, (str(uid),), actor=ADM, tenant=TA) == ("error", "42501"), q
     worker_decide(env, uid, cid)
     assert db(env, "UPDATE mda.extraction_fields SET value_amount = 1 WHERE upload_id = %s", (str(uid),), actor=ADM, tenant=TA) == ("error", "42501")
-    assert db(env, "UPDATE mda.extraction_fields SET value_amount = 1, status = 'corrected', source = 'reviewer' WHERE upload_id = %s", (str(uid),), **W)[0] == "error", \
-        "not even the worker rewrites a recorded field"
-    superuser(env, "UPDATE mda.extraction_fields SET value_amount = 1, status = 'corrected', source = 'reviewer' WHERE upload_id = %s", (str(uid),),
-              match="changes only through review")         # the trigger holds where grants do not (the superuser ignores grants)
+    assert (
+        db(env, "UPDATE mda.extraction_fields SET value_amount = 1, status = 'corrected', source = 'reviewer' WHERE upload_id = %s", (str(uid),), **W)[0]
+        == "error"
+    ), "not even the worker rewrites a recorded field"
+    superuser(
+        env,
+        "UPDATE mda.extraction_fields SET value_amount = 1, status = 'corrected', source = 'reviewer' WHERE upload_id = %s",
+        (str(uid),),
+        match="changes only through review",
+    )  # the trigger holds where grants do not (the superuser ignores grants)
 
 
 def test_fields_are_recorded_only_while_the_result_is_pending(env):
@@ -191,15 +243,24 @@ def test_fields_are_recorded_only_while_the_result_is_pending(env):
 def test_the_result_state_machine_refuses_bad_moves(env, bad):
     uid, cid = clean_upload(env), config(env)
     state, version = bad
-    res = db(env, "UPDATE mda.extraction_results SET state = %s, doc_type = 'other', config_id = %s, prompt_sha256 = %s, schema_version = 3, version = %s WHERE upload_id = %s",
-             (state, str(cid), "a" * 64, version, str(uid)), **W)
+    res = db(
+        env,
+        "UPDATE mda.extraction_results SET state = %s, doc_type = 'other', config_id = %s, prompt_sha256 = %s, schema_version = 3, version = %s WHERE upload_id = %s",
+        (state, str(cid), "a" * 64, version, str(uid)),
+        **W,
+    )
     assert res[0] == "error", res
 
 
 def test_a_failed_result_needs_a_reason_and_carries_no_values(env):
     uid = clean_upload(env)
     assert db(env, "UPDATE mda.extraction_results SET state = 'failed_recoverable', version = 2 WHERE upload_id = %s", (str(uid),), **W) == ("error", "23514")
-    assert db(env, "UPDATE mda.extraction_results SET state = 'failed_recoverable', reason = 'all_providers_failed:timeout', version = 2 WHERE upload_id = %s", (str(uid),), **W) == ("rowcount", 1)
+    assert db(
+        env,
+        "UPDATE mda.extraction_results SET state = 'failed_recoverable', reason = 'all_providers_failed:timeout', version = 2 WHERE upload_id = %s",
+        (str(uid),),
+        **W,
+    ) == ("rowcount", 1)
 
 
 def test_a_verified_field_must_have_verified_evidence_and_no_flags(env):
@@ -211,20 +272,26 @@ def test_a_verified_field_must_have_verified_evidence_and_no_flags(env):
 
 # ============================================================================================ the budget
 def test_the_budget_is_reserved_atomically_and_never_exceeded_under_concurrency(env):
-    cid = config(env); assert policy(env, [cid], max_calls_per_tenant_day=7) == ("rowcount", 1)
+    cid = config(env)
+    assert policy(env, [cid], max_calls_per_tenant_day=7) == ("rowcount", 1)
     uid = clean_upload(env)
     got, lock = [], threading.Lock()
+
     def one():
         r = db(env, "SELECT mda.reserve_extraction_call(%s)", (str(uid),), **W)
-        with lock: got.append(r[1][0][0])
+        with lock:
+            got.append(r[1][0][0])
+
     ts = [threading.Thread(target=one) for _ in range(16)]
-    [t.start() for t in ts]; [t.join() for t in ts]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
     assert got.count(True) == 7 and got.count(False) == 9
     assert db(env, "SELECT scope, calls FROM mda.extraction_usage ORDER BY scope", actor=REV, tenant=TA) == ("rows", [("job", 7), ("tenant", 7)])
 
 
 def test_the_job_cap_applies_across_documents_of_the_same_job(env):
-    cid = config(env); policy(env, [cid], max_calls_per_job_day=3)
+    cid = config(env)
+    policy(env, [cid], max_calls_per_job_day=3)
     a, b = clean_upload(env), clean_upload(env)
     seq = [db(env, "SELECT mda.reserve_extraction_call(%s)", (str(u),), **W)[1][0][0] for u in (a, b, a, b)]
     assert seq == [True, True, True, False]
@@ -237,15 +304,19 @@ def test_no_policy_means_no_calls_and_only_the_service_reserves(env):
 
 
 def test_usage_counters_never_go_back(env):
-    cid = config(env); policy(env, [cid]); uid = clean_upload(env)
+    cid = config(env)
+    policy(env, [cid])
+    uid = clean_upload(env)
     db(env, "SELECT mda.reserve_extraction_call(%s)", (str(uid),), **W)
     c = env.admin()
     try:
         c.autocommit = True
         with c.cursor() as cur:
             cur.execute("SELECT set_config('app.actor_id', %s, false)", (str(S.SYSTEM_PRINCIPAL),))
-            with pytest.raises(psycopg2.Error, match="never go back"): cur.execute("UPDATE mda.extraction_usage SET calls = 0")
-    finally: c.close()
+            with pytest.raises(psycopg2.Error, match="never go back"):
+                cur.execute("UPDATE mda.extraction_usage SET calls = 0")
+    finally:
+        c.close()
 
 
 # ============================================================================================ review
@@ -259,13 +330,29 @@ def test_a_reviewer_corrects_a_field_with_a_reason_and_the_history_keeps_both_va
     uid = decided(env)
     assert review(env, uid, 2, [{"field": "total", "action": "correct", "amount": "12.05", "currency": "GBP"}]) == ("rows", [(3,)])
     assert result(env, uid)[:2] == ("reviewed", 3), "nothing left to review"
-    f = db(env, "SELECT status, source, value_amount::text, currency, original_text, quote, evidence_verified, flags FROM mda.extraction_fields WHERE upload_id = %s AND name = 'total'",
-           (str(uid),), actor=REV, tenant=TA)[1][0]
-    assert f == ("corrected", "reviewer", "12.0500", "GBP", "£12.50", "Total £12.50", False, ["ambiguous_amount"]), "what the model reported and its flags stay as recorded"
-    h = db(env, "SELECT field, action, old_value ->> 'amount', new_value ->> 'amount', reason, result_version, created_by FROM mda.field_reviews WHERE upload_id = %s", (str(uid),), actor=REV, tenant=TA)[1]
+    f = db(
+        env,
+        "SELECT status, source, value_amount::text, currency, original_text, quote, evidence_verified, flags FROM mda.extraction_fields WHERE upload_id = %s AND name = 'total'",
+        (str(uid),),
+        actor=REV,
+        tenant=TA,
+    )[1][0]
+    assert f == ("corrected", "reviewer", "12.0500", "GBP", "£12.50", "Total £12.50", False, ["ambiguous_amount"]), (
+        "what the model reported and its flags stay as recorded"
+    )
+    h = db(
+        env,
+        "SELECT field, action, old_value ->> 'amount', new_value ->> 'amount', reason, result_version, created_by FROM mda.field_reviews WHERE upload_id = %s",
+        (str(uid),),
+        actor=REV,
+        tenant=TA,
+    )[1]
     assert h == [("total", "correct", "12.5000", "12.05", "checked against the scan", 2, str(REV))]
-    assert db(env, "UPDATE mda.field_reviews SET reason = 'x'", actor=ADM, tenant=TA)[0] == "error" and db(env, "DELETE FROM mda.field_reviews", actor=ADM, tenant=TA)[0] == "error"
-    superuser(env, "UPDATE mda.field_reviews SET reason = 'rewritten'", match="")       # immutable even where grants do not apply
+    assert (
+        db(env, "UPDATE mda.field_reviews SET reason = 'x'", actor=ADM, tenant=TA)[0] == "error"
+        and db(env, "DELETE FROM mda.field_reviews", actor=ADM, tenant=TA)[0] == "error"
+    )
+    superuser(env, "UPDATE mda.field_reviews SET reason = 'rewritten'", match="")  # immutable even where grants do not apply
     superuser(env, "DELETE FROM mda.field_reviews", match="")
 
 
@@ -273,18 +360,28 @@ def test_a_stale_version_is_refused(env):
     uid = decided(env)
     assert review(env, uid, 1, [{"field": "total", "action": "correct", "amount": "1", "currency": "GBP"}]) == ("error", "40001")
     assert review(env, uid, 2, [{"field": "counterparty", "action": "confirm"}]) == ("rows", [(3,)])
-    assert review(env, uid, 2, [{"field": "total", "action": "correct", "amount": "1", "currency": "GBP"}]) == ("error", "40001"), "someone else reviewed in between"
+    assert review(env, uid, 2, [{"field": "total", "action": "correct", "amount": "1", "currency": "GBP"}]) == ("error", "40001"), (
+        "someone else reviewed in between"
+    )
 
 
-@pytest.mark.parametrize("changes,reason", [
-    ([{"field": "total", "action": "correct", "amount": "12.50"}], "ok reason"), ([{"field": "total", "action": "correct", "amount": "1e5", "currency": "GBP"}], "ok reason"),
-    ([{"field": "total", "action": "correct", "amount": "12.50", "currency": "gbp"}], "ok reason"), ([{"field": "document_date", "action": "correct", "date": "03/02/2026"}], "ok reason"),
-    ([{"field": "total", "action": "approve"}], "ok reason"), ([{"field": "send_to", "action": "correct", "text": "x"}], "ok reason"),
-    ([{"field": "total", "action": "confirm"}, {"field": "total", "action": "confirm"}], "ok reason"), ([], "ok reason"),
-    ([{"field": "total", "action": "confirm"}], ""), ([{"field": "total", "action": "confirm"}], "ok"),
-    ([{"field": "counterparty", "action": "correct", "text": "x\u0007y"}], "ok reason"),
-    ([{"field": "total", "action": "correct", "amount": "1", "currency": "GBP", "send": "x", "y": 1}], "ok reason"),
-])
+@pytest.mark.parametrize(
+    "changes,reason",
+    [
+        ([{"field": "total", "action": "correct", "amount": "12.50"}], "ok reason"),
+        ([{"field": "total", "action": "correct", "amount": "1e5", "currency": "GBP"}], "ok reason"),
+        ([{"field": "total", "action": "correct", "amount": "12.50", "currency": "gbp"}], "ok reason"),
+        ([{"field": "document_date", "action": "correct", "date": "03/02/2026"}], "ok reason"),
+        ([{"field": "total", "action": "approve"}], "ok reason"),
+        ([{"field": "send_to", "action": "correct", "text": "x"}], "ok reason"),
+        ([{"field": "total", "action": "confirm"}, {"field": "total", "action": "confirm"}], "ok reason"),
+        ([], "ok reason"),
+        ([{"field": "total", "action": "confirm"}], ""),
+        ([{"field": "total", "action": "confirm"}], "ok"),
+        ([{"field": "counterparty", "action": "correct", "text": "x\u0007y"}], "ok reason"),
+        ([{"field": "total", "action": "correct", "amount": "1", "currency": "GBP", "send": "x", "y": 1}], "ok reason"),
+    ],
+)
 def test_malformed_reviews_are_refused_whole(env, changes, reason):
     uid = decided(env)
     assert review(env, uid, 2, changes, reason=reason)[0] == "error"
@@ -293,7 +390,9 @@ def test_malformed_reviews_are_refused_whole(env, changes, reason):
 
 def test_confirming_needs_a_complete_value(env):
     uid = decided(env, fields=(("document_date", "needs_review"), ("counterparty", "verified")))
-    assert review(env, uid, 2, [{"field": "document_date", "action": "confirm"}]) == ("error", "22023"), "an ambiguous date with no reading cannot just be confirmed"
+    assert review(env, uid, 2, [{"field": "document_date", "action": "confirm"}]) == ("error", "22023"), (
+        "an ambiguous date with no reading cannot just be confirmed"
+    )
     assert review(env, uid, 2, [{"field": "document_date", "action": "correct", "date": "2026-02-03"}]) == ("rows", [(3,)])
 
 
@@ -329,9 +428,15 @@ def test_only_a_failed_extraction_is_retried_by_a_reviewer_or_admin(env):
 
 def test_attempts_are_immutable_and_raw_replies_are_for_admins_only(env):
     uid, cid = clean_upload(env), config(env)
-    aid = db(env, "INSERT INTO mda.extraction_attempts (tenant_id, upload_id, run, seq, config_id, outcome, http_status) VALUES (%s, %s, 1, 1, %s, 'ok', 200) RETURNING id",
-             (str(TA), str(uid), str(cid)), **W)[1][0][0]
-    assert db(env, "INSERT INTO mda.extraction_raw_replies (tenant_id, attempt_id, raw_reply) VALUES (%s, %s, '{\"doc_type\": \"other\"}')", (str(TA), str(aid)), **W) == ("rowcount", 1)
+    aid = db(
+        env,
+        "INSERT INTO mda.extraction_attempts (tenant_id, upload_id, run, seq, config_id, outcome, http_status) VALUES (%s, %s, 1, 1, %s, 'ok', 200) RETURNING id",
+        (str(TA), str(uid), str(cid)),
+        **W,
+    )[1][0][0]
+    assert db(
+        env, 'INSERT INTO mda.extraction_raw_replies (tenant_id, attempt_id, raw_reply) VALUES (%s, %s, \'{"doc_type": "other"}\')', (str(TA), str(aid)), **W
+    ) == ("rowcount", 1)
     assert db(env, "UPDATE mda.extraction_attempts SET outcome = 'auth'", **W)[0] == "error"
     assert db(env, "SELECT count(*) FROM mda.extraction_attempts", actor=RO, tenant=TA) == ("rows", [(1,)]), "every member sees what happened"
     assert db(env, "SELECT count(*) FROM mda.extraction_raw_replies", actor=REV, tenant=TA) == ("rows", [(0,)]), "a reviewer does not see raw replies"
@@ -339,9 +444,13 @@ def test_attempts_are_immutable_and_raw_replies_are_for_admins_only(env):
     assert db(env, "SELECT count(*) FROM mda.extraction_raw_replies", actor=B_ADM, tenant=TB) == ("rows", [(0,)])
 
 
-@pytest.mark.parametrize("table", ["extraction_results", "extraction_fields", "field_reviews", "extraction_attempts", "extraction_usage", "tenant_extraction_policy"])
+@pytest.mark.parametrize(
+    "table", ["extraction_results", "extraction_fields", "field_reviews", "extraction_attempts", "extraction_usage", "tenant_extraction_policy"]
+)
 def test_another_practice_sees_none_of_it(env, table):
-    cid = config(env); policy(env, [cid]); uid = decided(env)
+    cid = config(env)
+    policy(env, [cid])
+    uid = decided(env)
     review(env, uid, 2, [{"field": "total", "action": "correct", "amount": "1", "currency": "GBP"}])
     db(env, "SELECT mda.reserve_extraction_call(%s)", (str(uid),), **W)
     db(env, "INSERT INTO mda.extraction_attempts (tenant_id, upload_id, run, seq, outcome) VALUES (%s, %s, 1, 1, 'timeout')", (str(TA), str(uid)), **W)

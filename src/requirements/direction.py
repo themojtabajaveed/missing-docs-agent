@@ -13,6 +13,7 @@ The rule, in full (and nothing else):
 The caller decides which readings count. The product passes only values checked against the document or set by a person; the evaluation passes
 only values that passed the deterministic evidence check, which is what the product has before anyone reviews the document. An unchecked
 reading never changes a type."""
+
 from . import names
 
 DIRECTED = ("sales_invoice", "purchase_invoice", "purchase_receipt")
@@ -21,7 +22,8 @@ DIRECTIONS = ("outgoing", "incoming", "undetermined", "not_directed")
 
 def derive(doc_type: str | None, issuer: str | None, addressed_to: str | None, client_names) -> tuple[str | None, str]:
     """(the document type to use, the direction). issuer / addressed_to: the CHECKED readings, or None."""
-    if doc_type not in DIRECTED: return doc_type, "not_directed"
+    if doc_type not in DIRECTED:
+        return doc_type, "not_directed"
     by_client = bool(issuer) and names.matches(issuer, client_names)
     to_client = bool(addressed_to) and names.matches(addressed_to, client_names)
     if by_client and not to_client:

@@ -5,6 +5,7 @@ public page, the demo screen's rail and the favicon all draw those exact shapes 
 centred at 62% of the tile's height under one uniform scale); the symbol is decorative (aria-hidden, never focusable) and the product's name
 stays the text; no "DD" text mark remains anywhere the site serves, nor in the landing page's hero picture of the demo (a screenshot, so it is
 checked by its pixels); and the 16 and 32 px PNG favicons are the same shapes, redrawn here and compared. The display name is product.NAME and is never typed here."""
+
 import html
 import pathlib
 import re
@@ -24,18 +25,20 @@ import build_favicons
 # the founder's numbers, as given on 16 Oct 2026 (the PNG master's pixels)
 COLOUR, TILE = "#24466B", "#F6F4EF"
 PATH_A = "M277 256 H555 V363 H384 V661 H512 C580 661 639 606 639 536 V469 H746 V546 C746 668 646 768 512 768 H277 Z"
-RECT_B = (618, 746, 256, 384)                    # x 618..746, y 256..384
-BOUNDS = (277, 746, 256, 768)                    # x 277..746, y 256..768
-SYMBOL = (f'<path fill="{COLOUR}" d="{PATH_A}"/><rect fill="{COLOUR}" x="618" y="256" width="128" height="128"/>')
+RECT_B = (618, 746, 256, 384)  # x 618..746, y 256..384
+BOUNDS = (277, 746, 256, 768)  # x 277..746, y 256..768
+SYMBOL = f'<path fill="{COLOUR}" d="{PATH_A}"/><rect fill="{COLOUR}" x="618" y="256" width="128" height="128"/>'
 PUBLIC = ("/", "/trust", "/pilot", "/pilot/thanks", "/privacy", "/terms", "/cookies", "/refunds", "/accessibility", "/no-such-page")
 
 
 def site():
-    return TestClient(P.create_public_app(from_env({"MDA_PUBLIC_DEMO": "1", "DOCSDUE_PILOT_FORM": "off", "DOCSDUE_FORM_SECRET": "b" * 40})),
-                      raise_server_exceptions=False)
+    return TestClient(
+        P.create_public_app(from_env({"MDA_PUBLIC_DEMO": "1", "DOCSDUE_PILOT_FORM": "off", "DOCSDUE_FORM_SECRET": "b" * 40})), raise_server_exceptions=False
+    )
 
 
-def text(fragment: str) -> str: return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", fragment))).strip()
+def text(fragment: str) -> str:
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", fragment))).strip()
 
 
 def test_brand_py_holds_exactly_the_measured_numbers_and_the_doc_still_records_them():
@@ -48,15 +51,18 @@ def test_brand_py_holds_exactly_the_measured_numbers_and_the_doc_still_records_t
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     assert (min(xs), max(xs), min(ys), max(ys)) == BOUNDS, "path A spans exactly the symbol's bounds"
     doc = (ROOT / "docs/brand/LOGO.md").read_text()
-    for line in ("Colour: #24466B on a #F6F4EF background (background only for the favicon tile).", "Symbol bounds x 277..746, y 256..768.",
-                 f"Path A (the D body): {PATH_A}", "Rect B (the completing square, separate): x 618..746, y 256..384."):
+    for line in (
+        "Colour: #24466B on a #F6F4EF background (background only for the favicon tile).",
+        "Symbol bounds x 277..746, y 256..768.",
+        f"Path A (the D body): {PATH_A}",
+        "Rect B (the completing square, separate): x 618..746, y 256..384.",
+    ):
         assert line in doc, line
 
 
 def test_the_symbol_is_the_exact_shapes_in_one_colour_and_decorative():
     svg = brand.symbol_svg("brand-mark")
-    assert svg == (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="277 256 469 512" class="brand-mark" aria-hidden="true" focusable="false">'
-                   f"{SYMBOL}</svg>")
+    assert svg == (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="277 256 469 512" class="brand-mark" aria-hidden="true" focusable="false">{SYMBOL}</svg>')
     assert "currentColor" not in svg and "<text" not in svg and "<script" not in svg and "href" not in svg
 
 
@@ -77,9 +83,11 @@ def test_every_page_has_the_symbol_then_the_name_and_the_demo_tag_and_the_three_
     c = site()
     for path in PUBLIC:
         page = c.get(path).text
-        head = page[page.index('<a class="brand"'):page.index("</a>", page.index('<a class="brand"')) + 4]
-        assert head == (f'<a class="brand" href="/">{brand.symbol_svg("brand-mark")}<span class="brand-name">{html.escape(product.NAME)}</span> '
-                        '<span class="brand-tag">Demo</span></a>'), path
+        head = page[page.index('<a class="brand"') : page.index("</a>", page.index('<a class="brand"')) + 4]
+        assert head == (
+            f'<a class="brand" href="/">{brand.symbol_svg("brand-mark")}<span class="brand-name">{html.escape(product.NAME)}</span> '
+            '<span class="brand-tag">Demo</span></a>'
+        ), path
         assert text(head) == f"{product.NAME} Demo", "the link's text, and so its accessible name, is unchanged"
         assert pages.ICON_LINKS in page, path
     demo = c.get("/demo").text
@@ -101,6 +109,7 @@ def test_no_dd_text_mark_remains_anywhere_the_site_serves():
 
 def test_the_small_favicons_are_the_same_shapes_redrawn_and_served_as_png():
     from PIL import Image, ImageChops
+
     c = site()
     for size in (16, 32):
         path = ROOT / f"src/public/static/brand/favicon-{size}.png"
@@ -110,17 +119,22 @@ def test_the_small_favicons_are_the_same_shapes_redrawn_and_served_as_png():
         assert max(ImageChops.difference(got, want).getextrema()[i][1] for i in range(4)) <= 2, f"favicon-{size}.png is the drawing of src/brand.py"
         r = c.get(f"/static/brand/favicon-{size}.png")
         assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.content == path.read_bytes()
-        ink = [px for px in got.getdata() if px[3] == 255 and sum(abs(px[i] - int(COLOUR[1 + 2 * i:3 + 2 * i], 16)) for i in range(3)) < 6]
+        ink = [px for px in got.getdata() if px[3] == 255 and sum(abs(px[i] - int(COLOUR[1 + 2 * i : 3 + 2 * i], 16)) for i in range(3)) < 6]
         assert len(ink) >= size * size // 8, "the symbol is drawn in #24466B"
 
 
 def rail_symbol(path: pathlib.Path) -> tuple[int, tuple[int, int, int, int] | None]:
     """The #24466B pixels in the top of the rail of a 2x queue screenshot (scripts/capture_product_shots.py): how many, and their bounds."""
     from PIL import Image
-    im = Image.open(path).convert("RGB").crop((0, 0, 300, 140))                 # the rail's top, where its mark sits (CSS px x 0..150, y 0..70)
-    ink = [(i % im.width, i // im.width) for i, px in enumerate(im.get_flattened_data())
-           if sum(abs(a - b) for a, b in zip(px, (0x24, 0x46, 0x6B), strict=False)) < 24]   # WebP is lossy: near the colour, not exactly it
-    if not ink: return 0, None
+
+    im = Image.open(path).convert("RGB").crop((0, 0, 300, 140))  # the rail's top, where its mark sits (CSS px x 0..150, y 0..70)
+    ink = [
+        (i % im.width, i // im.width)
+        for i, px in enumerate(im.get_flattened_data())
+        if sum(abs(a - b) for a, b in zip(px, (0x24, 0x46, 0x6B), strict=False)) < 24
+    ]  # WebP is lossy: near the colour, not exactly it
+    if not ink:
+        return 0, None
     xs, ys = [x for x, _ in ink], [y for _, y in ink]
     return len(ink), (min(xs), min(ys), max(xs) + 1, max(ys) + 1)
 

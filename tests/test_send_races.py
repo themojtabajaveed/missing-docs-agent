@@ -4,6 +4,7 @@ A worker crashes before or after the provider took the message; the provider tim
 race for one intent; a document arrives, the contact address changes, the allowlist entry is revoked or sending is switched off between the
 request and the dispatch; webhooks arrive twice, out of order, forged, stale or tampered. In every case: at most one message reaches the provider,
 nothing stale is sent, and the recorded state says what is actually known."""
+
 import concurrent.futures as cf
 import time
 
@@ -18,7 +19,8 @@ from dispatch.worker import Worker
 from mdb import seed
 
 
-def W(env, on, **kw): return Worker(lambda: env.conn("mda_service"), env=on, sleep=lambda s: None, lease_seconds=1, unknown_delay_seconds=0, **kw)
+def W(env, on, **kw):
+    return Worker(lambda: env.conn("mda_service"), env=on, sleep=lambda s: None, lease_seconds=1, unknown_delay_seconds=0, **kw)
 
 
 def run(env, on, n=10, **kw):
@@ -26,29 +28,35 @@ def run(env, on, n=10, **kw):
     try:
         for _ in range(n):
             o = w.run_once()
-            if o is None: break
+            if o is None:
+                break
             out.append(o)
-    finally: w.close()
+    finally:
+        w.close()
     return out
 
 
-def state(api, iid): return api.get(f"/v1/tenants/{TA}/send-intents/{iid}", headers=H()).json()
+def state(api, iid):
+    return api.get(f"/v1/tenants/{TA}/send-intents/{iid}", headers=H()).json()
 
 
 @pytest.fixture
 def ready(env, world, on):
     api, jid, _c = world
-    allow(api); d = approved(api, jid)
-    r = intend(api, d); assert r.status_code == 201
+    allow(api)
+    d = approved(api, jid)
+    r = intend(api, d)
+    assert r.status_code == 201
     return api, jid, d, r.json()["id"]
 
 
 # ============================================================================================ crashes
 def test_a_crash_after_the_provider_accepted_never_sends_twice(env, ready, on, mail):
     api, _jid, _d, iid = ready
-    with pytest.raises(SystemExit): run(env, on, crash_after_send=True)
+    with pytest.raises(SystemExit):
+        run(env, on, crash_after_send=True)
     assert len(mail.messages) == 1 and state(api, iid)["state"] == "dispatching", "the provider has it; we never recorded the answer"
-    time.sleep(1.2)                                                               # the dead worker's lease runs out
+    time.sleep(1.2)  # the dead worker's lease runs out
     assert run(env, on) == ["reconciled_accepted"]
     st = state(api, iid)
     assert st["state"] == "accepted" and st["provider_message_id"] == mail.messages[0]["id"] and len(mail.messages) == 1
@@ -56,7 +64,8 @@ def test_a_crash_after_the_provider_accepted_never_sends_twice(env, ready, on, m
 
 def test_a_crash_before_the_provider_call_sends_exactly_once_later(env, ready, on, mail):
     api, _jid, _d, iid = ready
-    with pytest.raises(SystemExit): run(env, on, crash_before_send=True)
+    with pytest.raises(SystemExit):
+        run(env, on, crash_before_send=True)
     assert mail.messages == [] and state(api, iid)["state"] == "dispatching"
     time.sleep(1.2)
     assert run(env, on) == ["reconciled_not_sent", "accepted"]
@@ -101,13 +110,20 @@ def test_a_revoked_credential_fails_for_good_and_is_escalated(env, ready, on, ma
     st = state(api, iid)
     assert st["state"] == "failed" and st["reason"] == "permanent:credential_rejected" and mail.messages == []
     assert run(env, on) == [], "never retried"
-    ev = db(env, "SELECT action FROM mda.audit_events WHERE entity_id = %s AND action = 'send_intent.failed'", (iid,), actor=seed.user_id("alder", "admin"), tenant=TA)
+    ev = db(
+        env,
+        "SELECT action FROM mda.audit_events WHERE entity_id = %s AND action = 'send_intent.failed'",
+        (iid,),
+        actor=seed.user_id("alder", "admin"),
+        tenant=TA,
+    )
     assert ev[0] == "rows" and len(ev[1]) == 1, "escalated to staff"
 
 
 def test_two_dispatchers_racing_send_one_message(env, ready, on, mail):
     _api, _jid, _d, _iid = ready
-    with cf.ThreadPoolExecutor(4) as ex: outs = list(ex.map(lambda _: run(env, on), range(4)))
+    with cf.ThreadPoolExecutor(4) as ex:
+        outs = list(ex.map(lambda _: run(env, on), range(4)))
     flat = [o for x in outs for o in x]
     assert flat.count("accepted") == 1 and len(mail.messages) == 1, flat
 
@@ -123,7 +139,8 @@ def test_a_document_arriving_before_dispatch_cancels_the_send(env, ready, on, ma
 
 def test_a_contact_change_or_revoked_allowlist_entry_before_dispatch_cancels(env, world, on, mail):
     api, jid, _c = world
-    aid = allow(api); d = approved(api, jid)
+    aid = allow(api)
+    d = approved(api, jid)
     iid = intend(api, d).json()["id"]
     api.post(f"/v1/tenants/{TA}/send-allowlist/{aid}/revoke", headers=H("admin"))
     assert run(env, on) == ["cancelled"] and state(api, iid)["reason"] == "stale_before_dispatch:recipient_not_on_the_send_allowlist" and mail.messages == []
@@ -155,6 +172,7 @@ def test_webhooks_are_signed_deduplicated_and_only_move_forward(env, ready, on, 
 def test_the_send_intent_cannot_be_rewritten(env, ready, on):
     _api, _jid, _d, _iid = ready
     from test_extraction_db import superuser
+
     superuser(env, "UPDATE mda.send_intents SET recipient = 'thief@evil.example', version = version + 1", match="never changes")
     superuser(env, "DELETE FROM mda.send_intents", match="immutable|not allowed|forbid|read-only|cannot")
 
@@ -163,15 +181,28 @@ def test_the_database_holds_the_line_without_the_application(env, ready, on, mai
     """The guards live in the database: an unsigned event, a forged intent, a resend of an accepted message and a claim by a member all fail there."""
     _api, _jid, _d, _iid = ready
     from test_extraction_db import superuser
+
     rec = "SELECT mda.record_send_event('msg_x', 'evt_x', 'delivered', now(), %s)"
     assert db(env, rec, ("0" * 64,), role="mda_link") == ("error", "42501"), "an event whose signature nobody checked is refused"
-    ctl = db(env, "WITH v AS (SELECT set_config('app.webhook_verified', 'yes', true)) SELECT mda.record_send_event('msg_x', 'evt_x', 'delivered', now(), %s) FROM v", ("0" * 64,), role="mda_link", rollback=True)
+    ctl = db(
+        env,
+        "WITH v AS (SELECT set_config('app.webhook_verified', 'yes', true)) SELECT mda.record_send_event('msg_x', 'evt_x', 'delivered', now(), %s) FROM v",
+        ("0" * 64,),
+        role="mda_link",
+        rollback=True,
+    )
     assert ctl == ("rows", [("unknown_message",)]), ("control: the same call once the signature is checked", ctl)
     claim = "SELECT * FROM mda.claim_send_intent('me', 30)"
     assert db(env, claim, actor=seed.user_id("alder", "admin"), tenant=TA) == ("error", "42501"), "staff cannot claim"
-    assert db(env, claim, actor=seed.user_id("alder", "admin"), tenant=TA, as_service=True) == ("error", "42501"), "nor can the service connection acting for a person"
-    superuser(env, """INSERT INTO mda.send_intents (tenant_id, job_id, draft_id, decision_id, recipient, message_sha256, transport)
-                      SELECT tenant_id, job_id, draft_id, decision_id, 'thief@evil.example', message_sha256, 'fake' FROM mda.send_intents""", match="exactly an approved message")
+    assert db(env, claim, actor=seed.user_id("alder", "admin"), tenant=TA, as_service=True) == ("error", "42501"), (
+        "nor can the service connection acting for a person"
+    )
+    superuser(
+        env,
+        """INSERT INTO mda.send_intents (tenant_id, job_id, draft_id, decision_id, recipient, message_sha256, transport)
+                      SELECT tenant_id, job_id, draft_id, decision_id, 'thief@evil.example', message_sha256, 'fake' FROM mda.send_intents""",
+        match="exactly an approved message",
+    )
     assert run(env, on) == ["accepted"]
     superuser(env, "UPDATE mda.send_intents SET state = 'queued', version = version + 1", match="not allowed")
     superuser(env, "UPDATE mda.send_intents SET provider_message_id = 'msg_other', version = version + 1", match="is final")

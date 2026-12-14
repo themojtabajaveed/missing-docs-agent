@@ -1,13 +1,30 @@
 """Prompt v4.3 and how a document is framed for a model. The document is DATA between fixed markers; marker look-alikes inside it are defused,
 so a document cannot close its own frame and speak as the system. The model reports what it sees, verbatim; it interprets nothing."""
+
 import hashlib
 import re
 
 PROMPT_VERSION = "v4.3"
 SCHEMA_VERSION = 4
-DOC_TYPES = ["bank_statement", "sales_invoice", "purchase_invoice", "purchase_receipt", "credit_note", "p60", "p45", "dividend_voucher",
-             "interest_certificate", "cis_statement", "loan_agreement", "loan_statement", "payroll_summary", "stock_valuation", "income_summary",
-             "prior_accounts", "other"]
+DOC_TYPES = [
+    "bank_statement",
+    "sales_invoice",
+    "purchase_invoice",
+    "purchase_receipt",
+    "credit_note",
+    "p60",
+    "p45",
+    "dividend_voucher",
+    "interest_certificate",
+    "cis_statement",
+    "loan_agreement",
+    "loan_statement",
+    "payroll_summary",
+    "stock_valuation",
+    "income_summary",
+    "prior_accounts",
+    "other",
+]
 FIELDS = ("document_date", "total", "counterparty", "issuer", "addressed_to", "period_start", "period_end")
 BEGIN, END = "<<<BEGIN UNTRUSTED DOCUMENT>>>", "<<<END UNTRUSTED DOCUMENT>>>"
 
@@ -46,6 +63,7 @@ def defuse(text: str) -> str:
 
 def frame(pages: list[str] | None) -> str:
     """The user message: page-tagged text of the document between the markers, or (for a picture or a scan) a note that the file is attached."""
-    if pages is None: return f"{BEGIN}\n(the document is the attached file)\n{END}"
+    if pages is None:
+        return f"{BEGIN}\n(the document is the attached file)\n{END}"
     body = "\n".join(f"=== Page {i} ===\n{defuse(p)}" for i, p in enumerate(pages, start=1))
     return f"{BEGIN}\n{body}\n{END}"

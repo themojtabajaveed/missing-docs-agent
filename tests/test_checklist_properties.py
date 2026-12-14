@@ -9,6 +9,7 @@ person thought of. Run: make test-checklist-properties.
   5. Unknown stays unclear: an unanswered question or an unaccepted period shape never yields complete.
   6. A rule change: decisions and links recorded on another definition of an item count for nothing.
   7. Order of documents, links and decisions in the input does not matter; the same input gives the same output."""
+
 import copy
 import dataclasses
 import datetime as dt
@@ -32,7 +33,8 @@ STATUS = ["verified", "verified", "verified", "needs_review", "absent", "confirm
 
 
 def quarter(y, m):
-    s = D(y, m, 1); return Range(s, P.month_end(P.add_months(s, 2)))
+    s = D(y, m, 1)
+    return Range(s, P.month_end(P.add_months(s, 2)))
 
 
 @st.composite
@@ -54,14 +56,18 @@ def a_doc(draw, i, period):
             a, b = draw(a_date(period)), draw(a_date(period))
             fields["period_start"] = E.Field(draw(st.sampled_from(STATUS)), date=min(a, b) if draw(st.booleans()) else a)
             fields["period_end"] = E.Field(draw(st.sampled_from(STATUS)), date=max(a, b))
-            if fields["period_start"].status == "absent": fields["period_start"] = E.Field("absent")
-            if fields["period_end"].status == "absent": fields["period_end"] = E.Field("absent")
+            if fields["period_start"].status == "absent":
+                fields["period_start"] = E.Field("absent")
+            if fields["period_end"].status == "absent":
+                fields["period_end"] = E.Field("absent")
         else:
-            d = draw(a_date(period)); alt = (draw(a_date(period)),) if draw(st.integers(0, 5)) == 0 else ()
+            d = draw(a_date(period))
+            alt = (draw(a_date(period)),) if draw(st.integers(0, 5)) == 0 else ()
             stt = draw(st.sampled_from(STATUS))
             fields["document_date"] = E.Field("absent") if stt == "absent" else E.Field(stt, date=d, alternatives=alt)
-    return E.Document(f"d{i:03d}", f"file_{i}.pdf", upload, state, kind if state in E.READ_EXTRACTION else None, fields,
-                      draw(st.sampled_from([True, False, None])), None)
+    return E.Document(
+        f"d{i:03d}", f"file_{i}.pdf", upload, state, kind if state in E.READ_EXTRACTION else None, fields, draw(st.sampled_from([True, False, None])), None
+    )
 
 
 def unit_keys(t, facts):
@@ -69,7 +75,8 @@ def unit_keys(t, facts):
     for it in t.items:
         if it["kind"] == "coverage" and isinstance(facts.get("bank_accounts"), list) and facts["bank_accounts"]:
             out += [(f"{it['key']}@{E.slug(a)}", it["key"]) for a in facts["bank_accounts"]]
-        else: out.append((it["key"], it["key"]))
+        else:
+            out.append((it["key"], it["key"]))
     return out
 
 
@@ -77,16 +84,21 @@ def unit_keys(t, facts):
 def a_job(draw, t=VAT):
     period = quarter(draw(st.integers(2023, 2027)), draw(st.integers(1, 12)))
     facts = {}
-    if draw(st.integers(0, 4)): facts["bank_accounts"] = draw(st.sampled_from([["Main current account"], ["Current", "Savings"]]))
-    if draw(st.integers(0, 4)): facts["issued_credit_notes"] = draw(st.booleans())
-    if draw(st.integers(0, 4)): facts["vat_scheme"] = draw(st.sampled_from(["standard", "flat_rate", "retail", "cash_accounting"]))
+    if draw(st.integers(0, 4)):
+        facts["bank_accounts"] = draw(st.sampled_from([["Main current account"], ["Current", "Savings"]]))
+    if draw(st.integers(0, 4)):
+        facts["issued_credit_notes"] = draw(st.booleans())
+    if draw(st.integers(0, 4)):
+        facts["vat_scheme"] = draw(st.sampled_from(["standard", "flat_rate", "retail", "cash_accounting"]))
     docs = tuple(draw(a_doc(i, period)) for i in range(draw(st.integers(0, 14))))
     keys = unit_keys(t, facts)
     links, decs, seq = [], [], 0
     for _ in range(draw(st.integers(0, 8))):
-        if not docs: break
+        if not docs:
+            break
         seq += 1
-        uk, ik = draw(st.sampled_from(keys)); d = draw(st.sampled_from(docs))
+        uk, ik = draw(st.sampled_from(keys))
+        d = draw(st.sampled_from(docs))
         sha = t.item_sha(ik) if draw(st.integers(0, 6)) else "f" * 64
         links.append(E.Link(uk, d.id, draw(st.sampled_from(["accept", "accept", "reject"])), sha, "r", "u", seq))
     for _ in range(draw(st.integers(0, 4))):
@@ -107,7 +119,10 @@ def passes_every_check_independently(d, it, job):
     assert it["party"] == "addressed_to" and it["dated"] in ("in_period", "coverage"), "issuer / unverifiable / not_checked are a person's call"
     a = d.fields["addressed_to"]
     assert a.status in OK and names.matches(a.text, job.client_names)
-    def reads(f): return [f.date] if f.status in ("confirmed", "corrected") else [f.date, *f.alternatives]
+
+    def reads(f):
+        return [f.date] if f.status in ("confirmed", "corrected") else [f.date, *f.alternatives]
+
     if it["dated"] == "in_period":
         f = d.fields["document_date"]
         assert f.status in OK and f.date is not None and all(p.start <= x <= p.end for x in reads(f))
@@ -118,7 +133,8 @@ def passes_every_check_independently(d, it, job):
 
 def current_links(t, job):
     latest = {}
-    for link in sorted(job.links, key=lambda link: link.seq): latest[(link.item, link.document)] = link
+    for link in sorted(job.links, key=lambda link: link.seq):
+        latest[(link.item, link.document)] = link
     return latest
 
 
@@ -143,42 +159,86 @@ def test_only_good_evidence_completes_anything(job):
                 passes_every_check_independently(d, tit, job)
         if it["state"] == "complete":
             assert it["evidence"], it
-            if not job.auto_accept: assert all(e["by"] == "person" for e in it["evidence"])
+            if not job.auto_accept:
+                assert all(e["by"] == "person" for e in it["evidence"])
 
 
 # ---------------------------------------------------------------- 2
 def bad_docs(job, base_id=900):
     p = job.period
-    out = [E.Document(f"z{base_id}", "dup.pdf", "duplicate", None, None, {}, None, "d000"),
-           E.Document(f"z{base_id+1}", "refused.pdf", "rejected", None, None, {}, None, None),
-           E.Document(f"z{base_id+2}", "unread.pdf", "clean", "pending"),
-           E.Document(f"z{base_id+3}", "quarantined.pdf", "quarantined", None)]
+    out = [
+        E.Document(f"z{base_id}", "dup.pdf", "duplicate", None, None, {}, None, "d000"),
+        E.Document(f"z{base_id + 1}", "refused.pdf", "rejected", None, None, {}, None, None),
+        E.Document(f"z{base_id + 2}", "unread.pdf", "clean", "pending"),
+        E.Document(f"z{base_id + 3}", "quarantined.pdf", "quarantined", None),
+    ]
     for k in ("purchase_invoice", "sales_invoice", "credit_note"):
-        out.append(E.Document(f"z{base_id+4}{k[0]}", "old.pdf", "clean", "extracted", k,
-                              {"addressed_to": E.Field("verified", text=CLIENT), "document_date": E.Field("verified", date=p.start - dt.timedelta(days=1))}))
-        out.append(E.Document(f"z{base_id+5}{k[0]}", "other.pdf", "clean", "extracted", k,
-                              {"addressed_to": E.Field("verified", text="Ridgeway Plumbing Ltd"), "document_date": E.Field("verified", date=p.start)}))
-    out.append(E.Document(f"z{base_id+6}", "oldstmt.pdf", "clean", "extracted", "bank_statement",
-                          {"addressed_to": E.Field("verified", text=CLIENT), "period_start": E.Field("verified", date=p.start - dt.timedelta(days=40)),
-                           "period_end": E.Field("verified", date=p.start - dt.timedelta(days=1))}))
-    out.append(E.Document(f"z{base_id+7}", "otherstmt.pdf", "clean", "extracted", "bank_statement",
-                          {"addressed_to": E.Field("verified", text="Ridgeway Plumbing Ltd"), "period_start": E.Field("verified", date=p.start),
-                           "period_end": E.Field("verified", date=p.end)}))
+        out.append(
+            E.Document(
+                f"z{base_id + 4}{k[0]}",
+                "old.pdf",
+                "clean",
+                "extracted",
+                k,
+                {"addressed_to": E.Field("verified", text=CLIENT), "document_date": E.Field("verified", date=p.start - dt.timedelta(days=1))},
+            )
+        )
+        out.append(
+            E.Document(
+                f"z{base_id + 5}{k[0]}",
+                "other.pdf",
+                "clean",
+                "extracted",
+                k,
+                {"addressed_to": E.Field("verified", text="Ridgeway Plumbing Ltd"), "document_date": E.Field("verified", date=p.start)},
+            )
+        )
+    out.append(
+        E.Document(
+            f"z{base_id + 6}",
+            "oldstmt.pdf",
+            "clean",
+            "extracted",
+            "bank_statement",
+            {
+                "addressed_to": E.Field("verified", text=CLIENT),
+                "period_start": E.Field("verified", date=p.start - dt.timedelta(days=40)),
+                "period_end": E.Field("verified", date=p.start - dt.timedelta(days=1)),
+            },
+        )
+    )
+    out.append(
+        E.Document(
+            f"z{base_id + 7}",
+            "otherstmt.pdf",
+            "clean",
+            "extracted",
+            "bank_statement",
+            {
+                "addressed_to": E.Field("verified", text="Ridgeway Plumbing Ltd"),
+                "period_start": E.Field("verified", date=p.start),
+                "period_end": E.Field("verified", date=p.end),
+            },
+        )
+    )
     return out
 
 
 def with_sets_confirmed(job):
     """The hardest case for rule 2: every set already confirmed by a practitioner, so one wrongly accepted document would complete it."""
     seq = max([0, *(link.seq for link in job.links), *(d.seq for d in job.decisions)])
-    extra = tuple(E.Decision(i["key"], "confirm_set_complete", VAT.item_sha(i["key"]), "confirmed", "u", seq + n + 1)
-                  for n, i in enumerate(x for x in VAT.items if x["kind"] == "collection"))
+    extra = tuple(
+        E.Decision(i["key"], "confirm_set_complete", VAT.item_sha(i["key"]), "confirmed", "u", seq + n + 1)
+        for n, i in enumerate(x for x in VAT.items if x["kind"] == "collection")
+    )
     return dataclasses.replace(job, decisions=job.decisions + extra)
 
 
 @SET
 @given(a_job(), st.data(), st.booleans())
 def test_adding_a_bad_document_never_changes_completeness(job, data, confirmed):
-    if confirmed: job = with_sets_confirmed(job)
+    if confirmed:
+        job = with_sets_confirmed(job)
     before = {i["key"]: i["state"] for i in E.evaluate(VAT, job)["items"]}
     extra = data.draw(st.lists(st.sampled_from(bad_docs(job)), min_size=1, max_size=4, unique_by=lambda d: d.id))
     after = {i["key"]: i["state"] for i in E.evaluate(VAT, dataclasses.replace(job, documents=job.documents + tuple(extra)))["items"]}
@@ -193,17 +253,21 @@ def test_coverage_arithmetic_is_exact(job):
     r = E.evaluate(VAT, job)
     days = (job.period.end - job.period.start).days + 1
     for it in r["items"]:
-        if it["kind"] != "coverage" or it["state"] in ("not_applicable", "waived"): continue
+        if it["kind"] != "coverage" or it["state"] in ("not_applicable", "waived"):
+            continue
         gaps = [Range(D.fromisoformat(g["start"]), D.fromisoformat(g["end"])) for g in it["gaps"]]
         cov = [Range(D.fromisoformat(e["coverage"]["start"]), D.fromisoformat(e["coverage"]["end"])) for e in it["evidence"] if e["coverage"]]
-        gap_days = set(); cov_days = set()
+        gap_days = set()
+        cov_days = set()
         for g in gaps:
             assert job.period.start <= g.start <= g.end <= job.period.end
             gap_days |= {g.start + dt.timedelta(n) for n in range(g.days)}
-        for c in cov: cov_days |= {c.start + dt.timedelta(n) for n in range(c.days)}
+        for c in cov:
+            cov_days |= {c.start + dt.timedelta(n) for n in range(c.days)}
         assert sum(g.days for g in gaps) == len(gap_days), "gaps overlap"
         assert not (gap_days & cov_days) and len(gap_days | cov_days) == days
-        if it["state"] == "complete": assert not gaps
+        if it["state"] == "complete":
+            assert not gaps
 
 
 # ---------------------------------------------------------------- 5
@@ -212,11 +276,13 @@ def test_coverage_arithmetic_is_exact(job):
 def test_unknown_stays_unclear(job, shift):
     r = E.evaluate(VAT, job)
     for it in r["items"]:
-        if it["question"]: assert it["state"] == "unclear"
-    if shift:   # move the end date: a VAT quarter is no longer three whole months
+        if it["question"]:
+            assert it["state"] == "unclear"
+    if shift:  # move the end date: a VAT quarter is no longer three whole months
         odd = dataclasses.replace(job, period=Range(job.period.start, job.period.end + dt.timedelta(days=shift)))
         r2 = E.evaluate(VAT, odd)
-        if not r2["period"]["shape_accepted"]: assert all(i["state"] != "complete" for i in r2["items"])
+        if not r2["period"]["shape_accepted"]:
+            assert all(i["state"] != "complete" for i in r2["items"])
 
 
 # ---------------------------------------------------------------- 6
@@ -228,7 +294,9 @@ def test_a_changed_item_ignores_what_was_decided_on_its_old_definition(job, data
     next(i for i in d["items"] if i["key"] == k)["label"] += " (revised)"
     v2 = T.from_dict(d)
     r2 = {i["key"]: i for i in E.evaluate(v2, job)["items"]}
-    stripped = dataclasses.replace(job, links=tuple(link for link in job.links if link.item.split("@")[0] != k), decisions=tuple(x for x in job.decisions if x.item.split("@")[0] != k))
+    stripped = dataclasses.replace(
+        job, links=tuple(link for link in job.links if link.item.split("@")[0] != k), decisions=tuple(x for x in job.decisions if x.item.split("@")[0] != k)
+    )
     r3 = {i["key"]: i for i in E.evaluate(v2, stripped)["items"]}
     for key in r2:
         if r2[key]["item"] == k:
@@ -241,7 +309,9 @@ def test_a_changed_item_ignores_what_was_decided_on_its_old_definition(job, data
 def test_input_order_does_not_matter_and_the_same_input_gives_the_same_output(job, rnd):
     a = E.evaluate(VAT, job)
     docs, links, decs = list(job.documents), list(job.links), list(job.decisions)
-    rnd.shuffle(docs); rnd.shuffle(links); rnd.shuffle(decs)
+    rnd.shuffle(docs)
+    rnd.shuffle(links)
+    rnd.shuffle(decs)
     b = E.evaluate(VAT, dataclasses.replace(job, documents=tuple(docs), links=tuple(links), decisions=tuple(decs)))
     assert a == b == E.evaluate(VAT, job)
 
