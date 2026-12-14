@@ -354,7 +354,7 @@ def test_service_role_paths(env):
              ("write", "UPDATE mda.memberships SET revoked_at = now() WHERE tenant_id = %s AND revoked_at IS NULL", (str(TB),))]
     ctls = [control_db(env, q, params, "service, context B", **in_b) for _, q, params in cross]       # the same statement is fine for the service when the context IS tenant B
     before = snapshot(env)
-    for (op, q, params), ctl in zip(cross, ctls):
+    for (op, q, params), ctl in zip(cross, ctls, strict=False):
         res = svc(q, params)
         record("service", op, "db", "context A: " + q[:60], is_denied(res), res, ctl)
     # no tenant in the context: no tenant data at all

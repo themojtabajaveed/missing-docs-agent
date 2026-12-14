@@ -32,7 +32,7 @@ def outline(path: str = brand.D_BODY, steps: int = 400) -> list[tuple[float, flo
             p0, p1, p2, p3 = (x, y), (n[0], n[1]), (n[2], n[3]), (n[4], n[5])
             for i in range(1, steps + 1):
                 t = i / steps
-                pts.append(tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3)))
+                pts.append(tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3, strict=False)))
             x, y = p3
     return pts
 

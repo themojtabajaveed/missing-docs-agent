@@ -98,7 +98,7 @@ class Gen:
         if sch < 0.85: facts["vat_scheme"] = "standard" if sch < 0.7 else "flat_rate"
         # ---- bank statements, per account
         units = [f"bank_statements@{slug(a)}" for a in accounts] if "bank_accounts" in facts else ["bank_statements"]
-        for u, acct in zip(units, accounts):
+        for u, acct in zip(units, accounts, strict=False):
             pattern = r.choice(["full_one", "full_monthly", "missing_month", "day_gap", "none", "overlap", "out_only", "wrong_client_only"])
             ranges, valid = [], True
             months = [P.Range(P.add_months(p.start, k), P.month_end(P.add_months(p.start, k))) for k in range(3)]

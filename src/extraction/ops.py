@@ -67,7 +67,7 @@ def list_configs(svc_conn) -> list[dict]:
         cur.execute("""SELECT id, provider, model_id, key_env, prompt_version, schema_version, purpose, status, eval_run_id, test_endpoint, approved_by, created_at, retired_at
                        FROM mda.model_configs ORDER BY created_at""")
         cols = [d.name for d in cur.description]
-        return [dict(zip(cols, r)) for r in cur.fetchall()]
+        return [dict(zip(cols, r, strict=False)) for r in cur.fetchall()]
 
 
 def retire_config(svc_conn, config_id: uuid.UUID) -> dict:

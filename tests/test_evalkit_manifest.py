@@ -100,7 +100,7 @@ def test_generator_reproduces_labels_text_and_pdf_bytes(ms, tmp_path):
     for key, name in (("dev", "dev_v1"), ("heldout", "heldout_v1")):
         fresh = G.build_split(key, tmp_path); old = ms[name]
         assert len(fresh["docs"]) == len(old["docs"])
-        for a, b in zip(fresh["docs"], old["docs"]):
+        for a, b in zip(fresh["docs"], old["docs"], strict=False):
             assert {k: a.get(k) for k in ("id", "path", "category", "expected_outcome", "labels", "flags", "review", "unsupported_reason", "counterparty_printed")} == \
                    {k: b.get(k) for k in ("id", "path", "category", "expected_outcome", "labels", "flags", "review", "unsupported_reason", "counterparty_printed")}
             if a["format"] in ("txt", "pdf", "docx"): assert a["sha256"] == b["sha256"], a["path"]

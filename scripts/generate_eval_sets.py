@@ -292,7 +292,7 @@ def build_split(key, base):
     if out.exists(): shutil.rmtree(out)
     out.mkdir(parents=True)
     docs, n = [], 0
-    for cat, q in zip(CATS, cfg["quotas"]):
+    for cat, q in zip(CATS, cfg["quotas"], strict=False):
         for i in range(q):
             n += 1
             ext, data, rec = s.make(cat, i)

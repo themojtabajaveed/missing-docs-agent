@@ -66,7 +66,7 @@ def res(env, uid):
 def fields(env, uid):
     rows = db(env, "SELECT name, status, original_text, page, quote, value_date, value_amount, currency, value_text, evidence_verified, flags FROM mda.extraction_fields "
                    "WHERE upload_id = %s", (uid,), actor=REV, tenant=TA)[1]
-    return {r[0]: dict(zip(("status", "text", "page", "quote", "date", "amount", "currency", "value_text", "verified", "flags"), r[1:])) for r in rows}
+    return {r[0]: dict(zip(("status", "text", "page", "quote", "date", "amount", "currency", "value_text", "verified", "flags"), r[1:], strict=False)) for r in rows}
 
 
 def attempts(env, uid):

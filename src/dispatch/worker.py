@@ -122,11 +122,11 @@ class Worker:
     def _still_usable(self, cur, tid, job, draft_id, dec_id, to, sha) -> list[str]:
         cur.execute("SELECT 1 FROM mda.job_checklists WHERE tenant_id = %s AND job_id = %s FOR UPDATE", (str(tid), str(job)))
         cur.execute("SELECT id, version, recipient, subject, body, checklist_version, created_by FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(draft_id)))
-        d = dict(zip(("id", "version", "recipient", "subject", "body", "checklist_version", "created_by"), cur.fetchone()))
+        d = dict(zip(("id", "version", "recipient", "subject", "body", "checklist_version", "created_by"), cur.fetchone(), strict=False))
         cur.execute("SELECT max(version) FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s", (str(tid), str(job)))
         latest = cur.fetchone()[0]
         cur.execute("SELECT action, message_sha256, recipient, checklist_version, created_by, created_at FROM mda.draft_decisions WHERE tenant_id = %s AND id = %s", (str(tid), str(dec_id)))
-        dec = dict(zip(("action", "message_sha256", "recipient", "checklist_version", "created_by", "created_at"), cur.fetchone()))
+        dec = dict(zip(("action", "message_sha256", "recipient", "checklist_version", "created_by", "created_at"), cur.fetchone(), strict=False))
         cur.execute("SELECT c.contact_email FROM mda.jobs j JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s AND j.id = %s", (str(tid), str(job)))
         email = cur.fetchone()[0]
         cur.execute("SELECT role FROM mda.memberships WHERE tenant_id = %s AND user_id = %s AND revoked_at IS NULL", (str(tid), str(dec["created_by"])))

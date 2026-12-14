@@ -145,7 +145,7 @@ def score(m, rows, tau=DEFAULT_TAU, prices=None):
         c = field_counts[f]
         truth_null = sum(1 for d in docs if d["expected_outcome"] == "extract" and d["labels"][f] is None)
         fields[f] = dict(counts=c, n_truth_null=truth_null, n_truth_value=n_ext - truth_null, **acc(c),
-                         hallucination_rate_conditional=rate(c["hallucinated"], sum(1 for r, d in zip(per, docs) if d["expected_outcome"] == "extract" and r["status"] == "processed" and d["labels"][f] is None)))
+                         hallucination_rate_conditional=rate(c["hallucinated"], sum(1 for r, d in zip(per, docs, strict=False) if d["expected_outcome"] == "extract" and r["status"] == "processed" and d["labels"][f] is None)))
     fields["counterparty_as_printed"] = dict(counts=printed_counts, **acc(printed_counts),
                                              note="truth = the string actually printed in the file where it differs from the label (OCR-damaged supplier names); secondary view, the label-based row is primary")
     allok = sum(r.get("all_fields_correct", False) for r in ext)

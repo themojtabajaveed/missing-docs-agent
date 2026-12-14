@@ -81,7 +81,7 @@ def err(status, code, **headers): return HTTPException(status, detail={"error": 
 
 def rows(cur) -> list[dict]:
     names = [d.name for d in cur.description]
-    return [dict(zip(names, r)) for r in cur.fetchall()]
+    return [dict(zip(names, r, strict=False)) for r in cur.fetchall()]
 
 
 def one(cur) -> dict | None:
@@ -1121,7 +1121,7 @@ def create_app(settings: Settings, verifier: TokenVerifier, db: Database, store:
             FROM mda.jobs j WHERE j.tenant_id = %s AND j.id = %s""", (t, str(doc) if doc else None, t, j, t, str(did) if did else None, t, str(did) if did else None,
                                                                     t, str(did) if did else None, t, str(did) if did else None, t, j))
         names = ("job_created", "document", "latest_upload", "draft_created", "approved", "first_opened", "last_report")
-        return {**dict(zip(names, cur.fetchone())), "last_activity": last}
+        return {**dict(zip(names, cur.fetchone(), strict=False)), "last_activity": last}
 
     QUEUE_MAX = 500                   # the most recent jobs by period end; the response says when there are more
 

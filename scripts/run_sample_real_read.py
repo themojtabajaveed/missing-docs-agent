@@ -286,7 +286,7 @@ def build(out: pathlib.Path, mode: str, caps: tuple, key: str, fake_url: str | N
 
     readable = [f for f in result["files"] if f.accepted and not f.duplicate_of and f.pages is not None]
     assert len(readable) == len(per_doc), "one reading per readable document"
-    for f, d in zip(readable, per_doc): d["file"] = f.filename
+    for f, d in zip(readable, per_doc, strict=False): d["file"] = f.filename
     row = demo.queue_row(result)
     banner = f'<p class="demo-banner sr-banner" role="note" data-banner>{report.e(report.BANNER)}</p>'
     html = report.build(result)
@@ -342,7 +342,7 @@ def main(argv=None) -> int:
             print(f"REFUSED: {KEY_ENV} is not set, so nothing was sent to any provider and nothing was written. Set it in this shell for the one run "
                   "(never in a file in the repository) and run again.", file=sys.stderr)
             return 2
-        if any(c > d for c, d in zip(caps, (MAX_CALLS, MAX_INPUT_TOKENS, MAX_OUTPUT_TOKENS))):
+        if any(c > d for c, d in zip(caps, (MAX_CALLS, MAX_INPUT_TOKENS, MAX_OUTPUT_TOKENS), strict=False)):
             print(f"REFUSED: in real mode the caps can be lowered, never raised above {MAX_CALLS} calls, {MAX_INPUT_TOKENS} input tokens and "
                   f"{MAX_OUTPUT_TOKENS} output tokens. Nothing was sent.", file=sys.stderr)
             return 2

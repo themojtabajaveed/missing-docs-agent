@@ -222,7 +222,7 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
         for cname, ref in seed.CLIENTS:                                            # the seed tags names with the practice ("[alder]"); the dense demo does not
             ok(api.patch(f"/v1/tenants/{T}/clients/{seed.client_id('alder', ref)}", headers=H(), json={"name": cname}), 200)
     bq = vat_quarter(1) if dense else None                                         # --dense: dated like the rest of the dense practice (see DENSE)
-    for (cname, ref), plan in zip(seed.CLIENTS, ("gaps", "nearly", "pending")):
+    for (cname, ref), plan in zip(seed.CLIENTS, ("gaps", "nearly", "pending"), strict=False):
         cid = seed.client_id("alder", ref)
         short = cname
         title = f"VAT {bq['name']} - {short}" if bq else f"VAT Q1 2026 - {short}"

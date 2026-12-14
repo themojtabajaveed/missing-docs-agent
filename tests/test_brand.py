@@ -119,7 +119,7 @@ def rail_symbol(path: pathlib.Path) -> tuple[int, tuple[int, int, int, int] | No
     from PIL import Image
     im = Image.open(path).convert("RGB").crop((0, 0, 300, 140))                 # the rail's top, where its mark sits (CSS px x 0..150, y 0..70)
     ink = [(i % im.width, i // im.width) for i, px in enumerate(im.get_flattened_data())
-           if sum(abs(a - b) for a, b in zip(px, (0x24, 0x46, 0x6B))) < 24]   # WebP is lossy: near the colour, not exactly it
+           if sum(abs(a - b) for a, b in zip(px, (0x24, 0x46, 0x6B), strict=False)) < 24]   # WebP is lossy: near the colour, not exactly it
     if not ink: return 0, None
     xs, ys = [x for x, _ in ink], [y for _, y in ink]
     return len(ink), (min(xs), min(ys), max(xs) + 1, max(ys) + 1)

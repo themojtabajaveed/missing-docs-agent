@@ -274,7 +274,7 @@ def _run_mutation(m):
     d = m2._copy_tree()
     try:
         f = d / m["file"]; text = f.read_text()
-        for o, n in zip(m["old"], m["new"]):
+        for o, n in zip(m["old"], m["new"], strict=False):
             if o not in text: return {"name": m["name"], "applied": False, "detected": False, "note": "mutation pattern not found: the negative check itself is stale", "failing": []}
             text = text.replace(o, n)
         f.write_text(text)
