@@ -22,8 +22,7 @@ import time
 
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(1, str(ROOT / "tests")); sys.path.insert(2, str(ROOT / "scripts"))
 import product
 
 EVID = ROOT / "artifacts" / "milestones" / "M10"

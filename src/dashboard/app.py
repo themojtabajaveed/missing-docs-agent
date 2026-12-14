@@ -6,8 +6,8 @@ import sys
 
 import streamlit as st
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-for sub in ("", "chase", "checklist", "extract"): sys.path.insert(0, str(ROOT / "src" / sub))
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[2]) / "src")); sys.path.insert(0, str(ROOT / "src" / "chase")); sys.path.insert(0, str(ROOT / "src" / "checklist"))
+sys.path.insert(0, str(ROOT / "src" / "extract"))
 import chase
 import pipeline
 import product

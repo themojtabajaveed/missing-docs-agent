@@ -16,8 +16,7 @@ import pathlib
 import random
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src"))
 from requirements import periods as P
 from requirements.engine import slug
 

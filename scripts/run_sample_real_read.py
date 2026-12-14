@@ -36,8 +36,7 @@ import pathlib
 import sys
 import types
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(1, str(ROOT / "tests")); sys.path.insert(2, str(ROOT / "scripts"))
 import fake_provider  # the existing stand-in provider, loopback only
 import httpx
 import run_sample_demonstration as demo  # its pack, output helpers and text formats, unchanged

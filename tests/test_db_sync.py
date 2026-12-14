@@ -2,7 +2,11 @@ import json
 import pathlib
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src")); import db_sync; import pipeline
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src"))
+import db_sync
+import pipeline
+
+
 class R:
     def __init__(s, b=None): s._b = b
     def raise_for_status(s): pass

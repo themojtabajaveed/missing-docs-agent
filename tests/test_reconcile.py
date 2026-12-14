@@ -2,7 +2,10 @@ import json
 import pathlib
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src" / "reconcile")); import reconcile
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src" / "reconcile"))
+import reconcile
+
+
 def run(case):
     d = ROOT / "data" / "recon_cases" / case
     return reconcile.reconcile(json.loads((d / "invoices.json").read_text()), reconcile.read_bank([d / "bank_2026-Q1.csv"])), json.loads((d / "expected.json").read_text())

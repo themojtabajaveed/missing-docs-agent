@@ -5,8 +5,7 @@ import pathlib
 import sys
 import zipfile
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src"))
 import providers
 from PIL import Image, ImageDraw
 from reportlab.lib import pdfencrypt

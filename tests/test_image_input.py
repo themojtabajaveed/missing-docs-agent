@@ -3,7 +3,7 @@ import os
 import pathlib
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src" / "extract"))
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src" / "extract"))
 import providers
 
 

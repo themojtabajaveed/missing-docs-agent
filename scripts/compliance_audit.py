@@ -19,10 +19,10 @@ import tempfile
 
 import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
-EVID = ROOT / "artifacts" / "compliance"
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(1, str(ROOT / "scripts"))
 from public import business
+
+EVID = ROOT / "artifacts" / "compliance"
 
 NAME_LITERAL = "Docs" + "Due"                                          # built, never typed
 MIN_MUTATIONS = 20

@@ -16,9 +16,8 @@ import sys
 import pytest
 import yaml
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-for sub in ("", "checklist", "chase", "extract"):
-    sys.path.insert(0, str(ROOT / "src" / sub) if sub else str(ROOT / "src"))
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(0, str(ROOT / "src" / "checklist")); sys.path.insert(0, str(ROOT / "src" / "chase"))
+sys.path.insert(0, str(ROOT / "src" / "extract"))
 import providers
 from prompt import DOC_TYPES
 

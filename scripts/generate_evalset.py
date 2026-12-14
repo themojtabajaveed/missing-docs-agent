@@ -3,6 +3,7 @@ Client under test: 'Evalset Client (SYNTHETIC)', accounting period 2025-04-06 ..
 Each doc has ground-truth labels incl. an `issue` the system should catch:
   none | wrong_year (date outside the period) | wrong_client (addressed to someone else) | not_a_business_doc
 Formats: clean, british_text_date, numeric_date, ocr_noise (handwritten/photo-like errors), plus PNG renders of some."""
+import collections
 import datetime as dt
 import json
 import pathlib
@@ -68,4 +69,4 @@ for j in junk:
     labels.append({"file": name + ".txt", "doc_type": "other", "date": None, "total": None, "counterparty": None, "addressed_to": None, "issue": "not_a_business_doc", "category": "junk"})
 (OUT / "labels.json").write_text(json.dumps({"synthetic": True, "client": CLIENT, "period": ["2025-04-06", "2026-04-05"], "docs": labels}, indent=2))
 print(len(labels), "labelled docs")
-import collections; print(dict(collections.Counter(l["category"] for l in labels)), dict(collections.Counter(l["issue"] for l in labels)))
+print(dict(collections.Counter(l["category"] for l in labels)), dict(collections.Counter(l["issue"] for l in labels)))

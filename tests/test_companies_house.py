@@ -2,7 +2,7 @@ import json
 import pathlib
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src" / "companies_house")); sys.path.insert(0, str(ROOT / "src" / "checklist"))
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src" / "companies_house")); sys.path.insert(0, str(ROOT / "src" / "checklist"))
 import ch
 import engine
 

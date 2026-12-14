@@ -12,8 +12,7 @@ import pathlib
 import sys
 import time
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-for sub in ("extract", ""): sys.path.insert(0, str(ROOT / "src" / sub) if sub else str(ROOT / "src"))
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[2]) / "src" / "extract")); sys.path.insert(0, str(ROOT / "src"))
 import re
 
 from prompt import PROMPT_VERSION, SYSTEM

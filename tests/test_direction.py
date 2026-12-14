@@ -3,6 +3,7 @@ The rule lives in src/requirements/direction.py; the checklist engine and the v3
 that a type it changes never completes an item by itself."""
 import datetime as dt
 
+import checklist_support as C
 import pytest
 
 import validate
@@ -38,7 +39,6 @@ def test_the_rule(typ, issuer, to, want):
 
 
 F = E.Field
-import checklist_support as C
 
 
 def billed(i, typ, issuer, to, istatus="verified", tstatus="verified"):

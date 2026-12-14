@@ -8,8 +8,7 @@ import shutil
 import sys
 import uuid
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src"))
 import jwt
 import psycopg2
 from cryptography.hazmat.primitives import serialization

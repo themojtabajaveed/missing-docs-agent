@@ -9,8 +9,7 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-for sub in ("checklist", "chase", "extract"): sys.path.insert(0, str(ROOT / "src" / sub))
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src" / "checklist")); sys.path.insert(0, str(ROOT / "src" / "chase")); sys.path.insert(0, str(ROOT / "src" / "extract"))
 sys.path.insert(0, str(ROOT / "src" / "companies_house")); sys.path.insert(0, str(ROOT / "src"))
 import os
 
