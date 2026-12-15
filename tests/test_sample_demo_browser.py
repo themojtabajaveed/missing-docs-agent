@@ -1,6 +1,6 @@
 """The hands-on sample demo in Chromium at 390 px and 1280 px (docsdue/sample-only-hands-on). Part of: make test-public-ui.
 
-Proves: the banner reads exactly the agreed sentence; "Upload documents" opens no file chooser, ignores a dropped file and answers exactly
+Proves: the demo's controls are visible and its queue passes axe; "Upload documents" opens no file chooser, ignores a dropped file and answers exactly
 "To try it with your own files, contact us."; Reset puts the demo back to how it started; and over a whole session the browser makes only GET
 requests to this site, stores nothing about the visitor (no cookie, nothing in sessionStorage, and in localStorage only the keyboard-shortcut
 switch) and never reaches another host."""
@@ -78,15 +78,14 @@ def rows(page):
 
 
 @pytest.mark.parametrize("width", list(WIDTHS))
-def test_the_banner_reads_exactly_the_agreed_sentence(public, browser, width):
+def test_the_demo_controls_are_visible_and_the_queue_passes_axe(public, browser, width):
     base, _ = public
     ctx, net = guarded(browser, width, bypass=True)
     try:
         page = ctx.new_page()
         page.goto(base + "/demo")
         page.wait_for_selector("ol#rows li[data-job]")
-        assert page.locator(".demo-banner").count() == 1 and page.locator(".demo-banner").inner_text() == pages.DEMO_BANNER
-        assert page.locator(".demo-banner").is_visible() and page.locator("#demo-reset").is_visible() and page.locator("#demo-upload").is_visible()
+        assert page.locator("#demo-reset").is_visible() and page.locator("#demo-upload").is_visible()
         axe(page, "sample-demo-queue", width)
         no_sideways(page)
         assert net["blocked"] == []

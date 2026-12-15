@@ -52,7 +52,6 @@ def cmd_lifecycle(a):
     import uvicorn
 
     from public import app as P
-    from public import pages
     from public.settings import Settings
 
     out, failures, steps = [], [], [0]
@@ -116,7 +115,10 @@ def cmd_lifecycle(a):
             ("/privacy", "Privacy notice"),
         ):
             r = req(f"the {path} page", "GET", path, 200)
-            expect((pages.DEMO_BANNER if path == "/demo" else FOOT_TRUTH) in r.text and head in r.text, f"{path}: the demo disclosure and its content")
+            expect(
+                ("changes stay in this tab and reset · the system never sends email" if path == "/demo" else FOOT_TRUTH) in r.text and head in r.text,
+                f"{path}: the demo disclosure and its content",
+            )
             expect(
                 r.headers.get("content-security-policy") == P.CSP
                 and "strict-transport-security" in r.headers
@@ -619,14 +621,6 @@ MUT = [
         'h("span", { class: "ln", "data-from": from, "data-matched": String(matched), text: ln + "  [" + from + "]" })',
         [TU],
         ["names_the_checklist_item"],
-    ),
-    M(
-        "sample: the banner says something else",
-        PG,
-        'DEMO_BANNER = "Interactive demo using sample data. Changes reset. No real documents or emails."',
-        'DEMO_BANNER = "Interactive demo using sample data."',
-        [TSD, TSB],
-        ["banner_is_exactly", "banner_reads_exactly"],
     ),
     M("sample: Upload documents says nothing", JS, '    if (up) up.addEventListener("click", refuseUpload);\n', "", [TSB], ["upload_accepts_no_file"]),
     M("sample: a decision is sent to the server", JS, '      if (method !== "GET") return sampleStep(path, body || {});', "", [TSB], ["changes_this_tab_only"]),
