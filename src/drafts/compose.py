@@ -5,6 +5,7 @@ document cannot inject an instruction, a recipient or an obligation into a draft
 import hashlib
 
 FOOTER = "You can send them through the secure upload link we gave you, or reply to let us know if anything does not apply."
+UNREADABLE_NOTE = "We could not read a file you sent us. If it was one of the documents below, please send it again."
 
 
 def requested(checklist: dict) -> list[dict]:
@@ -18,6 +19,8 @@ def compose(checklist: dict, client_name: str, practice_name: str, recipient: st
         raise ValueError("nothing_to_request")
     period = checklist["period"]["text"]
     lines = [f"Hello {client_name},", "", f"To finish our work for {period}, we still need:", ""]
+    if any("documents_could_not_be_read" in (i.get("reasons") or []) for i in checklist["items"] if i["state"] == "missing"):
+        lines[2:2] = [UNREADABLE_NOTE, ""]  # a fixed sentence: no file name or document text reaches a draft
     lines += [f"- {it['request'][0].upper() + it['request'][1:]}" for it in items]
     lines += ["", FOOTER, "", "Thank you,", practice_name]
     return {"recipient": recipient, "subject": f"Documents still needed for {period}", "body": "\n".join(lines), "items": items}
