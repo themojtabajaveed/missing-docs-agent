@@ -1,5 +1,5 @@
 # Continuous integration. Private repository on the metered free tier, so: superseded runs are cancelled, dependencies cached, coverage
-# measured once. Every push and every pull request runs; the pull request run is the one that tests the merge result. Nothing here deploys, publishes or holds a credential: the token is read-only and actions are pinned to commit SHAs.
+# measured once. Every pull request runs, and every push to main; the pull request run is the one that tests the merge result. Nothing here deploys, publishes or holds a credential: the token is read-only and actions are pinned to commit SHAs.
 #
 #   quality   lint, format, types and security (bandit) held to ci/baselines (scripts/ci_quality_gate.py), and pip-audit on every lockfile
 #   tests     the whole suite on Python 3.12 (the project's version, .python-version) and 3.13, with what it needs: PostgreSQL 16 server
@@ -10,7 +10,7 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: ["main"]
   pull_request:
   workflow_dispatch:
 
