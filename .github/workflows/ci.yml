@@ -1,4 +1,4 @@
-# Continuous integration. Private repository on the metered free tier, so: superseded runs are cancelled, dependencies cached, coverage
+# Continuous integration. Public repository, so Actions minutes are free. Superseded runs are still cancelled, dependencies cached, coverage
 # measured once. Every pull request runs, and every push to main; the pull request run is the one that tests the merge result. Nothing here deploys, publishes or holds a credential: the token is read-only and actions are pinned to commit SHAs.
 #
 #   quality   lint, format, types and security (bandit) held to ci/baselines (scripts/ci_quality_gate.py), and pip-audit on every lockfile
