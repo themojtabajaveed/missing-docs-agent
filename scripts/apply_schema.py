@@ -4,6 +4,7 @@ Needs the direct/pooler connection string from Supabase: Project Settings > Data
   python scripts/apply_schema.py            # applies
   python scripts/apply_schema.py --check    # lists the tables that exist, changes nothing
 The password never goes in the repo or in chat."""
+
 import os
 import pathlib
 import sys
@@ -15,7 +16,13 @@ sql = (pathlib.Path(__file__).resolve().parent.parent / "db_schema.sql").read_te
 conn = psycopg2.connect(url, connect_timeout=15)
 try:
     with conn, conn.cursor() as cur:
-        if "--check" not in sys.argv: cur.execute(sql); print("schema applied")
-        cur.execute("select table_name, (select relrowsecurity from pg_class where relname = table_name and relkind = 'r') as rls from information_schema.tables where table_schema='public' and table_name in ('clients','documents','extractions','checklist_results','chases','audit_log') order by 1")
-        for t, rls in cur.fetchall(): print(f"  {t:20} RLS {'on' if rls else 'OFF'}")
-finally: conn.close()
+        if "--check" not in sys.argv:
+            cur.execute(sql)
+            print("schema applied")
+        cur.execute(
+            "select table_name, (select relrowsecurity from pg_class where relname = table_name and relkind = 'r') as rls from information_schema.tables where table_schema='public' and table_name in ('clients','documents','extractions','checklist_results','chases','audit_log') order by 1"
+        )
+        for t, rls in cur.fetchall():
+            print(f"  {t:20} RLS {'on' if rls else 'OFF'}")
+finally:
+    conn.close()

@@ -1,6 +1,7 @@
 """Provider fault injection for extraction, over real HTTP to a loopback fake provider (tests/fake_provider.py), with the real worker, sandbox and
 database. Part of: make test-provider-faults. The invariant: no invented value is accepted, only approved configs are called, caps hold, and a
 provider that cannot help leaves a recoverable, visible state, never a lost upload or a silent guess."""
+
 import json
 import os
 import subprocess
@@ -22,23 +23,28 @@ KEY = "test-gemini-key-not-real"
 
 
 @pytest.fixture
-def api(env): return env.client()
+def api(env):
+    return env.client()
 
 
 @pytest.fixture
 def fake():
-    with FakeProvider(key=KEY) as f: yield f
+    with FakeProvider(key=KEY) as f:
+        yield f
 
 
 def setup(env, api, *, doc=None, **caps):
-    cid = approve(env); policy(env, [cid], **caps)
+    cid = approve(env)
+    policy(env, [cid], **caps)
     return cid, send(env, api, doc or X.text_pdf(INVOICE))
 
 
-def job(env, uid): return q(env, "SELECT state, attempts, last_error, run_after > now() FROM mda.extraction_jobs WHERE upload_id = %s", uid)[0]
+def job(env, uid):
+    return q(env, "SELECT state, attempts, last_error, run_after > now() FROM mda.extraction_jobs WHERE upload_id = %s", uid)[0]
 
 
-def blocks(env): return [r[0] for r in q(env, "SELECT reason FROM mda.model_config_blocks WHERE until > now() ORDER BY created_at")]
+def blocks(env):
+    return [r[0] for r in q(env, "SELECT reason FROM mda.model_config_blocks WHERE until > now() ORDER BY created_at")]
 
 
 def drain(env, fake, **kw):
@@ -57,7 +63,14 @@ def test_a_per_minute_429_waits_for_retry_after_then_succeeds(env, api, fake):
 
 def test_gemini_retry_info_in_the_body_is_honoured(env, api, fake):
     _, _uid = setup(env, api)
-    fake.script = [("status", 429, {}, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "5s"}]}})]
+    fake.script = [
+        (
+            "status",
+            429,
+            {},
+            {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "5s"}]}},
+        )
+    ]
     out, sleeps = drain(env, fake)
     assert out == ["extracted"] and sleeps == [5.0]
 
@@ -72,7 +85,9 @@ def test_a_rate_limit_too_long_to_wait_requeues_the_job_with_backoff_not_a_guess
 
 def test_a_daily_quota_rests_the_config_until_midnight_and_later_documents_do_not_call_it(env, api, fake):
     _, _uid = setup(env, api)
-    fake.script = [("status", 429, {}, {"error": {"message": "Quota exceeded for quota metric 'Generate requests per day' generate_requests_per_model_per_day"}})]
+    fake.script = [
+        ("status", 429, {}, {"error": {"message": "Quota exceeded for quota metric 'Generate requests per day' generate_requests_per_model_per_day"}})
+    ]
     assert drain(env, fake)[0] == ["retry:all_providers_failed:quota_exhausted"]
     assert blocks(env) == ["quota_exhausted"]
     until = q(env, "SELECT until = date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' + interval '1 day' FROM mda.model_config_blocks")[0][0]
@@ -115,7 +130,10 @@ def test_a_reply_from_another_model_is_not_used(env, api, fake):
     _, uid = setup(env, api)
     fake.script = [("model", "gemini-4.0-pro-preview")]
     assert drain(env, fake)[0] == ["failed:all_providers_failed:model_mismatch"]
-    assert db(env, "SELECT model_seen FROM mda.extraction_attempts WHERE upload_id = %s", (uid,), actor=REV, tenant=TA) == ("rows", [("gemini-4.0-pro-preview",)])
+    assert db(env, "SELECT model_seen FROM mda.extraction_attempts WHERE upload_id = %s", (uid,), actor=REV, tenant=TA) == (
+        "rows",
+        [("gemini-4.0-pro-preview",)],
+    )
     assert fields(env, uid) == {}
 
 
@@ -186,21 +204,28 @@ def test_the_tenant_daily_budget_stops_calls_and_says_why(env, api, fake):
 
 
 def test_the_job_daily_budget_spans_documents(env, api, fake):
-    cid = approve(env); policy(env, [cid], max_calls_per_job_day=1)
-    send(env, api, X.text_pdf(INVOICE)); send(env, api, X.text_pdf([["OTHER LTD", "Total due: £5.00"]]))
+    cid = approve(env)
+    policy(env, [cid], max_calls_per_job_day=1)
+    send(env, api, X.text_pdf(INVOICE))
+    send(env, api, X.text_pdf([["OTHER LTD", "Total due: £5.00"]]))
     out, _ = drain(env, fake)
     assert sorted(out) == ["extracted", "failed:budget_exhausted"] and len(fake.requests) == 1
 
 
 def test_concurrent_workers_never_exceed_the_budget_or_decide_twice(env, api, fake):
-    cid = approve(env); policy(env, [cid], max_calls_per_tenant_day=3)
+    cid = approve(env)
+    policy(env, [cid], max_calls_per_tenant_day=3)
     uids = [send(env, api, X.text_pdf([[f"SUPPLIER {i} LTD", f"Total due: £{i}.00"]])) for i in range(1, 6)]
     outs, lock = [], threading.Lock()
+
     def go():
         o = env.drain_extraction(fake.url)
-        with lock: outs.extend(o)
+        with lock:
+            outs.extend(o)
+
     ts = [threading.Thread(target=go) for _ in range(4)]
-    [t.start() for t in ts]; [t.join() for t in ts]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
     assert len(fake.requests) == 3 and outs.count("extracted") == 3 and outs.count("failed:budget_exhausted") == 2
     assert q(env, "SELECT calls FROM mda.extraction_usage WHERE scope = 'tenant'") == [(3,)]
     assert q(env, "SELECT count(*) FROM mda.extraction_results WHERE upload_id = ANY(%s::uuid[]) AND version = 2", uids) == [(5,)], "each decided exactly once"
@@ -209,8 +234,16 @@ def test_concurrent_workers_never_exceed_the_budget_or_decide_twice(env, api, fa
 # ============================================================================================ crashes and recovery
 def test_a_worker_killed_after_the_provider_call_converges_to_one_decision(env, api, fake):
     _, uid = setup(env, api)
-    e = {**os.environ, "T_HOST": str(env.cluster.sock), "T_PORT": str(env.cluster.port), "T_DB": env.dbname, "T_SVC_PW": env.cluster.passwords["mda_service"],
-         "T_STORE": str(env.store_dir), "T_KEY": KEY, "T_PROVIDER_URL": fake.url}
+    e = {
+        **os.environ,
+        "T_HOST": str(env.cluster.sock),
+        "T_PORT": str(env.cluster.port),
+        "T_DB": env.dbname,
+        "T_SVC_PW": env.cluster.passwords["mda_service"],
+        "T_STORE": str(env.store_dir),
+        "T_KEY": KEY,
+        "T_PROVIDER_URL": fake.url,
+    }
     p = subprocess.run([sys.executable, str(DRIVER), "extraction_crash_after_provider_call"], env=e, capture_output=True, text=True, timeout=120)
     assert p.returncode == 137, p.stderr[-800:]
     assert attempts(env, uid) == ["ok"] and res(env, uid)[0] == "pending" and fields(env, uid) == {}, "the call happened and was recorded; nothing was decided"
@@ -230,9 +263,14 @@ def test_a_failed_extraction_can_be_retried_by_staff_and_then_succeeds(env, api,
     c = env.admin()
     try:
         c.autocommit = True
-        with c.cursor() as cur:                     # simulate the hour's rest being over (blocks are immutable; only time ends one): superuser, test only
+        with c.cursor() as cur:  # simulate the hour's rest being over (blocks are immutable; only time ends one): superuser, test only
             cur.execute("ALTER TABLE mda.model_config_blocks DISABLE TRIGGER model_config_blocks_immutable")
-            cur.execute("DELETE FROM mda.model_config_blocks"); cur.execute("ALTER TABLE mda.model_config_blocks ENABLE TRIGGER model_config_blocks_immutable")
-    finally: c.close()
+            cur.execute("DELETE FROM mda.model_config_blocks")
+            cur.execute("ALTER TABLE mda.model_config_blocks ENABLE TRIGGER model_config_blocks_immutable")
+    finally:
+        c.close()
     assert drain(env, fake)[0] == ["extracted"]
-    assert db(env, "SELECT run, outcome FROM mda.extraction_attempts WHERE upload_id = %s ORDER BY run, seq", (uid,), actor=REV, tenant=TA)[1] == [(1, "auth"), (2, "ok")]
+    assert db(env, "SELECT run, outcome FROM mda.extraction_attempts WHERE upload_id = %s ORDER BY run, seq", (uid,), actor=REV, tenant=TA)[1] == [
+        (1, "auth"),
+        (2, "ok"),
+    ]

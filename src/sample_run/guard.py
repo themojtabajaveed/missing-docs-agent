@@ -7,6 +7,7 @@ What it can detect (it cannot prove a file is fictional; a person checks that be
   iban            a UK IBAN, GB plus two check digits, a four-letter bank code and fourteen digits (spaces allowed)
 A date written 01-04-26 has the shape of a sort code and an eight-digit reference has the shape of an account number: write dates in full
 (1 April 2026) and shorten references in the examples. A refusal is never silenced; it is fixed in the file."""
+
 import dataclasses
 import re
 
@@ -16,14 +17,13 @@ PATTERNS = (
     ("account_number", re.compile(r"(?<!\d)\d{8}(?!\d)")),
     ("iban", re.compile(r"\bGB\s?\d{2}\s?[A-Z]{4}(?:\s?\d){14}\b", re.I)),
 )
-WHAT = {"sort_code": "looks like a bank sort code", "account_number": "looks like an eight-digit bank account number",
-        "iban": "looks like a UK IBAN"}
+WHAT = {"sort_code": "looks like a bank sort code", "account_number": "looks like an eight-digit bank account number", "iban": "looks like a UK IBAN"}
 
 
 @dataclasses.dataclass(frozen=True)
 class Hit:
     file: str
-    where: str                    # "file name" or "page N, line M"
+    where: str  # "file name" or "page N, line M"
     kind: str
 
     def text(self) -> str:
@@ -40,5 +40,7 @@ def scan_text(name: str, pages: list[str]) -> list[Hit]:
     for p, page in enumerate(pages, start=1):
         for n, line in enumerate(page.splitlines(), start=1):
             for k, rx in PATTERNS:
-                if rx.search(line): out.append(Hit(name, f"page {p}, line {n}", k)); break
+                if rx.search(line):
+                    out.append(Hit(name, f"page {p}, line {n}", k))
+                    break
     return out

@@ -3,6 +3,7 @@
 Every demo screen (review queue, clients, chase drafts, history, evidence review, chase draft) shows a visible label that starts "Sample data",
 the chase draft's checklist source card carries its own short "Sample data" label, the proof chain keeps its "(SYNTHETIC)" names after an
 approval, and no screen scrolls sideways. The label comes from app.js (sampleLabel) and appears only in the public demo."""
+
 import json
 import pathlib
 
@@ -24,7 +25,8 @@ def test_every_demo_screen_shows_the_sample_data_label(public, browser, width):
     try:
         page = ctx.new_page()
         for route in ("#/queue", "#/clients", "#/drafts", "#/history", f"#/job/{CASE['DD-06']}/review", f"#/job/{CASE['DD-01']}/draft"):
-            page.goto(base + "/demo" + route); page.wait_for_selector("[data-sample-label]")
+            page.goto(base + "/demo" + route)
+            page.wait_for_selector("[data-sample-label]")
             label = page.locator("[data-sample-label]").first
             assert label.is_visible() and label.inner_text().startswith("Sample data"), route
             no_sideways(page)
@@ -32,8 +34,10 @@ def test_every_demo_screen_shows_the_sample_data_label(public, browser, width):
         source = page.locator("section[aria-label='Checklist source']")
         source.wait_for()
         assert source.locator("[data-sample-label]").inner_text() == "Sample data"
-        page.click("[data-verb='approve']"); page.wait_for_selector("text=Approved (done)")
+        page.click("[data-verb='approve']")
+        page.wait_for_selector("text=Approved (done)")
         assert "(SYNTHETIC)" in page.locator("#chain").inner_text(), "the proof chain keeps its synthetic names"
         no_sideways(page)
         assert net["blocked"] == []
-    finally: ctx.close()
+    finally:
+        ctx.close()

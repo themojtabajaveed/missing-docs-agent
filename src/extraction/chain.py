@@ -13,6 +13,7 @@ Per outcome:
   bad_request               this input cannot go to this config, next config
 A config that cannot take the input (a picture to a text-only model) is SKIPPED without a call: there is never a call with no document.
 If nothing produced a valid reply, the result says why; the caller keeps the upload and shows a recoverable state."""
+
 import dataclasses
 import random
 import time
@@ -27,7 +28,7 @@ TRANSIENT = {"server_error", "timeout", "network"}
 @dataclasses.dataclass
 class Attempt:
     config_id: str
-    outcome: str                      # a providers outcome, or malformed_json | schema_invalid | refused_budget | skipped_unsupported_input | skipped_blocked
+    outcome: str  # a providers outcome, or malformed_json | schema_invalid | refused_budget | skipped_unsupported_input | skipped_blocked
     http_status: int | None = None
     retry_after: float | None = None
     model_seen: str | None = None
@@ -44,52 +45,90 @@ class ChainResult:
     config_id: str | None
     reply: schema.Reply | None
     raw: str | None
-    reason: str                       # "" when ok; when not ok: budget_exhausted | deadline | all_configs_resting | no_provider_could_take_input | all_providers_failed:<last>
+    reason: str  # "" when ok; when not ok: budget_exhausted | deadline | all_configs_resting | no_provider_could_take_input | all_providers_failed:<last>
     attempts: list
 
 
 def backoff(k: int, rng, base=1.0, cap=20.0) -> float:
-    return rng.uniform(0, min(cap, base * (2 ** k)))
+    return rng.uniform(0, min(cap, base * (2**k)))
 
 
-def run(adapters: list[Adapter], doc: Document, *, reserve, record, blocked=lambda cfg: False, block_for_today=lambda cfg: None,
-        open_circuit=lambda cfg: None, max_calls=3, deadline_s=90.0, max_wait=30.0, clock=time.monotonic, sleep=time.sleep, rng=None) -> ChainResult:
+def run(
+    adapters: list[Adapter],
+    doc: Document,
+    *,
+    reserve,
+    record,
+    blocked=lambda cfg: False,
+    block_for_today=lambda cfg: None,
+    open_circuit=lambda cfg: None,
+    max_calls=3,
+    deadline_s=90.0,
+    max_wait=30.0,
+    clock=time.monotonic,
+    sleep=time.sleep,
+    rng=None,
+) -> ChainResult:
     rng = rng or random.Random()
     start, calls, attempts, last = clock(), 0, [], None
     user = prompt.frame(doc.pages)
 
     def note(a: Attempt):
-        attempts.append(a); record(a)
+        attempts.append(a)
+        record(a)
 
     took_any, resting = False, False
     for ad in adapters:
         cfg = ad.cfg
-        if not ad.can_take(doc): note(Attempt(cfg.id, "skipped_unsupported_input", detail=f"{doc.mime} to a model without that input")); continue
-        if blocked(cfg): resting = True; note(Attempt(cfg.id, "skipped_blocked", detail="quota exhausted today or circuit open")); continue
+        if not ad.can_take(doc):
+            note(Attempt(cfg.id, "skipped_unsupported_input", detail=f"{doc.mime} to a model without that input"))
+            continue
+        if blocked(cfg):
+            resting = True
+            note(Attempt(cfg.id, "skipped_blocked", detail="quota exhausted today or circuit open"))
+            continue
         took_any, k, invalid_tries = True, 0, 0
         while calls < max_calls:
             left = deadline_s - (clock() - start)
-            if left <= 1: return ChainResult(False, None, None, None, "deadline", attempts)
-            if not reserve(cfg): note(Attempt(cfg.id, "refused_budget")); return ChainResult(False, None, None, None, "budget_exhausted", attempts)
+            if left <= 1:
+                return ChainResult(False, None, None, None, "deadline", attempts)
+            if not reserve(cfg):
+                note(Attempt(cfg.id, "refused_budget"))
+                return ChainResult(False, None, None, None, "budget_exhausted", attempts)
             calls += 1
             r: CallResult = ad.call(prompt.SYSTEM, user, doc, timeout=min(45.0, left))
             a = Attempt(cfg.id, r.outcome, r.http_status, r.retry_after, r.model_seen, r.input_tokens, r.output_tokens, r.latency_ms, r.reply, r.detail)
             if r.outcome == "ok":
                 p = schema.parse(r.reply, doc.n_pages)
-                if p.error is None: note(a); return ChainResult(True, cfg.id, p.reply, r.reply, "", attempts)
-                a.outcome, a.detail = p.error, p.detail; note(a); last = p.error
+                if p.error is None:
+                    note(a)
+                    return ChainResult(True, cfg.id, p.reply, r.reply, "", attempts)
+                a.outcome, a.detail = p.error, p.detail
+                note(a)
+                last = p.error
                 invalid_tries += 1
-                if invalid_tries >= 2: break
+                if invalid_tries >= 2:
+                    break
                 continue
-            note(a); last = r.outcome
-            if r.outcome in PERMANENT: open_circuit(cfg); break
-            if r.outcome == "quota_exhausted": block_for_today(cfg); break
-            if r.outcome == "bad_request": break
+            note(a)
+            last = r.outcome
+            if r.outcome in PERMANENT:
+                open_circuit(cfg)
+                break
+            if r.outcome == "quota_exhausted":
+                block_for_today(cfg)
+                break
+            if r.outcome == "bad_request":
+                break
             wait = r.retry_after if r.retry_after is not None else backoff(k, rng)
             k += 1
-            if wait > max_wait or wait > deadline_s - (clock() - start) - 2: break        # a wait that does not fit: move on, never clip and hammer
-            if calls >= max_calls: break
+            if wait > max_wait or wait > deadline_s - (clock() - start) - 2:
+                break  # a wait that does not fit: move on, never clip and hammer
+            if calls >= max_calls:
+                break
             sleep(wait)
-        if calls >= max_calls: break
-    if not took_any: return ChainResult(False, None, None, None, "all_configs_resting" if resting else "no_provider_could_take_input", attempts)
+        if calls >= max_calls:
+            break
+    if not took_any:
+        return ChainResult(False, None, None, None, "all_configs_resting" if resting else "no_provider_could_take_input", attempts)
     return ChainResult(False, None, None, None, f"all_providers_failed:{last}" if last else "all_providers_failed", attempts)

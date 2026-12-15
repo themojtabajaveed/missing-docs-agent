@@ -4,6 +4,7 @@ Pure rules (src/api/queue.py): lanes, severity order, the one-line exception, th
 READ-ONLY endpoints over HTTP as the real database roles: GET /queue and GET /drafts/{id}/proof-chain answer for any member (read-only included),
 never for another practice, write nothing at all (every table's row count is unchanged), and report the proof chain of one exact message without
 claiming that opening is sending or that a report is a receipt."""
+
 import datetime as dt
 
 import intake_fixtures as X
@@ -18,8 +19,19 @@ QURL = f"/v1/tenants/{TA}/queue"
 
 
 # ============================================================================================ pure rules
-@pytest.mark.parametrize("end, due", [("2026-03-31", "2026-05-07"), ("2025-12-31", "2026-02-07"), ("2026-06-30", "2026-08-07"), ("2026-09-30", "2026-11-07"),
-                                      ("2026-01-31", "2026-03-07"), ("2026-02-15", "2026-03-22"), ("2024-01-31", "2024-03-07"), ("2026-11-30", "2027-01-07")])
+@pytest.mark.parametrize(
+    "end, due",
+    [
+        ("2026-03-31", "2026-05-07"),
+        ("2025-12-31", "2026-02-07"),
+        ("2026-06-30", "2026-08-07"),
+        ("2026-09-30", "2026-11-07"),
+        ("2026-01-31", "2026-03-07"),
+        ("2026-02-15", "2026-03-22"),
+        ("2024-01-31", "2024-03-07"),
+        ("2026-11-30", "2027-01-07"),
+    ],
+)
 def test_the_vat_due_date_is_one_month_and_seven_days_after_the_period(end, due):
     assert Q.vat_due(dt.date.fromisoformat(end)).isoformat() == due
 
@@ -32,22 +44,38 @@ def ck(*items, unread=(), unreadable=(), questions=()):
     return {"items": list(items), "documents": {"still_being_read": list(unread), "could_not_be_read": list(unreadable)}, "questions": list(questions)}
 
 
-def cand(doc="u1", *problems): return {"document": doc, "filename": doc + ".pdf", "problems": list(problems) or ["awaiting_review"], "coverage": None}
+def cand(doc="u1", *problems):
+    return {"document": doc, "filename": doc + ".pdf", "problems": list(problems) or ["awaiting_review"], "coverage": None}
 
 
-def draft_(status, outcome=None, system_send=False): return {"status": status, "handoff": {"outcome": outcome, "opened_count": 1 if outcome else 0, "system_send": system_send}}
+def draft_(status, outcome=None, system_send=False):
+    return {"status": status, "handoff": {"outcome": outcome, "opened_count": 1 if outcome else 0, "system_send": system_send}}
 
 
 CASES = [  # (name, checklist, draft, delivery, group, code)
     ("bounced", ck(item()), draft_("approved", "not_delivered"), {"not_delivered": True}, "not_delivered", "not_delivered"),
-    ("bounce beats everything", ck(item(state="unclear", candidates=[cand("u1", "outside_period")])), None, {"not_delivered": True}, "not_delivered", "not_delivered"),
+    (
+        "bounce beats everything",
+        ck(item(state="unclear", candidates=[cand("u1", "outside_period")])),
+        None,
+        {"not_delivered": True},
+        "not_delivered",
+        "not_delivered",
+    ),
     ("no template", None, None, None, "needs_decision", "no_checklist"),
     ("unreadable", ck(item(), unreadable=["u9"]), None, None, "needs_decision", "unreadable_document"),
     ("wrong period", ck(item(state="unclear", candidates=[cand("u1", "outside_period")])), None, None, "needs_decision", "wrong_period"),
     ("wrong client", ck(item(state="unclear", candidates=[cand("u1", "possible_wrong_client")])), None, None, "needs_decision", "wrong_client"),
     ("waits for a person", ck(item(state="unclear", candidates=[cand("u1")])), None, None, "needs_decision", "needs_review"),
     ("unclear set", ck(item(state="unclear", reasons=["awaiting_set_confirmation"])), None, None, "needs_decision", "needs_review"),
-    ("question", ck(item(state="unclear", reasons=["question_unanswered:vat_scheme"], question={"fact": "vat_scheme", "question": "Which scheme?"})), None, None, "needs_decision", "question"),
+    (
+        "question",
+        ck(item(state="unclear", reasons=["question_unanswered:vat_scheme"], question={"fact": "vat_scheme", "question": "Which scheme?"})),
+        None,
+        None,
+        "needs_decision",
+        "question",
+    ),
     ("checklist question", ck(item(state="complete"), questions=[{"fact": "x"}]), None, None, "needs_decision", "question"),
     ("missing, no draft", ck(item()), None, None, "needs_decision", "missing"),
     ("draft waiting", ck(item()), draft_("awaiting_approval"), None, "needs_decision", "awaiting_approval"),
@@ -59,7 +87,14 @@ CASES = [  # (name, checklist, draft, delivery, group, code)
     ("sent changed", ck(item()), draft_("approved", "sent_changed"), None, "waiting_on_client", "waiting_on_client"),
     ("test transport", ck(item()), draft_("approved", system_send=True), None, "waiting_on_client", "waiting_on_client"),
     ("still reading, missing", ck(item(), unread=["u2"]), None, None, "being_read", "being_read"),
-    ("still reading, unclear only for that", ck(item(state="unclear", reasons=["documents_still_being_read"]), unread=["u2"]), None, None, "being_read", "being_read"),
+    (
+        "still reading, unclear only for that",
+        ck(item(state="unclear", reasons=["documents_still_being_read"]), unread=["u2"]),
+        None,
+        None,
+        "being_read",
+        "being_read",
+    ),
     ("complete", ck(item(state="complete"), item("x", "waived"), item("y", "not_applicable")), None, None, "complete", "complete"),
 ]
 
@@ -98,19 +133,43 @@ def test_initials_and_the_sort_order():
     assert [r["id"] for r in sorted(rows, key=Q.sort_key)] == ["1", "2", "3", "4", "5"], "severity, then due date (none last), then the oldest first"
 
 
-
 def test_age_counts_from_the_event_that_started_the_state():
     now = dt.datetime(2026, 10, 13, 12, tzinfo=dt.UTC)
     ago = lambda d: now - dt.timedelta(days=d, hours=1)
-    ev = {"job_created": ago(30), "document": ago(5), "latest_upload": ago(2), "draft_created": ago(4), "approved": ago(3), "first_opened": ago(9),
-          "last_report": ago(1), "last_activity": ago(0)}
-    expect = {"not_delivered": 1, "unreadable_document": 5, "needs_review": 5, "wrong_period": 5, "wrong_client": 5, "no_checklist": 30, "question": 30,
-              "missing": 30, "awaiting_approval": 4, "approval_stale": 0, "ready_to_send": 3, "reported_not_sent": 1, "waiting_on_client": 9, "being_read": 2, "complete": 0}
+    ev = {
+        "job_created": ago(30),
+        "document": ago(5),
+        "latest_upload": ago(2),
+        "draft_created": ago(4),
+        "approved": ago(3),
+        "first_opened": ago(9),
+        "last_report": ago(1),
+        "last_activity": ago(0),
+    }
+    expect = {
+        "not_delivered": 1,
+        "unreadable_document": 5,
+        "needs_review": 5,
+        "wrong_period": 5,
+        "wrong_client": 5,
+        "no_checklist": 30,
+        "question": 30,
+        "missing": 30,
+        "awaiting_approval": 4,
+        "approval_stale": 0,
+        "ready_to_send": 3,
+        "reported_not_sent": 1,
+        "waiting_on_client": 9,
+        "being_read": 2,
+        "complete": 0,
+    }
     assert set(expect) == set(Q.SEVERITY) == set(Q.AGE_BASIS), "every exception has an age rule"
     for code, days in expect.items():
         n, since, basis = Q.age(code, ev, now)
         assert (n, since) == (days, ev[Q.AGE_BASIS[code][0]]) and basis.startswith("since "), code
-    assert Q.age("wrong_period", {"last_activity": ago(6)}, now)[::2] == (6, "since the last change"), "a missing event falls back to the last change, and says so"
+    assert Q.age("wrong_period", {"last_activity": ago(6)}, now)[::2] == (6, "since the last change"), (
+        "a missing event falls back to the last change, and says so"
+    )
     assert Q.age("missing", {}, now) == (None, None, None)
     assert Q.age("missing", {"job_created": now + dt.timedelta(hours=3)}, now)[0] == 0, "never negative"
 
@@ -124,13 +183,16 @@ def counts(env):
             cur.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'mda' ORDER BY 1")
             out = {}
             for (t,) in cur.fetchall():
-                cur.execute(f'SELECT count(*) FROM mda."{t}"'); out[t] = cur.fetchone()[0]
+                cur.execute(f'SELECT count(*) FROM mda."{t}"')
+                out[t] = cur.fetchone()[0]
             return out
-    finally: c.close()
+    finally:
+        c.close()
 
 
 def row_for(api, jid, who="reviewer"):
-    r = api.get(QURL, headers=H(who)); assert r.status_code == 200, r.text
+    r = api.get(QURL, headers=H(who))
+    assert r.status_code == 200, r.text
     return next(x for x in r.json()["items"] if x["id"] == jid), r.json()
 
 
@@ -161,12 +223,13 @@ def test_a_document_that_needs_a_person_is_the_exception_shown(env, world, fake)
     lines = ["ACME SUPPLIES LTD", "Invoice date: 14 December 2025", "Billed to: Fenwick Bakery Ltd", "Total due: £80.00"]
     assert api.post(J(jid, "/uploads"), params={"filename": "invoice-dec.pdf"}, headers=H(), content=X.text_pdf([lines])).status_code == 202
     assert row_for(api, jid)[0]["group"] == "being_read"
-    env.drain(); env.drain_extraction(fake.url)
+    env.drain()
+    env.drain_extraction(fake.url)
     r = row_for(api, jid)[0]
     assert (r["exception"]["code"], r["exception"]["chip"]) == ("wrong_period", "Wrong period") and r["exception"]["document"]
     assert r["exception"]["item_label"] and r["exception"]["explanation"]
     assert (r["age_days"], r["age_basis"]) == (0, "since the document arrived") and r["age_since"]
-    shift(env, "uploads", r["exception"]["document"], 5)                     # the document arrived five days ago
+    shift(env, "uploads", r["exception"]["document"], 5)  # the document arrived five days ago
     assert row_for(api, jid)[0]["age_days"] == 5
     v = api.get(J(jid, "/requirements"), headers=H()).json()["checklist_version"]
     assert api.post(J(jid, "/requirements/facts"), headers=H(), json={"key": "vat_scheme", "value": "standard", "checklist_version": v}).status_code == 200
@@ -183,12 +246,15 @@ def shift(env, table, row_id, days):
             cur.execute(f"UPDATE mda.{table} SET created_at = created_at - make_interval(days => %s) WHERE id = %s", (days, row_id))
             assert cur.rowcount == 1
         c.commit()
-    finally: c.close()
+    finally:
+        c.close()
 
 
 def test_the_two_views_write_nothing_and_any_member_may_read_them(env, world):
     api, jid, _c = world
-    d = draft(api, jid); approve(api, d); hand(api, d)
+    d = draft(api, jid)
+    approve(api, d)
+    hand(api, d)
     before = counts(env)
     for who in ("reviewer", "admin", "readonly"):
         assert api.get(QURL, headers=H(who)).status_code == 200, who
@@ -214,12 +280,24 @@ def test_the_proof_chain_of_one_exact_message(world):
     assert [s["step"] for s in ch["steps"]] == ["draft", "approved", "opened", "reported_sent"] and ch["sent_by_system"] is False
     assert ch["note"] == "Opening Gmail is not proof of sending. Reported sent is an explicit user report, not a delivery receipt."
     dr, ap, op, rs = ch["steps"]
-    assert dr["done"] and dr["checklist_version"] == d["checklist_version"] and dr["by"] == "Reviewer Alder (SYNTHETIC)" and dr["items"] == [i["key"] for i in d["items"]]
+    assert (
+        dr["done"]
+        and dr["checklist_version"] == d["checklist_version"]
+        and dr["by"] == "Reviewer Alder (SYNTHETIC)"
+        and dr["items"] == [i["key"] for i in d["items"]]
+    )
     assert not ap["done"] and ap["message_sha256"] is None and not op["done"] and not rs["done"]
     approve(api, d)
     ap = api.get(D(d["id"], "/proof-chain"), headers=H()).json()["steps"][1]
-    assert ap["done"] and ap["valid"] and ap["message_sha256"] == d["message_sha256"] and len(ap["message_sha256"]) == 64 and ap["by"] == "Reviewer Alder (SYNTHETIC)"
-    hand(api, d); hand(api, d, "mailto")
+    assert (
+        ap["done"]
+        and ap["valid"]
+        and ap["message_sha256"] == d["message_sha256"]
+        and len(ap["message_sha256"]) == 64
+        and ap["by"] == "Reviewer Alder (SYNTHETIC)"
+    )
+    hand(api, d)
+    hand(api, d, "mailto")
     op, rs = api.get(D(d["id"], "/proof-chain"), headers=H()).json()["steps"][2:]
     assert op["done"] and op["count"] == 2 and op["first"]["kind"] == "gmail" and op["latest"]["kind"] == "mailto" and not rs["done"], "opened is not sent"
     assert report(api, d, "not_sent").status_code == 201
@@ -232,7 +310,8 @@ def test_the_proof_chain_of_one_exact_message(world):
 
 def test_an_edit_breaks_the_chain_back_to_a_new_draft(world):
     api, jid, _c = world
-    d = draft(api, jid); approve(api, d)
+    d = draft(api, jid)
+    approve(api, d)
     v2 = api.post(D(d["id"], "/versions"), headers=H(), json={"version": d["version"], "subject": d["subject"], "body": d["body"] + "\nThanks again."})
     assert v2.status_code == 201, v2.text
     n = v2.json()

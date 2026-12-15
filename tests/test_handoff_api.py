@@ -1,6 +1,7 @@
 """Hand-off of an approved chase to the accountant's own mailbox (M8) over HTTP, four-eyes approval (R44) and "not delivered" (R47).
 Only a still-valid approval gets a Gmail or mailto: link, built from exactly the approved fields; the system sends nothing; staff say what happened;
 a bounce fails the chase and flags the job, and nothing is retried. Part of: make test-handoff."""
+
 import intake_fixtures as X
 import pytest
 from fake_mail_provider import emit
@@ -14,14 +15,25 @@ from mdb import seed
 POL = f"/v1/tenants/{TA}/approval-policy"
 
 
-def hand(api, d, kind="gmail", who="reviewer", **kw): return api.post(D(d["id"], "/handoffs"), headers=H(who, **kw), json={"kind": kind})
-def report(api, d, kind, note=None, who="reviewer"): return api.post(D(d["id"], "/send-report"), headers=H(who), json={"kind": kind, **({"note": note} if note else {})})
-def get(api, d, who="reviewer"): return api.get(D(d["id"]), headers=H(who)).json()
-def job(api, jid): return api.get(J(jid), headers=H()).json()
+def hand(api, d, kind="gmail", who="reviewer", **kw):
+    return api.post(D(d["id"], "/handoffs"), headers=H(who, **kw), json={"kind": kind})
+
+
+def report(api, d, kind, note=None, who="reviewer"):
+    return api.post(D(d["id"], "/send-report"), headers=H(who), json={"kind": kind, **({"note": note} if note else {})})
+
+
+def get(api, d, who="reviewer"):
+    return api.get(D(d["id"]), headers=H(who)).json()
+
+
+def job(api, jid):
+    return api.get(J(jid), headers=H()).json()
 
 
 def four_eyes(api, on_, version=None, who="admin", **kw):
-    if version is None: version = api.get(POL, headers=H(who, **kw)).json()["version"]
+    if version is None:
+        version = api.get(POL, headers=H(who, **kw)).json()["version"]
     return api.put(POL, headers=H(who, **kw), json={"four_eyes": on_, "reason": "practice policy for chase approval", "version": version})
 
 
@@ -35,11 +47,17 @@ def test_an_approved_chase_is_handed_off_as_exactly_the_approved_message(world):
     assert g.status_code == 201 and g.json()["sent_by_system"] is False and "Send it once" in g.json()["note"]
     assert decode_gmail(g.json()["url"]) == (EMAIL, d["subject"], d["body"])
     m = hand(api, d, "mailto").json()
-    assert decode_mailto(m["url"]) == (EMAIL, d["subject"], d["body"]) and m["opened_count"] == 2 and m["warning"] == "You opened this 2 times. Send it only once."
+    assert (
+        decode_mailto(m["url"]) == (EMAIL, d["subject"], d["body"]) and m["opened_count"] == 2 and m["warning"] == "You opened this 2 times. Send it only once."
+    )
     t = hand(api, d, "text").json()
     assert t["url"] is None and t["text"].startswith("To: " + EMAIL) and "NOT SENT" in t["text"]
     st = get(api, d)
-    assert st["handoff"]["opened"] == {"gmail": 1, "mailto": 1, "text": 1} and st["handoff"]["outcome"] == "handed_off" and "cannot see whether it was sent" in st["handoff"]["outcome_text"]
+    assert (
+        st["handoff"]["opened"] == {"gmail": 1, "mailto": 1, "text": 1}
+        and st["handoff"]["outcome"] == "handed_off"
+        and "cannot see whether it was sent" in st["handoff"]["outcome_text"]
+    )
     assert st["sent"] is False
     tl = [e["text"] for e in api.get(J(jid, "/timeline"), headers=H()).json()["items"]]
     assert any("opened in Gmail for sending from a person's own mailbox (not sent by the system)" in t for t in tl)
@@ -56,14 +74,20 @@ def test_no_link_unless_the_approval_is_still_valid(env, world):
     assert r.status_code == 409 and "the_client_contact_address_changed" in r.json()["reasons"], "the contact address changed"
     assert get(api, d)["handoff"]["options"] is None, "a stale approval offers no buttons"
     api.patch(f"/v1/tenants/{TA}/clients/{CID}", headers=H(), json={"contact_email": EMAIL})
-    d2 = draft(api, jid); assert approve(api, d2).status_code == 201
+    d2 = draft(api, jid)
+    assert approve(api, d2).status_code == 201
     d3 = api.post(D(d2["id"], "/versions"), headers=H(), json={"version": d2["version"], "subject": d2["subject"], "body": d2["body"] + "\nThanks."}).json()
     assert "a_newer_draft_version_exists" in hand(api, d2).json()["reasons"], "an edit after approval"
     assert approve(api, d3, "admin").status_code == 201 and hand(api, d3).status_code == 201
-    mid = next(m["membership_id"] for m in api.get(f"/v1/tenants/{TA}/members", headers=H("admin")).json()["items"] if m["email"].startswith("admin@") and m["revoked_at"] is None)
+    mid = next(
+        m["membership_id"]
+        for m in api.get(f"/v1/tenants/{TA}/members", headers=H("admin")).json()["items"]
+        if m["email"].startswith("admin@") and m["revoked_at"] is None
+    )
     assert api.post(f"/v1/tenants/{TA}/members/{mid}/revoke", headers=H("admin")).status_code == 200
     assert "the_approver_is_no_longer_a_reviewer_or_admin" in hand(api, d3).json()["reasons"], "the approver lost their role"
-    d4 = draft(api, jid); assert approve(api, d4).status_code == 201
+    d4 = draft(api, jid)
+    assert approve(api, d4).status_code == 201
     api.post(J(jid, "/uploads"), params={"filename": "late.pdf"}, headers=H(), content=X.text_pdf([["late"]]))
     assert "the_checklist_changed_since_approval" in hand(api, d4).json()["reasons"], "a document arrived"
 
@@ -138,22 +162,29 @@ def test_a_reported_bounce_fails_the_chase_and_flags_the_job_until_a_new_chase(w
     assert hand(api, d).status_code == 201 and report(api, d, "sent_unchanged").status_code == 201
     assert report(api, d, "not_delivered").status_code == 422, "a bounce needs a note"
     r = report(api, d, "not_delivered", "mailer-daemon: address not found")
-    assert r.status_code == 201 and r.json()["handoff"]["outcome"] == "not_delivered" and r.json()["handoff"]["outcome_text"].startswith("Failed: not delivered")
+    assert (
+        r.status_code == 201 and r.json()["handoff"]["outcome"] == "not_delivered" and r.json()["handoff"]["outcome_text"].startswith("Failed: not delivered")
+    )
     assert report(api, d, "not_delivered", "again").json()["error"] == "already_reported"
     j = job(api, jid)
     assert j["delivery"]["not_delivered"] is True and "Not retried" in j["delivery"]["text"] and "address not found" in j["delivery"]["text"]
     b = api.get(f"/v1/tenants/{TA}/board", params={"view": "not_delivered"}, headers=H()).json()["items"]
     assert [x["id"] for x in b] == [jid] and b[0]["latest_draft"]["handoff"] == "not_delivered"
     assert api.get(J(jid, "/send-intents"), headers=H()).json()["items"] == [], "nothing is retried or queued"
-    d2 = draft(api, jid); assert approve(api, d2).status_code == 201
+    d2 = draft(api, jid)
+    assert approve(api, d2).status_code == 201
     assert job(api, jid)["delivery"]["not_delivered"] is True, "a new draft alone does not clear it: a new chase must go out"
     assert hand(api, d2).status_code == 201
-    assert job(api, jid)["delivery"]["not_delivered"] is False and api.get(f"/v1/tenants/{TA}/board", params={"view": "not_delivered"}, headers=H()).json()["items"] == []
+    assert (
+        job(api, jid)["delivery"]["not_delivered"] is False
+        and api.get(f"/v1/tenants/{TA}/board", params={"view": "not_delivered"}, headers=H()).json()["items"] == []
+    )
 
 
 def test_a_bounce_on_the_test_transport_fails_the_chase_and_is_not_retried(env, world, on, mail):
     api, jid, _c = world
-    allow(api); d = approved(api, jid)
+    allow(api)
+    d = approved(api, jid)
     iid = intend(api, d).json()["id"]
     assert drain(env, on) == ["accepted"]
     mid = api.get(f"/v1/tenants/{TA}/send-intents/{iid}", headers=H()).json()["provider_message_id"]
@@ -167,15 +198,18 @@ def test_a_bounce_on_the_test_transport_fails_the_chase_and_is_not_retried(env, 
 # ============================================================================================ one message per approval
 def test_a_hand_off_and_a_system_send_exclude_each_other(env, world, on, mail):
     api, jid, _c = world
-    allow(api); d = approved(api, jid)
+    allow(api)
+    d = approved(api, jid)
     assert hand(api, d).status_code == 201
     r = intend(api, d)
     assert r.status_code == 409 and r.json()["error"] == "handed_off"
-    d2 = draft(api, jid); assert approve(api, d2).status_code == 201
+    d2 = draft(api, jid)
+    assert approve(api, d2).status_code == 201
     assert intend(api, d2).status_code == 201
     assert hand(api, d2).json()["error"] == "already_sent_by_system" and get(api, d2)["handoff"]["options"] is None
     assert api.get(D(d2["id"], "/export"), headers=H()).json()["error"] == "already_sent_by_system"
-    d3 = draft(api, jid); assert approve(api, d3).status_code == 201
+    d3 = draft(api, jid)
+    assert approve(api, d3).status_code == 201
     assert api.get(D(d3["id"], "/export"), headers=H()).status_code == 200
     assert intend(api, d3).json()["error"] == "handed_off", "an exported approval is a hand-off too (decision D3)"
 
@@ -193,7 +227,7 @@ def test_four_eyes_is_off_by_default_and_a_single_approver_suffices(world):
 def test_with_four_eyes_on_the_author_cannot_approve_and_a_colleague_can(world):
     api, jid, _c = world
     assert four_eyes(api, True).status_code == 200
-    d = draft(api, jid)                                                             # written by the reviewer
+    d = draft(api, jid)  # written by the reviewer
     r = approve(api, d, "reviewer")
     assert r.status_code == 403 and r.json()["error"] == "four_eyes_required"
     a = approve(api, d, "admin")
@@ -206,7 +240,8 @@ def test_with_four_eyes_on_the_author_cannot_approve_and_a_colleague_can(world):
 
 def test_switching_four_eyes_on_makes_an_authors_earlier_approval_stale_for_good(world):
     api, jid, _c = world
-    d = draft(api, jid); assert approve(api, d, "reviewer").status_code == 201
+    d = draft(api, jid)
+    assert approve(api, d, "reviewer").status_code == 201
     assert four_eyes(api, True).status_code == 200
     st = get(api, d)
     assert st["status"] == "approval_stale" and st["stale_reasons"] == ["four_eyes_now_required"] and "second person" in st["stale_text"][0]

@@ -25,6 +25,7 @@ A historical-record block in Markdown:
     ...
     <!-- /historical-record -->
 """
+
 import hashlib
 import json
 import pathlib
@@ -64,7 +65,8 @@ def manifest_files() -> dict[str, pathlib.Path]:
     out = {}
     for p in [*(ROOT / "data" / "eval" / "manifests").rglob("*.json"), *(ROOT / "docs" / "manifest-history").glob("*.json")]:
         j = json.loads(p.read_text())
-        if isinstance(j.get("content_sha256"), str) and "docs" in j: out[j["content_sha256"]] = p
+        if isinstance(j.get("content_sha256"), str) and "docs" in j:
+            out[j["content_sha256"]] = p
     return out
 
 
@@ -81,10 +83,13 @@ def manifests_on(line: str) -> set[str]:
 
 def comparable(line: str):
     """(allowed, basis) for a line naming two or more manifests; basis says why, with the hashes."""
-    ms = sorted(manifests_on(line)); lv = {LABEL_VALUES[m] for m in ms}
+    ms = sorted(manifests_on(line))
+    lv = {LABEL_VALUES[m] for m in ms}
     names = ", ".join(m[:16] for m in ms)
-    if len(lv) == 1: return True, f"{names} share label values {next(iter(lv))[:16]}"
-    if NOT_COMPARED in line.lower(): return True, f'{names} have different label values ({", ".join(sorted(v[:16] for v in lv))}); the line says "not compared"'
+    if len(lv) == 1:
+        return True, f"{names} share label values {next(iter(lv))[:16]}"
+    if NOT_COMPARED in line.lower():
+        return True, f'{names} have different label values ({", ".join(sorted(v[:16] for v in lv))}); the line says "not compared"'
     return False, f'{names} have different label values ({", ".join(sorted(v[:16] for v in lv))}) and the line does not say "not compared"'
 
 
@@ -103,38 +108,50 @@ def parse_blocks(path: pathlib.Path):
     as (first line, last line, reason); and any malformed block."""
     lines, blocks, reason, opened_at, problems = [], [], None, None, []
     for i, line in enumerate(path.read_text().splitlines(), 1):
-        if (m := OPEN.search(line)):
-            if opened_at: problems.append((i, "a historical-record block opens inside another")); blocks.append((opened_at, i - 1, reason))
+        if m := OPEN.search(line):
+            if opened_at:
+                problems.append((i, "a historical-record block opens inside another"))
+                blocks.append((opened_at, i - 1, reason))
             reason, opened_at = m.group(1).strip(), i
             continue
         if CLOSE.search(line):
-            if not opened_at: problems.append((i, "a historical-record block closes without opening"))
-            else: blocks.append((opened_at, i, reason))
+            if not opened_at:
+                problems.append((i, "a historical-record block closes without opening"))
+            else:
+                blocks.append((opened_at, i, reason))
             reason, opened_at = None, None
             continue
         lines.append((i, line, reason if opened_at else None))
-    if opened_at: problems.append((opened_at, "a historical-record block never closes")); blocks.append((opened_at, i, reason))
+    if opened_at:
+        problems.append((opened_at, "a historical-record block never closes"))
+        blocks.append((opened_at, i, reason))
     return lines, blocks, problems
 
 
 def doc_lines():
     for p in markdown_files():
         lines, _, _ = parse_blocks(p)
-        for i, line, reason in lines: yield f"{p.relative_to(ROOT)}:{i}", line, reason
+        for i, line, reason in lines:
+            yield f"{p.relative_to(ROOT)}:{i}", line, reason
 
 
 def demo_lines():
-    if not DEMO.exists(): pytest.skip("the firm demonstration module is not on this branch (src/sample_run/firm_demo.py arrives with PR #73)")
+    if not DEMO.exists():
+        pytest.skip("the firm demonstration module is not on this branch (src/sample_run/firm_demo.py arrives with PR #73)")
     from sample_run import firm_demo as F
-    for i, line in enumerate(DEMO.read_text().splitlines(), 1): yield f"{DEMO.relative_to(ROOT)}:{i}", line, None
-    for i, line in enumerate(F.limits_lines(F.measured())): yield f"firm_demo.limits_lines()[{i}] as rendered", line, None
+
+    for i, line in enumerate(DEMO.read_text().splitlines(), 1):
+        yield f"{DEMO.relative_to(ROOT)}:{i}", line, None
+    for i, line in enumerate(F.limits_lines(F.measured())):
+        yield f"firm_demo.limits_lines()[{i}] as rendered", line, None
 
 
 SOURCES = {"docs": doc_lines, "demo": demo_lines}
 
 
 def fail(title: str, bad: list[str]):
-    if bad: pytest.fail(f"{title} ({len(bad)}):\n" + "\n".join(bad), pytrace=False)
+    if bad:
+        pytest.fail(f"{title} ({len(bad)}):\n" + "\n".join(bad), pytrace=False)
 
 
 # ------------------------------------------------------------------ a. the index agrees with every run's own report
@@ -158,8 +175,10 @@ def stated(read, source: str):
 def check_row(r: dict, read) -> list[str]:
     sha, version, k, n = stated(read, r["scored_from"])
     out, at = [], f"  {r['run_id']} ({r['scored_from']})"
-    if not r["manifest_sha256"].startswith(sha): out.append(f"{at}: row says {r['manifest_sha256'][:16]}, the file says {sha[:16]}")
-    if r["manifest_version"] != version: out.append(f"{at}: row says manifest v{r['manifest_version']}, the file says v{version}")
+    if not r["manifest_sha256"].startswith(sha):
+        out.append(f"{at}: row says {r['manifest_sha256'][:16]}, the file says {sha[:16]}")
+    if r["manifest_version"] != version:
+        out.append(f"{at}: row says manifest v{r['manifest_version']}, the file says v{version}")
     if r["metric"] == "all_four_fields" and (r["numerator"], r["denominator"]) != (k, n):
         out.append(f"{at}: row says {r['numerator']}/{r['denominator']}, the file says {k}/{n}")
     return out
@@ -176,19 +195,27 @@ def test_a_every_run_has_a_row_that_agrees_with_its_report():
         mine = [r for r in rows if r["run_id"] == run.name]
         if not any(r["scored_from"] == "report.json" for r in mine):
             bad.append(f"  {run.relative_to(ROOT)}: no row in {INDEX.relative_to(ROOT)} read from its report.json")
-        for r in mine: bad += check_row(r, lambda name, run=run: (run / name).read_text())
+        for r in mine:
+            bad += check_row(r, lambda name, run=run: (run / name).read_text())
     names = {d.name for d in runs}
     for r in rows:
         at = f"  row {r['run_id']} ({r['prompt']})"
-        if r["manifest_sha256"] not in MANIFESTS: bad.append(f"{at}: {r['manifest_sha256'][:16]} is not a committed manifest"); continue
+        if r["manifest_sha256"] not in MANIFESTS:
+            bad.append(f"{at}: {r['manifest_sha256'][:16]} is not a committed manifest")
+            continue
         if r.get("label_values_sha256") != LABEL_VALUES[r["manifest_sha256"]]:
-            bad.append(f"{at}: label_values_sha256 {str(r.get('label_values_sha256'))[:16]} is not the value of its manifest, "
-                       f"{LABEL_VALUES[r['manifest_sha256']][:16]}")
-        if r["label_state"] not in ("proposed", "approved"): bad.append(f"{at}: label_state {r['label_state']!r}")
+            bad.append(
+                f"{at}: label_values_sha256 {str(r.get('label_values_sha256'))[:16]} is not the value of its manifest, "
+                f"{LABEL_VALUES[r['manifest_sha256']][:16]}"
+            )
+        if r["label_state"] not in ("proposed", "approved"):
+            bad.append(f"{at}: label_state {r['label_state']!r}")
         if r["run_id"] not in names:
             f = r.get("files_on") or {}
             if not (f.get("branch") and f.get("commit") and f["branch"] in r["note"] and f["commit"][:7] in r["note"]):
-                bad.append(f"{at}: no such run under {RUNS.relative_to(ROOT)}; the row must name the branch and commit its files are on, in files_on and in its note")
+                bad.append(
+                    f"{at}: no such run under {RUNS.relative_to(ROOT)}; the row must name the branch and commit its files are on, in files_on and in its note"
+                )
     assert runs, "no runs found"
     fail("Index rows missing or disagreeing with the runs' own reports", bad)
 
@@ -196,9 +223,11 @@ def test_a_every_run_has_a_row_that_agrees_with_its_report():
 def test_a_rows_whose_files_are_on_another_branch_agree_with_that_commit():
     names = {d.name for d in RUNS.iterdir()}
     away = [r for r in index_rows() if r["run_id"] not in names]
-    if not away: pytest.skip("every indexed run is on this branch")
+    if not away:
+        pytest.skip("every indexed run is on this branch")
     missing = [r["files_on"]["commit"] for r in away if not git_has(r["files_on"]["commit"])]
-    if missing: pytest.skip(f"commit(s) {', '.join(c[:12] for c in missing)} not in this clone: fetch their branch to check those rows")
+    if missing:
+        pytest.skip(f"commit(s) {', '.join(c[:12] for c in missing)} not in this clone: fetch their branch to check those rows")
     bad = []
     for r in away:
         c, d = r["files_on"]["commit"], f"{RUNS.relative_to(ROOT)}/{r['run_id']}"
@@ -210,15 +239,18 @@ def test_a_rows_whose_files_are_on_another_branch_agree_with_that_commit():
 # ------------------------------------------------------------------ b, c, d over the docs and the demo's measured lines
 @pytest.mark.parametrize("source", SOURCES)
 def test_b_every_nn_of_116_figure_names_its_manifest(source):
-    fail("A figure NN/116 with no manifest sha256 on its line",
-         [show(w, text) for w, text, reason in SOURCES[source]() if reason is None and FIGURE_116.search(text) and not manifests_on(text)])
+    fail(
+        "A figure NN/116 with no manifest sha256 on its line",
+        [show(w, text) for w, text, reason in SOURCES[source]() if reason is None and FIGURE_116.search(text) and not manifests_on(text)],
+    )
 
 
 @pytest.mark.parametrize("source", SOURCES)
 def test_c_two_manifests_on_a_line_only_when_comparable_or_not_compared(source, capsys):
     bad, ok = [], []
     for w, text, _ in SOURCES[source]():
-        if len(manifests_on(text)) < 2: continue
+        if len(manifests_on(text)) < 2:
+            continue
         allowed, basis = comparable(text)
         (ok if allowed else bad).append(f"{show(w, text)}\n      basis: {basis}")
     with capsys.disabled():
@@ -230,8 +262,11 @@ def test_c_two_manifests_on_a_line_only_when_comparable_or_not_compared(source, 
 def test_d_level_with_and_its_kin_need_two_comparable_manifests(source, capsys):
     bad, ok = [], []
     for w, text, _ in SOURCES[source]():
-        if not (LEVEL.search(text) and ANY_FIGURE.search(text)): continue
-        if len(manifests_on(text)) < 2: bad.append(f"{show(w, text)}\n      basis: names fewer than two manifests"); continue
+        if not (LEVEL.search(text) and ANY_FIGURE.search(text)):
+            continue
+        if len(manifests_on(text)) < 2:
+            bad.append(f"{show(w, text)}\n      basis: names fewer than two manifests")
+            continue
         allowed, basis = comparable(text)
         (ok if allowed else bad).append(f"{show(w, text)}\n      basis: {basis}")
     with capsys.disabled():
@@ -240,9 +275,13 @@ def test_d_level_with_and_its_kin_need_two_comparable_manifests(source, capsys):
 
 
 # ------------------------------------------------------------------ the rule, proved both ways on the committed manifests
-PROOF = {"c41b0f64c7f8e3a3": "dev_v1 v3, labels proposed (v4.1, v4.2)", "7ab7831761d04d98": "dev_v1 v3, approval recorded (v4.3, v3 like-for-like)",
-         "e9beb6653b1c3143": "dev_v1 v3, decided_by rewritten (current)", "7a159017f7ddee2c": "dev_v1 v1 (October, as stored)",
-         "d536dfea97925c08": "dev_v1 v2 (October, rescored)"}
+PROOF = {
+    "c41b0f64c7f8e3a3": "dev_v1 v3, labels proposed (v4.1, v4.2)",
+    "7ab7831761d04d98": "dev_v1 v3, approval recorded (v4.3, v3 like-for-like)",
+    "e9beb6653b1c3143": "dev_v1 v3, decided_by rewritten (current)",
+    "7a159017f7ddee2c": "dev_v1 v1 (October, as stored)",
+    "d536dfea97925c08": "dev_v1 v2 (October, rescored)",
+}
 
 
 def lv(prefix: str) -> str:
@@ -252,12 +291,18 @@ def lv(prefix: str) -> str:
 
 def test_label_values_prove_the_rule_both_ways(capsys):
     with capsys.disabled():
-        print("\nlabel_values_sha256, computed now from the committed manifests (review records stripped: "
-              f"{', '.join(REVIEW_RECORD_FIELDS['top'])} at the top, {', '.join(REVIEW_RECORD_FIELDS['doc'])} on each document):")
-        for p, what in PROOF.items(): print(f"  manifest {p} -> label values {lv(p)}   {what}")
+        print(
+            "\nlabel_values_sha256, computed now from the committed manifests (review records stripped: "
+            f"{', '.join(REVIEW_RECORD_FIELDS['top'])} at the top, {', '.join(REVIEW_RECORD_FIELDS['doc'])} on each document):"
+        )
+        for p, what in PROOF.items():
+            print(f"  manifest {p} -> label values {lv(p)}   {what}")
     if lv("c41b0f64c7f8e3a3") != lv("7ab7831761d04d98"):
-        pytest.fail("STOP: stripping the review records from c41b0f64 and 7ab78317 does not give identical label values, so the approval "
-                    "changed more than the review records and v4.1/v4.2 are not comparable with v4.3. No fallback.", pytrace=False)
+        pytest.fail(
+            "STOP: stripping the review records from c41b0f64 and 7ab78317 does not give identical label values, so the approval "
+            "changed more than the review records and v4.1/v4.2 are not comparable with v4.3. No fallback.",
+            pytrace=False,
+        )
     assert lv("7ab7831761d04d98") == lv("e9beb6653b1c3143"), "the decided_by rewrite changed more than the review records"
     october = {lv("7a159017f7ddee2c"), lv("d536dfea97925c08")}
     assert len(october) == 2, "October v1 and v2 should differ: the dev-111 and dev-113 labels changed"
@@ -267,9 +312,13 @@ def test_label_values_prove_the_rule_both_ways(capsys):
 def test_label_values_see_a_label_change_and_ignore_a_review_change():
     m = json.loads(MANIFEST_FILES[next(s for s in MANIFESTS if s.startswith("7ab7831761d04d98"))].read_text())
     base = label_values_sha256(m)
-    reviewed = json.loads(json.dumps(m)); reviewed["docs"][0]["review"] = {"status": "anything"}; reviewed["label_changes"] = []
-    relabelled = json.loads(json.dumps(m)); relabelled["docs"][0]["labels"]["total"] = 0.01
-    refiled = json.loads(json.dumps(m)); refiled["docs"][0]["sha256"] = "0" * 64
+    reviewed = json.loads(json.dumps(m))
+    reviewed["docs"][0]["review"] = {"status": "anything"}
+    reviewed["label_changes"] = []
+    relabelled = json.loads(json.dumps(m))
+    relabelled["docs"][0]["labels"]["total"] = 0.01
+    refiled = json.loads(json.dumps(m))
+    refiled["docs"][0]["sha256"] = "0" * 64
     assert label_values_sha256(reviewed) == base
     assert label_values_sha256(relabelled) != base and label_values_sha256(refiled) != base
 
