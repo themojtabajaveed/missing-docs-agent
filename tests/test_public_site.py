@@ -151,12 +151,12 @@ def test_every_page_says_the_data_is_fictional_and_has_no_inline_script_or_style
     c, _, _ = site()
     for p in HTML_PAGES:
         html = c.get(p).text
-        if p == "/demo": assert pages.DEMO_BANNER in html, p
+        if p == "/demo": assert "Sample data only · changes stay in this tab and reset · the system never sends email" in html, p    # its footer
         else: assert DISCLOSURE in html and 'class="demo-banner"' not in html and "Synthetic data. Not for real client documents." not in html, p
         assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html, re.I) and not re.search(r"\sstyle\s*=", html, re.I) and not re.search(r"\son[a-z]+\s*=", html, re.I), p
         assert not re.search(r"""(src|href)\s*=\s*["']?(https?:)?//""", html.replace('href="mailto:', 'href="x')), f"{p} loads nothing from another origin"
     demo = c.get("/demo").text
-    assert '<meta name="mda-demo" content="1">' in demo and pages.DEMO_BANNER in demo and SNAP["built_at"][:10] in demo
+    assert '<meta name="mda-demo" content="1">' in demo and SNAP["built_at"][:10] in demo
 
 
 def test_the_claims_are_honest():

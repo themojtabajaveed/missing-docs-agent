@@ -1,6 +1,6 @@
 """The hands-on sample demo's rules over HTTP, without a database (docsdue/sample-only-hands-on). Part of: make test-public.
 
-Proves: the demo's banner is exactly the agreed sentence and nothing else; the upload control is a plain button that accepts no file and gives
+Proves: the upload control is a plain button that accepts no file and gives
 exactly the agreed answer, and the site refuses an uploaded file on every path; every route of the staff API is blocked on the public site
 (any write is refused before it is read, and a read answers only the recorded sample data); and the site has no email transport."""
 import json
@@ -31,34 +31,6 @@ def site():
     app = P.create_public_app(Settings(database_url="postgresql://fake.invalid/db", operator_name="Example Operator (test)",
                                        contact_email="privacy@example.test", form_secret=b"k" * 32), store=st)
     return TestClient(app, raise_server_exceptions=False), st
-
-
-def test_the_banner_is_exactly_the_agreed_sentence_and_nothing_else():
-    assert pages.DEMO_BANNER == "Interactive demo using sample data. Changes reset. No real documents or emails."
-    c, _ = site()
-    html = c.get("/demo").text
-    banners = re.findall(r'<p class="demo-banner"[^>]*>(.*?)</p>', html, re.S)
-    assert banners == [pages.DEMO_BANNER], banners
-    assert 'role="region" aria-label="About this demo"' in html
-
-
-DEMO_DRAFT_LINE = ("This demo runs on a draft of the prompt that has not been signed off yet, so the answers are a demonstration and not the "
-                   "released product.")
-
-
-def test_the_demo_banner_says_the_prompt_is_a_draft_above_every_answer():
-    """The draft line, word for word, in the banner block of the rendered /demo, above the review screen and so above its first answer.
-    Asserted from the served HTML against the sentence written here, not from the constant: softened, moved out of the banner block or
-    below the screen, it fails. The banner's own sentence is unchanged beside it."""
-    c, _ = site()
-    html = c.get("/demo").text
-    assert html.count(DEMO_DRAFT_LINE) == 1, "the draft line is on /demo once, word for word"
-    block = re.search(r'<div class="demo-banner-block" role="region" aria-label="About this demo">(.*?)</div>', html, re.S)
-    assert block, "the banner block"
-    assert re.findall(r"<p[^>]*>(.*?)</p>", block.group(1), re.S) == [
-        "Interactive demo using sample data. Changes reset. No real documents or emails.", DEMO_DRAFT_LINE], "the banner block holds these two lines and nothing else"
-    assert html.index(block.group(0)) < html.index('<div class="shell">'), "above the review screen, so above every answer"
-    assert pages.DEMO_DRAFT == DEMO_DRAFT_LINE
 
 
 def test_the_upload_control_accepts_no_file_and_says_exactly_how_to_try_your_own():

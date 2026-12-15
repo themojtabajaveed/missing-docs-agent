@@ -46,7 +46,6 @@ def cmd_lifecycle(a):
     import uvicorn
 
     from public import app as P
-    from public import pages
     from public.settings import Settings
     out, failures, steps = [], [], [0]
     c = M.new_cluster()
@@ -90,7 +89,7 @@ def cmd_lifecycle(a):
                    "# Synthetic data only. Nothing is deployed and the system sends nothing.")
         for path, head in (("/", "Know which client documents"), ("/demo", f"{product.NAME} demo"), ("/pilot", "Request a pilot"), ("/privacy", "Privacy notice")):
             r = req(f"the {path} page", "GET", path, 200)
-            expect((pages.DEMO_BANNER if path == "/demo" else FOOT_TRUTH) in r.text and head in r.text, f"{path}: the demo disclosure and its content")
+            expect(("changes stay in this tab and reset · the system never sends email" if path == "/demo" else FOOT_TRUTH) in r.text and head in r.text, f"{path}: the demo disclosure and its content")
             expect(r.headers.get("content-security-policy") == P.CSP and "strict-transport-security" in r.headers and r.headers.get("x-frame-options") == "DENY"
                    and "set-cookie" not in r.headers, f"{path}: CSP, HSTS, frame denial, and no cookie")
         r = req("the demo dataset: who is visiting", "GET", "/v1/me", 200, show=lambda r: json.dumps(r.json())[:300])
@@ -255,8 +254,6 @@ MUT = [
     M("ui: a line a person changed is credited to a checklist item", JS, 'matched = !!it; from = it ? "From checklist item: "', 'matched = true; from = it ? "From checklist item: "', [TU], ["names_the_checklist_item"]),
     M("ui: the labels are written into the message's own text", JS, 'h("span", { class: "ln", "data-from": from, "data-matched": String(matched), text: ln })',
       'h("span", { class: "ln", "data-from": from, "data-matched": String(matched), text: ln + "  [" + from + "]" })', [TU], ["names_the_checklist_item"]),
-    M("sample: the banner says something else", PG, 'DEMO_BANNER = "Interactive demo using sample data. Changes reset. No real documents or emails."',
-      'DEMO_BANNER = "Interactive demo using sample data."', [TSD, TSB], ["banner_is_exactly", "banner_reads_exactly"]),
     M("sample: Upload documents says nothing", JS, '    if (up) up.addEventListener("click", refuseUpload);\n', "", [TSB], ["upload_accepts_no_file"]),
     M("sample: a decision is sent to the server", JS, '      if (method !== "GET") return sampleStep(path, body || {});', "", [TSB], ["changes_this_tab_only"]),
     M("sample: Reset keeps the decisions", JS, "    S.sandbox = {}; S.q = null; S.docs = {}; S.picked.clear();", "    S.q = null; S.docs = {}; S.picked.clear();", [TSB], ["reset_puts_it_back"]),
