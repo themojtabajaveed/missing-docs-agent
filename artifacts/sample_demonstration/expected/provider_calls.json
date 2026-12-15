@@ -1,0 +1,45 @@
+{
+ "config": {
+  "id": "fake-provider",
+  "model_id": "gemini-3.5-flash-lite",
+  "wire_format": "gemini"
+ },
+ "label": "Sample data: made-up documents for a made-up business, read by a fake provider (not a model). Not a client record. Nothing is sent.",
+ "per_document": [
+  {
+   "attempts": [
+    "ok"
+   ],
+   "outcome": "ok"
+  },
+  {
+   "attempts": [
+    "ok"
+   ],
+   "outcome": "ok"
+  },
+  {
+   "attempts": [
+    "ok"
+   ],
+   "outcome": "ok"
+  },
+  {
+   "attempts": [
+    "ok"
+   ],
+   "outcome": "ok"
+  },
+  {
+   "attempts": [
+    "ok"
+   ],
+   "outcome": "ok"
+  }
+ ],
+ "provider": "the fake provider (tests/fake_provider.py) on 127.0.0.1, not a model",
+ "request_paths": [
+  "/models/gemini-3.5-flash-lite:generateContent"
+ ],
+ "requests": 5
+}

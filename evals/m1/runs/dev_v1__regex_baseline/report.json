@@ -1,16 +1,16 @@
 {
  "meta": {
   "code": {
-   "commit": "f59525c011001e0f42681341df15ad821916658c",
-   "dirty": false
+   "commit": "8b80b9e890b83daa31dff690031796f0ba3245cb",
+   "dirty": true
   },
-  "created_utc": "2026-10-12T14:38:20+00:00",
+  "created_utc": "2026-12-09T18:20:42+00:00",
   "dataset": {
    "client": "Marlowe Dev Trading (SYNTHETIC)",
-   "content_sha256": "d536dfea97925c0817495ba4bf50491badf2257be7eee89fb135df5389a85d7c",
+   "content_sha256": "c41b0f64c7f8e3a3d7f7310bfda8828fab17771b5958cc40f78c1d366c29cab0",
    "label_provenance": "generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md",
    "manifest_path": "data/eval/manifests/dev_v1.json",
-   "manifest_version": 2,
+   "manifest_version": 3,
    "name": "dev_v1",
    "period": [
     "2025-04-06",
@@ -1569,6 +1569,40 @@
     "truth": "wrong_year"
    }
   ],
+  "issuer_extra": {
+   "correct": 51,
+   "end_to_end": 0.4636,
+   "errors": [
+    {
+     "id": "dev-033",
+     "outcome": "wrong_value",
+     "predicted": "Wex1ey Packaging (5YN)",
+     "truth": "Wexley Packaging (SYN)"
+    },
+    {
+     "id": "dev-036",
+     "outcome": "wrong_value",
+     "predicted": "Ha1den Tools (SYN)",
+     "truth": "Halden Tools (SYN)"
+    },
+    {
+     "id": "dev-039",
+     "outcome": "wrong_value",
+     "predicted": "Corvin 5tationery (SYN)",
+     "truth": "Corvin Stationery (SYN)"
+    }
+   ],
+   "labelled": 110,
+   "note": "issuer is scored only where the manifest labels it, and is not one of the four fields",
+   "outcomes": {
+    "correct_null": 0,
+    "correct_value": 51,
+    "hallucinated": 0,
+    "missed": 0,
+    "no_prediction": 56,
+    "wrong_value": 3
+   }
+  },
   "issues": {
    "accuracy_conditional": 0.963,
    "accuracy_end_to_end": 0.4483,
@@ -1649,7 +1683,7 @@
    }
   },
   "latency": {
-   "max_ms": 0.4,
+   "max_ms": 0.2,
    "mean_ms": 0.0,
    "n": 66,
    "p50_ms": 0.0,

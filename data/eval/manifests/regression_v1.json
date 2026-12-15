@@ -1,6 +1,6 @@
 {
  "client": "Evalset Client (SYNTHETIC)",
- "content_sha256": "caa3da41b0ee426c6c86785f837e819fe21f4ab952b9b37662e25b4a98e864d0",
+ "content_sha256": "35d3e937f46dd0126e21f70dd56e544d36bbcff8cb9521410a0f87e869a23444",
  "docs": [
   {
    "bytes": 160,
@@ -10,11 +10,12 @@
    "format": "txt",
    "id": "reg-doc01_sales_invoice_clean",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Meridian Estates (SYN)",
     "counterparty": "Meridian Estates (SYN)",
     "date": "2025-06-09",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 1049.57,
     "vat_number_present": false
    },
@@ -23,9 +24,16 @@
    "pages": null,
    "path": "data/evalset/doc01_sales_invoice_clean.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "eda205c613a78331f57960db2446e7ce9eaa4d9bc52397bf429ce25e55022c42"
+   "sha256": "27d3485426fdfb9f39f36a23175a287de9fd270575675f07074ad379c33afef3"
   },
   {
    "bytes": 158,
@@ -40,6 +48,7 @@
     "date": "2025-08-02",
     "doc_type": "purchase_invoice",
     "issue": "none",
+    "issuer": "Toolstation (SYN)",
     "total": 2867.59,
     "vat_number_present": false
    },
@@ -65,6 +74,7 @@
     "date": "2026-01-19",
     "doc_type": "purchase_receipt",
     "issue": "none",
+    "issuer": "Toolstation (SYN)",
     "total": 1369.14,
     "vat_number_present": false
    },
@@ -85,11 +95,12 @@
    "format": "txt",
    "id": "reg-doc04_sales_invoice_clean",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Foxley Homes (SYN)",
     "counterparty": "Foxley Homes (SYN)",
     "date": "2026-01-15",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 2701.99,
     "vat_number_present": false
    },
@@ -98,9 +109,16 @@
    "pages": null,
    "path": "data/evalset/doc04_sales_invoice_clean.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "1b1ff9931b937f8bc2c52ff6d96bb01a6db88334c353ff4954cc90261f862d1b"
+   "sha256": "b8d5cf212ec23aa8b1b182a856a4d76c4c9f8740fb5dd32fac71d624207147de"
   },
   {
    "bytes": 162,
@@ -115,6 +133,7 @@
     "date": "2026-02-04",
     "doc_type": "purchase_invoice",
     "issue": "none",
+    "issuer": "Screwfix Direct (SYN)",
     "total": 1433.86,
     "vat_number_present": false
    },
@@ -140,6 +159,7 @@
     "date": "2026-02-18",
     "doc_type": "purchase_receipt",
     "issue": "none",
+    "issuer": "Adobe Subscription (SYN)",
     "total": 295.09,
     "vat_number_present": false
    },
@@ -160,11 +180,12 @@
    "format": "txt",
    "id": "reg-doc07_sales_invoice_clean",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Foxley Homes (SYN)",
     "counterparty": "Foxley Homes (SYN)",
     "date": "2025-05-30",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 1460.91,
     "vat_number_present": false
    },
@@ -173,9 +194,16 @@
    "pages": null,
    "path": "data/evalset/doc07_sales_invoice_clean.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "c8cf7686d9eeac872c61fc9c71acee95428823437978df94d27d1ec49ac5dfd3"
+   "sha256": "6b13ea40b7edb1c927795e1b801bc208c84c788382340c7e19ddb81d1126d7fb"
   },
   {
    "bytes": 164,
@@ -190,6 +218,7 @@
     "date": "2025-09-17",
     "doc_type": "purchase_invoice",
     "issue": "none",
+    "issuer": "Adobe Subscription (SYN)",
     "total": 704.31,
     "vat_number_present": false
    },
@@ -210,11 +239,12 @@
    "format": "txt",
    "id": "reg-doc09_sales_invoice_british_text_date",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Northgate Dental (SYN)",
     "counterparty": "Northgate Dental (SYN)",
     "date": "2025-10-05",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 3136.52,
     "vat_number_present": false
    },
@@ -223,9 +253,16 @@
    "pages": null,
    "path": "data/evalset/doc09_sales_invoice_british_text_date.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "642d9067c9d54b0991131873aa7d398baa8d0f28e929a2b1a56c069b50ef5092"
+   "sha256": "56204900f440f5f15661ea7e5083a28a4673339aee07b01d74fe7f3338ac1942"
   },
   {
    "bytes": 169,
@@ -240,6 +277,7 @@
     "date": "2025-10-19",
     "doc_type": "purchase_invoice",
     "issue": "none",
+    "issuer": "Toolstation (SYN)",
     "total": 3198.91,
     "vat_number_present": false
    },
@@ -265,6 +303,7 @@
     "date": "2026-03-02",
     "doc_type": "purchase_receipt",
     "issue": "none",
+    "issuer": "Adobe Subscription (SYN)",
     "total": 281.17,
     "vat_number_present": false
    },
@@ -285,11 +324,12 @@
    "format": "txt",
    "id": "reg-doc12_sales_invoice_british_text_date",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Northgate Dental (SYN)",
     "counterparty": "Northgate Dental (SYN)",
     "date": "2025-05-25",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 1801.54,
     "vat_number_present": false
    },
@@ -298,9 +338,16 @@
    "pages": null,
    "path": "data/evalset/doc12_sales_invoice_british_text_date.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "7980a3c93d5b8e30b0094dd41de92d255bc17aef01b90bdec0f97d8c09c2c285"
+   "sha256": "762428961f4464326e5b30e0cac9549f8ff6da65a17a18f5d100e178af682457"
   },
   {
    "bytes": 170,
@@ -315,6 +362,7 @@
     "date": "2025-09-04",
     "doc_type": "purchase_invoice",
     "issue": "none",
+    "issuer": "BT Business (SYN)",
     "total": 1485.54,
     "vat_number_present": false
    },
@@ -340,6 +388,7 @@
     "date": "2026-01-30",
     "doc_type": "purchase_receipt",
     "issue": "none",
+    "issuer": "BT Business (SYN)",
     "total": 1016.44,
     "vat_number_present": false
    },
@@ -360,11 +409,12 @@
    "format": "txt",
    "id": "reg-doc15_sales_invoice_british_text_date",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Foxley Homes (SYN)",
     "counterparty": "Foxley Homes (SYN)",
     "date": "2025-10-15",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 1188.79,
     "vat_number_present": false
    },
@@ -373,9 +423,16 @@
    "pages": null,
    "path": "data/evalset/doc15_sales_invoice_british_text_date.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "13ed5c545bdf5f1085be712d3de0c124e995a65da23beeff40ed8bcc7bf83e6a"
+   "sha256": "638bbe2db13df020c487dde3c5f76662bd39bbf23b377c83e0905372ec19a1c0"
   },
   {
    "bytes": 158,
@@ -385,11 +442,12 @@
    "format": "txt",
    "id": "reg-doc16_sales_invoice_numeric_date",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Foxley Homes (SYN)",
     "counterparty": "Foxley Homes (SYN)",
     "date": "2025-05-26",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 1300.12,
     "vat_number_present": false
    },
@@ -398,9 +456,16 @@
    "pages": null,
    "path": "data/evalset/doc16_sales_invoice_numeric_date.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "c3796a22ece3b9c5d9bc49ddb50d577de5b1eff3c0ef9ff0c398207a07eb3896"
+   "sha256": "d006f5801d698102f664c65ac655b4fffef43ef3322947d4f8771c875592b58f"
   },
   {
    "bytes": 159,
@@ -419,6 +484,7 @@
     "date": "2025-06-08",
     "doc_type": "purchase_invoice",
     "issue": "none",
+    "issuer": "Toolstation (SYN)",
     "total": 1384.4,
     "vat_number_present": false
    },
@@ -444,6 +510,7 @@
     "date": "2025-12-17",
     "doc_type": "purchase_receipt",
     "issue": "none",
+    "issuer": "Toolstation (SYN)",
     "total": 1298.15,
     "vat_number_present": false
    },
@@ -464,11 +531,12 @@
    "format": "txt",
    "id": "reg-doc19_sales_invoice_numeric_date",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Foxley Homes (SYN)",
     "counterparty": "Foxley Homes (SYN)",
     "date": "2025-08-20",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 2708.55,
     "vat_number_present": false
    },
@@ -477,9 +545,16 @@
    "pages": null,
    "path": "data/evalset/doc19_sales_invoice_numeric_date.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "77c3256b682a8ca5d6a95bd9777d0a04592e1ce8b2371da8bc7e34162264d1ee"
+   "sha256": "d057afc6243eca5b7f6a012b5f79771731826bca0174212fc0f58cddf37260ea"
   },
   {
    "bytes": 164,
@@ -494,6 +569,7 @@
     "date": "2025-12-28",
     "doc_type": "purchase_invoice",
     "issue": "none",
+    "issuer": "Screwfix Direct (SYN)",
     "total": 1676.84,
     "vat_number_present": false
    },
@@ -519,6 +595,7 @@
     "date": "2026-01-29",
     "doc_type": "purchase_receipt",
     "issue": "none",
+    "issuer": "Staples Office (SYN)",
     "total": 749.5,
     "vat_number_present": false
    },
@@ -539,11 +616,12 @@
    "format": "txt",
    "id": "reg-doc22_sales_invoice_numeric_date",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Meridian Estates (SYN)",
     "counterparty": "Meridian Estates (SYN)",
     "date": "2025-05-05",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 3082.21,
     "vat_number_present": false
    },
@@ -552,9 +630,16 @@
    "pages": null,
    "path": "data/evalset/doc22_sales_invoice_numeric_date.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "16890f2c23b6bb09c62da42158849e74cfd68fb84d92b378b747658de1606670"
+   "sha256": "e4412a89944dbec7f8d42dd713671b6dd6ae3e270d5f70a560befcc1591636b4"
   },
   {
    "bytes": 157,
@@ -565,11 +650,12 @@
    "format": "txt",
    "id": "reg-doc23_sales_invoice_ocr_noise",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Calder & Webb (SYN)",
     "counterparty": "Calder & Webb (SYN)",
     "date": "2026-02-22",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 1396.93,
     "vat_number_present": false
    },
@@ -578,9 +664,16 @@
    "pages": null,
    "path": "data/evalset/doc23_sales_invoice_ocr_noise.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "8641b53e35d01eaefa168836993162ba151c0aba12f9682f1a74973b6199cdfe"
+   "sha256": "b81669532d42b2670d8af1c04614f1a641f5ede47d5048e769ec307c12f552ff"
   },
   {
    "bytes": 156,
@@ -595,6 +688,7 @@
     "date": "2026-01-14",
     "doc_type": "purchase_invoice",
     "issue": "none",
+    "issuer": "Shell Fuel (SYN)",
     "total": 833.18,
     "vat_number_present": false
    },
@@ -620,6 +714,7 @@
     "date": "2025-11-17",
     "doc_type": "purchase_receipt",
     "issue": "none",
+    "issuer": "Adobe Subscription (SYN)",
     "total": 680.0,
     "vat_number_present": false
    },
@@ -641,11 +736,12 @@
    "format": "txt",
    "id": "reg-doc26_sales_invoice_ocr_noise",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Northgate Dental (SYN)",
     "counterparty": "Northgate Dental (SYN)",
     "date": "2025-10-11",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 2951.97,
     "vat_number_present": false
    },
@@ -654,9 +750,16 @@
    "pages": null,
    "path": "data/evalset/doc26_sales_invoice_ocr_noise.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "d7aa7d3c7cc54e863a3f9528aeb88e420bb6fd2386054ea32abbbcd5a2382675"
+   "sha256": "2751609cf80b1ae8e3be34a1d80b6aa8bd7b0c46974516865f7f4467874706c3"
   },
   {
    "bytes": 165,
@@ -671,6 +774,7 @@
     "date": "2025-04-27",
     "doc_type": "purchase_invoice",
     "issue": "none",
+    "issuer": "Adobe Subscription (SYN)",
     "total": 2667.23,
     "vat_number_present": false
    },
@@ -696,6 +800,7 @@
     "date": "2025-07-12",
     "doc_type": "purchase_receipt",
     "issue": "none",
+    "issuer": "BT Business (SYN)",
     "total": 3096.57,
     "vat_number_present": false
    },
@@ -717,11 +822,12 @@
    "format": "txt",
    "id": "reg-doc29_sales_invoice_ocr_noise",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Meridian Estates (SYN)",
     "counterparty": "Meridian Estates (SYN)",
     "date": "2025-11-06",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 502.49,
     "vat_number_present": false
    },
@@ -730,23 +836,31 @@
    "pages": null,
    "path": "data/evalset/doc29_sales_invoice_ocr_noise.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "00f5dd4e84052e8545bda16dde8fb6e16b8def51aa6cdfc2997eb20135906d3a"
+   "sha256": "4c40cdf90c1164a2cf743cfc5d0581f3785eed8a2738641474d679200ca6ff06"
   },
   {
-   "bytes": 50501,
+   "bytes": 49265,
    "category": "clean_img",
    "expected_outcome": "extract",
    "flags": {},
    "format": "png",
    "id": "reg-doc30_sales_invoice_clean_img",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Northgate Dental (SYN)",
     "counterparty": "Northgate Dental (SYN)",
     "date": "2026-02-21",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 181.12,
     "vat_number_present": false
    },
@@ -755,9 +869,16 @@
    "pages": null,
    "path": "data/evalset/doc30_sales_invoice_clean_img.png",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "2a70fedaab1b7790f665ff62d1d7494de2f9291452421fdb495a0d790aee486e"
+   "sha256": "84b8e51aeacea3935652ab8edda7da32ad3edefba2dd0e252c362b52c5b769cd"
   },
   {
    "bytes": 72246,
@@ -772,6 +893,7 @@
     "date": "2026-01-14",
     "doc_type": "purchase_invoice",
     "issue": "none",
+    "issuer": "Toolstation (SYN)",
     "total": 744.45,
     "vat_number_present": false
    },
@@ -797,6 +919,7 @@
     "date": "2025-10-26",
     "doc_type": "purchase_receipt",
     "issue": "none",
+    "issuer": "Toolstation (SYN)",
     "total": 2593.26,
     "vat_number_present": false
    },
@@ -810,18 +933,19 @@
    "sha256": "f8653cfe9147af81e2f3894059cb2ee5a4eacd7eec77f15af85de9c97192fcb3"
   },
   {
-   "bytes": 71539,
+   "bytes": 71295,
    "category": "ocr_noise_img",
    "expected_outcome": "extract",
    "flags": {},
    "format": "png",
    "id": "reg-doc33_sales_invoice_ocr_noise_img",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Calder & Webb (SYN)",
     "counterparty": "Calder & Webb (SYN)",
     "date": "2026-01-27",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 1994.8,
     "vat_number_present": false
    },
@@ -830,9 +954,16 @@
    "pages": null,
    "path": "data/evalset/doc33_sales_invoice_ocr_noise_img.png",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "ffb53409fb4a558e3a2ebdfd0372a15058a3033db792e7db544eca3e0cf5f825"
+   "sha256": "04c461e1ee47ac61d52b570b8e749f8e2f331baf078b522cdc7c311425d5e993"
   },
   {
    "bytes": 49729,
@@ -847,6 +978,7 @@
     "date": "2025-04-20",
     "doc_type": "purchase_invoice",
     "issue": "none",
+    "issuer": "Toolstation (SYN)",
     "total": 448.08,
     "vat_number_present": false
    },
@@ -872,6 +1004,7 @@
     "date": "2025-09-04",
     "doc_type": "purchase_receipt",
     "issue": "none",
+    "issuer": "Adobe Subscription (SYN)",
     "total": 1517.93,
     "vat_number_present": false
    },
@@ -885,18 +1018,19 @@
    "sha256": "2b6ff24868def13a89af65caed68c77d4398760715e95ed9f93bfdbb936d113b"
   },
   {
-   "bytes": 66851,
+   "bytes": 66937,
    "category": "clean_img",
    "expected_outcome": "extract",
    "flags": {},
    "format": "png",
    "id": "reg-doc36_sales_invoice_clean_img",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Calder & Webb (SYN)",
     "counterparty": "Calder & Webb (SYN)",
     "date": "2025-10-07",
     "doc_type": "sales_invoice",
     "issue": "none",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 1815.93,
     "vat_number_present": false
    },
@@ -905,9 +1039,16 @@
    "pages": null,
    "path": "data/evalset/doc36_sales_invoice_clean_img.png",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "7c36c7f2a9f09ce19ec4a0a7fde19584ae19603a8b7f23107c7b455fe1f3d473"
+   "sha256": "644c7bcfb8b06cc360b2f2dede6baa777614d0065cfbc3c4174b43f45d4ac4f6"
   },
   {
    "bytes": 47644,
@@ -922,6 +1063,7 @@
     "date": "2025-08-23",
     "doc_type": "purchase_invoice",
     "issue": "none",
+    "issuer": "Shell Fuel (SYN)",
     "total": 344.72,
     "vat_number_present": false
    },
@@ -942,11 +1084,12 @@
    "format": "txt",
    "id": "reg-doc38_sales_invoice_clean",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Northgate Dental (SYN)",
     "counterparty": "Northgate Dental (SYN)",
     "date": "2023-05-12",
     "doc_type": "sales_invoice",
     "issue": "wrong_year",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 959.67,
     "vat_number_present": false
    },
@@ -955,9 +1098,16 @@
    "pages": null,
    "path": "data/evalset/doc38_sales_invoice_clean.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "d71e48c6be90c1c41c21b3bcd1ab945c5908fce284b29d91093370a58f0b1c45"
+   "sha256": "5a2e322fbdbb256334a798d007c88b00b39f43f6b75ede0dd96617c8acf8195c"
   },
   {
    "bytes": 161,
@@ -972,6 +1122,7 @@
     "date": "2024-07-01",
     "doc_type": "purchase_invoice",
     "issue": "wrong_year",
+    "issuer": "Screwfix Direct (SYN)",
     "total": 864.31,
     "vat_number_present": false
    },
@@ -997,6 +1148,7 @@
     "date": "2023-04-17",
     "doc_type": "purchase_receipt",
     "issue": "wrong_year",
+    "issuer": "Adobe Subscription (SYN)",
     "total": 1340.79,
     "vat_number_present": false
    },
@@ -1017,11 +1169,12 @@
    "format": "txt",
    "id": "reg-doc41_sales_invoice_clean",
    "labels": {
-    "addressed_to": "Evalset Client (SYNTHETIC)",
+    "addressed_to": "Meridian Estates (SYN)",
     "counterparty": "Meridian Estates (SYN)",
     "date": "2024-11-08",
     "doc_type": "sales_invoice",
     "issue": "wrong_year",
+    "issuer": "Evalset Client (SYNTHETIC)",
     "total": 3090.77,
     "vat_number_present": false
    },
@@ -1030,9 +1183,16 @@
    "pages": null,
    "path": "data/evalset/doc41_sales_invoice_clean.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "c59cee3355e56d358304049f5a39dbfadac55dce2ae6299d3a9007a966aeca78"
+   "sha256": "62aa05bb4aed5b0524908c406376a8daef9785e7755a87bc61bedac344c8f85f"
   },
   {
    "bytes": 164,
@@ -1047,6 +1207,7 @@
     "date": "2023-05-29",
     "doc_type": "purchase_invoice",
     "issue": "wrong_year",
+    "issuer": "Adobe Subscription (SYN)",
     "total": 783.31,
     "vat_number_present": false
    },
@@ -1072,6 +1233,7 @@
     "date": "2024-06-11",
     "doc_type": "purchase_receipt",
     "issue": "wrong_year",
+    "issuer": "Toolstation (SYN)",
     "total": 336.63,
     "vat_number_present": false
    },
@@ -1092,11 +1254,12 @@
    "format": "txt",
    "id": "reg-doc44_sales_invoice_clean",
    "labels": {
-    "addressed_to": "Someone Else Ltd (SYNTHETIC)",
+    "addressed_to": "Northgate Dental (SYN)",
     "counterparty": "Northgate Dental (SYN)",
     "date": "2026-01-30",
     "doc_type": "sales_invoice",
     "issue": "wrong_client",
+    "issuer": "Someone Else Ltd (SYNTHETIC)",
     "total": 3162.33,
     "vat_number_present": false
    },
@@ -1105,9 +1268,16 @@
    "pages": null,
    "path": "data/evalset/doc44_sales_invoice_clean.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "2ab25a2e8fd23867d9ef13444001c535d011497a22db92b569f920bfb4ca9566"
+   "sha256": "05e6edf53bd63cd260656456cbe8a0b21f58a3c3f986b793b01bad415f79af2f"
   },
   {
    "bytes": 160,
@@ -1122,6 +1292,7 @@
     "date": "2025-09-18",
     "doc_type": "purchase_invoice",
     "issue": "wrong_client",
+    "issuer": "Toolstation (SYN)",
     "total": 2504.03,
     "vat_number_present": false
    },
@@ -1147,6 +1318,7 @@
     "date": "2026-02-24",
     "doc_type": "purchase_receipt",
     "issue": "wrong_client",
+    "issuer": "Toolstation (SYN)",
     "total": 2108.91,
     "vat_number_present": false
    },
@@ -1167,11 +1339,12 @@
    "format": "txt",
    "id": "reg-doc47_sales_invoice_clean",
    "labels": {
-    "addressed_to": "Someone Else Ltd (SYNTHETIC)",
+    "addressed_to": "Northgate Dental (SYN)",
     "counterparty": "Northgate Dental (SYN)",
     "date": "2025-04-29",
     "doc_type": "sales_invoice",
     "issue": "wrong_client",
+    "issuer": "Someone Else Ltd (SYNTHETIC)",
     "total": 2962.19,
     "vat_number_present": false
    },
@@ -1180,9 +1353,16 @@
    "pages": null,
    "path": "data/evalset/doc47_sales_invoice_clean.txt",
    "review": {
+    "issuer_rewrite": {
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "proposal": "document rewritten to print its issuer; labels addressed_to and issuer proposed",
+     "proposed_by": "the build session (decision A, the v4.1 build)",
+     "proposed_on": "2026-12-09"
+    },
     "status": "legacy_by_construction"
    },
-   "sha256": "ee2fe4c2c1740cde2ee9a98b57f0116c88641d2d660dc52f91ba514aa4615869"
+   "sha256": "8fc93cbda11434fe908b6e64c387f0b0f8f1f5c35b6601f8c539e826cd678f90"
   },
   {
    "bytes": 158,
@@ -1197,6 +1377,7 @@
     "date": "2026-02-15",
     "doc_type": "purchase_invoice",
     "issue": "wrong_client",
+    "issuer": "Shell Fuel (SYN)",
     "total": 721.41,
     "vat_number_present": false
    },
@@ -1222,6 +1403,7 @@
     "date": "2025-11-14",
     "doc_type": "purchase_receipt",
     "issue": "wrong_client",
+    "issuer": "Screwfix Direct (SYN)",
     "total": 3133.99,
     "vat_number_present": false
    },
@@ -1367,8 +1549,184 @@
   "script": "scripts/generate_evalset.py",
   "seed": 2026
  },
- "label_provenance": "legacy_by_construction: labels written by scripts/generate_evalset.py (seed 2026) in M0 and left unchanged. Not independently reviewed",
- "manifest_version": 1,
+ "label_changes": [
+  {
+   "issuer_label_added": [
+    "reg-doc02_purchase_invoice_clean",
+    "reg-doc03_purchase_receipt_clean",
+    "reg-doc05_purchase_invoice_clean",
+    "reg-doc06_purchase_receipt_clean",
+    "reg-doc08_purchase_invoice_clean",
+    "reg-doc10_purchase_invoice_british_text_date",
+    "reg-doc11_purchase_receipt_british_text_date",
+    "reg-doc13_purchase_invoice_british_text_date",
+    "reg-doc14_purchase_receipt_british_text_date",
+    "reg-doc17_purchase_invoice_numeric_date",
+    "reg-doc18_purchase_receipt_numeric_date",
+    "reg-doc20_purchase_invoice_numeric_date",
+    "reg-doc21_purchase_receipt_numeric_date",
+    "reg-doc24_purchase_invoice_ocr_noise",
+    "reg-doc25_purchase_receipt_ocr_noise",
+    "reg-doc27_purchase_invoice_ocr_noise",
+    "reg-doc28_purchase_receipt_ocr_noise",
+    "reg-doc31_purchase_invoice_clean_img",
+    "reg-doc32_purchase_receipt_ocr_noise_img",
+    "reg-doc34_purchase_invoice_ocr_noise_img",
+    "reg-doc35_purchase_receipt_ocr_noise_img",
+    "reg-doc37_purchase_invoice_clean_img",
+    "reg-doc39_purchase_invoice_clean",
+    "reg-doc40_purchase_receipt_clean",
+    "reg-doc42_purchase_invoice_clean",
+    "reg-doc43_purchase_receipt_clean",
+    "reg-doc45_purchase_invoice_clean",
+    "reg-doc46_purchase_receipt_clean",
+    "reg-doc48_purchase_invoice_clean",
+    "reg-doc49_purchase_receipt_clean"
+   ],
+   "manifest_version": 2,
+   "proposed_by": "the build session (decision A, the v4.1 build)",
+   "proposed_on": "2026-12-09",
+   "rewritten_documents": [
+    {
+     "addressed_to": "Meridian Estates (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc01_sales_invoice_clean",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Foxley Homes (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc04_sales_invoice_clean",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Foxley Homes (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc07_sales_invoice_clean",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc09_sales_invoice_british_text_date",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc12_sales_invoice_british_text_date",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Foxley Homes (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc15_sales_invoice_british_text_date",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Foxley Homes (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc16_sales_invoice_numeric_date",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Foxley Homes (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc19_sales_invoice_numeric_date",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Meridian Estates (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc22_sales_invoice_numeric_date",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Calder & Webb (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc23_sales_invoice_ocr_noise",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc26_sales_invoice_ocr_noise",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Meridian Estates (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc29_sales_invoice_ocr_noise",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc30_sales_invoice_clean_img",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Calder & Webb (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc33_sales_invoice_ocr_noise_img",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Calder & Webb (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc36_sales_invoice_clean_img",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc38_sales_invoice_clean",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Meridian Estates (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc41_sales_invoice_clean",
+     "issuer": "Evalset Client (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc44_sales_invoice_clean",
+     "issuer": "Someone Else Ltd (SYNTHETIC)"
+    },
+    {
+     "addressed_to": "Northgate Dental (SYN)",
+     "decided_by": "the owner (the operator named in src/public/business.py)",
+     "decided_on": "2026-12-10",
+     "id": "reg-doc47_sales_invoice_clean",
+     "issuer": "Someone Else Ltd (SYNTHETIC)"
+    }
+   ],
+   "status": "awaiting_owner_approval",
+   "why": "The sales invoices printed 'Customer: X' and 'Billed to: <client>' and named no issuer, so a sales invoice read as a document addressed to the client, the shape of a purchase. Each now prints its issuer on the Supplier line (the client; for a wrong_client case another business) and bills its customer. The Supplier line is never the business on the Billed to line. Labels follow the document: addressed_to is the customer, issuer is the client (or the other business), doc_type, date, total, counterparty and issue are unchanged."
+  }
+ ],
+ "label_provenance": "legacy_by_construction: labels written by scripts/generate_evalset.py (seed 2026) in M0; in v4.1 the sales invoices were rewritten to print their issuer and their issuer and addressed_to labels are PROPOSED, awaiting the owner (label_changes). Not independently reviewed",
+ "manifest_version": 2,
  "name": "regression_v1",
  "period": [
   "2025-04-06",

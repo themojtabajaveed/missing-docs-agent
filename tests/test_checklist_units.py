@@ -1,10 +1,17 @@
 """The checklist without a database: templates, periods, name matching and every scenario the brief names for M5 (tax-year boundary, calendar and
 company periods, leap dates, partial months, duplicates, overlapping statements, mixed clients, amended documents, partial completion, waivers and
 rule updates). Part of: make test-checklist."""
-import copy, datetime as dt
+
+import copy
+import datetime as dt
+
 import pytest
-from checklist_support import *                                     # noqa: F403 (builders)
-from requirements import engine as E, names, periods as P, template as T
+from checklist_support import *  # builders
+
+from requirements import engine as E
+from requirements import names
+from requirements import periods as P
+from requirements import template as T
 from requirements.periods import Range
 
 D = dt.date
@@ -15,7 +22,7 @@ def test_every_builtin_template_is_valid_and_cites_gov_uk_for_every_item():
     for k, t in TPL.items():
         assert T.validate(t.content) == [], k
         assert all(t.sources[i["source"]]["url"].startswith("https://www.gov.uk/") for i in t.items)
-    assert TPL["vat_quarterly"].content["supported_for_pilot"] is True                           # decision 1
+    assert TPL["vat_quarterly"].content["supported_for_pilot"] is True  # decision 1
     assert not TPL["sole_trader_sa"].content["supported_for_pilot"] and not TPL["ltd_year_end"].content["supported_for_pilot"]
     assert not any(t.content["practitioner_reviewed"] for t in TPL.values())
 
@@ -23,45 +30,53 @@ def test_every_builtin_template_is_valid_and_cites_gov_uk_for_every_item():
 def test_r2_types_outside_the_extractors_vocabulary_are_reviewer_assigned_not_unsatisfiable():
     for t in TPL.values():
         for i in t.items:
-            if i["kind"] == "reviewer_assigned": assert "doc_types" not in i and i["evidence_hint"]
-            else: assert set(i["doc_types"]) <= set(T.MATCHABLE), i["key"]
+            if i["kind"] == "reviewer_assigned":
+                assert "doc_types" not in i and i["evidence_hint"]
+            else:
+                assert set(i["doc_types"]) <= set(T.MATCHABLE), i["key"]
     old = {"asset_invoice", "directors_loan_record", "debtors_creditors_list", "vat_return", "takings_record"}
     assert not any(set(i.get("doc_types", [])) & old for t in TPL.values() for i in t.items)
 
 
 def test_r10_no_template_states_a_tax_outcome_and_the_unenforced_proforma_check_is_gone():
     for t in TPL.values():
-        c = {**t.content, "sources": [{k: v for k, v in x.items() if k != "url"} for x in t.content["sources"]]}     # a gov.uk address may say anything
+        c = {**t.content, "sources": [{k: v for k, v in x.items() if k != "url"} for x in t.content["sources"]]}  # a gov.uk address may say anything
         blob = str(c).lower()
         assert "reclaim" not in blob and "not_proforma" not in blob
 
 
 def bad(change):
-    d = copy.deepcopy(VAT.content); change(d); return T.validate(d)
+    d = copy.deepcopy(VAT.content)
+    change(d)
+    return T.validate(d)
 
 
-@pytest.mark.parametrize("change,why", [
-    (lambda d: d.update(extra=1), "unknown keys"),
-    (lambda d: d["items"][0].update(colour="red"), "unknown keys"),
-    (lambda d: d["items"][0].update(doc_types=["vat_return"]), "not types the extractor can return"),
-    (lambda d: d["items"][0].update(source="nowhere"), "is not declared"),
-    (lambda d: d["items"][0].update(label="Invoices (VAT cannot be reclaimed without a number)"), "tax conclusion"),
-    (lambda d: d["items"][0].update(request="send {secret}"), "unknown placeholders"),
-    (lambda d: d["items"][0].update(kind="coverage"), "coverage"),
-    (lambda d: d["items"][3].update(when={"fact": "vat_scheme", "equals": "imaginary"}), "must use its options"),
-    (lambda d: d["items"][3].update(when={"fact": "not_asked", "equals": True}), "undeclared fact"),
-    (lambda d: d["sources"][0].update(url="https://example.com/x"), "gov.uk"),
-    (lambda d: d["items"].append(dict(d["items"][0])), "repeated"),
-    (lambda d: d["items"][5].update(doc_types=["sales_invoice"]), "no automatic matching"),
-    (lambda d: d["facts"][0].update(question="Bank accounts"), "must be a question"),
-])
+@pytest.mark.parametrize(
+    "change,why",
+    [
+        (lambda d: d.update(extra=1), "unknown keys"),
+        (lambda d: d["items"][0].update(colour="red"), "unknown keys"),
+        (lambda d: d["items"][0].update(doc_types=["vat_return"]), "not types the extractor can return"),
+        (lambda d: d["items"][0].update(source="nowhere"), "is not declared"),
+        (lambda d: d["items"][0].update(label="Invoices (VAT cannot be reclaimed without a number)"), "tax conclusion"),
+        (lambda d: d["items"][0].update(request="send {secret}"), "unknown placeholders"),
+        (lambda d: d["items"][0].update(kind="coverage"), "coverage"),
+        (lambda d: d["items"][3].update(when={"fact": "vat_scheme", "equals": "imaginary"}), "must use its options"),
+        (lambda d: d["items"][3].update(when={"fact": "not_asked", "equals": True}), "undeclared fact"),
+        (lambda d: d["sources"][0].update(url="https://example.com/x"), "gov.uk"),
+        (lambda d: d["items"].append(dict(d["items"][0])), "repeated"),
+        (lambda d: d["items"][5].update(doc_types=["sales_invoice"]), "no automatic matching"),
+        (lambda d: d["facts"][0].update(question="Bank accounts"), "must be a question"),
+    ],
+)
 def test_a_template_with_any_defect_is_refused_whole(change, why):
     probs = bad(change)
     assert any(why in p for p in probs), probs
 
 
 def test_identity_is_the_content_and_an_item_hash_moves_only_with_that_item():
-    d = copy.deepcopy(VAT.content); d["items"][0]["label"] = "Sales invoices issued in this quarter"
+    d = copy.deepcopy(VAT.content)
+    d["items"][0]["label"] = "Sales invoices issued in this quarter"
     t2 = T.from_dict(d)
     assert t2.sha256 != VAT.sha256 and t2.item_sha("sales_invoices") != VAT.item_sha("sales_invoices")
     assert t2.item_sha("purchase_invoices") == VAT.item_sha("purchase_invoices")
@@ -69,16 +84,32 @@ def test_identity_is_the_content_and_an_item_hash_moves_only_with_that_item():
 
 
 # ============================================================================================ periods
-@pytest.mark.parametrize("start,end,ok_", [
-    (D(2025, 4, 6), D(2026, 4, 5), True), (D(2025, 4, 5), D(2026, 4, 4), False), (D(2025, 4, 6), D(2026, 4, 6), False),
-    (D(2025, 4, 1), D(2026, 3, 31), False), (D(2023, 4, 6), D(2024, 4, 5), True), (D(2025, 4, 5), D(2026, 4, 5), False)])
+@pytest.mark.parametrize(
+    "start,end,ok_",
+    [
+        (D(2025, 4, 6), D(2026, 4, 5), True),
+        (D(2025, 4, 5), D(2026, 4, 4), False),
+        (D(2025, 4, 6), D(2026, 4, 6), False),
+        (D(2025, 4, 1), D(2026, 3, 31), False),
+        (D(2023, 4, 6), D(2024, 4, 5), True),
+        (D(2025, 4, 5), D(2026, 4, 5), False),
+    ],
+)
 def test_a_tax_year_is_6_april_to_5_april_and_nothing_else(start, end, ok_):
     assert (P.period_problems("uk_tax_year", Range(start, end)) == []) is ok_
 
 
-@pytest.mark.parametrize("start,end,ok_", [
-    (D(2026, 1, 1), D(2026, 3, 31), True), (D(2025, 12, 1), D(2026, 2, 28), True), (D(2023, 12, 1), D(2024, 2, 29), True),
-    (D(2023, 12, 1), D(2024, 2, 28), False), (D(2026, 1, 2), D(2026, 3, 31), False), (D(2026, 1, 1), D(2026, 1, 31), False)])
+@pytest.mark.parametrize(
+    "start,end,ok_",
+    [
+        (D(2026, 1, 1), D(2026, 3, 31), True),
+        (D(2025, 12, 1), D(2026, 2, 28), True),
+        (D(2023, 12, 1), D(2024, 2, 29), True),
+        (D(2023, 12, 1), D(2024, 2, 28), False),
+        (D(2026, 1, 2), D(2026, 3, 31), False),
+        (D(2026, 1, 1), D(2026, 1, 31), False),
+    ],
+)
 def test_a_vat_quarter_is_three_whole_months_including_leap_februaries(start, end, ok_):
     assert (P.period_problems("vat_quarter", Range(start, end)) == []) is ok_
 
@@ -90,17 +121,24 @@ def test_a_company_period_is_at_most_18_months():
 
 
 def test_months_clip_to_their_last_day():
-    assert P.add_months(D(2024, 1, 31), 1) == D(2024, 2, 29) and P.add_months(D(2025, 1, 31), 1) == D(2025, 2, 28) and P.add_months(D(2025, 11, 30), 3) == D(2026, 2, 28)
+    assert (
+        P.add_months(D(2024, 1, 31), 1) == D(2024, 2, 29)
+        and P.add_months(D(2025, 1, 31), 1) == D(2025, 2, 28)
+        and P.add_months(D(2025, 11, 30), 3) == D(2026, 2, 28)
+    )
 
 
 def test_gaps_are_exact_to_the_day_and_touching_ranges_merge():
     p = Range(D(2024, 1, 1), D(2024, 3, 31))
     cov = [Range(D(2024, 1, 1), D(2024, 1, 31)), Range(D(2024, 2, 1), D(2024, 2, 28)), Range(D(2024, 3, 2), D(2024, 4, 30))]
-    assert P.gaps(p, cov) == [Range(D(2024, 2, 29), D(2024, 3, 1))]                         # leap day plus 1 March
+    assert P.gaps(p, cov) == [Range(D(2024, 2, 29), D(2024, 3, 1))]  # leap day plus 1 March
     assert P.months_touched(P.gaps(p, cov)) == ["2024-02", "2024-03"]
     assert P.gaps(p, []) == [p] and P.gaps(p, [Range(D(2023, 1, 1), D(2025, 1, 1))]) == []
     assert P.merge([Range(D(2024, 2, 1), D(2024, 2, 29)), Range(D(2024, 1, 1), D(2024, 1, 31))]) == [Range(D(2024, 1, 1), D(2024, 2, 29))]
-    assert P.merge([Range(D(2024, 1, 1), D(2024, 1, 30)), Range(D(2024, 2, 1), D(2024, 2, 2))]) == [Range(D(2024, 1, 1), D(2024, 1, 30)), Range(D(2024, 2, 1), D(2024, 2, 2))]
+    assert P.merge([Range(D(2024, 1, 1), D(2024, 1, 30)), Range(D(2024, 2, 1), D(2024, 2, 2))]) == [
+        Range(D(2024, 1, 1), D(2024, 1, 30)),
+        Range(D(2024, 2, 1), D(2024, 2, 2)),
+    ]
 
 
 def test_placement_of_an_ambiguous_date_is_never_decided_by_one_reading():
@@ -111,23 +149,42 @@ def test_placement_of_an_ambiguous_date_is_never_decided_by_one_reading():
 
 
 # ============================================================================================ names (decision 5)
-@pytest.mark.parametrize("a,b,same", [("Marlowe Trading Ltd", "MARLOWE TRADING LIMITED", True), ("Brook & Hale", "Brook and Hale", True),
-                                      ("Marlowe Trading Ltd.", "Marlowe  Trading Ltd", True), ("Ha1den Tools", "Halden Tools", False),
-                                      ("Marlowe Trading", "Marlowe Trading Ltd", False), ("", "x", False)])
+@pytest.mark.parametrize(
+    "a,b,same",
+    [
+        ("Marlowe Trading Ltd", "MARLOWE TRADING LIMITED", True),
+        ("Brook & Hale", "Brook and Hale", True),
+        ("Marlowe Trading Ltd.", "Marlowe  Trading Ltd", True),
+        ("Ha1den Tools", "Halden Tools", False),
+        ("Marlowe Trading", "Marlowe Trading Ltd", False),
+        ("", "x", False),
+    ],
+)
 def test_names_match_exactly_after_tidying_never_fuzzily(a, b, same):
     assert names.matches(a, [b]) is same
 
 
 # ============================================================================================ the scenarios
 def full_pack():
-    return [stmt("s1", D(2026, 1, 1), D(2026, 1, 31)), stmt("s2", D(2026, 2, 1), D(2026, 2, 28)), stmt("s3", D(2026, 3, 1), D(2026, 3, 31)),
-            inv("p1", D(2026, 2, 3)), inv("x1", D(2026, 1, 9), kind="sales_invoice", to="Ashby Surveyors")]
+    return [
+        stmt("s1", D(2026, 1, 1), D(2026, 1, 31)),
+        stmt("s2", D(2026, 2, 1), D(2026, 2, 28)),
+        stmt("s3", D(2026, 3, 1), D(2026, 3, 31)),
+        inv("p1", D(2026, 2, 3)),
+        inv("x1", D(2026, 1, 9), kind="sales_invoice", to="Ashby Surveyors"),
+    ]
 
 
 def test_an_empty_job_is_all_missing_and_nothing_is_complete():
     r = run([])
-    assert states(r) == {"sales_invoices": "missing", "purchase_invoices": "missing", BANK: "missing", "credit_notes": "not_applicable",
-                         "flat_rate_turnover": "not_applicable", "retail_takings": "not_applicable"}
+    assert states(r) == {
+        "sales_invoices": "missing",
+        "purchase_invoices": "missing",
+        BANK: "missing",
+        "credit_notes": "not_applicable",
+        "flat_rate_turnover": "not_applicable",
+        "retail_takings": "not_applicable",
+    }
     assert all("none_received" in i["reasons"] for i in r["items"] if i["state"] == "missing")
 
 
@@ -135,12 +192,12 @@ def test_a_complete_pack_completes_coverage_but_sets_wait_for_a_practitioner():
     r = run(full_pack())
     s = states(r)
     assert s[BANK] == "complete" and item(r, BANK)["gaps"] == []
-    assert s["purchase_invoices"] == "unclear" and "awaiting_set_confirmation" in item(r, "purchase_invoices")["reasons"]          # decision 3
-    assert s["sales_invoices"] == "unclear" and item(r, "sales_invoices")["candidates"][0]["problems"] == ["client_not_checkable"]   # issuer is not extracted
+    assert s["purchase_invoices"] == "unclear" and "awaiting_set_confirmation" in item(r, "purchase_invoices")["reasons"]  # decision 3
+    assert s["sales_invoices"] == "unclear" and item(r, "sales_invoices")["candidates"][0]["problems"] == ["client_not_checkable"]  # issuer is not extracted
     d = [decide(VAT, "purchase_invoices", "confirm_set_complete")]
     r2 = run(full_pack(), decisions=d)
     assert states(r2)["purchase_invoices"] == "complete"
-    r3 = run(full_pack(), decisions=d + [decide(VAT, "sales_invoices", "confirm_set_complete", 3)], links=[accept(VAT, "sales_invoices", "x1", 2)])
+    r3 = run(full_pack(), decisions=[*d, decide(VAT, "sales_invoices", "confirm_set_complete", 3)], links=[accept(VAT, "sales_invoices", "x1", 2)])
     assert states(r3)["sales_invoices"] == "complete" and item(r3, "sales_invoices")["evidence"][0]["by"] == "person"
 
 
@@ -159,7 +216,7 @@ def test_a_partial_month_is_a_gap_and_a_statement_spanning_months_counts_once():
 
 def test_overlapping_and_duplicate_statements_do_not_change_coverage():
     a = [stmt("s1", D(2026, 1, 1), D(2026, 2, 10)), stmt("s2", D(2026, 2, 1), D(2026, 3, 31))]
-    b = a + [stmt("s3", D(2026, 1, 5), D(2026, 1, 20)), stmt("s4", D(2026, 1, 1), D(2026, 2, 10), upload="duplicate")]
+    b = [*a, stmt("s3", D(2026, 1, 5), D(2026, 1, 20)), stmt("s4", D(2026, 1, 1), D(2026, 2, 10), upload="duplicate")]
     assert item(run(a), BANK)["state"] == item(run(b), BANK)["state"] == "complete"
     assert "s4" not in [e["document"] for e in item(run(b), BANK)["evidence"]]
     assert {"id": "s4", "filename": "statement_s4.pdf", "why": "duplicate", "duplicate_of": None} in run(b)["documents"]["not_counted"]
@@ -175,10 +232,20 @@ def test_out_of_period_documents_never_complete_anything_r1():
 
 def test_the_tax_year_boundary_5_and_6_april():
     t = SA
-    f = {"bank_accounts": ["Main"], "accounting_method": "cash_basis", "has_employment_income": False, "has_investment_income": False,
-         "is_cis_subcontractor": False, "vat_registered": False}
-    docs = [inv("e0", D(2025, 4, 5), kind="purchase_receipt"), inv("e1", D(2025, 4, 6), kind="purchase_receipt"), inv("e2", D(2026, 4, 5), kind="purchase_receipt"),
-            inv("e3", D(2026, 4, 6), kind="purchase_receipt")]
+    f = {
+        "bank_accounts": ["Main"],
+        "accounting_method": "cash_basis",
+        "has_employment_income": False,
+        "has_investment_income": False,
+        "is_cis_subcontractor": False,
+        "vat_registered": False,
+    }
+    docs = [
+        inv("e0", D(2025, 4, 5), kind="purchase_receipt"),
+        inv("e1", D(2025, 4, 6), kind="purchase_receipt"),
+        inv("e2", D(2026, 4, 5), kind="purchase_receipt"),
+        inv("e3", D(2026, 4, 6), kind="purchase_receipt"),
+    ]
     i = item(E.evaluate(t, job(docs, period=TY, facts=f)), "expense_receipts")
     assert {e["document"] for e in i["evidence"]} == {"e1", "e2"}
     assert {c["document"]: c["problems"] for c in i["candidates"]} == {"e0": ["outside_period"], "e3": ["outside_period"]}
@@ -196,8 +263,11 @@ def test_an_ambiguous_date_across_the_boundary_goes_to_a_person_and_one_inside_d
 
 
 def test_wrong_client_and_ocr_damaged_names_are_never_accepted_automatically():
-    docs = [inv("p1", D(2026, 2, 3), to="Ridgeway Plumbing Ltd"), inv("p2", D(2026, 2, 4), to="Mar1owe Trading Ltd"),
-            stmt("s1", D(2026, 1, 1), D(2026, 3, 31), to="Orchard Lane Cafe Ltd")]
+    docs = [
+        inv("p1", D(2026, 2, 3), to="Ridgeway Plumbing Ltd"),
+        inv("p2", D(2026, 2, 4), to="Mar1owe Trading Ltd"),
+        stmt("s1", D(2026, 1, 1), D(2026, 3, 31), to="Orchard Lane Cafe Ltd"),
+    ]
     r = run(docs)
     pi = item(r, "purchase_invoices")
     assert pi["state"] == "unclear" and not pi["evidence"] and all("possible_wrong_client" in c["problems"] for c in pi["candidates"])
@@ -227,8 +297,14 @@ def test_with_the_policy_off_nothing_completes_without_a_person():
 def test_partial_completion_names_what_remains():
     docs = [stmt("s1", D(2026, 1, 1), D(2026, 2, 28)), inv("p1", D(2026, 2, 3))]
     r = run(docs, decisions=[decide(VAT, "purchase_invoices", "confirm_set_complete")])
-    assert states(r) == {"sales_invoices": "missing", "purchase_invoices": "complete", BANK: "missing", "credit_notes": "not_applicable",
-                         "flat_rate_turnover": "not_applicable", "retail_takings": "not_applicable"}
+    assert states(r) == {
+        "sales_invoices": "missing",
+        "purchase_invoices": "complete",
+        BANK: "missing",
+        "credit_notes": "not_applicable",
+        "flat_rate_turnover": "not_applicable",
+        "retail_takings": "not_applicable",
+    }
     assert item(r, BANK)["gaps"] == [{"start": "2026-03-01", "end": "2026-03-31"}]
 
 
@@ -247,7 +323,7 @@ def test_confirming_a_set_is_only_for_sets():
 
 def test_a_rule_update_keeps_decisions_only_for_identical_items():
     d = copy.deepcopy(VAT.content)
-    d["items"][0]["label"] = "Every sales invoice issued in the quarter"          # sales_invoices changes; purchase_invoices does not
+    d["items"][0]["label"] = "Every sales invoice issued in the quarter"  # sales_invoices changes; purchase_invoices does not
     v2 = T.from_dict(d)
     decs = [decide(VAT, "sales_invoices", "waive", 1), decide(VAT, "purchase_invoices", "waive", 2)]
     r = E.evaluate(v2, job([], decisions=decs))
@@ -281,7 +357,10 @@ def test_two_accounts_need_a_person_to_say_which_statement_is_which():
 
 
 def test_documents_still_being_read_stop_a_missing_item_being_chased():
-    for d in (pending("u1"), pending("u2", upload="quarantined", state=None)):
+    for d in (
+        pending("u1"),
+        pending("u2", upload="quarantined", state=None),
+    ):
         r = run([d])
         assert states(r)["sales_invoices"] == "unclear", d
     assert states(run([pending("u5", upload="rejected", state=None)]))["sales_invoices"] == "missing", "a refused file is not a pending document"
@@ -330,7 +409,14 @@ def test_a_link_to_a_duplicate_or_from_another_item_version_counts_for_nothing()
 
 
 def test_manual_items_are_requested_and_completed_by_people():
-    m = [{"key": "manual_hire_purchase", "label": "Hire purchase agreement for the van", "request": "the hire purchase agreement for the van", "severity": "blocker"}]
+    m = [
+        {
+            "key": "manual_hire_purchase",
+            "label": "Hire purchase agreement for the van",
+            "request": "the hire purchase agreement for the van",
+            "severity": "blocker",
+        }
+    ]
     r = run([inv("p1", D(2026, 2, 3))], manual=m)
     assert states(r)["manual_hire_purchase"] == "missing" and item(r, "manual_hire_purchase")["source"]["id"] == "practice"
     s = T.sha256(E.manual_item(m[0]))
@@ -389,7 +475,14 @@ def test_a_month_nothing_covers_is_missing_even_before_review():
 def test_an_unchecked_date_is_never_accepted_automatically():
     i = item(run([inv("p1", D(2026, 2, 3), status="needs_review")]), "purchase_invoices")
     assert not i["evidence"] and i["candidates"][0]["problems"] == ["addressee_not_checked", "date_not_checked"]
-    d = E.Document("p2", "x.pdf", "clean", "extracted", "purchase_invoice", {"addressed_to": E.Field("verified", text=CLIENT), "document_date": E.Field("needs_review", date=D(2026, 2, 3))})
+    d = E.Document(
+        "p2",
+        "x.pdf",
+        "clean",
+        "extracted",
+        "purchase_invoice",
+        {"addressed_to": E.Field("verified", text=CLIENT), "document_date": E.Field("needs_review", date=D(2026, 2, 3))},
+    )
     j = item(run([d]), "purchase_invoices")
     assert not j["evidence"] and j["candidates"][0]["problems"] == ["date_not_checked"]
 

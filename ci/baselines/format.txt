@@ -1,0 +1,14 @@
+# Pre-CI findings for the format gate (scripts/ci_quality_gate.py), one per line: file | rule | source line.
+#
+# Every entry is a finding inherited from code written before this gate existed. They were accepted, with the count and date in the
+# ledger below, so that the gate could arrive and work already written could merge without rewriting old code in the same change. They
+# are debt to burn down, not to renew: an entry that stops occurring fails the run until it is removed here, so between acceptances the
+# count only falls, and a new finding is never added except by an explicit, dated, counted acceptance (--update --accept "reason").
+# While this file has entries, the codebase is not clean under this gate. Clear an entry by fixing the finding, then run
+#   python scripts/ci_quality_gate.py format --update
+#
+# ledger | 2026-12-12 | +203 -0 = 203 | pre-CI findings in main when the gate arrived (PR #75)
+# ledger | 2026-12-12 | +3 -0 = 206 | pre-CI findings inherited from PR #72 (claude/a-v4-3-issuer-counterparty), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
+# ledger | 2026-12-12 | +16 -0 = 222 | pre-CI findings inherited from PR #73 (docsdue/firm-demo-v4-3), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
+# ledger | 2026-12-14 | +0 -1 = 221 | findings fixed
+# ledger | 2026-12-14 | +0 -221 = 0 | findings fixed

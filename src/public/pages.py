@@ -1,25 +1,34 @@
 """Server-rendered pages of the public demo site (M10): landing, pilot request, privacy notice and error pages. Plain HTML, no script,
-UK spelling. Every dynamic value is escaped. Every page carries the banner "Synthetic data. Not for real client documents." The claims are
+UK spelling. Every dynamic value is escaped. Every page's footer says the site is a demo on synthetic data, not for real client documents. The claims are
 deliberately modest: the product is a demo on a fixed fictional dataset; it is not deployed to any firm, no firm uses it, and it never sends email.
 
 The product pictures on the landing page are real screenshots of the demo screens (scripts/capture_product_shots.py), not mock-ups; their
 sizes and descriptions come from static/shots/manifest.json. The product's name comes from product.NAME, read at render time."""
-import json, pathlib
+
+import json
+import pathlib
 from html import escape as e
-import brand, product
+
+import brand
+import product
+
 from . import business
 
-BANNER = "Synthetic data. Not for real client documents."
-NOTICE_VERSION = business.LEGAL_VERSION                    # the privacy notice's version, stored with each pilot request
-# the hands-on sample demo (/demo): these two sentences are shown exactly as written, and tests compare them character for character
-DEMO_BANNER = "Interactive demo using sample data. Changes reset. No real documents or emails."
+NOTICE_VERSION = business.LEGAL_VERSION  # the privacy notice's version, stored with each pilot request
+# the hands-on sample demo (/demo): this sentence is shown exactly as written, and tests compare it character for character
 UPLOAD_REFUSAL = "To try it with your own files, contact us."
-CLOSED = {"switched_off": "Pilot requests are closed at the moment.",
-          "operator_not_set": "Pilot requests open once the operator's name and contact address are published in the privacy notice.",
-          "no_database": "Pilot requests are closed at the moment: there is nowhere safe to store them yet."}
+CLOSED = {
+    "switched_off": "Pilot requests are closed at the moment.",
+    "operator_not_set": "Pilot requests open once the operator's name and contact address are published in the privacy notice.",
+    "no_database": "Pilot requests are closed at the moment: there is nowhere safe to store them yet.",
+}
+
+
 def description() -> str:
-    return (f"{product.NAME} is a demo of a review queue for UK accountancy practices: it shows which client documents are still missing for a VAT "
-            "return and drafts the chase for a person to approve. Fictional data only.")
+    return (
+        f"{product.NAME} is a demo of a review queue for UK accountancy practices: it shows which client documents are still missing for a VAT "
+        "return and drafts the chase for a person to approve. Fictional data only."
+    )
 
 
 FONTS = ("/review/static/fonts/ibm-plex-sans-latin-400-normal.woff2", "/review/static/fonts/source-serif-4-latin-400-normal.woff2")
@@ -34,25 +43,30 @@ def favicon() -> str:
 
 
 # every page's icons: the SVG for any size, and 32 and 16 px PNGs (scripts/build_favicons.py) that keep the symbol apart at tab sizes
-ICON_LINKS = ('<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n'
-              '<link rel="icon" href="/static/brand/favicon-32.png" sizes="32x32" type="image/png">\n'
-              '<link rel="icon" href="/static/brand/favicon-16.png" sizes="16x16" type="image/png">')
+ICON_LINKS = (
+    '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n'
+    '<link rel="icon" href="/static/brand/favicon-32.png" sizes="32x32" type="image/png">\n'
+    '<link rel="icon" href="/static/brand/favicon-16.png" sizes="16x16" type="image/png">'
+)
 
 
 def uk_date(iso: str | None) -> str | None:
     """'2026-10-14' -> '14 October 2026' (None stays None)."""
-    if not iso: return None
+    if not iso:
+        return None
     y, m, d = (int(x) for x in iso[:10].split("-"))
     return f"{d} {MONTHS[m - 1]} {y}"
 
 
 def shots() -> dict:
-    try: return json.loads((SHOTS_DIR / "manifest.json").read_text())
-    except (OSError, ValueError): return {}
+    try:
+        return json.loads((SHOTS_DIR / "manifest.json").read_text())
+    except (OSError, ValueError):
+        return {}
 
 
 def layout(title: str, body: str, current: str | None = None) -> str:
-    nav = "".join(f'<a href="{href}"{" aria-current=\"page\"" if key == current else ""}>{label}</a>' for key, href, label in NAV)
+    nav = "".join(f'<a href="{href}"{' aria-current="page"' if key == current else ""}>{label}</a>' for key, href, label in NAV)
     preload = "".join(f'<link rel="preload" href="{f}" as="font" type="font/woff2" crossorigin>' for f in FONTS)
     n = e(product.NAME)
     return f"""<!doctype html>
@@ -73,7 +87,6 @@ def layout(title: str, body: str, current: str | None = None) -> str:
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<p class="demo-banner" role="region" aria-label="About this demo"><strong>{BANNER}</strong> {n} is a demo on a fixed fictional dataset.</p>
 <header class="site-head"><div class="wrap head-row"><a class="brand" href="/">{brand.symbol_svg("brand-mark")}<span class="brand-name">{n}</span> <span class="brand-tag">Demo</span></a><nav class="site-nav" aria-label="Main">{nav}</nav></div></header>
 <main id="main" tabindex="-1">
 {body}
@@ -88,24 +101,35 @@ def layout(title: str, body: str, current: str | None = None) -> str:
 def figure(name: str, caption: str, cls: str = "", lazy: bool = True, phone: str | None = None) -> str:
     """A framed, real screenshot of the demo (width and height set, so nothing jumps while it loads). Empty if the shot is missing."""
     s = shots()
-    if name not in s: return ""
+    if name not in s:
+        return ""
     m = s[name]
     source = ""
     if phone and phone in s:
         p = s[phone]
         source = f'<source media="(max-width: 40rem)" srcset="/static/shots/{p["file"]}" width="{p["width"]}" height="{p["height"]}">'
-    img = (f'<img src="/static/shots/{m["file"]}" width="{m["width"]}" height="{m["height"]}" alt="{e(m["alt"])}" decoding="async"'
-           + (' loading="lazy"' if lazy else ' fetchpriority="high"') + ">")
+    img = (
+        f'<img src="/static/shots/{m["file"]}" width="{m["width"]}" height="{m["height"]}" alt="{e(m["alt"])}" decoding="async"'
+        + (' loading="lazy"' if lazy else ' fetchpriority="high"')
+        + ">"
+    )
     return f'<figure class="shot {cls}"><div class="shot-frame"><picture>{source}{img}</picture></div><figcaption>{caption}</figcaption></figure>'
 
 
 def landing(built_at: str | None, cases: int = 0) -> str:
     fixed = uk_date(built_at)
     as_of = f" The sample dataset was built on {e(fixed)}." if fixed else ""
-    hero = figure("queue", "The review queue in the demo. Lanes count the sample cases by what they need; each row is one made-up client's case, with its "
-                           "state in a word or two; the selected case sits beside the list. Every client, document and date here is made up.",
-                  "shot-hero", lazy=False, phone="queue-phone")
-    return layout("A review queue for missing client documents", f"""
+    hero = figure(
+        "queue",
+        "The review queue in the demo. Lanes count the sample cases by what they need; each row is one made-up client's case, with its "
+        "state in a word or two; the selected case sits beside the list. Every client, document and date here is made up.",
+        "shot-hero",
+        lazy=False,
+        phone="queue-phone",
+    )
+    return layout(
+        "A review queue for missing client documents",
+        f"""
 <section class="hero wrap" aria-labelledby="top">
 <p class="eyebrow">For UK accountancy practices · VAT returns</p>
 <h1 id="top" class="display">Know which client documents are still missing, and chase them without the busywork.</h1>
@@ -147,35 +171,64 @@ def landing(built_at: str | None, cases: int = 0) -> str:
 <p>Open the <a href="/demo">demo</a>: {cases} sample cases in a review queue sorted by what needs a decision first, the reason behind each finding, and a chase draft you can approve, with its approval trail. Then, if it would help your practice, <a href="/pilot">request a pilot</a>.</p>
 <p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/pilot">Request a pilot</a></p>
 </section>
-""", "home")
+""",
+        "home",
+    )
 
 
 def pilot_form(token: str, closed: str | None = None, errors: dict | None = None, values: dict | None = None, failure: str | None = None) -> str:
     v, errs = values or {}, errors or {}
     if closed:
-        return layout("Request a pilot", f"""<div class="wrap narrow page-pad">
+        return layout(
+            "Request a pilot",
+            f"""<div class="wrap narrow page-pad">
 <h1>Request a pilot</h1>
 <div class="notice" role="status"><h2 class="notice-title">Requests are closed for now</h2>
 <p>{e(CLOSED.get(closed, CLOSED["switched_off"]))}</p>
 {f"<p>To ask about a pilot, email {business.mailto()}.</p>" if closed != "operator_not_set" else ""}
 <p>Nothing has been collected.</p></div>
 <p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/">About {e(product.NAME)}</a></p>
-</div>""", "pilot")
+</div>""",
+            "pilot",
+        )
+
     def field(name, label, kind="text", maxlength=100, required=True, autocomplete=None, hint=None):
         err = errs.get(name)
         ids = " ".join(x for x in (f"{name}-hint" if hint else "", f"{name}-error" if err else "") if x)
-        attrs = (f' maxlength="{maxlength}"' + (" required" if required else "") + (f' autocomplete="{autocomplete}"' if autocomplete else "")
-                 + (f' aria-describedby="{ids}"' if ids else "") + (' aria-invalid="true"' if err else ""))
-        ctrl = (f'<textarea id="{name}" name="{name}" rows="6"{attrs}>{e(v.get(name, ""))}</textarea>' if kind == "textarea"
-                else f'<input id="{name}" name="{name}" type="{kind}" value="{e(v.get(name, ""))}"{attrs}>')
-        return (f'<div class="field{" has-error" if err else ""}"><label for="{name}">{label}{"" if required else " <span class=\"optional\">(optional)</span>"}</label>'
-                + (f'<p class="hint" id="{name}-hint">{hint}</p>' if hint else "")
-                + (f'<p class="error" id="{name}-error"><span class="visually-hidden">Error: </span>{e(err)}</p>' if err else "") + ctrl + "</div>")
-    summary = (f'<div class="flag summary" role="alert" tabindex="-1" autofocus><h2 class="summary-title">Please check the form.</h2><ul>'
-               + "".join(f'<li><a href="#{k}">{e(m)}</a></li>' for k, m in errs.items() if k != "_form") + "</ul></div>") if errs else ""
+        attrs = (
+            f' maxlength="{maxlength}"'
+            + (" required" if required else "")
+            + (f' autocomplete="{autocomplete}"' if autocomplete else "")
+            + (f' aria-describedby="{ids}"' if ids else "")
+            + (' aria-invalid="true"' if err else "")
+        )
+        ctrl = (
+            f'<textarea id="{name}" name="{name}" rows="6"{attrs}>{e(v.get(name, ""))}</textarea>'
+            if kind == "textarea"
+            else f'<input id="{name}" name="{name}" type="{kind}" value="{e(v.get(name, ""))}"{attrs}>'
+        )
+        return (
+            f'<div class="field{" has-error" if err else ""}"><label for="{name}">{label}{"" if required else ' <span class="optional">(optional)</span>'}</label>'
+            + (f'<p class="hint" id="{name}-hint">{hint}</p>' if hint else "")
+            + (f'<p class="error" id="{name}-error"><span class="visually-hidden">Error: </span>{e(err)}</p>' if err else "")
+            + ctrl
+            + "</div>"
+        )
+
+    summary = (
+        (
+            '<div class="flag summary" role="alert" tabindex="-1" autofocus><h2 class="summary-title">Please check the form.</h2><ul>'
+            + "".join(f'<li><a href="#{k}">{e(m)}</a></li>' for k, m in errs.items() if k != "_form")
+            + "</ul></div>"
+        )
+        if errs
+        else ""
+    )
     fail = f'<div class="flag" role="alert"><p>{e(failure)}</p></div>' if failure else ""
     consent_err = errs.get("consent")
-    return layout("Request a pilot", f"""<div class="wrap page-pad pilot-grid">
+    return layout(
+        "Request a pilot",
+        f"""<div class="wrap page-pad pilot-grid">
 <div class="pilot-main">
 <h1>Request a pilot</h1>
 <p class="lede">Tell us who you are and we will reply by email. Nothing is sent to you automatically, and nothing is shared or sold. Read the <a href="/privacy">privacy notice</a> first.</p>
@@ -198,17 +251,23 @@ def pilot_form(token: str, closed: str | None = None, errors: dict | None = None
 <li>There are no cookies, no analytics and no tracking on this site.</li>
 </ol>
 <p><a href="/privacy">Read the privacy notice</a></p></aside>
-</div>""", "pilot")
+</div>""",
+        "pilot",
+    )
 
 
 def pilot_thanks() -> str:
-    return layout("Request received", f"""<div class="wrap narrow page-pad">
+    return layout(
+        "Request received",
+        f"""<div class="wrap narrow page-pad">
 <p class="eyebrow">Request a pilot</p>
 <h1>Request received</h1>
 <div class="ok" role="status"><p><strong>Your request has been saved.</strong> We will reply by email. Nothing has been sent to you automatically.</p></div>
 <p>Thank you. While you wait, the demo shows the review queue, the evidence behind each finding and the chase draft with its approval trail.</p>
 <p class="actions"><a class="btn primary" href="/demo">Back to the demo</a> <a class="btn" href="/">About {e(product.NAME)}</a></p>
-</div>""", "pilot")
+</div>""",
+        "pilot",
+    )
 
 
 def trust(built_at: str | None, cases: list | None = None, not_built: dict | None = None) -> str:
@@ -216,15 +275,25 @@ def trust(built_at: str | None, cases: list | None = None, not_built: dict | Non
     With the sample cases it also lists every case the demo holds and how many rows of the same list are left out."""
     n, fixed = e(product.NAME), uk_date(built_at)
     cases, not_built = cases or [], not_built or {}
-    listing = "".join(f'<li><strong>{e(c["id"])}</strong> {e(c["scenario"])} <span class="muted">({e(c["client"])})</span>'
-                      + (' <strong>Labelled known limit.</strong>' if c.get("known_limit") else "") + "</li>" for c in cases)
-    return layout("What it does and does not do", f"""<div class="wrap doc page-pad">
+    listing = "".join(
+        f'<li><strong>{e(c["id"])}</strong> {e(c["scenario"])} <span class="muted">({e(c["client"])})</span>'
+        + (" <strong>Labelled known limit.</strong>" if c.get("known_limit") else "")
+        + "</li>"
+        for c in cases
+    )
+    return layout(
+        "What it does and does not do",
+        f"""<div class="wrap doc page-pad">
 <p class="eyebrow">Plainly</p>
 <h1>What {n} does and does not do</h1>
 <p class="lede">{n} is a hands-on demo on sample data. This page says exactly what this site does with what you see and send, and nothing more.</p>
 <div class="trust-grid">
 <section aria-labelledby="t-does"><h2 id="t-does">What the demo does</h2><ul>
-<li>It holds {len(cases)} made-up sample cases covering common document-checking scenarios for a VAT quarter. Each is built from one of the product's own test fixtures, then put through the real checklist and API once{" on " + e(fixed) if fixed else ""} and recorded. Every visitor starts from the same recording.</li>
+<li>It holds {
+            len(cases)
+        } made-up sample cases covering common document-checking scenarios for a VAT quarter. Each is built from one of the product's own test fixtures, then put through the real checklist and API once{
+            " on " + e(fixed) if fixed else ""
+        } and recorded. Every visitor starts from the same recording.</li>
 <li>You can act on each case: accept or reject a document, waive an item, answer a question, draft a chase and approve it. Each of those steps was recorded from the real API in advance, and your choice only picks which recording your tab shows. Reloading the page, or Reset demo, starts again.</li>
 <li>Every finding says why a person is needed, in the checklist's own words. Nothing is accepted without a person.</li>
 <li>Every chase message shows its proof chain: drafted, approved (who, when, and the fingerprint of the exact words), opened in Gmail, reported sent.</li>
@@ -244,30 +313,43 @@ def trust(built_at: str | None, cases: list | None = None, not_built: dict | Non
 <li>No cookies, no analytics, no tracking, and nothing is loaded from any other website. The site's hosting provider may keep its own short-lived access logs, as web hosts do.</li>
 </ul></section>
 </div>
-{f"""<section class="cases" aria-labelledby="t-cases"><h2 id="t-cases">What the sample covers</h2>
+{
+            f'''<section class="cases" aria-labelledby="t-cases"><h2 id="t-cases">What the sample covers</h2>
 <p>These {len(cases)} cases, and nothing more. {len(not_built)} more scenarios from the same list are not in the sample yet: each needs details its test fixture does not give, so it is left out until they are agreed.</p>
-<ol class="caselist" role="list">{listing}</ol></section>""" if cases else ""}
-<p class="fineprint">This page describes the demo as it stands{" with the dataset of " + e(fixed) if fixed else ""}. If any of it changes, this page changes with it.</p>
+<ol class="caselist" role="list">{listing}</ol></section>'''
+            if cases
+            else ""
+        }
+<p class="fineprint">This page describes the demo as it stands{
+            " with the dataset of " + e(fixed) if fixed else ""
+        }. If any of it changes, this page changes with it.</p>
 <p class="actions"><a class="btn primary" href="/demo">Try the demo</a> <a class="btn" href="/privacy">Privacy notice</a></p>
-</div>""", "trust")
+</div>""",
+        "trust",
+    )
 
 
-ERRORS = {404: ("Page not found", "There is nothing at this address."),
-          405: ("Not allowed", "This address does not accept that kind of request."),
-          413: ("Too large", "That request was too large. Nothing was saved."),
-          415: ("Not accepted", "That kind of content is not accepted here. Nothing was saved."),
-          429: ("Too many requests", "You are going a little fast. Please wait a moment and try again."),
-          500: ("Something went wrong", "That did not work, and nothing was saved. Please try again in a moment."),
-          503: ("Down for maintenance", "The demo is closed for a short while. Please try again later.")}
+ERRORS = {
+    404: ("Page not found", "There is nothing at this address."),
+    405: ("Not allowed", "This address does not accept that kind of request."),
+    413: ("Too large", "That request was too large. Nothing was saved."),
+    415: ("Not accepted", "That kind of content is not accepted here. Nothing was saved."),
+    429: ("Too many requests", "You are going a little fast. Please wait a moment and try again."),
+    500: ("Something went wrong", "That did not work, and nothing was saved. Please try again in a moment."),
+    503: ("Down for maintenance", "The demo is closed for a short while. Please try again later."),
+}
 KICKER = {503: "Maintenance", 429: "Slow down"}
 
 
 def error_page(status: int, detail: str | None = None) -> str:
     title, text = ERRORS.get(status, ERRORS[500])
     kicker = KICKER.get(status, f"Error {status if status in ERRORS else 500}")
-    return layout(title, f"""<div class="wrap narrow page-pad error-page">
+    return layout(
+        title,
+        f"""<div class="wrap narrow page-pad error-page">
 <p class="eyebrow">{e(kicker)}</p>
 <h1>{e(title)}</h1>
 <p class="lede">{e(detail or text)}</p>
 <p class="actions"><a class="btn primary" href="/">Go to the start</a> <a class="btn" href="/demo">Try the demo</a></p>
-</div>""")
+</div>""",
+    )

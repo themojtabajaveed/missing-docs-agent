@@ -1,8 +1,12 @@
 """Hand-off links (M8): the Gmail compose URL and the mailto: URI carry exactly the approved recipient, subject and body, and nothing else.
 Pure functions; no network. Part of: make test-handoff."""
+
 from urllib.parse import parse_qs, urlsplit
+
 import pytest
-from hypothesis import given, settings, strategies as st
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
 from drafts import handoff as H
 
 TO = "accounts@fenwick-bakery.example.test"
@@ -23,7 +27,7 @@ def decode_gmail(url):
 
 def decode_mailto(uri):
     assert uri.startswith("mailto:") and "#" not in uri
-    addr, _, query = uri[len("mailto:"):].partition("?")
+    addr, _, query = uri[len("mailto:") :].partition("?")
     q = parse_qs(query, keep_blank_values=True, strict_parsing=True)
     assert set(q) == {"subject", "body"} and all(len(v) == 1 for v in q.values()), q
     assert "\n" not in q["body"][0].replace("\r\n", ""), "every line break is CRLF (RFC 6068)"
@@ -34,8 +38,10 @@ def decode_mailto(uri):
 @given(SUBJECT, BODY)
 def test_both_links_decode_to_exactly_the_approved_message(subject, body):
     assert decode_gmail(H.gmail_url(TO, subject, body)) == (TO, subject, body)
-    try: assert decode_mailto(H.mailto_uri(TO, subject, body)) == (TO, subject, body)
-    except H.NoLink as e: assert str(e) == "too_long_for_a_mail_app_link"
+    try:
+        assert decode_mailto(H.mailto_uri(TO, subject, body)) == (TO, subject, body)
+    except H.NoLink as e:
+        assert str(e) == "too_long_for_a_mail_app_link"
 
 
 @pytest.mark.parametrize("trick", TRICKS)
@@ -45,19 +51,46 @@ def test_nothing_in_a_subject_or_body_adds_a_parameter_recipient_or_header(trick
         assert decode_mailto(H.mailto_uri(TO, s, b)) == (TO, s, b)
 
 
-@pytest.mark.parametrize("bad", ["a@b.example,c@d.example", "a@b.example;c@d.example", "a@b.example?bcc=x@y.example", "a@b.example&cc=x@y.example",
-                                 "a%40b@c.example", "a@b.example\r\nBcc: x@y.example", "a@b.example\n", "a b@c.example", "<a@b.example>", "Name <a@b.example>",
-                                 "a@localhost", "@b.example", "a@", "", "a@b..example", "a\x00@b.example", "ä@b.example", "a@b.example#x", "a@" + "b" * 64 + ".example"])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "a@b.example,c@d.example",
+        "a@b.example;c@d.example",
+        "a@b.example?bcc=x@y.example",
+        "a@b.example&cc=x@y.example",
+        "a%40b@c.example",
+        "a@b.example\r\nBcc: x@y.example",
+        "a@b.example\n",
+        "a b@c.example",
+        "<a@b.example>",
+        "Name <a@b.example>",
+        "a@localhost",
+        "@b.example",
+        "a@",
+        "",
+        "a@b..example",
+        "a\x00@b.example",
+        "ä@b.example",
+        "a@b.example#x",
+        "a@" + "b" * 64 + ".example",
+    ],
+)
 def test_only_one_plain_address_gets_a_link(bad):
     for k in ("gmail", "mailto"):
-        with pytest.raises(H.NoLink, match="recipient_not_a_plain_address"): H.build(k, bad, "Subject", "Body text")
+        with pytest.raises(H.NoLink, match="recipient_not_a_plain_address"):
+            H.build(k, bad, "Subject", "Body text")
 
 
 def test_a_line_break_in_the_subject_or_a_carriage_return_gives_no_link():
-    for s, b, why in (("Sub\nject", "Body", "subject_has_a_line_break"), ("Sub\rject", "Body", "subject_has_a_line_break"), ("Subject", "Bo\rdy", "body_has_a_carriage_return"),
-                      ("Subject", "Bo\x00dy", "body_has_a_carriage_return")):
+    for s, b, why in (
+        ("Sub\nject", "Body", "subject_has_a_line_break"),
+        ("Sub\rject", "Body", "subject_has_a_line_break"),
+        ("Subject", "Bo\rdy", "body_has_a_carriage_return"),
+        ("Subject", "Bo\x00dy", "body_has_a_carriage_return"),
+    ):
         for k in ("gmail", "mailto"):
-            with pytest.raises(H.NoLink, match=why): H.build(k, TO, s, b)
+            with pytest.raises(H.NoLink, match=why):
+                H.build(k, TO, s, b)
 
 
 def test_long_messages_fall_back_to_copy_text():
@@ -65,10 +98,11 @@ def test_long_messages_fall_back_to_copy_text():
     assert all(v["available"] for v in short.values())
     mid = H.options(TO, "Subject", "x" * 2500)
     assert mid["gmail"]["available"] and mid["mailto"] == {"available": False, "reason": "too_long_for_a_mail_app_link"}
-    big = H.options(TO, "Subject", "é" * 2000)                     # 2000 characters, 12,000 once percent-encoded
+    big = H.options(TO, "Subject", "é" * 2000)  # 2000 characters, 12,000 once percent-encoded
     assert big["gmail"] == {"available": False, "reason": "too_long_for_a_gmail_link"} and big["text"]["available"]
     assert len(H.gmail_url(TO, "Subject", "x" * (H.GMAIL_MAX - 120))) <= H.GMAIL_MAX
-    for reason in ("too_long_for_a_gmail_link", "too_long_for_a_mail_app_link", "recipient_not_a_plain_address"): assert reason in H.NO_LINK_TEXT
+    for reason in ("too_long_for_a_gmail_link", "too_long_for_a_mail_app_link", "recipient_not_a_plain_address"):
+        assert reason in H.NO_LINK_TEXT
 
 
 def test_the_links_have_no_cc_bcc_or_from_and_point_only_where_they_say():
@@ -77,14 +111,19 @@ def test_the_links_have_no_cc_bcc_or_from_and_point_only_where_they_say():
         low = x.lower()
         assert "cc=" not in low and "bcc=" not in low and "from=" not in low and "authuser=" not in low
     assert url.startswith("https://mail.google.com/mail/?view=cm&fs=1&to=") and uri.startswith("mailto:" + TO + "?subject=")
-    with pytest.raises(H.NoLink): H.build("sms", TO, "S", "B")
+    with pytest.raises(H.NoLink):
+        H.build("sms", TO, "S", "B")
 
 
 def test_the_demo_reads_the_founders_address_from_the_environment_and_refuses_anything_but_a_single_address():
-    import pathlib, sys
+    import pathlib
+    import sys
+
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
     import demo
+
     assert demo.demo_contact({}) is None, "without it the demo keeps .example.test addresses"
     assert demo.demo_contact({"MDA_DEMO_CONTACT_EMAIL": " founder@example.test "}) == "founder@example.test"
     for bad in ("a@b.example,c@d.example", "founder@example.test?bcc=x@y.example", "Name <a@b.example>"):
-        with pytest.raises(SystemExit): demo.demo_contact({"MDA_DEMO_CONTACT_EMAIL": bad})
+        with pytest.raises(SystemExit):
+            demo.demo_contact({"MDA_DEMO_CONTACT_EMAIL": bad})

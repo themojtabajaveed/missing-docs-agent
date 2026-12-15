@@ -1,0 +1,1525 @@
+{
+ "meta": {
+  "acceptance": "deterministic evidence verification (state 'extracted'); model confidence is not used",
+  "code": {
+   "commit": "8b80b9e890b83daa31dff690031796f0ba3245cb",
+   "dirty": true
+  },
+  "created_utc": "2026-12-10T03:49:29+00:00",
+  "dataset": {
+   "client": "Marlowe Dev Trading (SYNTHETIC)",
+   "content_sha256": "7ab7831761d04d98089613770c5670f03891849e62490d86023a2d2079620b39",
+   "label_provenance": "generator_by_construction: labels are the values the generator wrote into each file. Not independently reviewed; see docs/EVAL_LABELLING.md",
+   "manifest_path": "data/eval/manifests/dev_v1.json",
+   "manifest_version": 3,
+   "name": "dev_v1",
+   "period": [
+    "2025-04-06",
+    "2026-04-05"
+   ],
+   "samples": 126,
+   "split": "dev",
+   "synthetic": true
+  },
+  "endpoint": "official",
+  "evidence_kind": "live",
+  "final": false,
+  "model_ids": "gemini-3.5-flash-lite",
+  "pinned_model": "gemini-3.5-flash-lite",
+  "prices": null,
+  "prompt": {
+   "system_sha256": "521f4938f15720463bfa77d8099b3bfdff5375f3cdd9be30008153a042d4b3d4",
+   "version": "v3"
+  },
+  "provider_name": "gemini",
+  "provider_spec": "gemini:gemini-3.5-flash-lite",
+  "python": "3.12.3",
+  "repeat_reason": null,
+  "run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T034929Z",
+  "schema_version": 3,
+  "threshold": {
+   "auto_accept_min_confidence": 0.6,
+   "source": "provisional_default_unset"
+  }
+ },
+ "metrics": {
+  "all_fields": {
+   "conditional": 0.4286,
+   "conditional_ci95": [
+    0.1582,
+    0.7495
+   ],
+   "correct": 3,
+   "end_to_end": 0.0259,
+   "end_to_end_ci95": [
+    0.0088,
+    0.0733
+   ]
+  },
+  "by_category": {
+   "ambiguous_date": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 6,
+    "failed": 6,
+    "n": 6,
+    "processed": 0,
+    "unsupported": 0
+   },
+   "british_text": {
+    "all_fields_accuracy_end_to_end": 0.125,
+    "all_fields_correct": 1,
+    "expected_extract": 8,
+    "failed": 7,
+    "n": 8,
+    "processed": 1,
+    "unsupported": 0
+   },
+   "clean": {
+    "all_fields_accuracy_end_to_end": 0.1429,
+    "all_fields_correct": 2,
+    "expected_extract": 14,
+    "failed": 8,
+    "n": 14,
+    "processed": 6,
+    "unsupported": 0
+   },
+   "junk": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 6,
+    "failed": 6,
+    "n": 6,
+    "processed": 0,
+    "unsupported": 0
+   },
+   "null_date": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 4,
+    "failed": 4,
+    "n": 4,
+    "processed": 0,
+    "unsupported": 0
+   },
+   "null_total": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 4,
+    "failed": 4,
+    "n": 4,
+    "processed": 0,
+    "unsupported": 0
+   },
+   "numeric_date": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 8,
+    "failed": 8,
+    "n": 8,
+    "processed": 0,
+    "unsupported": 0
+   },
+   "ocr_noise": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 10,
+    "failed": 10,
+    "n": 10,
+    "processed": 0,
+    "unsupported": 0
+   },
+   "pdf_multipage": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 6,
+    "failed": 6,
+    "n": 6,
+    "processed": 0,
+    "unsupported": 0
+   },
+   "pdf_scanned": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 8,
+    "failed": 8,
+    "n": 8,
+    "processed": 0,
+    "unsupported": 0
+   },
+   "pdf_text": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 10,
+    "failed": 10,
+    "n": 10,
+    "processed": 0,
+    "unsupported": 0
+   },
+   "photo_jpeg": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 10,
+    "failed": 10,
+    "n": 10,
+    "processed": 0,
+    "unsupported": 0
+   },
+   "photo_png": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 10,
+    "failed": 10,
+    "n": 10,
+    "processed": 0,
+    "unsupported": 0
+   },
+   "unsupported": {
+    "all_fields_accuracy_end_to_end": null,
+    "all_fields_correct": 0,
+    "expected_extract": 0,
+    "failed": 0,
+    "n": 10,
+    "processed": 0,
+    "unsupported": 10
+   },
+   "wrong_client": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 6,
+    "failed": 6,
+    "n": 6,
+    "processed": 0,
+    "unsupported": 0
+   },
+   "wrong_year": {
+    "all_fields_accuracy_end_to_end": 0.0,
+    "all_fields_correct": 0,
+    "expected_extract": 6,
+    "failed": 6,
+    "n": 6,
+    "processed": 0,
+    "unsupported": 0
+   }
+  },
+  "counts": {
+   "expected_extract": 116,
+   "expected_unsupported": 10,
+   "expected_unsupported_handled_correctly": 10,
+   "expected_unsupported_not_refused_or_wrong_reason": 0,
+   "failed": 109,
+   "failed_of_expected_extract": 109,
+   "manifest_total": 126,
+   "processed": 7,
+   "processed_of_expected_extract": 7,
+   "reasons": {
+    "failed": {
+     "http_error": 109
+    },
+    "unsupported": {
+     "corrupt_file": 3,
+     "encrypted_pdf": 2,
+     "too_many_pages": 1,
+     "unsupported_type": 4
+    }
+   },
+   "unexpectedly_unsupported": 0,
+   "unsupported": 10
+  },
+  "evidence": {
+   "auto_accepted_ids": [
+    "dev-017"
+   ],
+   "documents": 7,
+   "field_statuses": {
+    "addressed_to": {
+     "verified": 7
+    },
+    "counterparty": {
+     "verified": 7
+    },
+    "document_date": {
+     "verified": 7
+    },
+    "period_end": {
+     "absent": 7
+    },
+    "period_start": {
+     "absent": 7
+    },
+    "total": {
+     "needs_review": 6,
+     "verified": 1
+    }
+   },
+   "flags": {
+    "currency_unknown": 6
+   },
+   "rule": "a value is verified only if its quote is on the cited page of the document's own text, contains the value, and the value reads one way",
+   "states": {
+    "extracted": 1,
+    "needs_review": 6
+   }
+  },
+  "failures": [
+   {
+    "category": "clean",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-003",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "clean",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-005",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "clean",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-006",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "clean",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-007",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "clean",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-008",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "clean",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-009",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "clean",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-011",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "clean",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-012",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "british_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-015",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "british_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-016",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "british_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-018",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "british_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-019",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "british_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-020",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "british_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-021",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "british_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-022",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "numeric_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-023",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "numeric_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-024",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "numeric_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-025",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "numeric_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-026",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "numeric_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-027",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "numeric_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-028",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "numeric_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-029",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "numeric_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-030",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-031",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-032",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-033",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-034",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-035",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-036",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-037",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-038",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-039",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ocr_noise",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-040",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-041",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-042",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-043",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-044",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-045",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-046",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-047",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-048",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-049",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_text",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-050",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_multipage",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-051",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_multipage",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-052",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_multipage",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-053",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_multipage",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-054",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_multipage",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-055",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_multipage",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-056",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_scanned",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-057",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_scanned",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-058",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_scanned",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-059",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_scanned",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-060",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_scanned",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-061",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_scanned",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-062",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_scanned",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-063",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "pdf_scanned",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-064",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_png",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-065",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_png",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-066",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_png",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-067",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_png",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-068",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_png",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-069",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_png",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-070",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_png",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-071",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_png",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-072",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_png",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-073",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_png",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-074",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_jpeg",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-075",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_jpeg",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-076",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_jpeg",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-077",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_jpeg",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-078",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_jpeg",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-079",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_jpeg",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-080",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_jpeg",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-081",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_jpeg",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-082",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_jpeg",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-083",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "photo_jpeg",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-084",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ambiguous_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-085",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ambiguous_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-086",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ambiguous_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-087",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ambiguous_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-088",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ambiguous_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-089",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "ambiguous_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-090",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "null_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-091",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "null_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-092",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "null_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-093",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "null_date",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-094",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "null_total",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-095",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "null_total",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-096",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "null_total",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-097",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "null_total",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-098",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "wrong_year",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-099",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "wrong_year",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-100",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "wrong_year",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-101",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "wrong_year",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-102",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "wrong_year",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-103",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "wrong_year",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-104",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "wrong_client",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-105",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "wrong_client",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-106",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "wrong_client",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-107",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "wrong_client",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-108",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "wrong_client",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-109",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "wrong_client",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-110",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "junk",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-111",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "junk",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-112",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "junk",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-113",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "junk",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-114",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "junk",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-115",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "junk",
+    "detail": "",
+    "expected": "extract",
+    "id": "dev-116",
+    "reason": "http_error",
+    "status": "failed"
+   },
+   {
+    "category": "unsupported",
+    "detail": "OSError: image file is truncated",
+    "expected": "unsupported",
+    "id": "dev-117",
+    "reason": "corrupt_file",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'PK\\x03\\x04'",
+    "expected": "unsupported",
+    "id": "dev-118",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "",
+    "expected": "unsupported",
+    "id": "dev-119",
+    "reason": "encrypted_pdf",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "PdfStreamError: Stream has ended unexpectedly",
+    "expected": "unsupported",
+    "id": "dev-120",
+    "reason": "corrupt_file",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'GIF8'",
+    "expected": "unsupported",
+    "id": "dev-121",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "21 pages > 20",
+    "expected": "unsupported",
+    "id": "dev-122",
+    "reason": "too_many_pages",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "OSError: image file is truncated (30 bytes not processed)",
+    "expected": "unsupported",
+    "id": "dev-123",
+    "reason": "corrupt_file",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "",
+    "expected": "unsupported",
+    "id": "dev-124",
+    "reason": "encrypted_pdf",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'PK\\x03\\x04'",
+    "expected": "unsupported",
+    "id": "dev-125",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   },
+   {
+    "category": "unsupported",
+    "detail": "signature b'\\x7fELF'",
+    "expected": "unsupported",
+    "id": "dev-126",
+    "reason": "unsupported_type",
+    "status": "unsupported"
+   }
+  ],
+  "field_errors": [
+   {
+    "category": "clean",
+    "field": "counterparty",
+    "id": "dev-001",
+    "outcome": "wrong_value",
+    "predicted": "Marlowe Dev Trading (SYNTHETIC)",
+    "truth": "Cardew Dental (SYN)"
+   },
+   {
+    "category": "clean",
+    "field": "counterparty",
+    "id": "dev-004",
+    "outcome": "wrong_value",
+    "predicted": "Marlowe Dev Trading (SYNTHETIC)",
+    "truth": "Ashby Surveyors (SYN)"
+   },
+   {
+    "category": "clean",
+    "field": "counterparty",
+    "id": "dev-010",
+    "outcome": "wrong_value",
+    "predicted": "Marlowe Dev Trading (SYNTHETIC)",
+    "truth": "Cardew Dental (SYN)"
+   },
+   {
+    "category": "clean",
+    "field": "counterparty",
+    "id": "dev-013",
+    "outcome": "wrong_value",
+    "predicted": "Marlowe Dev Trading (SYNTHETIC)",
+    "truth": "Ashby Surveyors (SYN)"
+   }
+  ],
+  "fields": {
+   "counterparty": {
+    "conditional": 0.4286,
+    "conditional_ci95": [
+     0.1582,
+     0.7495
+    ],
+    "correct": 3,
+    "counts": {
+     "correct_null": 0,
+     "correct_value": 3,
+     "hallucinated": 0,
+     "missed": 0,
+     "no_prediction": 109,
+     "wrong_value": 4
+    },
+    "end_to_end": 0.0259,
+    "end_to_end_ci95": [
+     0.0088,
+     0.0733
+    ],
+    "hallucination_rate_conditional": null,
+    "n_truth_null": 4,
+    "n_truth_value": 112
+   },
+   "counterparty_as_printed": {
+    "conditional": 0.4286,
+    "conditional_ci95": [
+     0.1582,
+     0.7495
+    ],
+    "correct": 3,
+    "counts": {
+     "correct_null": 0,
+     "correct_value": 3,
+     "hallucinated": 0,
+     "missed": 0,
+     "no_prediction": 109,
+     "wrong_value": 4
+    },
+    "end_to_end": 0.0259,
+    "end_to_end_ci95": [
+     0.0088,
+     0.0733
+    ],
+    "note": "truth = the string actually printed in the file where it differs from the label (OCR-damaged supplier names); secondary view, the label-based row is primary"
+   },
+   "date": {
+    "conditional": 1.0,
+    "conditional_ci95": [
+     0.6457,
+     1.0
+    ],
+    "correct": 7,
+    "counts": {
+     "correct_null": 0,
+     "correct_value": 7,
+     "hallucinated": 0,
+     "missed": 0,
+     "no_prediction": 109,
+     "wrong_value": 0
+    },
+    "end_to_end": 0.0603,
+    "end_to_end_ci95": [
+     0.0295,
+     0.1193
+    ],
+    "hallucination_rate_conditional": null,
+    "n_truth_null": 10,
+    "n_truth_value": 106
+   },
+   "doc_type": {
+    "conditional": 1.0,
+    "conditional_ci95": [
+     0.6457,
+     1.0
+    ],
+    "correct": 7,
+    "counts": {
+     "correct_null": 0,
+     "correct_value": 7,
+     "hallucinated": 0,
+     "missed": 0,
+     "no_prediction": 109,
+     "wrong_value": 0
+    },
+    "end_to_end": 0.0603,
+    "end_to_end_ci95": [
+     0.0295,
+     0.1193
+    ],
+    "hallucination_rate_conditional": null,
+    "n_truth_null": 0,
+    "n_truth_value": 116
+   },
+   "total": {
+    "conditional": 1.0,
+    "conditional_ci95": [
+     0.6457,
+     1.0
+    ],
+    "correct": 7,
+    "counts": {
+     "correct_null": 0,
+     "correct_value": 7,
+     "hallucinated": 0,
+     "missed": 0,
+     "no_prediction": 109,
+     "wrong_value": 0
+    },
+    "end_to_end": 0.0603,
+    "end_to_end_ci95": [
+     0.0295,
+     0.1193
+    ],
+    "hallucination_rate_conditional": null,
+    "n_truth_null": 10,
+    "n_truth_value": 106
+   }
+  },
+  "issue_errors": [
+   {
+    "category": "clean",
+    "id": "dev-001",
+    "predicted": "wrong_client",
+    "truth": "none"
+   },
+   {
+    "category": "clean",
+    "id": "dev-004",
+    "predicted": "wrong_client",
+    "truth": "none"
+   },
+   {
+    "category": "clean",
+    "id": "dev-010",
+    "predicted": "wrong_client",
+    "truth": "none"
+   },
+   {
+    "category": "clean",
+    "id": "dev-013",
+    "predicted": "wrong_client",
+    "truth": "none"
+   }
+  ],
+  "issues": {
+   "accuracy_conditional": 0.4286,
+   "accuracy_end_to_end": 0.0259,
+   "confusion": {
+    "none": {
+     "no_prediction": 91,
+     "none": 3,
+     "not_a_business_doc": 0,
+     "wrong_client": 4,
+     "wrong_year": 0
+    },
+    "not_a_business_doc": {
+     "no_prediction": 6,
+     "none": 0,
+     "not_a_business_doc": 0,
+     "wrong_client": 0,
+     "wrong_year": 0
+    },
+    "wrong_client": {
+     "no_prediction": 6,
+     "none": 0,
+     "not_a_business_doc": 0,
+     "wrong_client": 0,
+     "wrong_year": 0
+    },
+    "wrong_year": {
+     "no_prediction": 6,
+     "none": 0,
+     "not_a_business_doc": 0,
+     "wrong_client": 0,
+     "wrong_year": 0
+    }
+   },
+   "false_alarm": {
+    "count": 4,
+    "of": 7,
+    "rate": 0.5714
+   },
+   "issue_missed_as_none": {
+    "count": 0,
+    "note": "a document with a real problem (wrong year/client/not a business doc) that the system called fine; processed documents only",
+    "of": 0,
+    "rate": null
+   },
+   "per_class": {
+    "none": {
+     "precision": 1.0,
+     "predicted": 3,
+     "recall_conditional": 0.4286,
+     "recall_end_to_end": 0.0306,
+     "tp": 3,
+     "truth": 98
+    },
+    "not_a_business_doc": {
+     "precision": null,
+     "predicted": 0,
+     "recall_conditional": null,
+     "recall_end_to_end": 0.0,
+     "tp": 0,
+     "truth": 6
+    },
+    "wrong_client": {
+     "precision": 0.0,
+     "predicted": 4,
+     "recall_conditional": null,
+     "recall_end_to_end": 0.0,
+     "tp": 0,
+     "truth": 6
+    },
+    "wrong_year": {
+     "precision": null,
+     "predicted": 0,
+     "recall_conditional": null,
+     "recall_end_to_end": 0.0,
+     "tp": 0,
+     "truth": 6
+    }
+   }
+  },
+  "latency": {
+   "max_ms": 1404.6,
+   "mean_ms": 170.9,
+   "n": 116,
+   "p50_ms": 79.7,
+   "p95_ms": 998.9
+  },
+  "processing_coverage": {
+   "ci95": [
+    0.0295,
+    0.1193
+   ],
+   "of": 116,
+   "processed": 7,
+   "rate": 0.0603
+  },
+  "reconciliation": {
+   "identity": "processed 7 + failed 109 + unsupported 10 = 126 vs manifest total 126",
+   "ok": true,
+   "problems": []
+  },
+  "review": {
+   "ambiguous_unclear": {
+    "auto_accepted": 0,
+    "docs": 6,
+    "rule": "documents flagged ambiguous in the manifest are 'unclear': auto-accepting one counts as a silent error even if the value matches"
+   },
+   "auto_accepted": 1,
+   "definition": "auto-accepted (v3) = every reported value verified against the document's own text (state 'extracted'), doc_type not 'other', issue check says none; confidence is not used. everything else (incl. failures and refusals) goes to a person. silent error = auto-accepted but any field wrong or issue wrong",
+   "needs_review": 125,
+   "review_rate": 0.9921,
+   "silent_error_rate_of_all": 0.0,
+   "silent_error_rate_of_auto_accepted": 0.0,
+   "silent_errors": 0,
+   "tau": 0.6
+  },
+  "schema_version": 1,
+  "silent_error_ids": [],
+  "tokens_and_cost": {
+   "calls": 116,
+   "calls_with_usage": 7,
+   "complete": false,
+   "input_tokens": 4245,
+   "note": "no prices supplied: cost not computed (nothing is invented)",
+   "output_tokens": 2319,
+   "usd": null
+  }
+ }
+}

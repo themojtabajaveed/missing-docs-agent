@@ -1,58 +1,79 @@
 """Static and hygiene guards. Part of: make test-isolation
- * no SQL is ever assembled from variable text in src/api, src/mdb or src/intake (the database trusts identity set by the API, so injection must be impossible)
- * the service/owner database credentials are unreachable from the API code, the dashboard and any browser-deliverable asset
- * API responses, logs and settings never contain secrets, tokens, SQL or file-system paths."""
-import ast, pathlib, re, subprocess
-import pytest
+* no SQL is ever assembled from variable text in src/api, src/mdb or src/intake (the database trusts identity set by the API, so injection must be impossible)
+* the service/owner database credentials are unreachable from the API code, the dashboard and any browser-deliverable asset
+* API responses, logs and settings never contain secrets, tokens, SQL or file-system paths."""
+
+import ast
+import pathlib
+import re
+import subprocess
+
 import mda_support as M
+import pytest
+from test_isolation import A_CLIENT, A_JOB, A_OBJ, TA, TB
+
 from mdb import seed
-from test_isolation import TA, TB, A_CLIENT, A_JOB, A_OBJ
 
 ROOT = M.ROOT
 SCOPES = ("src/api", "src/mdb", "src/intake")
 EXEC_NAMES = {"execute", "executemany", "mogrify", "copy_expert"}
 # Executing the CONTENT of a migration file is the one place a non-literal reaches execute(); the files are version-controlled and checksum-verified.
-ALLOWED_EXEC = {("src/mdb/migrate.py", "m.up"), ("src/mdb/migrate.py", "m.down"),
-                ("src/mdb/pgharness.py", "sql")}      # test-harness helper admin_scalar(): only ever called with literals from tests
+ALLOWED_EXEC = {
+    ("src/mdb/migrate.py", "m.up"),
+    ("src/mdb/migrate.py", "m.down"),
+    ("src/mdb/pgharness.py", "sql"),
+}  # test-harness helper admin_scalar(): only ever called with literals from tests
 SAFE_SQL_ROOTS = {"SQL", "Identifier", "Literal", "Composed", "Placeholder"}
 
 
 def _root_name(node):
     while True:
-        if isinstance(node, ast.Call): node = node.func
-        elif isinstance(node, ast.Attribute): node = node.value
-        else: break
+        if isinstance(node, ast.Call):
+            node = node.func
+        elif isinstance(node, ast.Attribute):
+            node = node.value
+        else:
+            break
     return node.id if isinstance(node, ast.Name) else None
 
 
 def _const_expr(n) -> bool:
     """A compile-time constant: string literal, UPPERCASE module constant, concatenation/conditional of those."""
-    if isinstance(n, ast.Constant): return isinstance(n.value, str)
-    if isinstance(n, ast.Name): return n.id.isupper()
-    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add): return _const_expr(n.left) and _const_expr(n.right)
-    if isinstance(n, ast.IfExp): return _const_expr(n.body) and _const_expr(n.orelse)
-    if isinstance(n, ast.JoinedStr): return all(isinstance(v, ast.Constant) or (isinstance(v, ast.FormattedValue) and _const_expr(v.value) and v.format_spec is None) for v in n.values)
+    if isinstance(n, ast.Constant):
+        return isinstance(n.value, str)
+    if isinstance(n, ast.Name):
+        return n.id.isupper()
+    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
+        return _const_expr(n.left) and _const_expr(n.right)
+    if isinstance(n, ast.IfExp):
+        return _const_expr(n.body) and _const_expr(n.orelse)
+    if isinstance(n, ast.JoinedStr):
+        return all(isinstance(v, ast.Constant) or (isinstance(v, ast.FormattedValue) and _const_expr(v.value) and v.format_spec is None) for v in n.values)
     return False
 
 
 def _safe(n, assigns, seen=frozenset()) -> bool:
-    if _const_expr(n): return True
+    if _const_expr(n):
+        return True
     if isinstance(n, ast.Name):
-        if n.id in seen: return True            # self-reference (q = q + ...): the other assignments are checked on their own
+        if n.id in seen:
+            return True  # self-reference (q = q + ...): the other assignments are checked on their own
         return n.id in assigns and all(_safe(v, assigns, seen | {n.id}) for v in assigns[n.id])
-    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add): return _safe(n.left, assigns, seen) and _safe(n.right, assigns, seen)
+    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
+        return _safe(n.left, assigns, seen) and _safe(n.right, assigns, seen)
     if isinstance(n, ast.Call):
-        root = None; f = n
         # sql.SQL("...").format(...) / sql.Identifier(x) chains: rooted in psycopg2.sql and the SQL text itself constant
         node = n
         while isinstance(node, (ast.Call, ast.Attribute)):
             if isinstance(node, ast.Call):
-                if isinstance(node.func, ast.Attribute) and node.func.attr == "SQL" or (isinstance(node.func, ast.Name) and node.func.id == "SQL"):
+                if (isinstance(node.func, ast.Attribute) and node.func.attr == "SQL") or (isinstance(node.func, ast.Name) and node.func.id == "SQL"):
                     return all(_const_expr(a) for a in node.args)
-                if isinstance(node.func, ast.Attribute) and node.func.attr in ("Identifier", "Literal", "Placeholder"): return True
+                if isinstance(node.func, ast.Attribute) and node.func.attr in ("Identifier", "Literal", "Placeholder"):
+                    return True
                 node = node.func
-            else: node = node.value
-        return isinstance(node, ast.Name) and _safe(node, assigns, seen)          # e.g. head.format(...) where head = ALTER_ROLE if ... else CREATE_ROLE
+            else:
+                node = node.value
+        return isinstance(node, ast.Name) and _safe(node, assigns, seen)  # e.g. head.format(...) where head = ALTER_ROLE if ... else CREATE_ROLE
     return False
 
 
@@ -64,25 +85,48 @@ def lint_source(src: str, filename="<mem>") -> list[str]:
         for st in ast.walk(fn):
             if isinstance(st, ast.Assign):
                 for t in st.targets:
-                    if isinstance(t, ast.Name): assigns.setdefault(t.id, []).append(st.value)
+                    if isinstance(t, ast.Name):
+                        assigns.setdefault(t.id, []).append(st.value)
             elif isinstance(st, ast.AugAssign) and isinstance(st.target, ast.Name):
                 assigns.setdefault(st.target.id, []).append(ast.BinOp(left=ast.Name(id=st.target.id), op=st.op, right=st.value))
         for st in ast.walk(fn):
             if isinstance(st, ast.Call) and isinstance(st.func, ast.Attribute) and st.func.attr in EXEC_NAMES and st.args:
                 a = st.args[0]
-                if ast.unparse(a) in {x for f_, x in ALLOWED_EXEC if filename.endswith(f_)}: continue
-                if not _safe(a, assigns): problems.append(f"{filename}:{st.lineno}: {st.func.attr}() with non-constant SQL: {ast.unparse(a)[:90]}")
+                if ast.unparse(a) in {x for f_, x in ALLOWED_EXEC if filename.endswith(f_)}:
+                    continue
+                if not _safe(a, assigns):
+                    problems.append(f"{filename}:{st.lineno}: {st.func.attr}() with non-constant SQL: {ast.unparse(a)[:90]}")
     return sorted(set(problems))
 
 
 def test_lint_flags_unsafe_and_accepts_safe_constructions():
-    bad = ['cur.execute(f"SELECT * FROM t WHERE a = {x}")', 'cur.execute("SELECT %s" % x)', 'cur.execute("SELECT " + x)', 'cur.execute("SELECT {}".format(x))',
-           'cur.execute(query)', 'cur.execute(" ".join(parts))', 'cur.execute(sql.SQL(x))', 'cur.execute(sql.SQL("a " + x))', 'q = "SELECT " + x\ncur.execute(q)',
-           'cur.execute(f"SELECT {COLS} {x}")', 'cur.executemany("a" + b, rows)', 'cur.execute(sql.SQL("SELECT {}").format(sql.Identifier(x)) + y)']
-    good = ['cur.execute("SELECT %s", (x,))', 'cur.execute(f"SELECT {COLS} FROM t")', 'cur.execute(sql.SQL("SELECT {}").format(sql.Identifier(x)))', 'q = sql.SQL("a {}").format(sql.Literal(x))\ncur.execute(q)',
-            'cur.execute("A " "B")', 'cur.execute(HEAD + " x")', 'cur.execute(sql.SQL("UPDATE {} SET {}").format(sql.Identifier("a", t), sql.SQL(", ").join(parts)))']
-    for s in bad: assert lint_source(s), f"should be flagged: {s}"
-    for s in good: assert not lint_source(s), f"should pass: {s} -> {lint_source(s)}"
+    bad = [
+        'cur.execute(f"SELECT * FROM t WHERE a = {x}")',
+        'cur.execute("SELECT %s" % x)',
+        'cur.execute("SELECT " + x)',
+        'cur.execute("SELECT {}".format(x))',
+        "cur.execute(query)",
+        'cur.execute(" ".join(parts))',
+        "cur.execute(sql.SQL(x))",
+        'cur.execute(sql.SQL("a " + x))',
+        'q = "SELECT " + x\ncur.execute(q)',
+        'cur.execute(f"SELECT {COLS} {x}")',
+        'cur.executemany("a" + b, rows)',
+        'cur.execute(sql.SQL("SELECT {}").format(sql.Identifier(x)) + y)',
+    ]
+    good = [
+        'cur.execute("SELECT %s", (x,))',
+        'cur.execute(f"SELECT {COLS} FROM t")',
+        'cur.execute(sql.SQL("SELECT {}").format(sql.Identifier(x)))',
+        'q = sql.SQL("a {}").format(sql.Literal(x))\ncur.execute(q)',
+        'cur.execute("A " "B")',
+        'cur.execute(HEAD + " x")',
+        'cur.execute(sql.SQL("UPDATE {} SET {}").format(sql.Identifier("a", t), sql.SQL(", ").join(parts)))',
+    ]
+    for s in bad:
+        assert lint_source(s), f"should be flagged: {s}"
+    for s in good:
+        assert not lint_source(s), f"should pass: {s} -> {lint_source(s)}"
 
 
 def _py_files():
@@ -128,7 +172,12 @@ def test_no_private_keys_or_literal_secrets_are_committed():
     pem = re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----")
     lit = re.compile(r"""(?i)\b(password|passwd|secret|api_key|token)\s*=\s*["'][A-Za-z0-9_\-+/=]{12,}["']""")
     for f in tracked:
-        if not f.endswith((".py", ".sql", ".md", ".txt", ".json", ".yaml", ".yml", ".sh", "Makefile", ".env")) or f.startswith(("tests/", "data/", ".venv")) or f.endswith(".lock"): continue
+        if (
+            not f.endswith((".py", ".sql", ".md", ".txt", ".json", ".yaml", ".yml", ".sh", "Makefile", ".env"))
+            or f.startswith(("tests/", "data/", ".venv"))
+            or f.endswith(".lock")
+        ):
+            continue
         text = (ROOT / f).read_text(errors="ignore")
         assert not pem.search(text), f"private key material in {f}"
         assert not lit.search(text), f"literal credential in {f}: {lit.search(text).group(0)[:40]}"
@@ -138,21 +187,52 @@ def test_no_private_keys_or_literal_secrets_are_committed():
 # ------------------------------------------------------------------------------------------------ nothing sensitive leaves the API
 def test_responses_and_logs_contain_no_secrets_tokens_sql_or_paths(env, caplog):
     import logging
+
     caplog.set_level(logging.DEBUG)
     api = env.client()
-    tok = M.KEYS.mint(seed.user_id("alder", "admin")); h = {"Authorization": "Bearer " + tok}
-    urls = ["/healthz", "/readyz", "/v1/me", f"/v1/tenants/{TA}/clients", f"/v1/tenants/{TA}/clients/{A_CLIENT}", f"/v1/tenants/{TA}/jobs", f"/v1/tenants/{TA}/search?q=secretquery123",
-            f"/v1/tenants/{TA}/export/jobs.csv", f"/v1/tenants/{TA}/jobs/{A_JOB}/objects", f"/v1/tenants/{TA}/members", f"/v1/tenants/{TA}/audit", f"/v1/tenants/{TB}/clients", "/nope"]
+    tok = M.KEYS.mint(seed.user_id("alder", "admin"))
+    h = {"Authorization": "Bearer " + tok}
+    urls = [
+        "/healthz",
+        "/readyz",
+        "/v1/me",
+        f"/v1/tenants/{TA}/clients",
+        f"/v1/tenants/{TA}/clients/{A_CLIENT}",
+        f"/v1/tenants/{TA}/jobs",
+        f"/v1/tenants/{TA}/search?q=secretquery123",
+        f"/v1/tenants/{TA}/export/jobs.csv",
+        f"/v1/tenants/{TA}/jobs/{A_JOB}/objects",
+        f"/v1/tenants/{TA}/members",
+        f"/v1/tenants/{TA}/audit",
+        f"/v1/tenants/{TB}/clients",
+        "/nope",
+    ]
     bodies = []
     for u in urls:
-        r = api.get(u, headers=h); bodies.append(r.text + str(dict(r.headers)))
-    r = api.post(f"/v1/tenants/{TA}/clients", headers=h, json={"name": "x" * 500}); bodies.append(r.text)
-    r = api.get("/v1/me", headers={"Authorization": "Bearer " + tok[:-4] + "AAAA"}); bodies.append(r.text)
+        r = api.get(u, headers=h)
+        bodies.append(r.text + str(dict(r.headers)))
+    r = api.post(f"/v1/tenants/{TA}/clients", headers=h, json={"name": "x" * 500})
+    bodies.append(r.text)
+    r = api.get("/v1/me", headers={"Authorization": "Bearer " + tok[:-4] + "AAAA"})
+    bodies.append(r.text)
     blob = "\n".join(bodies)
-    secrets = [env.cluster.passwords["mda_authenticator"], env.cluster.passwords["mda_service"], str(env.cluster.sock), str(env.store_dir), "PRIVATE KEY", "Traceback", "psycopg2", "mda_service", "mda_owner", "app.actor_id"]
-    for s in secrets: assert s not in blob, f"response leaked {s!r}"
-    log = "\n".join(r.getMessage() for r in caplog.records if r.name.startswith("mda"))        # the application's own log records (the test client logs its own URLs)
-    for s in secrets + [tok, tok.split(".")[1], tok.split(".")[2], "secretquery123", "Authorization"]: assert s not in log, f"log leaked {s!r}"
+    secrets = [
+        env.cluster.passwords["mda_authenticator"],
+        env.cluster.passwords["mda_service"],
+        str(env.cluster.sock),
+        str(env.store_dir),
+        "PRIVATE KEY",
+        "Traceback",
+        "psycopg2",
+        "mda_service",
+        "mda_owner",
+        "app.actor_id",
+    ]
+    for s in secrets:
+        assert s not in blob, f"response leaked {s!r}"
+    log = "\n".join(r.getMessage() for r in caplog.records if r.name.startswith("mda"))  # the application's own log records (the test client logs its own URLs)
+    for s in [*secrets, tok, tok.split(".")[1], tok.split(".")[2], "secretquery123", "Authorization"]:
+        assert s not in log, f"log leaked {s!r}"
     assert "request id=" in log, "request logging is on (method, route template, status, timing)"
 
 

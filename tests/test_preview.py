@@ -1,24 +1,33 @@
 """Evidence previews: rendered at release time by the worker, in the sandbox, from the RELEASED bytes; served to staff only, audited, never to a client.
 Part of: make test-preview. Real database, real worker, real sandbox (the scanner is the scriptable stand-in, as in test_intake_api.py)."""
-import functools, hashlib, io, json, uuid
-import pytest
-from PIL import Image
+
+import functools
+import hashlib
+import io
+import json
+import uuid
+
 import intake_fixtures as X
 import mda_support as M
+import psycopg2
+import pytest
+from PIL import Image
+from test_isolation import A_JOB, TA, TB, A
+
 from intake import sandbox
 from intake.formats import Verdict
 from intake.sandbox import Limits, SandboxError
 from intake.worker import preview_object_id
 from mdb import seed
 from mdb.store import LocalObjectStore
-from test_isolation import TA, TB, A, A_JOB
 
 H = lambda who="reviewer", practice="alder": M.bearer(seed.user_id(practice, who))
 UP = f"/v1/tenants/{TA}/jobs/{A_JOB}/uploads"
 
 
 @pytest.fixture
-def api(env): return env.client()
+def api(env):
+    return env.client()
 
 
 def send(api, data, name="doc.bin"):
@@ -27,21 +36,32 @@ def send(api, data, name="doc.bin"):
     return r.json()["id"]
 
 
-def upload(api, uid, tenant=TA, **kw): return api.get(f"/v1/tenants/{tenant}/uploads/{uid}", headers=H(**kw)).json()
-def previews(api, uid, tenant=TA, **kw): return api.get(f"/v1/tenants/{tenant}/uploads/{uid}/previews", headers=H(**kw))
-def page(api, uid, n, tenant=TA, **kw): return api.get(f"/v1/tenants/{tenant}/uploads/{uid}/previews/{n}", headers=H(**kw))
+def upload(api, uid, tenant=TA, **kw):
+    return api.get(f"/v1/tenants/{tenant}/uploads/{uid}", headers=H(**kw)).json()
+
+
+def previews(api, uid, tenant=TA, **kw):
+    return api.get(f"/v1/tenants/{tenant}/uploads/{uid}/previews", headers=H(**kw))
+
+
+def page(api, uid, n, tenant=TA, **kw):
+    return api.get(f"/v1/tenants/{tenant}/uploads/{uid}/previews/{n}", headers=H(**kw))
 
 
 def png_of(resp) -> Image.Image:
-    img = Image.open(io.BytesIO(resp.content)); img.load(); return img
+    img = Image.open(io.BytesIO(resp.content))
+    img.load()
+    return img
 
 
 def audit_actions(env, uid):
     c = env.admin()
     try:
         with c.cursor() as cur:
-            cur.execute("SELECT action, detail FROM mda.audit_events WHERE entity_id = %s ORDER BY id", (uid,)); return cur.fetchall()
-    finally: c.close()
+            cur.execute("SELECT action, detail FROM mda.audit_events WHERE entity_id = %s ORDER BY id", (uid,))
+            return cur.fetchall()
+    finally:
+        c.close()
 
 
 # ---------------------------------------------------------------------------------------------- what a preview is
@@ -85,8 +105,12 @@ def test_a_giant_page_is_scaled_down_to_the_pixel_cap(env, api):
 
 def test_image_previews_carry_no_metadata_and_nothing_appended_to_the_original(env, api):
     from PIL import PngImagePlugin
-    meta = PngImagePlugin.PngInfo(); meta.add_text("Comment", "SECRET-MARKER-123"); meta.add_text("Author", "SECRET-MARKER-123")
-    b = io.BytesIO(); Image.new("RGB", (300, 200), (10, 200, 30)).save(b, "PNG", pnginfo=meta)
+
+    meta = PngImagePlugin.PngInfo()
+    meta.add_text("Comment", "SECRET-MARKER-123")
+    meta.add_text("Author", "SECRET-MARKER-123")
+    b = io.BytesIO()
+    Image.new("RGB", (300, 200), (10, 200, 30)).save(b, "PNG", pnginfo=meta)
     uid = send(api, b.getvalue(), "photo.png")
     assert env.drain() == ["clean"]
     r = page(api, uid, 1)
@@ -96,8 +120,11 @@ def test_image_previews_carry_no_metadata_and_nothing_appended_to_the_original(e
 
 def test_a_jpeg_preview_is_a_fresh_png_with_the_exif_orientation_applied_and_no_exif(env, api):
     img = Image.new("RGB", (120, 60), (90, 90, 200))
-    exif = Image.Exif(); exif[0x0112] = 6; exif[0x010E] = "SECRET-MARKER-456"           # Orientation: rotate 90 CW; ImageDescription
-    b = io.BytesIO(); img.save(b, "JPEG", exif=exif.tobytes(), quality=85)
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    exif[0x010E] = "SECRET-MARKER-456"  # Orientation: rotate 90 CW; ImageDescription
+    b = io.BytesIO()
+    img.save(b, "JPEG", exif=exif.tobytes(), quality=85)
     uid = send(api, b.getvalue(), "receipt.jpg")
     assert env.drain() == ["clean"]
     r = page(api, uid, 1)
@@ -106,8 +133,12 @@ def test_a_jpeg_preview_is_a_fresh_png_with_the_exif_orientation_applied_and_no_
 
 
 def test_a_csv_preview_is_bounded_neutralised_rows_as_json(env, api):
-    rows = [["date", "description", "amount"], ["2025-04-01", "=HYPERLINK(\"http://x\",\"pay\")", "-12.50"], ["2025-04-02", "@SUM(A1:A9)", "3"],
-            ["2025-04-03", "x" * 500, "+cmd|' /C calc'!A0"]] + [[f"r{i}", "ok", str(i)] for i in range(80)]
+    rows = [
+        ["date", "description", "amount"],
+        ["2025-04-01", '=HYPERLINK("http://x","pay")', "-12.50"],
+        ["2025-04-02", "@SUM(A1:A9)", "3"],
+        ["2025-04-03", "x" * 500, "+cmd|' /C calc'!A0"],
+    ] + [[f"r{i}", "ok", str(i)] for i in range(80)]
     data = ("\n".join(",".join(f'"{c.replace(chr(34), chr(34) * 2)}"' for c in r) for r in rows) + "\n").encode()
     uid = send(api, data, "bank.csv")
     assert env.drain() == ["clean"]
@@ -129,11 +160,15 @@ def test_a_wide_csv_preview_is_cut_to_fifty_columns(env, api):
 
 
 # ---------------------------------------------------------------------------------------------- a preview never holds a file back
-@pytest.mark.parametrize("fault,reason", [
-    (lambda d: (_ for _ in ()).throw(SandboxError("crashed", "test")), "preview_sandbox_unavailable"),
-    (lambda d: (Verdict(False, reason="too_complex", detail="test"), []), "preview_too_complex"),
-    (lambda d: (Verdict(False, reason="preview_failed", detail="test"), []), "preview_failed"),
-], ids=["sandbox_down", "too_complex", "render_failed"])
+@pytest.mark.parametrize(
+    "fault,reason",
+    [
+        (lambda d: (_ for _ in ()).throw(SandboxError("crashed", "test")), "preview_sandbox_unavailable"),
+        (lambda d: (Verdict(False, reason="too_complex", detail="test"), []), "preview_too_complex"),
+        (lambda d: (Verdict(False, reason="preview_failed", detail="test"), []), "preview_failed"),
+    ],
+    ids=["sandbox_down", "too_complex", "render_failed"],
+)
 def test_a_preview_failure_leaves_the_file_clean_and_downloadable(env, api, fault, reason):
     uid = send(api, X.mini_pdf(pages=2))
     assert env.drain(preview=fault) == ["clean"]
@@ -176,7 +211,8 @@ def test_tampered_preview_bytes_are_refused_not_served(env, api):
     uid = send(api, X.mini_pdf(pages=1))
     env.drain()
     path = env.store_dir / str(TA) / str(preview_object_id(uuid.UUID(uid), 1))
-    path.chmod(0o600); path.write_bytes(X.png())
+    path.chmod(0o600)
+    path.write_bytes(X.png())
     r = page(api, uid, 1)
     assert r.status_code == 500 and r.json()["error"] == "object_corrupt"
     assert not [a for a in audit_actions(env, uid) if a[0] == "object.preview"]
@@ -199,8 +235,10 @@ def test_previews_are_immutable_and_only_the_worker_writes_them(env, api):
     c = env.conn("mda_service")
     try:
         with c.cursor() as cur:
-            with pytest.raises(Exception): cur.execute("UPDATE mda.document_previews SET width = 1 WHERE upload_id = %s", (uid,))
-    finally: c.close()
+            with pytest.raises(psycopg2.Error):
+                cur.execute("UPDATE mda.document_previews SET width = 1 WHERE upload_id = %s", (uid,))
+    finally:
+        c.close()
 
 
 def test_the_preview_bytes_match_the_recorded_hash(env, api):
@@ -209,8 +247,10 @@ def test_the_preview_bytes_match_the_recorded_hash(env, api):
     c = env.admin()
     try:
         with c.cursor() as cur:
-            cur.execute("SELECT id, sha256, size_bytes FROM mda.document_previews WHERE upload_id = %s ORDER BY page", (uid,)); got = cur.fetchall()
-    finally: c.close()
+            cur.execute("SELECT id, sha256, size_bytes FROM mda.document_previews WHERE upload_id = %s ORDER BY page", (uid,))
+            got = cur.fetchall()
+    finally:
+        c.close()
     assert len(got) == 2
     for pid, sha, size in got:
         data = (env.store_dir / str(TA) / str(pid)).read_bytes()
@@ -219,6 +259,7 @@ def test_the_preview_bytes_match_the_recorded_hash(env, api):
 
 def test_previews_are_isolated_by_the_database_not_only_by_the_api(env, api):
     from test_isolation import db
+
     uid = send(api, X.mini_pdf(pages=1))
     env.drain()
     q = "SELECT count(*) FROM mda.document_previews WHERE upload_id = %s"
@@ -229,6 +270,7 @@ def test_previews_are_isolated_by_the_database_not_only_by_the_api(env, api):
 
 def test_a_preview_view_can_only_be_audited_for_a_preview_that_exists_in_the_tenant(env, api):
     from test_isolation import db
+
     uid = send(api, X.mini_pdf(pages=1))
     env.drain()
     rev = seed.user_id(A, "reviewer")

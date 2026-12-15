@@ -1,0 +1,113 @@
+{
+ "what": "One row per recorded measurement of the extraction prompt on dev_v1. Every figure quoted in README.md, docs/ or the firm demonstration names the manifest it was scored on; tests/test_measurement_claims.py checks this index against each run's own report.md and the docs against the index. A figure is comparable with another only when both rows carry the same manifest_sha256.",
+ "fields": {
+  "scored_from": "the file in the run folder the figure is read from: report.json for the run's own report, or a rescore file; null when the run's files are not in this repository",
+  "label_state": "approved: the manifest records an approval decision; proposed: generator labels, or labels proposed and not yet approved",
+  "label_values_sha256": "sha256 of the manifest with its review records stripped (top-level content_sha256 and label_changes, and each document's review), computed by label_values_sha256() in tests/test_measurement_claims.py. An extra field: manifest_sha256 stays the hash the figure was measured on. Two figures are comparable only when their label_values_sha256 are equal.",
+  "files_on": "for a run whose folder is not on this branch: the branch and commit its files are on"
+ },
+ "rows": [
+  {
+   "run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z",
+   "prompt": "v3",
+   "manifest_version": 1,
+   "manifest_sha256": "7a159017f7ddee2c1e7e8a764a0c2f67482fe60458191db43400785cb40ec9e2",
+   "label_values_sha256": "fc161966ccc3babc77d6e5529ab83360a80242c6a1c81ecc2e7d77bc56d9a6a9",
+   "label_state": "proposed",
+   "metric": "all_four_fields",
+   "numerator": 106,
+   "denominator": 116,
+   "date": "2026-10-12",
+   "scored_from": "report.json",
+   "note": "The October run as stored, on the old fixtures. Generator labels, never approved as a set."
+  },
+  {
+   "run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z",
+   "prompt": "v3",
+   "manifest_version": 2,
+   "manifest_sha256": "d536dfea97925c0817495ba4bf50491badf2257be7eee89fb135df5389a85d7c",
+   "label_values_sha256": "b1df199e1278ee652901eaff68fe4d5b7c1d9716d4ae7ea175381c6863e97611",
+   "label_state": "proposed",
+   "metric": "all_four_fields",
+   "numerator": 108,
+   "denominator": 116,
+   "date": "2026-10-12",
+   "scored_from": "rescore_dev_v1_manifest_v2.json",
+   "note": "The same replies rescored after a reviewer corrected the dev-111 and dev-113 counterparty labels. Old fixtures; generator labels otherwise."
+  },
+  {
+   "run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T211520Z",
+   "prompt": "v4.1",
+   "manifest_version": 3,
+   "manifest_sha256": "c41b0f64c7f8e3a3d7f7310bfda8828fab17771b5958cc40f78c1d366c29cab0",
+   "label_values_sha256": "16023f2eed0f6ef11f85afb1ca76a410af0f7c14d5c164094cbd761ca89e387e",
+   "label_state": "proposed",
+   "metric": "all_four_fields",
+   "numerator": 80,
+   "denominator": 116,
+   "date": "2026-12-09",
+   "scored_from": "report.json",
+   "note": "Rewritten sales invoices, labels proposed. Labels and files identical to 7ab78317 and e9beb665; only review records differ. 2 provider errors (HTTP 503)."
+  },
+  {
+   "run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261209T222426Z",
+   "prompt": "v4.2",
+   "manifest_version": 3,
+   "manifest_sha256": "c41b0f64c7f8e3a3d7f7310bfda8828fab17771b5958cc40f78c1d366c29cab0",
+   "label_values_sha256": "16023f2eed0f6ef11f85afb1ca76a410af0f7c14d5c164094cbd761ca89e387e",
+   "label_state": "proposed",
+   "metric": "all_four_fields",
+   "numerator": 96,
+   "denominator": 116,
+   "date": "2026-12-09",
+   "scored_from": "report.json",
+   "note": "As v4.1: labels proposed, identical in value to 7ab78317."
+  },
+  {
+   "run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T033204Z",
+   "prompt": "v4.3",
+   "manifest_version": 3,
+   "manifest_sha256": "7ab7831761d04d98089613770c5670f03891849e62490d86023a2d2079620b39",
+   "label_values_sha256": "16023f2eed0f6ef11f85afb1ca76a410af0f7c14d5c164094cbd761ca89e387e",
+   "label_state": "approved",
+   "metric": "all_four_fields",
+   "numerator": 106,
+   "denominator": 116,
+   "date": "2026-12-10",
+   "scored_from": "report.json",
+   "note": "The approval covers the 42 rewritten sales invoices; the other 84 documents carry generator labels. 1 provider error (HTTP 503 on dev-111). Rescores identically on e9beb665."
+  },
+  {
+   "run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T034929Z",
+   "prompt": "v3",
+   "manifest_version": 3,
+   "manifest_sha256": "7ab7831761d04d98089613770c5670f03891849e62490d86023a2d2079620b39",
+   "label_values_sha256": "16023f2eed0f6ef11f85afb1ca76a410af0f7c14d5c164094cbd761ca89e387e",
+   "label_state": "approved",
+   "metric": "void",
+   "numerator": null,
+   "denominator": null,
+   "date": "2026-12-10",
+   "scored_from": "report.json",
+   "note": "VOID, not a measurement: 109 of 116 calls rate-limited (HTTP 429). No figure may be quoted from it; see VOID_NOT_A_MEASUREMENT.md."
+  },
+  {
+   "run_id": "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T082813Z",
+   "prompt": "v3",
+   "manifest_version": 3,
+   "manifest_sha256": "7ab7831761d04d98089613770c5670f03891849e62490d86023a2d2079620b39",
+   "label_values_sha256": "16023f2eed0f6ef11f85afb1ca76a410af0f7c14d5c164094cbd761ca89e387e",
+   "label_state": "approved",
+   "metric": "all_four_fields",
+   "numerator": 68,
+   "denominator": 116,
+   "date": "2026-12-10",
+   "scored_from": "report.json",
+   "note": "The like-for-like baseline for v4.3, approved as a measurement by the owner on 10 Dec 2026, not VOID. Six transient HTTP 503s (dev-025, 040, 042, 061, 091, 114), each answered by the harness's one built-in retry; zero failed documents. Its files (raw.jsonl, report.json, report.md, MEASUREMENT_NOTES.md, run.json) are on branch claude/compassionate-bohr-l8ziz5 at commit 13c7ca23bc887f674b66938394b0352506d448fe, not on this branch. Of its 48 counterparty misses, 42 are rewritten sales invoices with the issuer given as counterparty, 40 of them naming the client.",
+   "files_on": {
+    "branch": "claude/compassionate-bohr-l8ziz5",
+    "commit": "13c7ca23bc887f674b66938394b0352506d448fe"
+   }
+  }
+ ]
+}

@@ -1,8 +1,8 @@
 *** SYNTHETIC DOCUMENT - FICTIONAL ***
 SALES INVOICE
 Date: 20/08/25
-Customer: Elmstead Care (SYN)
-Billed to: Marlowe Dev Trading (SYNTHETIC)
+Supplier: Marlowe Dev Trading (SYNTHETIC)
+Billed to: Elmstead Care (SYN)
 VAT No: GB 999 9999 99 (SYN)
 Line 1 ........ 922.67
 Line 2 ........ 2031.81

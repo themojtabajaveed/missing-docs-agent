@@ -1,0 +1,11 @@
+# The checklist definition for the demo sample run. Everything here is made up.
+template: vat_quarterly                     # a built-in template key, or a path to a template YAML file next to this one
+client: Harbour Lane Bakery Ltd             # the made-up client the examples belong to
+client_aliases: []                          # other names the client trades under, if the examples use them
+period: {start: 2026-01-01, end: 2026-03-31}
+facts:                                      # answers to the template's questions; leave one out and the report asks a person
+  bank_accounts: [Main current account]
+  issued_credit_notes: false
+  vat_scheme: standard
+practice: Example Practice (sample)
+recipient: accounts@harbour-lane-bakery.example.test   # must be a made-up address on a reserved domain

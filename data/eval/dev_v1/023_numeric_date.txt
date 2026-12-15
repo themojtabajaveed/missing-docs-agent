@@ -1,8 +1,8 @@
 *** SYNTHETIC DOCUMENT - FICTIONAL ***
 SALES INVOICE
 Issued: 14/01/26
-Customer: Dunmore Lettings (SYN)
-Billed to: Marlowe Dev Trading (SYNTHETIC)
+Supplier: Marlowe Dev Trading (SYNTHETIC)
+Billed to: Dunmore Lettings (SYN)
 Line 1 ........ 270.94
 Line 2 ........ 163.04
 Grand total: 433.98 GBP

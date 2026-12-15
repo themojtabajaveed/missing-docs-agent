@@ -10,7 +10,7 @@ Owner-led UK accountancy or bookkeeping practices of roughly 2 to 10 staff with 
 ### Ground rules
 - Ask for a redacted workflow or a described example. **Never ask for, accept or paste real client documents or client names** into this repo, a prompt or a chat.
 - Ask permission before recording or quoting. Store notes without client identifiers.
-- Do not pitch, demo prices, or promise features. No purchase, email to customers or sign-up on the founder's behalf without separate authorisation.
+- Do not pitch, demo prices, or promise features. No purchase, email to customers or sign-up on the operator's behalf without separate authorisation.
 - Do not ask "would you use AI?". Ask about the last time it went wrong.
 
 ### Walkthrough (about 45 minutes)
@@ -56,7 +56,7 @@ Gate rules:
 
 ## Existing-tool comparison
 
-Source: the founder's master build brief v1.0 (11 Oct 2026), which cites each vendor's public page fetched that day. **Not re-verified for this document; no purchase or sign-up was made.** Prices are as displayed there, with currencies as displayed and no conversion; they can change and are not quotes. Feature descriptions are vendor claims, not hands-on benchmarks. A feature not mentioned is not proven absent.
+Source: the operator's master build brief v1.0 (11 Oct 2026), which cites each vendor's public page fetched that day. **Not re-verified for this document; no purchase or sign-up was made.** Prices are as displayed there, with currencies as displayed and no conversion; they can change and are not quotes. Feature descriptions are vendor claims, not hands-on benchmarks. A feature not mentioned is not proven absent.
 
 | Tool | Closest overlap with this product | Displayed pricing (per the brief) | Caveat |
 |---|---|---|---|
@@ -73,8 +73,8 @@ Source: the founder's master build brief v1.0 (11 Oct 2026), which cites each ve
 ### What this means for positioning
 - Reminder automation alone does not differentiate: at least Content Snare, Karbon, BrightManager and Engager list it.
 - The positioning hypothesis is a supervised document-checking and chase workspace for small UK practices that keeps their existing accounting tools: see what arrived, why it may be wrong, what is still needed, and approve a precise request. The possible wedge is faster setup, clearer evidence and exception handling for one narrow workflow. **It is not a verified unique capability.**
-- Before charging for differentiation, compare against Financial Cents' AI checks and against an existing Content Snare or BrightManager setup, using the practice's own configured workflow. Use free trials or recorded demos only, and only with the founder's go-ahead.
-- Pilot fee and pricing are founder decisions after discovery; they are not inferred from the table above.
+- Before charging for differentiation, compare against Financial Cents' AI checks and against an existing Content Snare or BrightManager setup, using the practice's own configured workflow. Use free trials or recorded demos only, and only with the operator's go-ahead.
+- Pilot fee and pricing are operator decisions after discovery; they are not inferred from the table above.
 
 ## Unmet-need hypotheses to test (not findings)
 

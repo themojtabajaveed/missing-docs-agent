@@ -42,6 +42,7 @@ It does **not** include the staff API, sign-in, uploads, client upload links, th
   - hides links to `/staff`, which does not exist on the public site.
   - The server refuses writes anyway (403). **Open in Gmail is disabled in demo mode**, so a visitor's own Gmail is never opened with a draft, even to the non-routable `.example.test` addresses.
 - **Banner on every page**, including the demo, the forms, privacy and error pages: **"Synthetic data. Not for real client documents."**
+  _Update 2026-12-14: the banner above the header was removed from the public pages. Their footer still says the site is a demo on synthetic data, "Not for real client documents.", and `/demo` keeps its own line (`DEMO_BANNER`)._
 
 ## 3. Landing page (plain English, UK spelling, honest)
 
@@ -132,7 +133,7 @@ It does **not** include the staff API, sign-in, uploads, client upload links, th
 
 ## 9. Error, empty and loading states; layout; accessibility
 
-- **Error pages:** 404, 405, 413, 429, 500 and 503 (maintenance) as HTML with the banner, and as JSON for `/v1/...`.
+- **Error pages:** 404, 405, 413, 429, 500 and 503 (maintenance) as HTML with the site's footer and its demo disclosure (the banner, until 2026-12-14), and as JSON for `/v1/...`.
 - **States:** empty, failed and loading states on every screen.
 - **Layout:** 390 px and 1280 px.
 - **Accessibility:** axe-core with no serious or critical issue; keyboard and visible focus; skip link.

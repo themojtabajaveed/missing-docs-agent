@@ -193,11 +193,7 @@ table.simple th { font-size: .72rem; letter-spacing: .06em; text-transform: uppe
 @keyframes mda-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .loading::before, .status p.waking::before { animation: none; } }
 
-/* the public demo's banner and notes (M10; only the public demo shell has them): the calm accent, not amber, which means "needs a decision" */
-.demo-banner { margin: 0; padding: .45rem 1rem; background: var(--accent-soft); color: var(--accent); border-bottom: 1px solid var(--accent-rule); font-size: .85rem; line-height: 1.45;
-               text-align: center; display: flex; flex-wrap: wrap; justify-content: center; gap: .15rem .6rem; }
-.demo-banner strong, .demo-banner a { color: var(--accent); }
-.demo-banner-date { color: var(--accent); opacity: .9; }
+/* the public demo's notes (M10; only the public demo shell has them): the calm accent, not amber, which means "needs a decision" */
 .demo-note { color: var(--accent); font-weight: 500; border-left: 3px solid var(--accent-rule); padding-left: .6rem; margin-top: .75rem; }
 
 /* deadlines (M10 demo data): an unfinished job past its VAT deadline is marked in words and in the blocked colour, never by colour alone */
@@ -317,7 +313,7 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
   .rail a { flex: 1 1 0; justify-content: center; min-height: var(--tabbar); padding: .3rem .2rem; border-radius: 0; }
   .rail a[aria-current="page"] { box-shadow: inset 0 3px 0 var(--ink); }
   .rail a:focus-visible { outline-offset: -4px; }
-  .page { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0)); }
+  .page { padding-bottom: calc(var(--tabbar) + 1px + env(safe-area-inset-bottom, 0)); }            /* + the bar's 1 px top border */
   html { scroll-padding-top: 0; scroll-padding-bottom: calc(var(--tabbar) + 190px); }    /* 2.4.11: focus is scrolled clear of both bars */
   .actionbar { display: contents; }                                                     /* its two groups become the card's own: only the main one sticks */
   .actionbar .quiet { margin: 1rem 0 0; padding-top: .7rem; border-top: 1px solid var(--rule); }
@@ -352,7 +348,7 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
   .msg .body .ln[data-from]::after { position: absolute; top: .2rem; left: calc(100% + 1.25rem); width: 13.75rem; margin: 0; }
 }
 
-/* the hands-on sample demo: its controls sit in their own bar under the banner, so the banner reads exactly its one sentence */
+/* the hands-on sample demo: its controls sit in their own bar above the review screen */
 .demo-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .4rem 1rem; background: var(--paper); border-bottom: 1px solid var(--accent-rule); font-size: .86rem; }
 .demo-tools button { min-height: 32px; padding: .3rem .7rem; }
 .demo-tools-date { color: var(--muted); }
@@ -364,6 +360,11 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
 /* the hands-on sample demo: which sample case this is, and the one case labelled as a known limit, in words and never by colour alone */
 .casenote { max-width: 62rem; margin: .4rem 0 1rem; padding: .7rem .9rem; background: var(--card); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; }
 .casenote p { margin: .2rem 0; }
+/* the "Sample data" label on every demo screen (app.js sampleLabel): the same small blue note, one line */
+.sample-label { width: fit-content; max-width: 100%; margin: .35rem 0 .6rem; padding: .25rem .65rem; background: var(--card); border: 1px solid var(--rule);
+                border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; font-size: .82rem; line-height: 1.4; color: var(--muted); }
+.sample-label strong { color: var(--accent); font-weight: 600; }
+.card-head .sample-label { margin: .1rem 0 0; flex: 0 1 auto; }
 .casenote .limit, .flag.limit { color: var(--amber); background: var(--amber-bg); border-left: 3px solid var(--amber-edge); padding: .35rem .6rem; margin: .35rem 0; }
 .chip.limit { background: var(--amber-bg); color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber-edge); }
 .chip.limit::before { content: "!"; width: auto; height: auto; font-weight: 700; }
@@ -377,5 +378,7 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
   .draft, .review { display: block; }
   .card { break-inside: avoid; margin-bottom: 12pt; }
   .steps li, .chainline li { break-inside: avoid; }
-  .demo-banner { background: #fff; color: #000; border: 1px solid #000; }
+  /* /demo has no banner, so on paper its footer line is the one label that says this is a demo; the legal links stay on screen */
+  html:has(meta[name="mda-demo"]) .foot { display: block !important; color: #000; border-top: 1px solid #000; }
+  html:has(meta[name="mda-demo"]) .foot a, html:has(meta[name="mda-demo"]) .foot span { display: none !important; }
 }

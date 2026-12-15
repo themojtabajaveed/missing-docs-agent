@@ -1,18 +1,27 @@
 """Client upload links over HTTP: the staff link API and the client page (/u/<token>), through the real app, the real database and the real worker.
 Part of: make test-links. Browser behaviour and accessibility are tested separately (tests/test_upload_page_browser.py)."""
-import hashlib, html, io, logging, re, uuid
-import pytest
+
+import hashlib
+import html
+import io
+import logging
+import re
+import uuid
+
 import intake_fixtures as X
 import mda_support as M
+import pytest
+from test_isolation import A_JOB, TA, TB, A
+
 from mdb import seed
-from test_isolation import TA, TB, A, A_JOB
 
 H = lambda who="reviewer", practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)
 LINKS = f"/v1/tenants/{TA}/jobs/{A_JOB}/links"
 
 
 @pytest.fixture
-def api(env): return env.client(link_cookie_secure=False)
+def api(env):
+    return env.client(link_cookie_secure=False)
 
 
 def new_link(api, **body):
@@ -32,7 +41,7 @@ def test_creating_a_link_shows_the_token_once_and_never_again(api, env):
     token = link["url_path"].split("/u/")[1]
     assert re.fullmatch(r"[A-Za-z0-9_-]{43}", token) and link["access_code"] is None and link["max_files"] == 20 and link["status"] == "active"
     listed = api.get(LINKS, headers=H()).json()["items"]
-    assert [l["id"] for l in listed] == [link["id"]] and token not in str(listed) and "url_path" not in listed[0]
+    assert [link["id"] for link in listed] == [link["id"]] and token not in str(listed) and "url_path" not in listed[0]
     c = env.admin()
     try:
         with c.cursor() as cur:
@@ -40,17 +49,28 @@ def test_creating_a_link_shows_the_token_once_and_never_again(api, env):
             assert bytes(cur.fetchone()[0]) == hashlib.sha256(token.encode()).digest(), "only the hash is stored"
             cur.execute("SELECT count(*) FROM mda.audit_events WHERE detail::text LIKE %s", (f"%{token[:20]}%",))
             assert cur.fetchone()[0] == 0, "the token is not in the audit log"
-    finally: c.close()
+    finally:
+        c.close()
 
 
-@pytest.mark.parametrize("body,status", [({"expires_in_days": 31}, 422), ({"expires_in_days": 0}, 422), ({"max_files": 21}, 422), ({"max_files": 0}, 422),
-                                         ({"expires_in_days": 30, "max_files": 5}, 201), ({"anything": 1}, 422)])
+@pytest.mark.parametrize(
+    "body,status",
+    [
+        ({"expires_in_days": 31}, 422),
+        ({"expires_in_days": 0}, 422),
+        ({"max_files": 21}, 422),
+        ({"max_files": 0}, 422),
+        ({"expires_in_days": 30, "max_files": 5}, 201),
+        ({"anything": 1}, 422),
+    ],
+)
 def test_link_settings_are_bounded(api, body, status):
     assert api.post(LINKS, headers=H(), json=body).status_code == status
 
 
 def test_the_default_link_size_is_the_jobs_remaining_capacity(api, env):
-    for i in range(3): api.post(f"/v1/tenants/{TA}/jobs/{A_JOB}/uploads", params={"filename": "a.csv"}, headers=H(), content=f"a,b\n{i},x\n".encode())
+    for i in range(3):
+        api.post(f"/v1/tenants/{TA}/jobs/{A_JOB}/uploads", params={"filename": "a.csv"}, headers=H(), content=f"a,b\n{i},x\n".encode())
     assert new_link(api)["max_files"] == 17
     r = api.post(LINKS, headers=H(), json={"max_files": 18})
     assert r.status_code == 409 and "17" in r.json()["message"]
@@ -69,7 +89,7 @@ def test_who_may_create_list_and_revoke(api):
 
 
 def test_an_access_code_is_eight_easy_characters_shown_once(api):
-    codes = [new_link(api, access_code=True, max_files=1)["access_code"] for _ in range(25)]     # 200 characters: a look-alike would show up
+    codes = [new_link(api, access_code=True, max_files=1)["access_code"] for _ in range(25)]  # 200 characters: a look-alike would show up
     assert all(re.fullmatch(r"[A-HJKMNP-Z2-9]{8}", c) for c in codes), codes
     assert len(set(codes)) == 25
     listed = str(api.get(LINKS, headers=H()).json())
@@ -81,7 +101,8 @@ def test_the_page_shows_the_practice_and_period_only(api):
     path = new_link(api)["url_path"]
     r = api.get(path)
     assert r.status_code == 200 and "Send documents to Alder Row Accountancy (SYNTHETIC)" in r.text and "6 April 2024 to 5 April 2025" in r.text
-    for secret in ("Fenwick", "Year end", "FB01", "[alder]"): assert secret not in r.text, f"the page must not reveal {secret}"
+    for secret in ("Fenwick", "Year end", "FB01", "[alder]"):
+        assert secret not in r.text, f"the page must not reveal {secret}"
     assert r.headers["content-security-policy"].startswith("default-src 'none'; style-src 'self'") and "script-src" not in r.headers["content-security-policy"]
     assert r.headers["referrer-policy"] == "no-referrer" and r.headers["x-frame-options"] == "DENY" and r.headers["cache-control"] == "no-store"
     assert "noindex" in r.headers["x-robots-tag"] and "<script" not in r.text
@@ -94,18 +115,23 @@ def test_unknown_expired_revoked_and_malformed_links_get_the_same_page(api, env)
     try:
         expired = new_link(api, expires_in_days=1)
         c.autocommit = True
-        with c.cursor() as cur:                                            # age the link by a day without touching its (immutable) expiry: superuser, triggers off
+        with c.cursor() as cur:  # age the link by a day without touching its (immutable) expiry: superuser, triggers off
             cur.execute("ALTER TABLE mda.upload_links DISABLE TRIGGER USER")
-            cur.execute("UPDATE mda.upload_links SET expires_at = now() - interval '1 minute', created_at = now() - interval '1 day' WHERE id = %s", (expired["id"],))
+            cur.execute(
+                "UPDATE mda.upload_links SET expires_at = now() - interval '1 minute', created_at = now() - interval '1 day' WHERE id = %s", (expired["id"],)
+            )
             cur.execute("ALTER TABLE mda.upload_links ENABLE TRIGGER USER")
-    finally: c.close()
+    finally:
+        c.close()
     pages = [api.get(p) for p in (revoked["url_path"], expired["url_path"], "/u/" + "A" * 43, "/u/short", "/u/" + "%3Cscript%3E" * 4)]
     assert {r.status_code for r in pages} == {404} and len({r.text for r in pages}) == 1 and "not valid any more" in pages[0].text
 
 
 def test_a_client_sends_files_and_sees_each_state_in_words(api, env):
     path = new_link(api)["url_path"]
-    r = send(api, path, [("receipt.pdf", X.mini_pdf(), "application/pdf"), ("photo.jpg", X.jpeg(), "image/jpeg"), ("receipts.zip", X.zip_bytes(), "application/zip")])
+    r = send(
+        api, path, [("receipt.pdf", X.mini_pdf(), "application/pdf"), ("photo.jpg", X.jpeg(), "image/jpeg"), ("receipts.zip", X.zip_bytes(), "application/zip")]
+    )
     assert r.status_code == 303 and r.headers["location"] == path + "#received"
     page = api.get(path).text
     assert page.count("Being checked") == 3 and "Check again" in page
@@ -117,12 +143,13 @@ def test_a_client_sends_files_and_sees_each_state_in_words(api, env):
         with c.cursor() as cur:
             cur.execute("SELECT count(*), count(DISTINCT upload_link_id) FROM mda.uploads WHERE job_id = %s AND upload_link_id IS NOT NULL", (str(A_JOB),))
             assert cur.fetchone() == (3, 1)
-    finally: c.close()
+    finally:
+        c.close()
 
 
 def test_filenames_are_escaped_on_the_page(api):
     path = new_link(api)["url_path"]
-    send(api, path, [('<img src=x onerror=alert(1)>.pdf', X.mini_pdf(), "application/pdf")])
+    send(api, path, [("<img src=x onerror=alert(1)>.pdf", X.mini_pdf(), "application/pdf")])
     page = api.get(path).text
     assert "<img src=x" not in page and html.escape("<img src=x onerror=alert(1)>.pdf", quote=False) in page
 
@@ -149,7 +176,9 @@ def test_limits_are_enforced_while_the_body_streams_in(api):
 
 def test_a_form_with_too_many_header_lines_is_refused(api):
     path = new_link(api)["url_path"]
-    part = b"--b\r\n" + b"".join(b"X-%d: y\r\n" % i for i in range(50)) + b'Content-Disposition: form-data; name="files"; filename="a.csv"\r\n\r\na,b\r\n--b--\r\n'
+    part = (
+        b"--b\r\n" + b"".join(b"X-%d: y\r\n" % i for i in range(50)) + b'Content-Disposition: form-data; name="files"; filename="a.csv"\r\n\r\na,b\r\n--b--\r\n'
+    )
     r = api.post(path + "/files", content=part, headers={"content-type": "multipart/form-data; boundary=b"})
     assert r.status_code == 400 and "could not read" in r.text
 
@@ -217,6 +246,8 @@ def test_the_token_never_reaches_the_logs(api, caplog):
     caplog.set_level(logging.DEBUG)
     link = new_link(api, access_code=True)
     token = link["url_path"].split("/u/")[1]
-    api.get(link["url_path"]); api.post(link["url_path"] + "/code", data={"code": "WRONG"}); send(api, link["url_path"], [("a.pdf", X.mini_pdf(), "application/pdf")])
-    text = "\n".join(r.getMessage() for r in caplog.records if not r.name.startswith(("httpx", "httpcore")))      # the server's logs, not the test client's own
+    api.get(link["url_path"])
+    api.post(link["url_path"] + "/code", data={"code": "WRONG"})
+    send(api, link["url_path"], [("a.pdf", X.mini_pdf(), "application/pdf")])
+    text = "\n".join(r.getMessage() for r in caplog.records if not r.name.startswith(("httpx", "httpcore")))  # the server's logs, not the test client's own
     assert "route=/u/{token}" in text and token not in text and link["access_code"] not in text

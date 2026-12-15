@@ -8,7 +8,6 @@ This is a public demo on sample data only. It holds 21 made-up cases from the ma
 
 | Rule | Where it is enforced | Test |
 |---|---|---|
-| The banner reads exactly "Interactive demo using sample data. Changes reset. No real documents or emails." | `pages.DEMO_BANNER`; the demo shell | `test_sample_demo.py`, `test_sample_demo_browser.py` |
 | The upload button accepts no file and answers exactly "To try it with your own files, contact us." | A plain button, not a file input. A dropped file is never read. Every upload path on the server refuses. | Both files |
 | There is no sample picker | The cases are in the review queue | — |
 | State lives in the tab's memory, with a Reset control | `S.sandbox` in `app.js`. No storage, no cookie, no server state. A reload or Reset demo starts again. | `test_sample_demo_browser.py` |
