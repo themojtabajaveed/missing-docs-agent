@@ -34,6 +34,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 # states (tests/test_sample_demo_browser.py tests the live demo). Same recording format, same public app, same screen.
 LEGACY = ROOT / "tests" / "fixtures" / "m10_demo_snapshot"
 SNAP = json.loads((LEGACY / "index.json").read_text())
+DEMO_FOOT_LINE = ("Sample data only · changes stay in this tab and reset · the system never sends email: in the real product a person sends an "
+                  "approved chase from their own mailbox")         # /demo's footer, the printout's one demo label
 
 
 class Store:
@@ -470,8 +472,8 @@ def test_each_line_of_a_draft_names_the_checklist_item_it_came_from(public, brow
 
 
 def test_a_chase_draft_prints_with_its_proof_chain_and_the_demo_label(public, browser):
-    """UX P2.2: printed (or saved as PDF for the client file), a draft keeps the message and the proof chain with the full fingerprint, and
-    drops the navigation and buttons."""
+    """UX P2.2: printed (or saved as PDF for the client file), a draft keeps the message, the proof chain with the full fingerprint and the
+    demo's truth label (the footer's demo line, without its legal links), and drops the navigation and buttons."""
     base, _ = public
     ctx, net = guarded(browser, "desktop", bypass=True)
     try:
@@ -482,6 +484,7 @@ def test_a_chase_draft_prints_with_its_proof_chain_and_the_demo_label(public, br
         page.emulate_media(media="print")
         shown = lambda sel: page.evaluate(f"(() => {{ const e = document.querySelector({json.dumps(sel)}); return !!e && getComputedStyle(e).display !== 'none'; }})()")
         assert not shown(".rail") and not shown("section.msg .buttons") and shown("#chain") and shown(".fp .mono")
+        assert shown(".foot") and page.locator(".foot").inner_text().strip() == DEMO_FOOT_LINE, "on paper the footer's demo line is the label"
         pdf = page.pdf(format="A4")
         assert pdf[:5] == b"%PDF-" and len(pdf) > 10_000
         if OUT: (OUT / "draft-print.pdf").write_bytes(pdf)

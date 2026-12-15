@@ -378,4 +378,7 @@ dialog.sheet::backdrop { background: rgb(28 27 25 / .32); }
   .draft, .review { display: block; }
   .card { break-inside: avoid; margin-bottom: 12pt; }
   .steps li, .chainline li { break-inside: avoid; }
+  /* /demo has no banner, so on paper its footer line is the one label that says this is a demo; the legal links stay on screen */
+  html:has(meta[name="mda-demo"]) .foot { display: block !important; color: #000; border-top: 1px solid #000; }
+  html:has(meta[name="mda-demo"]) .foot a, html:has(meta[name="mda-demo"]) .foot span { display: none !important; }
 }
