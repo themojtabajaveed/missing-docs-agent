@@ -5,6 +5,7 @@ every dynamic value escaped. Nothing here claims certification, compliance, cust
 sends email.
 
 The business details come from business.py and the product's name from product.NAME, both read at render time."""
+
 from html import escape as e
 
 import product
@@ -15,15 +16,17 @@ from . import business, pages
 def _status() -> str:
     """The page's version and, until a solicitor has reviewed the pages, a visible work-in-progress banner right under the heading."""
     version = f'<p class="muted">Version {e(business.LEGAL_VERSION)}.</p>'
-    if business.LEGAL_REVIEWED: return version
-    return (f'<div class="wip" role="note"><p><strong>Work in progress.</strong> This page is a draft. It has not been reviewed by a solicitor, '
-            f'and it may change. Questions: {business.mailto()}.</p></div>\n' + version)
+    if business.LEGAL_REVIEWED:
+        return version
+    return (
+        f'<div class="wip" role="note"><p><strong>Work in progress.</strong> This page is a draft. It has not been reviewed by a solicitor, '
+        f"and it may change. Questions: {business.mailto()}.</p></div>\n" + version
+    )
 
 
 def _who(operator: str) -> str:
     """'<name>, operated by <operator> (an individual based in <location>; not a registered company)'."""
-    return (f"{e(product.NAME)}, operated by {operator}, an individual based in {e(business.LOCATION)}. "
-            f"{e(product.NAME)} is not a registered company")
+    return f"{e(product.NAME)}, operated by {operator}, an individual based in {e(business.LOCATION)}. {e(product.NAME)} is not a registered company"
 
 
 def privacy(operator: str | None, contact: str | None) -> str:
@@ -35,7 +38,9 @@ def privacy(operator: str | None, contact: str | None) -> str:
     db, db_where = business.DATABASE_HOST
     n = e(product.NAME)
     mail = e(business.EMAIL_PROVIDER) if business.EMAIL_PROVIDER else None
-    return pages.layout("Privacy notice", f"""<div class="wrap doc page-pad">
+    return pages.layout(
+        "Privacy notice",
+        f"""<div class="wrap doc page-pad">
 <h1>Privacy notice</h1>
 {_status()}
 <p class="lede">What happens to your details when you use this website, above all when you send the "Request a pilot" form. The demo uses sample data only, and this site keeps nothing you do in it.</p>
@@ -105,12 +110,16 @@ def privacy(operator: str | None, contact: str | None) -> str:
 
 <h2>Changes to this notice</h2>
 <p>If we change this notice, its version above changes. Each pilot request records the version its sender saw.</p>
-</div>""", "privacy")
+</div>""",
+        "privacy",
+    )
 
 
 def terms() -> str:
     n = e(product.NAME)
-    return pages.layout("Terms of use", f"""<div class="wrap doc page-pad">
+    return pages.layout(
+        "Terms of use",
+        f"""<div class="wrap doc page-pad">
 <h1>Terms of use</h1>
 {_status()}
 <p class="lede">These terms cover your use of this website and its demo. Please read them with the <a href="/privacy">privacy notice</a>.</p>
@@ -154,13 +163,16 @@ def terms() -> str:
 
 <h2>Contact</h2>
 <p>{business.mailto()}</p>
-</div>""")
+</div>""",
+    )
 
 
 def cookies() -> str:
     web, web_where = business.WEB_HOST
     db, db_where = business.DATABASE_HOST
-    return pages.layout("Cookies", f"""<div class="wrap doc page-pad">
+    return pages.layout(
+        "Cookies",
+        f"""<div class="wrap doc page-pad">
 <h1>Cookies</h1>
 {_status()}
 <p class="lede">This site sets no cookies. The one thing it can store on your device is a setting you choose in the demo, described below.</p>
@@ -186,11 +198,14 @@ def cookies() -> str:
 
 <h2>Contact</h2>
 <p>Questions about this page: {business.mailto()}.</p>
-</div>""")
+</div>""",
+    )
 
 
 def refunds() -> str:
-    return pages.layout("Refunds", f"""<div class="wrap doc page-pad">
+    return pages.layout(
+        "Refunds",
+        f"""<div class="wrap doc page-pad">
 <h1>Refunds</h1>
 {_status()}
 <p class="lede">Nothing is for sale here, so there is nothing to refund.</p>
@@ -200,21 +215,27 @@ def refunds() -> str:
 </ul>
 <p>If we ever offer something for sale, we will publish its price, its terms, and how cancellations and refunds work, including the rights the law gives you, before you can buy it.</p>
 <p>Questions: {business.mailto()}.</p>
-</div>""")
+</div>""",
+    )
 
 
 A11Y_TESTED = "16 October 2026"
-A11Y_KNOWN = (    # what the audit found and has not been fixed (docs/compliance/ACCESSIBILITY_AUDIT.md): (where, what, WCAG 2.2 success criterion)
-    ("The demo's lists", "Long client names are cut short with “…”, more so with larger letter and word spacing. The full name shows when you select the row.",
-     "1.4.12 Text Spacing (AA)"),
+A11Y_KNOWN = (  # what the audit found and has not been fixed (docs/compliance/ACCESSIBILITY_AUDIT.md): (where, what, WCAG 2.2 success criterion)
+    (
+        "The demo's lists",
+        "Long client names are cut short with “…”, more so with larger letter and word spacing. The full name shows when you select the row.",
+        "1.4.12 Text Spacing (AA)",
+    ),
 )
 
 
 def accessibility() -> str:
     """The accessibility statement: the standard aimed at, how the site was tested and what was not, the known problems, and how to ask for
     help. It claims nothing the audit did not show."""
-    known = "".join(f"<li><strong>{e(where)}:</strong> {e(what)} <span class=\"muted\">({e(sc)})</span></li>" for where, what, sc in A11Y_KNOWN)
-    return pages.layout("Accessibility", f"""<div class="wrap doc page-pad">
+    known = "".join(f'<li><strong>{e(where)}:</strong> {e(what)} <span class="muted">({e(sc)})</span></li>' for where, what, sc in A11Y_KNOWN)
+    return pages.layout(
+        "Accessibility",
+        f"""<div class="wrap doc page-pad">
 <h1>Accessibility</h1>
 {_status()}
 <p class="lede">We want everyone to be able to use this site. We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. The site does not meet all of it yet: the known problems are listed below.</p>
@@ -242,4 +263,5 @@ def accessibility() -> str:
 
 <h2>Tell us about a problem</h2>
 <p>If something on this site does not work for you, or you need its content in another format, email {business.mailto()}. Tell us the page and what went wrong. We will reply, and do what we reasonably can to help.</p>
-</div>""")
+</div>""",
+    )

@@ -9,6 +9,7 @@ each line, so the evidence says exactly which limits did not hold on this machin
 
   python -I demo_sandbox_child.py CONFIG_JSON           as the sandbox child (untrusted bytes on stdin), exactly like _child.py
   python -I demo_sandbox_child.py --probe CONFIG_JSON   apply the limits, print a JSON list of what was lowered or not enforced, and exit"""
+
 import json
 import pathlib
 import resource
@@ -16,11 +17,17 @@ import runpy
 import sys
 
 REAL = pathlib.Path(__file__).resolve().parents[1] / "src" / "intake" / "_child.py"
-NAMES = {resource.RLIMIT_AS: "RLIMIT_AS (memory)", resource.RLIMIT_CPU: "RLIMIT_CPU (CPU seconds)", resource.RLIMIT_FSIZE: "RLIMIT_FSIZE (file size)",
-         resource.RLIMIT_CORE: "RLIMIT_CORE (core dumps)", resource.RLIMIT_NOFILE: "RLIMIT_NOFILE (open files)"}
+NAMES = {
+    resource.RLIMIT_AS: "RLIMIT_AS (memory)",
+    resource.RLIMIT_CPU: "RLIMIT_CPU (CPU seconds)",
+    resource.RLIMIT_FSIZE: "RLIMIT_FSIZE (file size)",
+    resource.RLIMIT_CORE: "RLIMIT_CORE (core dumps)",
+    resource.RLIMIT_NOFILE: "RLIMIT_NOFILE (open files)",
+}
 
 
-def _fmt(v): return "unlimited" if v == resource.RLIM_INFINITY else str(v)
+def _fmt(v):
+    return "unlimited" if v == resource.RLIM_INFINITY else str(v)
 
 
 def soften(notes: list) -> None:
@@ -33,12 +40,17 @@ def soften(notes: list) -> None:
         if max_hard != resource.RLIM_INFINITY and hard > max_hard:
             hard, soft = max_hard, min(soft, max_hard)
             notes.append(f"{name}: lowered from {_fmt(value[1])} to this machine's maximum {_fmt(max_hard)}")
-        try: strict(kind, (soft, hard)); return
-        except (ValueError, OSError) as e: first = e
+        try:
+            strict(kind, (soft, hard))
+            return
+        except (ValueError, OSError) as e:
+            first = e
         try:
             strict(kind, (soft, max_hard))
-            notes.append(f"{name}: enforced as a soft limit only ({_fmt(soft)}; the hard limit stays {_fmt(max_hard)}): {first}"); return
-        except (ValueError, OSError): pass
+            notes.append(f"{name}: enforced as a soft limit only ({_fmt(soft)}; the hard limit stays {_fmt(max_hard)}): {first}")
+            return
+        except (ValueError, OSError):
+            pass
         notes.append(f"{name}: NOT ENFORCED on this machine (asked for {_fmt(value[0])}): {type(first).__name__}: {first}")
 
     resource.setrlimit = setrlimit
@@ -46,13 +58,15 @@ def soften(notes: list) -> None:
 
 def main():
     probe = len(sys.argv) == 3 and sys.argv[1] == "--probe"
-    if probe: sys.argv = [str(REAL), sys.argv[2]]
+    if probe:
+        sys.argv = [str(REAL), sys.argv[2]]
     notes = []
     soften(notes)
     if probe:
         g = runpy.run_path(str(REAL), run_name="mda_sandbox_child_probe")
         g["_limit_and_unshare"](json.loads(sys.argv[1]))
-        sys.stdout.write(json.dumps(notes)); sys.stdout.flush()
+        sys.stdout.write(json.dumps(notes))
+        sys.stdout.flush()
         return
     sys.argv[0] = str(REAL)
     runpy.run_path(str(REAL), run_name="__main__")

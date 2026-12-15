@@ -1,5 +1,6 @@
 """Parser isolation (src/intake/sandbox.py) against stand-ins for a hostile parser (tests/sandbox_probes.py). Part of: make test-intake.
 Every fixture is also run through the real sandbox and must reach the same verdict as in-process."""
+
 import json
 import os
 import pathlib
@@ -38,10 +39,14 @@ def test_the_parser_has_no_network_at_all():
 
 
 def test_the_parser_runs_unprivileged_without_secrets_and_cannot_write_or_read_the_quarantine(tmp_path):
-    q = tmp_path / "quarantine"; q.mkdir(mode=0o700); (q / "f").write_bytes(b"secret bytes")
+    q = tmp_path / "quarantine"
+    q.mkdir(mode=0o700)
+    (q / "f").write_bytes(b"secret bytes")
     os.environ["MDA_DB_PASSWORD"] = "must-not-leak-into-the-sandbox-xxxxxxxx"
-    try: r = probe("identity", str(q).encode())
-    finally: del os.environ["MDA_DB_PASSWORD"]
+    try:
+        r = probe("identity", str(q).encode())
+    finally:
+        del os.environ["MDA_DB_PASSWORD"]
     assert r["uid"] != 0 and r["euid"] != 0, "the parser must never run as root"
     assert not any(k.startswith(("MDA_", "GEMINI", "GROQ", "PG", "HTTPS_PROXY", "HTTP_PROXY")) for k in r["env"]), r["env"]
     assert r["env"] == ["LANG"] or set(r["env"]) <= {"LANG", "LC_CTYPE"}
@@ -68,10 +73,18 @@ def test_a_parser_crash_is_refused_not_retried_forever():
     assert probe("segfault")["reason"] == "too_complex"
 
 
-@pytest.mark.parametrize("name,data,kind", [("garbage", b"", "bad_output"), ("exit_code", b"3", "crashed"), ("exit_code", b"71", "isolation_unavailable"),
-                                            ("accept_without_bytes", b"", "bad_output")])
+@pytest.mark.parametrize(
+    "name,data,kind",
+    [
+        ("garbage", b"", "bad_output"),
+        ("exit_code", b"3", "crashed"),
+        ("exit_code", b"71", "isolation_unavailable"),
+        ("accept_without_bytes", b"", "bad_output"),
+    ],
+)
 def test_environmental_failures_raise_so_the_file_stays_quarantined(name, data, kind):
-    with pytest.raises(SandboxError) as e: probe(name, data)
+    with pytest.raises(SandboxError) as e:
+        probe(name, data)
     assert e.value.kind == kind
 
 
@@ -86,17 +99,21 @@ def test_a_parser_that_cannot_drop_root_refuses_to_run():
     import shutil
     import subprocess
     import sys
+
     assert shutil.which("unshare"), "util-linux unshare is required for this test"
-    code = (f"import sys; sys.path.insert(0, {str(pathlib.Path(sandbox.SRC))!r}); from intake import sandbox; import intake_fixtures as X\n"
-            "try: sandbox.inspect(X.mini_pdf()); print('PARSED')\n"
-            "except sandbox.SandboxError as e: print(e.kind)")
+    code = (
+        f"import sys; sys.path.insert(0, {str(pathlib.Path(sandbox.SRC))!r}); from intake import sandbox; import intake_fixtures as X\n"
+        "try: sandbox.inspect(X.mini_pdf()); print('PARSED')\n"
+        "except sandbox.SandboxError as e: print(e.kind)"
+    )
     p = subprocess.run(["unshare", "-r", sys.executable, "-c", code], capture_output=True, text=True, timeout=60, cwd=PROBES)
     assert p.stdout.strip() == "isolation_unavailable", (p.stdout, p.stderr[-300:])
 
 
 def test_the_worker_self_test_passes_here_and_fails_on_a_host_that_cannot_sandbox():
     assert sandbox.self_test() == ["pdf", "png", "csv", "zip"]
-    with pytest.raises(sandbox.SelfTestFailed): sandbox.self_test(Limits(memory_bytes=8 * 2**20))      # too little memory to even load the parsers
+    with pytest.raises(sandbox.SelfTestFailed):
+        sandbox.self_test(Limits(memory_bytes=8 * 2**20))  # too little memory to even load the parsers
 
 
 def test_the_parser_needs_no_read_access_to_the_code_after_dropping_root(tmp_path):
@@ -104,7 +121,9 @@ def test_the_parser_needs_no_read_access_to_the_code_after_dropping_root(tmp_pat
     import shutil
     import subprocess
     import sys
-    private = tmp_path / "private"; private.mkdir(mode=0o700)
+
+    private = tmp_path / "private"
+    private.mkdir(mode=0o700)
     shutil.copytree(sandbox.SRC / "intake", private / "src" / "intake", ignore=shutil.ignore_patterns("__pycache__"))
     code = ("import sys; sys.path.insert(0, {!r}); from intake import sandbox; print(sandbox.self_test())").format(str(private / "src"))
     p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)

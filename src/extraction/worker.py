@@ -12,6 +12,7 @@
             config, auth, model not found or mismatched, nothing could take the input, the budget) -> failed_recoverable at once, with the reason.
             The upload itself is never touched: it stays clean and downloadable; staff can retry later.
 Logs carry ids and outcome codes only: never document text, replies or keys."""
+
 import argparse
 import dataclasses
 import datetime as dt
@@ -40,10 +41,13 @@ TRANSIENT = ("rate_limited", "server_error", "timeout", "network", "quota_exhaus
 
 
 class Retry(Exception):
-    def __init__(self, code): super().__init__(code); self.code = code
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
 
 
-class LostLease(Exception): pass
+class LostLease(Exception):
+    pass
 
 
 @dataclasses.dataclass(frozen=True)
@@ -57,8 +61,22 @@ class Claim:
 
 
 class Worker:
-    def __init__(self, connect, store: ObjectStore, *, env=os.environ, text_layer=sandbox.text_layer, adapter_factory=providers.adapter, worker_id=None,
-                 lease_seconds: int = 180, backoff_base: float = 30.0, backoff_cap: float = 3600.0, clock=time.monotonic, sleep=time.sleep, today=None):
+    def __init__(
+        self,
+        connect,
+        store: ObjectStore,
+        *,
+        env=os.environ,
+        text_layer=sandbox.text_layer,
+        adapter_factory=providers.adapter,
+        worker_id=None,
+        lease_seconds: int = 180,
+        backoff_base: float = 30.0,
+        backoff_cap: float = 3600.0,
+        clock=time.monotonic,
+        sleep=time.sleep,
+        today=None,
+    ):
         self.connect, self.store, self.env, self.text_layer, self.adapter_factory = connect, store, env, text_layer, adapter_factory
         self.worker_id = worker_id or f"{socket.gethostname()[:40]}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
         self.lease, self.backoff_base, self.backoff_cap, self.clock, self.sleep = lease_seconds, backoff_base, backoff_cap, clock, sleep
@@ -68,113 +86,216 @@ class Worker:
 
     # ------------------------------------------------------------------ plumbing
     def conn(self):
-        if self._conn is None or self._conn.closed: self._conn = self.connect()
+        if self._conn is None or self._conn.closed:
+            self._conn = self.connect()
         return self._conn
 
-    def _tx(self, tenant=None): return transaction(self.conn(), "mda_service", Identity(EXTRACTION_WORKER, tenant), switch_role=False)
+    def _tx(self, tenant=None):
+        return transaction(self.conn(), "mda_service", Identity(EXTRACTION_WORKER, tenant), switch_role=False)
 
     def close(self):
-        if self._conn is not None and not self._conn.closed: self._conn.close()
+        if self._conn is not None and not self._conn.closed:
+            self._conn.close()
 
     def _drop_conn(self):
         try:
-            if self._conn is not None: self._conn.close()
-        except Exception: pass
+            if self._conn is not None:
+                self._conn.close()
+        except Exception:
+            pass
         self._conn = None
 
     def claim(self) -> Claim | None:
         with self._tx() as cur:
             cur.execute("SELECT job_id, tenant_id, upload_id, attempts, max_attempts, run FROM mda.claim_extraction_job(%s, %s)", (self.worker_id, self.lease))
             r = cur.fetchone()
-        if not r: return None
+        if not r:
+            return None
         return Claim(uuid.UUID(str(r[0])), uuid.UUID(str(r[1])), uuid.UUID(str(r[2])), r[3], r[4], r[5])
 
     def run_once(self) -> str | None:
-        try: c = self.claim()
-        except psycopg2.Error: self._drop_conn(); raise
-        if c is None: return None
-        try: out = self._process(c)
-        except LostLease: log.warning("job=%s lease lost; the other worker's result stands", c.job_id); return "lost_lease"
-        except Retry as r: out = self._retry(c, r.code)
+        try:
+            c = self.claim()
+        except psycopg2.Error:
+            self._drop_conn()
+            raise
+        if c is None:
+            return None
+        try:
+            out = self._process(c)
+        except LostLease:
+            log.warning("job=%s lease lost; the other worker's result stands", c.job_id)
+            return "lost_lease"
+        except Retry as r:
+            out = self._retry(c, r.code)
         except psycopg2.Error as e:
-            self._drop_conn(); log.warning("job=%s database error %s %s; the lease will expire", c.job_id, type(e).__name__, e.pgcode); return "retry:database"
+            self._drop_conn()
+            log.warning("job=%s database error %s %s; the lease will expire", c.job_id, type(e).__name__, e.pgcode)
+            return "retry:database"
         log.info("job=%s upload=%s attempt=%d outcome=%s", c.job_id, c.upload_id, c.attempts, out)
         return out
 
     def run(self, stop: threading.Event, idle_sleep: float = 1.0):
         while not stop.is_set():
-            try: out = self.run_once()
-            except Exception as e: log.error("extraction loop error %s", type(e).__name__); self._drop_conn(); out = None
-            if out is None: stop.wait(idle_sleep)
+            try:
+                out = self.run_once()
+            except Exception as e:
+                log.error("extraction loop error %s", type(e).__name__)
+                self._drop_conn()
+                out = None
+            if out is None:
+                stop.wait(idle_sleep)
 
     # ------------------------------------------------------------------ one job
     def _process(self, c: Claim) -> str:
         with self._tx(c.tenant_id) as cur:
-            cur.execute("""SELECT r.state, r.version, r.object_id, u.detected_type, t.is_synthetic FROM mda.extraction_results r
+            cur.execute(
+                """SELECT r.state, r.version, r.object_id, u.detected_type, t.is_synthetic FROM mda.extraction_results r
                            JOIN mda.uploads u ON u.tenant_id = r.tenant_id AND u.id = r.upload_id JOIN mda.tenants t ON t.id = r.tenant_id
-                           WHERE r.tenant_id = %s AND r.upload_id = %s""", (str(c.tenant_id), str(c.upload_id)))
+                           WHERE r.tenant_id = %s AND r.upload_id = %s""",
+                (str(c.tenant_id), str(c.upload_id)),
+            )
             row = cur.fetchone()
-            if row is None: raise Retry("result_not_visible")
+            if row is None:
+                raise Retry("result_not_visible")
             state, version, object_id, kind, synthetic = row
-            if state != "pending": self._finish(cur, c); return "noop"
+            if state != "pending":
+                self._finish(cur, c)
+                return "noop"
             if c.attempts > c.max_attempts:
-                self._finish(cur, c, "dead", "worker_crashed"); self._fail(cur, c, version, "worker_crashed"); return "failed:worker_crashed"
-            cur.execute("SELECT config_ids::text[], max_calls_per_document, deadline_seconds FROM mda.tenant_extraction_policy WHERE tenant_id = %s", (str(c.tenant_id),))
+                self._finish(cur, c, "dead", "worker_crashed")
+                self._fail(cur, c, version, "worker_crashed")
+                return "failed:worker_crashed"
+            cur.execute(
+                "SELECT config_ids::text[], max_calls_per_document, deadline_seconds FROM mda.tenant_extraction_policy WHERE tenant_id = %s",
+                (str(c.tenant_id),),
+            )
             pol = cur.fetchone()
-            if pol is None: return self._give_up(cur, c, version, "no_extraction_policy")
+            if pol is None:
+                return self._give_up(cur, c, version, "no_extraction_policy")
             ids, max_calls, deadline = [str(x) for x in pol[0]], pol[1], pol[2]
-            cur.execute("""SELECT id, provider, model_id, key_env, supports_pdf, supports_images, purpose, prompt_sha256, schema_version, status FROM mda.model_configs
-                           WHERE id = ANY(%s::uuid[])""", (ids,))
+            cur.execute(
+                """SELECT id, provider, model_id, key_env, supports_pdf, supports_images, purpose, prompt_sha256, schema_version, status FROM mda.model_configs
+                           WHERE id = ANY(%s::uuid[])""",
+                (ids,),
+            )
             found = {str(r[0]): r for r in cur.fetchall()}
             cfgs = []
-            for i in ids:                                                 # in the policy's order; only approved, for this data, for THIS prompt and schema
+            for i in ids:  # in the policy's order; only approved, for this data, for THIS prompt and schema
                 r = found.get(i)
-                if r and r[9] == "approved" and r[6] == ("synthetic" if synthetic else "real") and r[7] == prompt.PROMPT_SHA256 and r[8] == prompt.SCHEMA_VERSION:
+                if (
+                    r
+                    and r[9] == "approved"
+                    and r[6] == ("synthetic" if synthetic else "real")
+                    and r[7] == prompt.PROMPT_SHA256
+                    and r[8] == prompt.SCHEMA_VERSION
+                ):
                     cfgs.append(ModelConfig(i, r[1], r[2], r[3], r[4], r[5], r[6]))
-            if not cfgs: return self._give_up(cur, c, version, "no_approved_config_for_this_prompt")
-            cur.execute("SELECT coalesce(max(seq), 0) FROM mda.extraction_attempts WHERE tenant_id = %s AND upload_id = %s AND run = %s", (str(c.tenant_id), str(c.upload_id), c.run))
+            if not cfgs:
+                return self._give_up(cur, c, version, "no_approved_config_for_this_prompt")
+            cur.execute(
+                "SELECT coalesce(max(seq), 0) FROM mda.extraction_attempts WHERE tenant_id = %s AND upload_id = %s AND run = %s",
+                (str(c.tenant_id), str(c.upload_id), c.run),
+            )
             seq = [cur.fetchone()[0]]
-        try: data = self.store.get(c.tenant_id, uuid.UUID(str(object_id)))
-        except ObjectNotFound: return self._give_up_tx(c, "released_copy_missing")
-        except StoreError as exc: raise Retry("store_unreadable") from exc
-        try: tv, pages = self.text_layer(data)
-        except SandboxError as e: log.warning("job=%s sandbox unavailable: %s", c.job_id, e.kind); raise Retry("sandbox_unavailable") from e
-        if not tv.ok: return self._give_up_tx(c, "text_layer_failed")
+        try:
+            data = self.store.get(c.tenant_id, uuid.UUID(str(object_id)))
+        except ObjectNotFound:
+            return self._give_up_tx(c, "released_copy_missing")
+        except StoreError as exc:
+            raise Retry("store_unreadable") from exc
+        try:
+            tv, pages = self.text_layer(data)
+        except SandboxError as e:
+            log.warning("job=%s sandbox unavailable: %s", c.job_id, e.kind)
+            raise Retry("sandbox_unavailable") from e
+        if not tv.ok:
+            return self._give_up_tx(c, "text_layer_failed")
         doc = Document(pages, None if pages is not None else data, MIME.get(kind), len(pages) if pages is not None else (tv.pages if kind == "pdf" else None))
         adapters = []
         try:
             for cfg in cfgs:
-                try: adapters.append(self.adapter_factory(cfg, self.env))
-                except providers.ConfigError: log.warning("job=%s config %s unusable here", c.job_id, cfg.id)
-            if not adapters: return self._give_up_tx(c, "no_usable_config")
-            res = chain.run(adapters, doc, reserve=lambda cfg: self._reserve(c), record=lambda a: self._record(c, seq, a),
-                            blocked=self._blocked, block_for_today=lambda cfg: self._block(cfg, "quota_exhausted"),
-                            open_circuit=lambda cfg: self._block(cfg, None), max_calls=max_calls, deadline_s=float(deadline), clock=self.clock, sleep=self.sleep)
+                try:
+                    adapters.append(self.adapter_factory(cfg, self.env))
+                except providers.ConfigError:
+                    log.warning("job=%s config %s unusable here", c.job_id, cfg.id)
+            if not adapters:
+                return self._give_up_tx(c, "no_usable_config")
+            res = chain.run(
+                adapters,
+                doc,
+                reserve=lambda cfg: self._reserve(c),
+                record=lambda a: self._record(c, seq, a),
+                blocked=self._blocked,
+                block_for_today=lambda cfg: self._block(cfg, "quota_exhausted"),
+                open_circuit=lambda cfg: self._block(cfg, None),
+                max_calls=max_calls,
+                deadline_s=float(deadline),
+                clock=self.clock,
+                sleep=self.sleep,
+            )
         finally:
             for a in adapters:
-                try: a.close()
-                except Exception: pass
-        if res.reply is None:                                           # not ok: chain.run gives the reason, and a reply only when ok
+                try:
+                    a.close()
+                except Exception:
+                    pass
+        if res.reply is None:  # not ok: chain.run gives the reason, and a reply only when ok
             code = res.reason
             last = code.split(":", 1)[1] if code.startswith("all_providers_failed:") else code
-            if last in TRANSIENT: raise Retry(code if len(code) <= 80 else last)
+            if last in TRANSIENT:
+                raise Retry(code if len(code) <= 80 else last)
             return self._give_up_tx(c, code[:80])
         v = verify.check(res.reply, pages, self.today())
         with self._tx(c.tenant_id) as cur:
-            cur.execute("SELECT state, version FROM mda.extraction_results WHERE tenant_id = %s AND upload_id = %s FOR UPDATE", (str(c.tenant_id), str(c.upload_id)))
+            cur.execute(
+                "SELECT state, version FROM mda.extraction_results WHERE tenant_id = %s AND upload_id = %s FOR UPDATE", (str(c.tenant_id), str(c.upload_id))
+            )
             st, version = cur.fetchone()
-            if st != "pending": self._finish(cur, c); return "noop"
+            if st != "pending":
+                self._finish(cur, c)
+                return "noop"
             self._finish(cur, c)
             for f in v.candidates:
-                cur.execute("""INSERT INTO mda.extraction_fields (tenant_id, upload_id, name, status, original_text, page, quote, value_date, value_amount, currency,
+                cur.execute(
+                    """INSERT INTO mda.extraction_fields (tenant_id, upload_id, name, status, original_text, page, quote, value_date, value_amount, currency,
                                    value_text, evidence_verified, flags, alternatives) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-                            (str(c.tenant_id), str(c.upload_id), f.name, f.status, f.original_text, f.page, f.quote, f.value_date,
-                             f.value_amount, f.currency, f.value_text, f.evidence_verified, list(f.flags), list(f.alternatives)))
-            cur.execute("""UPDATE mda.extraction_results SET state = %s, doc_type = %s, vat_number_present = %s, config_id = %s, prompt_version = %s, prompt_sha256 = %s,
+                    (
+                        str(c.tenant_id),
+                        str(c.upload_id),
+                        f.name,
+                        f.status,
+                        f.original_text,
+                        f.page,
+                        f.quote,
+                        f.value_date,
+                        f.value_amount,
+                        f.currency,
+                        f.value_text,
+                        f.evidence_verified,
+                        list(f.flags),
+                        list(f.alternatives),
+                    ),
+                )
+            cur.execute(
+                """UPDATE mda.extraction_results SET state = %s, doc_type = %s, vat_number_present = %s, config_id = %s, prompt_version = %s, prompt_sha256 = %s,
                                schema_version = %s, flags = %s, version = %s WHERE tenant_id = %s AND upload_id = %s AND state = 'pending'""",
-                        (v.state, v.doc_type, v.vat_number_present, res.config_id, prompt.PROMPT_VERSION, prompt.PROMPT_SHA256, prompt.SCHEMA_VERSION,
-                         list(v.flags)[:40], version + 1, str(c.tenant_id), str(c.upload_id)))
-            if cur.rowcount != 1: raise LostLease()
+                (
+                    v.state,
+                    v.doc_type,
+                    v.vat_number_present,
+                    res.config_id,
+                    prompt.PROMPT_VERSION,
+                    prompt.PROMPT_SHA256,
+                    prompt.SCHEMA_VERSION,
+                    list(v.flags)[:40],
+                    version + 1,
+                    str(c.tenant_id),
+                    str(c.upload_id),
+                ),
+            )
+            if cur.rowcount != 1:
+                raise LostLease()
         return v.state
 
     # ------------------------------------------------------------------ helpers (each committed on its own: spending and evidence survive a crash)
@@ -187,14 +308,31 @@ class Worker:
         seq[0] += 1
         self._last_outcome[a.config_id] = a.outcome
         with self._tx(c.tenant_id) as cur:
-            cur.execute("""INSERT INTO mda.extraction_attempts (tenant_id, upload_id, run, seq, config_id, outcome, http_status, retry_after, model_seen,
+            cur.execute(
+                """INSERT INTO mda.extraction_attempts (tenant_id, upload_id, run, seq, config_id, outcome, http_status, retry_after, model_seen,
                                input_tokens, output_tokens, latency_ms, detail) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
-                        (str(c.tenant_id), str(c.upload_id), c.run, seq[0], a.config_id, a.outcome, a.http_status, a.retry_after, a.model_seen,
-                         a.input_tokens, a.output_tokens, a.latency_ms, _safe(a.detail)))
+                (
+                    str(c.tenant_id),
+                    str(c.upload_id),
+                    c.run,
+                    seq[0],
+                    a.config_id,
+                    a.outcome,
+                    a.http_status,
+                    a.retry_after,
+                    a.model_seen,
+                    a.input_tokens,
+                    a.output_tokens,
+                    a.latency_ms,
+                    _safe(a.detail),
+                ),
+            )
             aid = cur.fetchone()[0]
             if a.reply is not None:
-                cur.execute("INSERT INTO mda.extraction_raw_replies (tenant_id, attempt_id, raw_reply) VALUES (%s, %s, %s)",
-                            (str(c.tenant_id), str(aid), a.reply.encode("utf-8", "replace")[:65536].decode("utf-8", "ignore").replace("\x00", "")))
+                cur.execute(
+                    "INSERT INTO mda.extraction_raw_replies (tenant_id, attempt_id, raw_reply) VALUES (%s, %s, %s)",
+                    (str(c.tenant_id), str(aid), a.reply.encode("utf-8", "replace")[:65536].decode("utf-8", "ignore").replace("\x00", "")),
+                )
 
     def _blocked(self, cfg: ModelConfig) -> bool:
         with self._tx() as cur:
@@ -205,31 +343,46 @@ class Worker:
         """Daily quota: rest until the next UTC midnight. A permanent failure (auth, model not found, model mismatch): rest an hour, then try again."""
         with self._tx() as cur:
             if reason == "quota_exhausted":
-                cur.execute("INSERT INTO mda.model_config_blocks (config_id, reason, until) VALUES (%s, 'quota_exhausted', date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' + interval '1 day')", (cfg.id,))
+                cur.execute(
+                    "INSERT INTO mda.model_config_blocks (config_id, reason, until) VALUES (%s, 'quota_exhausted', date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' + interval '1 day')",
+                    (cfg.id,),
+                )
             else:
                 why = self._last_outcome.get(cfg.id)
                 if why in ("auth", "model_not_found", "model_mismatch"):
                     cur.execute("INSERT INTO mda.model_config_blocks (config_id, reason, until) VALUES (%s, %s, now() + interval '1 hour')", (cfg.id, why))
 
     def _finish(self, cur, c: Claim, state="done", error=None, run_after=None):
-        cur.execute("""UPDATE mda.extraction_jobs SET state = %s, lease_owner = NULL, lease_until = NULL, last_error = %s, run_after = coalesce(%s::timestamptz, run_after)
+        cur.execute(
+            """UPDATE mda.extraction_jobs SET state = %s, lease_owner = NULL, lease_until = NULL, last_error = %s, run_after = coalesce(%s::timestamptz, run_after)
                        WHERE tenant_id = %s AND id = %s AND state = 'running' AND lease_owner = %s""",
-                    (state, error, run_after, str(c.tenant_id), str(c.job_id), self.worker_id))
-        if cur.rowcount != 1: raise LostLease()
+            (state, error, run_after, str(c.tenant_id), str(c.job_id), self.worker_id),
+        )
+        if cur.rowcount != 1:
+            raise LostLease()
 
     def _fail(self, cur, c: Claim, version: int, reason: str):
-        cur.execute("UPDATE mda.extraction_results SET state = 'failed_recoverable', reason = %s, version = %s WHERE tenant_id = %s AND upload_id = %s AND state = 'pending'",
-                    (reason, version + 1, str(c.tenant_id), str(c.upload_id)))
-        if cur.rowcount != 1: raise LostLease()
+        cur.execute(
+            "UPDATE mda.extraction_results SET state = 'failed_recoverable', reason = %s, version = %s WHERE tenant_id = %s AND upload_id = %s AND state = 'pending'",
+            (reason, version + 1, str(c.tenant_id), str(c.upload_id)),
+        )
+        if cur.rowcount != 1:
+            raise LostLease()
 
     def _give_up(self, cur, c: Claim, version: int, reason: str) -> str:
-        self._finish(cur, c); self._fail(cur, c, version, reason); return f"failed:{reason}"
+        self._finish(cur, c)
+        self._fail(cur, c, version, reason)
+        return f"failed:{reason}"
 
     def _give_up_tx(self, c: Claim, reason: str) -> str:
         with self._tx(c.tenant_id) as cur:
-            cur.execute("SELECT state, version FROM mda.extraction_results WHERE tenant_id = %s AND upload_id = %s FOR UPDATE", (str(c.tenant_id), str(c.upload_id)))
+            cur.execute(
+                "SELECT state, version FROM mda.extraction_results WHERE tenant_id = %s AND upload_id = %s FOR UPDATE", (str(c.tenant_id), str(c.upload_id))
+            )
             st, version = cur.fetchone()
-            if st != "pending": self._finish(cur, c); return "noop"
+            if st != "pending":
+                self._finish(cur, c)
+                return "noop"
             return self._give_up(cur, c, version, reason)
 
     def _retry(self, c: Claim, code: str) -> str:
@@ -238,13 +391,20 @@ class Worker:
         try:
             with self._tx(c.tenant_id) as cur:
                 if c.attempts >= c.max_attempts:
-                    cur.execute("SELECT version FROM mda.extraction_results WHERE tenant_id = %s AND upload_id = %s FOR UPDATE", (str(c.tenant_id), str(c.upload_id)))
+                    cur.execute(
+                        "SELECT version FROM mda.extraction_results WHERE tenant_id = %s AND upload_id = %s FOR UPDATE", (str(c.tenant_id), str(c.upload_id))
+                    )
                     version = cur.fetchone()[0]
-                    self._finish(cur, c, "dead", code.replace(":", "_")[:80]); self._fail(cur, c, version, code); return f"failed:{code}"
+                    self._finish(cur, c, "dead", code.replace(":", "_")[:80])
+                    self._fail(cur, c, version, code)
+                    return f"failed:{code}"
                 cur.execute("SELECT clock_timestamp() + make_interval(secs => %s)", (delay,))
                 self._finish(cur, c, "queued", code, cur.fetchone()[0])
-        except LostLease: return "lost_lease"
-        except psycopg2.Error: self._drop_conn(); return "retry:database"
+        except LostLease:
+            return "lost_lease"
+        except psycopg2.Error:
+            self._drop_conn()
+            return "retry:database"
         return f"retry:{code}"
 
 
@@ -258,26 +418,32 @@ def main(argv=None) -> int:
     model configs name (e.g. GEMINI_API_KEY). Runs in the same deployment as intake.worker (python -m intake.worker runs both)."""
     from mdb.conn import ConfigError, service_connection_from_env
     from mdb.store import LocalObjectStore
+
     ap = argparse.ArgumentParser(prog="extraction.worker", description=main.__doc__)
     ap.add_argument("--once", action="store_true", help="process the jobs that are due now, then exit")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)                  # no per-request lines (URLs) in the worker's log: ids and outcome codes only
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # no per-request lines (URLs) in the worker's log: ids and outcome codes only
     try:
         s = os.environ.get("MDA_STORE_DIR", "")
-        if not s: raise ConfigError("required environment variable MDA_STORE_DIR is not set")
+        if not s:
+            raise ConfigError("required environment variable MDA_STORE_DIR is not set")
         service_connection_from_env().close()
         sandbox.self_test()
     except (ConfigError, psycopg2.Error, sandbox.SelfTestFailed) as e:
-        print(f"REFUSED: {e if not isinstance(e, psycopg2.Error) else type(e).__name__}", file=sys.stderr); return 2
+        print(f"REFUSED: {e if not isinstance(e, psycopg2.Error) else type(e).__name__}", file=sys.stderr)
+        return 2
     w = Worker(service_connection_from_env, LocalObjectStore(s))
     counts: dict[str, int] = {}
     try:
         if a.once:
-            while (out := w.run_once()) is not None: counts[out] = counts.get(out, 0) + 1
-            print({"processed": counts}); return 0
+            while (out := w.run_once()) is not None:
+                counts[out] = counts.get(out, 0) + 1
+            print({"processed": counts})
+            return 0
         w.run(threading.Event())
-    finally: w.close()
+    finally:
+        w.close()
     return 0
 
 

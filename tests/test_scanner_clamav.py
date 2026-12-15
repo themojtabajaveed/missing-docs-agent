@@ -1,5 +1,6 @@
 """Malware scanning against a real clamd with the real signature database (scripts/setup_clamav.sh). Part of: make test-scanner.
 ClamAV unavailable is a failure here, not a skip."""
+
 import datetime as dt
 
 import intake_fixtures as X
@@ -33,6 +34,9 @@ def test_the_signature_database_is_fresh_and_its_version_is_recorded(clamd):
 
 
 def test_a_stopped_daemon_fails_closed():
-    d = Clamd(); path = d.socket; d.stop()
-    with pytest.raises(ScannerUnavailable) as e: ClamdScanner(path, timeout=2).scan(X.EICAR)
+    d = Clamd()
+    path = d.socket
+    d.stop()
+    with pytest.raises(ScannerUnavailable) as e:
+        ClamdScanner(path, timeout=2).scan(X.EICAR)
     assert e.value.kind == "no_daemon"

@@ -3,6 +3,7 @@
 
 The banner BANNER is shown at the top and the bottom of the report and, when printed, at the top of every page. The chase draft is marked
 DRAFT and NOT SENT wherever it appears; this kit has no way to send it."""
+
 import base64
 import pathlib
 import re
@@ -17,16 +18,40 @@ BANNER = "Sample run on fictional or anonymised examples. Not a client record. N
 SRC = pathlib.Path(__file__).resolve().parents[1]
 CSS = SRC / "public" / "static" / "public.css"
 FONTS = SRC / "api" / "static" / "review" / "fonts"
-STATE = {"complete": ("Complete", "green"), "missing": ("Missing", "red"), "unclear": ("Needs a person", "amber"),
-         "not_applicable": ("Not applicable", "grey"), "waived": ("Waived", "grey")}
-GROUPS = (("matched", "Matches a checklist item", "green"), ("wrong_period", "Wrong period", "amber"), ("person", "Needs a person", "amber"),
-          ("duplicate", "Duplicate", "grey"), ("unread", "Could not be read", "amber"), ("unsupported", "Unsupported, not read", "red"),
-          ("unused", "Not used by this checklist", "grey"))
+STATE = {
+    "complete": ("Complete", "green"),
+    "missing": ("Missing", "red"),
+    "unclear": ("Needs a person", "amber"),
+    "not_applicable": ("Not applicable", "grey"),
+    "waived": ("Waived", "grey"),
+}
+GROUPS = (
+    ("matched", "Matches a checklist item", "green"),
+    ("wrong_period", "Wrong period", "amber"),
+    ("person", "Needs a person", "amber"),
+    ("duplicate", "Duplicate", "grey"),
+    ("unread", "Could not be read", "amber"),
+    ("unsupported", "Unsupported, not read", "red"),
+    ("unused", "Not used by this checklist", "grey"),
+)
 OFFICE_ZIP = (".docx", ".docm", ".xlsx", ".xlsm", ".pptx", ".pptm", ".odt", ".ods")
-TYPE_TEXT = {"bank_statement": "bank statement", "sales_invoice": "sales invoice", "purchase_invoice": "purchase invoice", "purchase_receipt": "receipt",
-             "credit_note": "credit or debit note", "other": "not recognised"}
-FIELD_TEXT = {"document_date": "Date", "total": "Total", "issuer": "Issued by", "counterparty": "Other party", "addressed_to": "Addressed to",
-              "period_start": "Period from", "period_end": "Period to"}
+TYPE_TEXT = {
+    "bank_statement": "bank statement",
+    "sales_invoice": "sales invoice",
+    "purchase_invoice": "purchase invoice",
+    "purchase_receipt": "receipt",
+    "credit_note": "credit or debit note",
+    "other": "not recognised",
+}
+FIELD_TEXT = {
+    "document_date": "Date",
+    "total": "Total",
+    "issuer": "Issued by",
+    "counterparty": "Other party",
+    "addressed_to": "Addressed to",
+    "period_start": "Period from",
+    "period_end": "Period to",
+}
 REPORT_CSS = """
 .sr-banner { position: sticky; top: 0; z-index: 5; font-weight: 600; }
 .sr-head { padding-top: var(--s6); padding-bottom: var(--s4); }
@@ -75,20 +100,26 @@ REPORT_CSS = """
 def stylesheet() -> str:
     """public.css with each font URL replaced by the font itself as data, so the file opens anywhere with nothing fetched."""
     css = CSS.read_text(encoding="utf-8")
+
     def inline(m):
         f = FONTS / m.group(1).rsplit("/", 1)[-1]
         return 'url("data:font/woff2;base64,' + base64.b64encode(f.read_bytes()).decode("ascii") + '")'
+
     css = re.sub(r'url\("(/review/static/fonts/[^"]+)"\)', inline, css)
-    if re.search(r"url\((?!\"data:)", css): raise RuntimeError("the report stylesheet would fetch something")
+    if re.search(r"url\((?!\"data:)", css):
+        raise RuntimeError("the report stylesheet would fetch something")
     return css + REPORT_CSS
 
 
-def chip(text: str, tone: str) -> str: return f'<span class="chip {tone}">{e(text)}</span>'
+def chip(text: str, tone: str) -> str:
+    return f'<span class="chip {tone}">{e(text)}</span>'
 
 
 def _value(c) -> str:
-    if c.value_date: return long_date(c.value_date)
-    if c.value_amount is not None: return f"{c.currency or ''} {c.value_amount}".strip()
+    if c.value_date:
+        return long_date(c.value_date)
+    if c.value_amount is not None:
+        return f"{c.currency or ''} {c.value_amount}".strip()
     return c.value_text or c.original_text or ""
 
 
@@ -105,19 +136,26 @@ def classify(files, checklist) -> list[dict]:
         row = {"file": f, "group": None, "lines": [], "items": []}
         if not f.accepted:
             row["group"], row["lines"] = "unsupported", [REASONS.get(f.reason or "", "The file was not accepted by the intake checks.")]
-            if f.reason == "archive_refused" and f.filename.lower().endswith(OFFICE_ZIP):     # a modern Office file is a ZIP inside
-                row["lines"].append("Word, Excel and PowerPoint files are ZIP archives inside, so the intake checks refuse them as archives and never open "
-                                    "them. Save a document as PDF, or a spreadsheet as CSV, and send that.")
+            if f.reason == "archive_refused" and f.filename.lower().endswith(OFFICE_ZIP):  # a modern Office file is a ZIP inside
+                row["lines"].append(
+                    "Word, Excel and PowerPoint files are ZIP archives inside, so the intake checks refuse them as archives and never open "
+                    "them. Save a document as PDF, or a spreadsheet as CSV, and send that."
+                )
         elif f.duplicate_of:
             other = next(x.filename for x in files if x.id == f.duplicate_of)
             row["group"], row["lines"] = "duplicate", [f"The same file as {other}. It is counted once."]
         elif f.verified is None:
-            row["group"], row["lines"] = "unread", ["It has no text the sample run can read (a picture or a scanned page). A person reads it."
-                                                    if f.pages is None else "No reading came back for it. A person reads it."]
+            row["group"], row["lines"] = (
+                "unread",
+                [
+                    "It has no text the sample run can read (a picture or a scanned page). A person reads it."
+                    if f.pages is None
+                    else "No reading came back for it. A person reads it."
+                ],
+            )
         else:
-            if f.pages is None:                           # read from a picture or a scan: nothing read can be checked against the document's text
-                row["lines"].append("Read from a picture or a scan. Nothing read from it can be checked against the document's own text, so a person "
-                                    "reads it.")
+            if f.pages is None:  # read from a picture or a scan: nothing read can be checked against the document's text
+                row["lines"].append("Read from a picture or a scan. Nothing read from it can be checked against the document's own text, so a person reads it.")
             hits = by_doc.get(f.id, [])
             for it, probs in hits:
                 row["items"].append(it["label"])
@@ -132,9 +170,17 @@ def classify(files, checklist) -> list[dict]:
                     row["lines"].append(f"For “{it['label']}”: " + "; ".join(PROBLEM_TEXT.get(p, p.replace("_", " ")) for p in probs) + ".")
             if not hits:
                 if f.verified.doc_type == "other":
-                    row["group"], row["lines"] = "person", ["It was read as “other”: not a business record, or a kind the reader does not name. A person reads it."]
+                    row["group"], row["lines"] = (
+                        "person",
+                        ["It was read as “other”: not a business record, or a kind the reader does not name. A person reads it."],
+                    )
                 else:
-                    row["group"], row["lines"] = "unused", [f"It reads as a {TYPE_TEXT.get(f.verified.doc_type, f.verified.doc_type.replace('_', ' '))}, which no item on this checklist asks for."]
+                    row["group"], row["lines"] = (
+                        "unused",
+                        [
+                            f"It reads as a {TYPE_TEXT.get(f.verified.doc_type, f.verified.doc_type.replace('_', ' '))}, which no item on this checklist asks for."
+                        ],
+                    )
         out.append(row)
     return out
 
@@ -143,17 +189,23 @@ def person_checks(rows, checklist, draft, defn) -> list[str]:
     out = []
     for r in rows:
         f = r["file"]
-        if r["group"] == "matched": out.append(f"Open {f.filename} and accept it for “{r['items'][0]}” if it is right, or reject it.")
-        elif r["group"] == "wrong_period": out.append(f"Confirm that {f.filename} is from the wrong period, and ask the client for the right one if it is needed.")
-        elif r["group"] == "person": out.append(f"Read {f.filename} yourself. " + " ".join(r["lines"]))
-        elif r["group"] == "unread": out.append(f"Read {f.filename} yourself: the sample run could not read its text.")
-        elif r["group"] == "unsupported": out.append(f"{f.filename} was not read. Ask for it as a PDF or CSV if it matters.")
+        if r["group"] == "matched":
+            out.append(f"Open {f.filename} and accept it for “{r['items'][0]}” if it is right, or reject it.")
+        elif r["group"] == "wrong_period":
+            out.append(f"Confirm that {f.filename} is from the wrong period, and ask the client for the right one if it is needed.")
+        elif r["group"] == "person":
+            out.append(f"Read {f.filename} yourself. " + " ".join(r["lines"]))
+        elif r["group"] == "unread":
+            out.append(f"Read {f.filename} yourself: the sample run could not read its text.")
+        elif r["group"] == "unsupported":
+            out.append(f"{f.filename} was not read. Ask for it as a PDF or CSV if it matters.")
     for q in checklist["questions"]:
         out.append(f"Answer the checklist's question: {q['question']}")
     for it in checklist["items"]:
         if it["kind"] == "collection" and it["state"] != "not_applicable" and (it["candidates"] or it["evidence"]):
             out.append(f"Confirm whether the set of “{it['label'].lower()}” is complete. The tool cannot tell whether every one was sent.")
-    if draft: out.append("Read the chase draft in full and change it if needed. It is never sent by this kit; a person sends any chase from their own mailbox.")
+    if draft:
+        out.append("Read the chase draft in full and change it if needed. It is never sent by this kit; a person sends any chase from their own mailbox.")
     if not checklist["template"]["practitioner_reviewed"]:
         out.append(f"Check that the checklist “{checklist['template']['title']}” suits this client. It has not been reviewed by a practitioner yet.")
     out.append(checklist["limits"])
@@ -169,31 +221,46 @@ def build(result: dict, top_html: str = "", notes: dict | None = None, title: st
     rows = classify(files, cl)
     items = "".join(
         f'<li class="sr-card" data-item="{e(it["key"])}" data-state="{e(it["state"])}"><h3>{e(it["label"])} {chip(*STATE[it["state"]])}</h3>'
-        f'<p>{e(it["explanation"])}</p></li>' for it in cl["items"])
+        f"<p>{e(it['explanation'])}</p></li>"
+        for it in cl["items"]
+    )
+
     def doc_card(r):
         f = r["file"]
         fields = ""
         if f.verified:
-            dl = "".join(f'<dt>{FIELD_TEXT[c.name]}</dt><dd>{e(_value(c))}{"" if c.status == "verified" else " " + chip("not checked", "amber")}</dd>'
-                         for c in f.verified.candidates if c.status != "absent")
-            kind = f'<dt>Kind</dt><dd>{e(TYPE_TEXT.get(f.verified.doc_type, f.verified.doc_type.replace("_", " ")))}</dd>'
+            dl = "".join(
+                f"<dt>{FIELD_TEXT[c.name]}</dt><dd>{e(_value(c))}{'' if c.status == 'verified' else ' ' + chip('not checked', 'amber')}</dd>"
+                for c in f.verified.candidates
+                if c.status != "absent"
+            )
+            kind = f"<dt>Kind</dt><dd>{e(TYPE_TEXT.get(f.verified.doc_type, f.verified.doc_type.replace('_', ' ')))}</dd>"
             fields = f'<dl class="sr-fields">{kind}{dl}</dl>'
         g = {k: (t, tone) for k, t, tone in GROUPS}[r["group"]]
-        return (f'<li class="sr-card" data-file="{e(f.filename)}" data-group="{r["group"]}"><h3>{e(f.filename)} {chip(*g)}</h3>'
-                + "".join(f'<p class="sr-flag" data-note>{e(x)}</p>' for x in notes.get(f.id, ()))
-                + "".join(f"<p>{e(x)}</p>" for x in r["lines"]) + fields + "</li>")
+        return (
+            f'<li class="sr-card" data-file="{e(f.filename)}" data-group="{r["group"]}"><h3>{e(f.filename)} {chip(*g)}</h3>'
+            + "".join(f'<p class="sr-flag" data-note>{e(x)}</p>' for x in notes.get(f.id, ()))
+            + "".join(f"<p>{e(x)}</p>" for x in r["lines"])
+            + fields
+            + "</li>"
+        )
+
     docs = "".join(doc_card(r) for k, _, _ in GROUPS for r in rows if r["group"] == k)
     counts = {k: sum(r["group"] == k for r in rows) for k, _, _ in GROUPS}
     summary = " · ".join(f"{counts[k]} {t.lower()}" for k, t, _ in GROUPS if counts[k])
     missing = [it for it in cl["items"] if it["state"] == "missing"]
-    miss = ("".join(f'<li class="sr-card" data-missing="{e(it["key"])}"><h3>{e(it["label"])}</h3><p>Asked for: {e(it["request"])}.</p></li>' for it in missing)
-            or '<li class="sr-card"><p>Nothing is missing outright. Items that need a person are listed above.</p></li>')
+    miss = (
+        "".join(f'<li class="sr-card" data-missing="{e(it["key"])}"><h3>{e(it["label"])}</h3><p>Asked for: {e(it["request"])}.</p></li>' for it in missing)
+        or '<li class="sr-card"><p>Nothing is missing outright. Items that need a person are listed above.</p></li>'
+    )
     if draft:
-        draft_html = (f'<div class="sr-draft" data-draft><p class="sr-draft-mark">DRAFT · NOT SENT</p>'
-                      f'<dl><dt>To</dt><dd>{e(draft["recipient"])} (made up)</dd><dt>Subject</dt><dd>{e(draft["subject"])}</dd></dl>'
-                      f'<pre>{e(draft["body"])}</pre>'
-                      f'<p class="sr-note"><strong>DRAFT for a person at the firm to review.</strong> It is built only from the missing items above, never from '
-                      f'document text. This kit cannot send email; nothing has been sent.</p></div>')
+        draft_html = (
+            f'<div class="sr-draft" data-draft><p class="sr-draft-mark">DRAFT · NOT SENT</p>'
+            f"<dl><dt>To</dt><dd>{e(draft['recipient'])} (made up)</dd><dt>Subject</dt><dd>{e(draft['subject'])}</dd></dl>"
+            f"<pre>{e(draft['body'])}</pre>"
+            f'<p class="sr-note"><strong>DRAFT for a person at the firm to review.</strong> It is built only from the missing items above, never from '
+            f"document text. This kit cannot send email; nothing has been sent.</p></div>"
+        )
     else:
         draft_html = '<p class="sr-note" data-draft><strong>No DRAFT.</strong> Nothing is missing outright, so there is nothing to chase yet.</p>'
     checks = "".join(f"<li>{e(x)}</li>" for x in person_checks(rows, cl, draft, defn))
@@ -206,7 +273,7 @@ def build(result: dict, top_html: str = "", notes: dict | None = None, title: st
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:">
-<title>{e(title)}: {e(cl['template']['title'])} · {n}</title>
+<title>{e(title)}: {e(cl["template"]["title"])} · {n}</title>
 <style>{stylesheet()}</style>
 </head>
 <body>
@@ -214,9 +281,9 @@ def build(result: dict, top_html: str = "", notes: dict | None = None, title: st
 <main id="main">
 <header class="wrap sr-head">
 <p class="eyebrow">{brand.symbol_svg("brand-mark")} {n} · {e(title)}</p>
-<h1>{e(cl['template']['title'])}</h1>
-<p class="lede">What the checklist found in {len(files)} example document{"s" if len(files) != 1 else ""} for {e(defn.client)} (made up), for {e(cl['period']['text'])}. A person decides everything here.</p>
-<dl class="sr-meta"><dt>Period</dt><dd>{e(cl['period']['text'])}</dd><dt>Checklist</dt><dd>{e(defn.source)} · {e(cl['template']['sha256'][:12])}</dd>
+<h1>{e(cl["template"]["title"])}</h1>
+<p class="lede">What the checklist found in {len(files)} example document{"s" if len(files) != 1 else ""} for {e(defn.client)} (made up), for {e(cl["period"]["text"])}. A person decides everything here.</p>
+<dl class="sr-meta"><dt>Period</dt><dd>{e(cl["period"]["text"])}</dd><dt>Checklist</dt><dd>{e(defn.source)} · {e(cl["template"]["sha256"][:12])}</dd>
 <dt>Documents</dt><dd>{e(summary)}</dd><dt>Run on</dt><dd>{e(long_date(today))}</dd></dl>
 </header>
 {top_html}<section class="wrap sr-section" aria-labelledby="h-checklist"><h2 id="h-checklist">The checklist for the period</h2>

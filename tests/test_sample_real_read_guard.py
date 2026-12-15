@@ -3,6 +3,7 @@
 Proves: (a) with tiny caps the run stops with budget_exhausted, no generation call passes a cap, and the ledger shows the reservations that
 refused further calls; (b) with ample caps the run completes and every call reconciles (reserved >= actual, the released difference recorded,
 thoughtsTokenCount counted as output); (c) in real mode a missing GEMINI_API_KEY exits 2 before any connection is opened."""
+
 import json
 import pathlib
 import socket
@@ -19,11 +20,18 @@ KEYS = ("calls", "input_tokens", "output_tokens")
 
 def run_fake(out: pathlib.Path, *caps: str) -> subprocess.CompletedProcess:
     # a bare environment: no keys, no proxy settings, nothing from the developer's shell
-    return subprocess.run([sys.executable, str(SCRIPT), str(out), "--provider", "fake", *caps], cwd=ROOT, capture_output=True, text=True,
-                          timeout=300, env={"PATH": "/usr/bin:/bin"})
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), str(out), "--provider", "fake", *caps],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        env={"PATH": "/usr/bin:/bin"},
+    )
 
 
-def load(out: pathlib.Path, name: str) -> dict: return json.loads((out / name).read_text(encoding="utf-8"))
+def load(out: pathlib.Path, name: str) -> dict:
+    return json.loads((out / name).read_text(encoding="utf-8"))
 
 
 def check_labels(out: pathlib.Path):
@@ -105,8 +113,20 @@ def test_b_ample_caps_complete_and_every_call_reconciles(ample):
     assert t["outstanding"] == dict.fromkeys(KEYS, 0) and t["released"]["output_tokens"] > 0
     assert calls["request_paths"] == ["/models/gemini-3.5-flash-lite:countTokens", "/models/gemini-3.5-flash-lite:generateContent"]
     names = sorted(p.name for p in out.iterdir())
-    assert names == sorted(["MANIFEST.txt", "budget_ledger.json", "chase_draft.txt", "checklist.json", "documents.json", "provider_calls.json",
-                            "provider_raw.json", "report.html", "review_queue.json", "review_queue.txt"])
+    assert names == sorted(
+        [
+            "MANIFEST.txt",
+            "budget_ledger.json",
+            "chase_draft.txt",
+            "checklist.json",
+            "documents.json",
+            "provider_calls.json",
+            "provider_raw.json",
+            "report.html",
+            "review_queue.json",
+            "review_queue.txt",
+        ]
+    )
     assert load(out, "review_queue.json")["queue"][0]["draft"] == "made, awaiting approval, not sent"
     assert "DRAFT · NOT SENT" in (out / "chase_draft.txt").read_text(encoding="utf-8")
     check_labels(out)
@@ -115,10 +135,14 @@ def test_b_ample_caps_complete_and_every_call_reconciles(ample):
 def test_c_real_mode_without_a_key_exits_2_before_any_connection(monkeypatch, tmp_path, capsys):
     sys.path[:0] = [str(ROOT / "scripts")]
     import run_sample_real_read as real
+
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     opened = []
+
     def connect(self, addr):
-        opened.append(addr); raise OSError("blocked by the test: no connection may be opened")
+        opened.append(addr)
+        raise OSError("blocked by the test: no connection may be opened")
+
     monkeypatch.setattr(socket.socket, "connect", connect)
     out = tmp_path / "never"
     assert real.main([str(out), "--provider", "real"]) == 2
@@ -130,6 +154,7 @@ def test_c_real_mode_without_a_key_exits_2_before_any_connection(monkeypatch, tm
 def test_c_real_mode_refuses_caps_above_the_defaults(monkeypatch, tmp_path):
     sys.path[:0] = [str(ROOT / "scripts")]
     import run_sample_real_read as real
+
     monkeypatch.setenv("GEMINI_API_KEY", "not-a-real-key-the-run-must-refuse-before-using-it")
     monkeypatch.setattr(socket.socket, "connect", lambda self, addr: (_ for _ in ()).throw(OSError("blocked by the test")))
     assert real.main([str(tmp_path / "never"), "--provider", "real", "--max-calls", "16"]) == 2

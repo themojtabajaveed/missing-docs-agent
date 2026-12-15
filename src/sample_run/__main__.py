@@ -1,6 +1,7 @@
 """PYTHONPATH=src python -m sample_run --checklist DEFINITION.yaml --documents FOLDER --out REPORT.html [--as-of YYYY-MM-DD]
 
 Exit codes: 0 the report was written; 2 the run was refused (each reason is printed, and no report is written); 1 something else failed."""
+
 import argparse
 import datetime as dt
 import pathlib
@@ -22,7 +23,8 @@ def main(argv=None) -> int:
         result = run.run(a.checklist, a.documents, a.as_of or dt.date.today())
     except run.Refused as ex:
         print("REFUSED: nothing was read further and no report was written.", file=sys.stderr)
-        for line in ex.lines: print(f"  - {line}", file=sys.stderr)
+        for line in ex.lines:
+            print(f"  - {line}", file=sys.stderr)
         print("Remove real client records from the folder, or replace each flagged number in the example, then run again.", file=sys.stderr)
         return 2
     except SandboxError as ex:
@@ -32,12 +34,17 @@ def main(argv=None) -> int:
     a.out.write_text(report.build(result), encoding="utf-8")
     cl = result["checklist"]
     print(f"Report written: {a.out}")
-    print(f"{len(result['files'])} documents · " + ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in cl["summary"].items() if v)
-          + (" · chase DRAFT made (not sent)" if result["draft"] else " · no DRAFT: nothing missing outright"))
+    print(
+        f"{len(result['files'])} documents · "
+        + ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in cl["summary"].items() if v)
+        + (" · chase DRAFT made (not sent)" if result["draft"] else " · no DRAFT: nothing missing outright")
+    )
     unscreened = [f.filename for f in result["files"] if f.pages is None]
-    if unscreened:                                        # a picture, a scan or a refused file has no text the guard could check
-        print("WARNING: the guard could not check these files for bank details, because it could not read their text. A person checks them "
-              "by eye before the report is shared: " + ", ".join(unscreened))
+    if unscreened:  # a picture, a scan or a refused file has no text the guard could check
+        print(
+            "WARNING: the guard could not check these files for bank details, because it could not read their text. A person checks them "
+            "by eye before the report is shared: " + ", ".join(unscreened)
+        )
     return 0
 
 

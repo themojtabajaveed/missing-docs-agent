@@ -4,6 +4,7 @@ and what every reported quote is checked against, so it must be the document's o
   CSV   the released (already neutralised) file as one page of text, at most 100,000 characters.
   PNG/JPEG  no text layer (no OCR in M4): no pages.
 Text is normalised to NFC with control characters other than tab and newline removed."""
+
 import re
 import unicodedata
 
@@ -20,6 +21,7 @@ def _clean(s: str, cap: int) -> str:
 
 def _pdf(data: bytes) -> list[str]:
     import pypdfium2 as pdfium
+
     doc = pdfium.PdfDocument(data)
     try:
         out = []
@@ -27,11 +29,15 @@ def _pdf(data: bytes) -> list[str]:
             page = doc[i]
             try:
                 tp = page.get_textpage()
-                try: out.append(_clean(tp.get_text_range(), PAGE_CHARS))
-                finally: tp.close()
-            finally: page.close()
+                try:
+                    out.append(_clean(tp.get_text_range(), PAGE_CHARS))
+                finally:
+                    tp.close()
+            finally:
+                page.close()
         return out
-    finally: doc.close()
+    finally:
+        doc.close()
 
 
 def extract(data: bytes) -> dict:
@@ -39,14 +45,21 @@ def extract(data: bytes) -> dict:
     An image gives verdict ok with NO pages key value of text (an empty list is not allowed by the protocol), signalled by kind 'none'."""
     kind = sniff(data) or "csv"
     try:
-        if kind == "pdf": texts = _pdf(data)
-        elif kind == "csv": texts = [_clean(data.decode("utf-8-sig"), CSV_CHARS)]
-        elif kind in ("png", "jpeg"): texts = None
-        else: return {"verdict": Verdict(False, reason="text_failed", detail=f"no text layer reader for {kind}").to_dict(), "released": None}
-    except MemoryError: raise
+        if kind == "pdf":
+            texts = _pdf(data)
+        elif kind == "csv":
+            texts = [_clean(data.decode("utf-8-sig"), CSV_CHARS)]
+        elif kind in ("png", "jpeg"):
+            texts = None
+        else:
+            return {"verdict": Verdict(False, reason="text_failed", detail=f"no text layer reader for {kind}").to_dict(), "released": None}
+    except MemoryError:
+        raise
     except Exception as e:
         return {"verdict": Verdict(False, reason="text_failed", detail=f"{type(e).__name__}: {str(e)[:100]}").to_dict(), "released": None}
     if texts is None:
         return {"verdict": Verdict(True, kind=kind).to_dict(), "released": None, "pages": [{"kind": "none", "width": None, "height": None, "data": b""}]}
-    pages = [{"kind": "text", "width": None, "height": None, "data": t.encode("utf-8")} for t in texts] or [{"kind": "none", "width": None, "height": None, "data": b""}]
+    pages = [{"kind": "text", "width": None, "height": None, "data": t.encode("utf-8")} for t in texts] or [
+        {"kind": "none", "width": None, "height": None, "data": b""}
+    ]
     return {"verdict": Verdict(True, kind=kind, pages=len(texts)).to_dict(), "released": None, "pages": pages}

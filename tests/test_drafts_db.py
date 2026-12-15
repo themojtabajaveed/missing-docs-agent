@@ -1,5 +1,6 @@
 """The draft and approval tables against the real runtime roles (migration 0009): immutable versions with a database-computed message hash, one
 decision per version bound to exactly that message, exports only of an approved message, and nothing across practices. Part of: make test-approval."""
+
 import hashlib
 import json
 
@@ -15,11 +16,19 @@ REV, ADM, RO, B_ADM = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), see
 
 
 def row(env, did):
-    return db(env, "SELECT job_id, version, snapshot_id, checklist_version, recipient, subject, body, message_sha256, items FROM mda.chase_drafts WHERE id = %s", (did,), actor=REV, tenant=TA)[1][0]
+    return db(
+        env,
+        "SELECT job_id, version, snapshot_id, checklist_version, recipient, subject, body, message_sha256, items FROM mda.chase_drafts WHERE id = %s",
+        (did,),
+        actor=REV,
+        tenant=TA,
+    )[1][0]
 
 
-INS = ("INSERT INTO mda.chase_drafts (tenant_id, job_id, version, based_on, snapshot_id, checklist_version, recipient, subject, body, items, origin) "
-       "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s)")
+INS = (
+    "INSERT INTO mda.chase_drafts (tenant_id, job_id, version, based_on, snapshot_id, checklist_version, recipient, subject, body, items, origin) "
+    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s)"
+)
 
 
 def test_the_database_computes_the_message_hash(env, world):
@@ -33,7 +42,22 @@ def test_versions_move_by_one_edits_keep_the_recipient_and_nothing_is_rewritten(
     api, jid, _c = world
     d = draft(api, jid)
     job, _v, snap, cv, to, subj, body, _sha, items = row(env, d["id"])
-    args = lambda **o: tuple({"t": str(TA), "j": str(job), "v": 3, "b": d["id"], "s": str(snap), "cv": cv, "to": to, "subj": subj, "body": body + " edit", "items": json.dumps(items), "o": "edited", **o}.values())
+    args = lambda **o: tuple(
+        {
+            "t": str(TA),
+            "j": str(job),
+            "v": 3,
+            "b": d["id"],
+            "s": str(snap),
+            "cv": cv,
+            "to": to,
+            "subj": subj,
+            "body": body + " edit",
+            "items": json.dumps(items),
+            "o": "edited",
+            **o,
+        }.values()
+    )
     assert db(env, INS, args(), actor=REV, tenant=TA) == ("error", "40001"), "skipping a version"
     assert db(env, INS, args(v=2, to="other@example.test"), actor=REV, tenant=TA) == ("error", "42501"), "an edit cannot change the recipient"
     assert db(env, INS, args(v=2, s=str(snap), cv="0" * 64), actor=REV, tenant=TA) == ("error", "22023"), "the checklist version is the snapshot's"
@@ -53,7 +77,8 @@ def test_a_decision_binds_exactly_the_draft_and_there_is_one_per_version(env, wo
     job, _v, _snap, cv, to, _subj, _body, sha, _items = row(env, d["id"])
     base = [str(TA), str(job), d["id"], "approve", sha, to, cv, None]
     for i, bad in ((4, "f" * 64), (5, "other@example.test"), (6, "0" * 64)):
-        x = list(base); x[i] = bad
+        x = list(base)
+        x[i] = bad
         assert db(env, DEC, tuple(x), actor=REV, tenant=TA) == ("error", "40001"), f"field {i}"
     assert db(env, DEC, (*base[:3], "reject", *base[4:]), actor=REV, tenant=TA)[0] == "error", "a rejection needs a reason"
     assert is_denied(db(env, DEC, tuple(base), actor=RO, tenant=TA))
@@ -65,7 +90,9 @@ def test_a_decision_binds_exactly_the_draft_and_there_is_one_per_version(env, wo
 def test_an_older_version_cannot_be_decided(env, world):
     api, jid, _c = world
     d = draft(api, jid)
-    api.post(f"/v1/tenants/{TA}/drafts/{d['id']}/versions", headers=M.bearer(REV), json={"version": 1, "subject": d["subject"], "body": d["body"] + "\nThanks."}).json()
+    api.post(
+        f"/v1/tenants/{TA}/drafts/{d['id']}/versions", headers=M.bearer(REV), json={"version": 1, "subject": d["subject"], "body": d["body"] + "\nThanks."}
+    ).json()
     job, _v, _snap, cv, to, _subj, _body, sha, _items = row(env, d["id"])
     assert db(env, DEC, (str(TA), str(job), d["id"], "approve", sha, to, cv, None), actor=REV, tenant=TA) == ("error", "40001")
 
