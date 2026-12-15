@@ -1,0 +1,2 @@
+{"attempt": 1, "started_utc": "2026-12-10T08:05:21+00:00", "commit": "8ff26e80aa073c6f5385919ddffe0e9d277a46a0", "endpoint": "official", "fake": false}
+{"attempt": 1, "finished_utc": "2026-12-10T08:06:45+00:00", "calls": 11, "provider_errors": 0}

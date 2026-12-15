@@ -1,6 +1,10 @@
 """Request bodies. Strict: unknown fields are rejected, text is trimmed, control characters and oversized values are refused before any SQL runs."""
-import datetime as dt, re, unicodedata, uuid
+import datetime as dt
+import re
+import unicodedata
+import uuid
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, StrictBool, StrictStr, field_validator, model_validator
 
 _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s]{2,}$")
@@ -18,20 +22,13 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class ClientCreate(_Strict):
-    name: str
-    reference: str | None = None
-    contact_email: str | None = None
-
-    @field_validator("name")
-    @classmethod
-    def _n(cls, v): return clean_text(v, "name", 200)
-
-    @field_validator("reference")
+class _ClientFields(_Strict):
+    """What creating and patching a client share. Each subclass declares the fields itself, in the same order: `name` is required to create and optional to patch."""
+    @field_validator("reference", check_fields=False)
     @classmethod
     def _r(cls, v): return None if v is None else clean_text(v, "reference", 50)
 
-    @field_validator("contact_email")
+    @field_validator("contact_email", check_fields=False)
     @classmethod
     def _e(cls, v):
         if v is None: return None
@@ -40,8 +37,20 @@ class ClientCreate(_Strict):
         return v
 
 
-class ClientPatch(ClientCreate):
+class ClientCreate(_ClientFields):
+    name: str
+    reference: str | None = None
+    contact_email: str | None = None
+
+    @field_validator("name")
+    @classmethod
+    def _n(cls, v): return clean_text(v, "name", 200)
+
+
+class ClientPatch(_ClientFields):
     name: str | None = None
+    reference: str | None = None
+    contact_email: str | None = None
 
     @model_validator(mode="after")
     def _nonempty(self):
@@ -109,7 +118,7 @@ class LinkCreate(_Strict):
 
 
 # ---------------------------------------------------------------- extraction review and policy (M4)
-FIELD_NAMES = Literal["document_date", "total", "counterparty", "addressed_to", "period_start", "period_end"]
+FIELD_NAMES = Literal["document_date", "total", "counterparty", "issuer", "addressed_to", "period_start", "period_end"]
 
 
 class ReviewChange(_Strict):
@@ -142,7 +151,7 @@ class ReviewChange(_Strict):
         if self.action == "correct":
             if self.field in dates and self.date is None: raise ValueError(f"{self.field} needs a date")
             if self.field == "total" and (self.amount is None or self.currency is None): raise ValueError("total needs amount and currency")
-            if self.field in ("counterparty", "addressed_to") and self.text is None: raise ValueError(f"{self.field} needs text")
+            if self.field in ("counterparty", "issuer", "addressed_to") and self.text is None: raise ValueError(f"{self.field} needs text")
         given = [k for k in ("date", "amount", "currency", "text") if getattr(self, k) is not None]
         allowed = {"date"} if self.field in dates else {"amount", "currency"} if self.field == "total" else {"text"}
         if self.action != "correct" and given: raise ValueError(f"{self.action} takes no value")

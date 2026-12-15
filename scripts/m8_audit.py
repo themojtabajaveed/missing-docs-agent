@@ -7,8 +7,18 @@
                   lifecycle_transcript.txt.
   negative-check  plant defects one at a time in a copy of the tree; each must make a named test fail (with an unmutated control first)
   verify          check every deliverable and that the evidence says what M8 claims"""
-import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, sys, tempfile
-import xml.etree.ElementTree as ET
+import argparse
+import concurrent.futures as cf
+import json
+import os
+import pathlib
+import re
+import shutil
+import sys
+import tempfile
+
+import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M8"
@@ -25,10 +35,12 @@ def write(name, data):
 def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
-    from mdb import seed
     from test_checklist_db import publish
-    from test_extraction_worker import approve as approve_config, policy
+    from test_extraction_worker import approve as approve_config
+    from test_extraction_worker import policy
     from test_handoff_links import decode_gmail, decode_mailto
+
+    from mdb import seed
     out, failures, steps = [], [], [0]
     T = seed.tenant_id("alder"); CID = seed.client_id("alder", seed.CLIENTS[0][1]); EMAIL = "accounts@fenwick-bakery.example.test"
     tok = lambda who="reviewer", practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)
@@ -73,7 +85,7 @@ def cmd_lifecycle(a):
         expect(decode_gmail(g["url"]) == (EMAIL, d1["subject"], d1["body"]), "the Gmail link decodes to exactly the approved recipient, subject and body")
         m = http("Open in mail app", "post", D(d1["id"], "/handoffs"), 201, json={"kind": "mailto"}, show=lambda b: {k: b.get(k) for k in ("kind", "url", "opened_count", "warning")})
         expect(decode_mailto(m["url"]) == (EMAIL, d1["subject"], d1["body"]) and m["warning"] == "You opened this 2 times. Send it only once.", "the mailto: link too, and a second opening warns")
-        t = http("Copy text", "post", D(d1["id"], "/handoffs"), 201, json={"kind": "text"}, show=lambda b: {"kind": b["kind"], "text_starts": b["text"][:60], "footer": next((l for l in b["text"].splitlines() if "NOT SENT" in l), None)})
+        t = http("Copy text", "post", D(d1["id"], "/handoffs"), 201, json={"kind": "text"}, show=lambda b: {"kind": b["kind"], "text_starts": b["text"][:60], "footer": next((line for line in b["text"].splitlines() if "NOT SENT" in line), None)})
         expect("NOT SENT" in t["text"], "the copied text says it was not sent by the system")
         os.environ["MDA_SEND_MODE"] = "fake"
         r = http("the test transport refuses a handed-off approval (one message per approval)", "post", D(d1["id"], "/send-intents"), 409, json=bind(d1))
@@ -122,10 +134,10 @@ def cmd_lifecycle(a):
     return 1 if failures else 0
 
 
-def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+def M(name, file, old, new, tests, expect): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect}
 
 
-def ML(name, file, pairs, tests, expect): return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect)
+def ML(name, file, pairs, tests, expect): return {"name": name, "file": file, "old": [a for a, _ in pairs], "new": [b for _, b in pairs], "tests": tests, "expect": expect}
 
 
 HO, CO, AP, MG, JS = "src/drafts/handoff.py", "src/drafts/compose.py", "src/api/app.py", "db/migrations/0011_handoffs.up.sql", "src/api/static/staff/app.js"
@@ -174,13 +186,13 @@ def cmd_negative_check(a):
     d = m2._copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M8_NEG_ONLY")
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M8_NEG_WORKERS", "3"))) as ex: results = list(ex.map(m4._run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m8: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -224,11 +236,11 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps", "## Verified", "## Human acceptance still to do"):
         if h not in m8: problems.append(f"docs/milestones/M8.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,10})", m8)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "ADR-014" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-014 is missing from docs/DECISIONS.md")
     risks = (ROOT / "docs/RISK_REGISTER.md").read_text()
     for r in ("R44", "R47"):
-        row = next((l for l in risks.splitlines() if l.startswith(f"| {r} |")), "")
+        row = next((line for line in risks.splitlines() if line.startswith(f"| {r} |")), "")
         if "M8" not in row or "build pending" in row: problems.append(f"docs/RISK_REGISTER.md: {r} is not updated for the M8 build")
     if "make verify-m8" not in (ROOT / "README.md").read_text(): problems.append("README.md does not document make verify-m8")
     for p in EVID.rglob("*"):
@@ -238,7 +250,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m8:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

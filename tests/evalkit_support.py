@@ -1,24 +1,30 @@
 """Shared builders for the evalkit tests: tiny manifests backed by real files in tmp_path, and scripted fake providers."""
-import io, json, pathlib, sys, zipfile
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-from evalkit import inputs, manifest
+import io
+import json
+import pathlib
+import sys
+import zipfile
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src"))
+sys.path.insert(0, str(ROOT / "src" / "extract"))                 # `providers` is src/extract's flat module; importing evalkit adds this path too
 import providers
 from PIL import Image, ImageDraw
 from reportlab.lib import pdfencrypt
 from reportlab.pdfgen import canvas
 
+from evalkit import inputs, manifest
+
 CLIENT, PERIOD = "Test Client (SYNTHETIC)", ["2025-04-06", "2026-04-05"]
 
 
 def lab(doc_type="sales_invoice", date="2025-06-01", total=100.0, cp="Acme (SYN)", to=CLIENT, issue="none", vat=False):
-    return dict(doc_type=doc_type, date=date, total=total, counterparty=cp, addressed_to=to, issue=issue, vat_number_present=vat)
+    return {"doc_type": doc_type, "date": date, "total": total, "counterparty": cp, "addressed_to": to, "issue": issue, "vat_number_present": vat}
 
 
-def reply(l, conf=0.9, **over):
+def reply(lab, conf=0.9, **over):
     """The JSON a perfect model would return for labels `l`, with overrides."""
-    r = {k: l[k] for k in ("doc_type", "date", "total", "counterparty", "addressed_to")} | {"vat_number_present": False,
-         "confidence": {k: (conf if l[k] is not None else 0.0) for k in ("doc_type", "date", "total", "counterparty")}}
+    r = {k: lab[k] for k in ("doc_type", "date", "total", "counterparty", "addressed_to")} | {"vat_number_present": False,
+         "confidence": {k: (conf if lab[k] is not None else 0.0) for k in ("doc_type", "date", "total", "counterparty")}}
     r.update(over); return r
 
 
@@ -45,7 +51,7 @@ def zipfile_bytes():
 def entry(root, rel, data, category, labels=None, reason=None, did=None):
     p = pathlib.Path(root) / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(data)
     c = inputs.check_bytes(data)
-    d = dict(id=did or rel.split(".")[0], path=rel, sha256=manifest.sha256_bytes(data), bytes=len(data), category=category, format=rel.rsplit(".", 1)[1], flags={}, review=dict(status="generator_by_construction"))
+    d = {"id": did or rel.split(".")[0], "path": rel, "sha256": manifest.sha256_bytes(data), "bytes": len(data), "category": category, "format": rel.rsplit(".", 1)[1], "flags": {}, "review": {"status": "generator_by_construction"}}
     if labels is None: d.update(expected_outcome="unsupported", unsupported_reason=reason, modality=None, mime=None, pages=None)
     else: d.update(expected_outcome="extract", modality=c.modality, mime=c.mime, pages=c.pages, labels=labels)
     return d
@@ -65,7 +71,7 @@ def mini_manifest(root, split="dev"):
             entry(root, "u_zip.pdf", zipfile_bytes(), "unsupported", reason="unsupported_type", did="u-zip"),
             entry(root, "u_enc.pdf", pdf(1, pdfencrypt.StandardEncryption("u", ownerPassword="o")), "unsupported", reason="encrypted_pdf", did="u-enc"),
             entry(root, "u_21.pdf", pdf(21), "unsupported", reason="too_many_pages", did="u-21")]
-    m = dict(manifest_version=1, name=f"mini_{split}", split=split, synthetic=True, client=CLIENT, period=PERIOD, docs=docs, label_provenance="test", content_sha256="")
+    m = {"manifest_version": 1, "name": f"mini_{split}", "split": split, "synthetic": True, "client": CLIENT, "period": PERIOD, "docs": docs, "label_provenance": "test", "content_sha256": ""}
     m["content_sha256"] = manifest.content_sha256(docs); return m
 
 

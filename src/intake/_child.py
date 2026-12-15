@@ -1,6 +1,12 @@
 """Sandbox child (see sandbox.py). Started as `python -I _child.py CONFIG_JSON`, untrusted bytes on stdin, one JSON object on stdout.
 Order: resource limits and an empty network namespace; load the parser code; drop root; only then read the untrusted bytes."""
-import base64, importlib, json, os, resource, signal, sys
+import base64
+import importlib
+import json
+import os
+import resource
+import signal
+import sys
 
 EXIT_MEMORY, EXIT_ISOLATION, EXIT_USAGE = 70, 71, 72
 
@@ -13,8 +19,8 @@ def _warm(cfg):
     try:
         from PIL import Image
         Image.init()
-        import pypdf, pypdf.generic, pypdf.filters  # noqa: F401
-        import pypdfium2  # noqa: F401  (loads the PDFium shared library now, while it is readable)
+        for name in ("pypdf", "pypdf.generic", "pypdf.filters", "pypdfium2"):     # pypdfium2 loads the PDFium shared library now, while it is readable
+            importlib.import_module(name)
     except ImportError: pass
     return mod
 

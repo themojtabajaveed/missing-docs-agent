@@ -1,7 +1,9 @@
 """Supply chain and source hygiene (offline; part of the baseline). The runtime requirements are pinned with hashes in requirements.lock, at
 the same versions as the tested development lock, so an install for running the app cannot drift from what the tests ran on; and no source
 file contains invisible or bidirectional-override characters (the "Trojan Source" class of hidden code), which belong in escapes."""
-import pathlib, re
+import pathlib
+import re
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PIN = re.compile(r"^([A-Za-z0-9_.\-]+)==([^\s\\]+)", re.M)
 INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
@@ -19,8 +21,8 @@ def pins(path):
 
 def test_the_runtime_lock_pins_every_requirement_with_hashes_at_the_tested_versions():
     lock, dev = pins("requirements.lock"), pins("requirements-dev.lock")
-    wanted = {re.split(r"[\[<>=;\s]", l.strip())[0].lower().replace("_", "-") for l in (ROOT / "requirements.txt").read_text().splitlines()
-              if l.strip() and not l.startswith("#")}
+    wanted = {re.split(r"[\[<>=;\s]", line.strip())[0].lower().replace("_", "-") for line in (ROOT / "requirements.txt").read_text().splitlines()
+              if line.strip() and not line.startswith("#")}
     assert wanted <= set(lock), f"not pinned in requirements.lock: {sorted(wanted - set(lock))}"
     assert all(n >= 1 for _, n in lock.values()), [k for k, (_, n) in lock.items() if n < 1]
     drift = {k: (v, dev[k][0]) for k, (v, _) in lock.items() if k in dev and dev[k][0] != v}

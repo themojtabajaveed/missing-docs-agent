@@ -5,8 +5,11 @@ scripts/m5_audit.py (which records the results as evidence).
 A 'known limit' scenario records something the engine CANNOT catch, with the result it actually gives, so the limit is visible rather than hidden:
 a reader's value that was checked against the page and is still wrong (R39) is trusted by automatic acceptance. That is why automatic acceptance is
 off by default (decision 2)."""
-import dataclasses, datetime as dt
-from . import engine as E, template as T
+import dataclasses
+import datetime as dt
+
+from . import engine as E
+from . import template as T
 from .periods import Range
 
 D = dt.date

@@ -1,5 +1,6 @@
 """Spreadsheet formula-injection neutralisation, shared by the CSV export (src/api/export.py) and CSV intake (src/intake/formats.py)."""
-import re, unicodedata
+import re
+import unicodedata
 
 _TRIGGERS = ("=", "+", "-", "@", "\t", "\r", "\n")
 
@@ -9,7 +10,7 @@ def safe_cell(v) -> str:
     formulas and DDE-style payloads such as `=cmd|' /C calc'!A0` and `@SUM(...)`.
     'First meaningful' skips every leading space-like or invisible character (space, NBSP U+00A0, BOM/ZWNBSP U+FEFF, zero-width and bidi marks, other
     control characters) because some spreadsheet apps drop them before deciding whether a cell is a formula, and it looks through compatibility forms
-    (full-width '＝' is '=' after NFKC)."""
+    (full-width '\uff1d' is '=' after NFKC)."""
     if v is None: return ""
     s = str(v).replace("\x00", "")
     probe = unicodedata.normalize("NFKC", s)

@@ -3,8 +3,10 @@ A dedicated cluster is used so stopping the database cannot disturb other tests.
 a graceful database restart, a simulated crash (immediate shutdown, WAL recovery), an application restart (new process state), and a
 migration run on the already-migrated database. The file store lives outside the database and must survive too."""
 import pathlib
-import pytest
+
 import mda_support as M
+import pytest
+
 from mdb import migrate, seed
 from mdb.store import LocalObjectStore
 
@@ -63,7 +65,7 @@ def test_running_migrations_again_after_restart_changes_nothing(own):
     try:
         before = migrate.Migrator(c).status()
         assert migrate.Migrator(c).up() == []
-        assert migrate.Migrator(c).status() == before == {"applied": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "pending": [], "latest": 11}
+        assert migrate.Migrator(c).status() == before == {"applied": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "pending": [], "latest": 12}
     finally: c.close()
 
 

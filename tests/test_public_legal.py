@@ -1,17 +1,25 @@
 """The public site's legal pages and business details (compliance pass, session D). Part of: make test-public.
 
-Proves: the privacy notice, terms, cookies and refunds pages are served like every other page (banner, safe headers, no cookie, nothing from
+Proves: the privacy notice, terms, cookies and refunds pages are served like every other page (the footer's demo disclosure, safe headers, no cookie, nothing from
 another origin) and say they are drafts until a solicitor has reviewed them; every page names who runs the site, where, how to reach them,
-and links to the legal pages; the contact address, location and operator's name are each written once (src/public/business.py), so a swap
-is one line and reaches every page; no business detail is invented (no postal address, company number, VAT number or phone number); the
+and links to the legal pages; the contact address and location are each written once in configuration (src/public/business.py), so a
+swap is one line and reaches every page; the operator's legal name is in no tracked file but that one and two frozen records, and the
+operator's personal address is in none, in any form (images are not OCR'd); no business detail is invented (no postal address, company number, VAT number or phone number); the
 privacy notice covers what UK GDPR Article 13 asks for, with consent as the pilot form's lawful basis, the hosting providers and their
 locations, transfers, retention, rights and complaints; the pilot form asks only for name, firm, work email and a short message, plus a tick
 box that says why; and no legal page claims what the product cannot back up. The display name is product.NAME and is never typed here."""
-import html, pathlib, re, subprocess
+import html
+import pathlib
+import re
+import subprocess
+
 import pytest
 from fastapi.testclient import TestClient
+from test_public_site import DISCLOSURE
+
 import product
-from public import app as P, business, legal, pages
+from public import app as P
+from public import business, legal, pages
 from public.settings import Settings, from_env
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -51,7 +59,7 @@ def test_the_legal_pages_are_served_with_the_banner_safe_headers_and_no_cookie()
         assert r.status_code == 200 and r.headers["content-type"].startswith("text/html"), path
         assert r.headers["content-security-policy"] == P.CSP and r.headers["x-frame-options"] == "DENY" and "set-cookie" not in r.headers, path
         page = r.text
-        assert pages.BANNER in page and f"<title>{TITLES[path]} · {html.escape(product.NAME)}</title>" in page and f"<h1>{TITLES[path]}</h1>" in page, path
+        assert DISCLOSURE in page and 'class="demo-banner"' not in page and f"<title>{TITLES[path]} · {html.escape(product.NAME)}</title>" in page and f"<h1>{TITLES[path]}</h1>" in page, path
         assert not re.search(r"<script|\sstyle\s*=|\son[a-z]+\s*=", page, re.I), f"{path}: no script, inline style or handler"
         assert not re.search(r"""(src|href)\s*=\s*["']?(https?:)?//""", page.replace('href="mailto:', 'href="x')), f"{path} loads nothing from another origin"
         assert f"Version {business.LEGAL_VERSION}." in text(page), path
@@ -97,19 +105,121 @@ def test_every_page_names_who_runs_the_site_where_and_how_to_reach_them_and_link
 
 
 def tracked_files() -> list[str]:
-    return subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
+    return [x for x in out.split("\0") if x]
 
 
-def test_the_contact_address_location_and_operator_are_each_written_once():
-    found = {v: [] for v in (business.CONTACT_EMAIL, business.LOCATION, business.OPERATOR_NAME)}
+def test_the_contact_address_and_location_are_each_written_once():
+    """Configuration, not prose: outside docs/, artifacts/ and .md files, the public contact address and the location are written only in
+    src/public/business.py. Both are published on the site on purpose, so documentation may state them. The operator's legal name has its
+    own, wider check below."""
+    found = {v: [] for v in (business.CONTACT_EMAIL, business.LOCATION)}
     for rel in tracked_files():
         if rel.startswith(("docs/", "artifacts/")) or rel.endswith(".md"): continue           # prose and past evidence are not configuration
-        try: data = (ROOT / rel).read_text(encoding="utf-8")
+        try: data = (ROOT / rel).read_bytes().decode("utf-8")
         except (UnicodeDecodeError, OSError): continue
         for v in found:
             if v in data: found[v].append(rel)
     for v, files in found.items():
         assert files == ["src/public/business.py"], f"{v!r} is written in {files}: keep it only in src/public/business.py"
+
+
+# ============================================================================== the legal name and the personal address, in every tracked file
+# SCOPE. Every tracked file, nothing skipped by directory: docs/, artifacts/, data/ and every .md file included. A file is read as UTF-8, or,
+# when it is not UTF-8, as Latin-1, so every byte is read (names in metadata and uncompressed streams are seen). A PDF adds the text pypdf
+# extracts from every page; a .docx adds the text of every XML part with its tags removed. A tracked symlink is read as the path it holds.
+# KNOWN BLIND SPOT: images (PNG, JPEG, WebP, GIF and the rest) are read only as bytes. They are not OCR'd, so a name or address drawn in pixels,
+# as in a screenshot or a scanned page, is not seen. A pass here is not proof about any screenshot.
+# NOT COVERED, DELIBERATELY: the location (business.LOCATION) and the public contact address (business.CONTACT_EMAIL). Both are published on the
+# site on purpose and the documentation states them; they keep only the single-source check above.
+#
+# THE LEGAL NAME (business.OPERATOR_NAME) is for KYC, payouts and contracts. It is written in src/public/business.py, which the site renders,
+# and in no other tracked file except the two frozen records below. The full name with any spacing, and every part of it except the first
+# name, as a whole word in any casing, count as the legal name. The first name is allowed by name, wherever it is: it is his public
+# identity, not the legal name.
+ALLOWED_NAME_PARTS = {"mojtaba"}
+# FROZEN RECORDS: hash-named manifests that recorded, as made, who approved the rewritten sales invoices on 10 Dec 2026, with the legal name in
+# decided_by. Their file names are their label sets' hashes, and the eval runs, evals/m4/measurements.json, FROZEN.json history, the firm demo
+# and the measurement guard cite them by those hashes. Rewriting one to drop the name would change the hash everything cites and falsify who
+# approved, so it is not an option. Each is exempt for the legal name only, by full path and the sha256 of its bytes: no directory, no other
+# file, no other value. If its bytes change, or it is no longer tracked, this test fails.
+FROZEN_RECORDS = {
+    "data/eval/manifests/history/dev_v1@7ab7831761d04d98.json": "624431e1222b995d2d224d4eb87e10de5568f0baa14518de247cc5568b0359bf",
+    "docs/manifest-history/regression_v1@53a1c2043901dd76.json": "d586746574d00ea50ff37518060a7a2f239472be8f679abac3a03f8d60d1d77b",
+}
+# THE PERSONAL ADDRESS: the operator's own mailbox is never in a tracked file, in any form, inside a quotation or not, and is never exempt.
+# Matched by its local part, in any casing, with or without dots or a +tag, before any mail domain (gmail.com, googlemail.com or any other),
+# joined by "@", "%40", "(at)", "[at]" or " at ". Only the sha256 of the normalised local part is written here, so this test does not hold it.
+PERSONAL_LOCAL_SHA256 = "495e09f2758adb1acd8f095e873b98e0a4c2e63410e9219ed101f06fbf34a13a"
+ADDRESS = re.compile(r"(?<![A-Za-z0-9._+-])([A-Za-z0-9._+-]+)(?:@|%40|\s*[\[(]\s*at\s*[\])]\s*|\s+at\s+)"           # one start per token: linear
+                     r"[A-Za-z0-9-]+(?:(?:\.|\s*[\[(]\s*dot\s*[\])]\s*|\s+dot\s+)[A-Za-z0-9-]+)+", re.I)
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".ico", ".heic", ".avif"}
+
+
+def personal_local(local: str) -> bool:
+    import hashlib
+    return hashlib.sha256(local.lower().split("+")[0].replace(".", "").encode()).hexdigest() == PERSONAL_LOCAL_SHA256
+
+
+def file_text(rel: str) -> tuple[bytes, str, str, str | None]:
+    """(raw bytes, text to scan, how it was read, why extraction failed or None)."""
+    import io
+    import os
+    import zipfile
+    path = ROOT / rel
+    if path.is_symlink(): link = os.readlink(path); return link.encode(), link, "symlink", None
+    raw = path.read_bytes()
+    try: text, how = raw.decode("utf-8"), "utf-8"
+    except UnicodeDecodeError: text, how = raw.decode("latin-1"), "latin-1"
+    suffix, failed = path.suffix.lower(), None
+    if suffix in IMAGE_SUFFIXES: how = "image, bytes only (not OCR'd)"
+    elif suffix == ".pdf":
+        from pypdf import PdfReader
+        try:
+            reader = PdfReader(io.BytesIO(raw))
+            if reader.is_encrypted: reader.decrypt("")
+            text += "\n" + "\n".join(page.extract_text() or "" for page in reader.pages); how = "pdf text and bytes"
+        except Exception as ex: failed = f"{type(ex).__name__}: {ex}"[:120]
+    elif suffix == ".docx":
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                text += "\n" + "\n".join(re.sub(r"<[^>]+>", "", z.read(n).decode("utf-8", "replace")) for n in z.namelist() if n.endswith(".xml"))
+            how = "docx text and bytes"
+        except Exception as ex: failed = f"{type(ex).__name__}: {ex}"[:120]
+    return raw, text, how, failed
+
+
+def test_no_tracked_file_holds_the_legal_name_or_the_personal_address(capsys):
+    import collections
+    import hashlib
+    parts = business.OPERATOR_NAME.split()
+    full = re.compile(r"\s+".join(map(re.escape, parts)), re.I)
+    words = [re.compile(rf"(?<![A-Za-z]){re.escape(x)}(?![A-Za-z])", re.I) for x in parts if x.lower() not in ALLOWED_NAME_PARTS]
+    assert words, "the legal name has parts other than the allowed first name"
+    files = tracked_files()
+    name_hits, address_hits, exempt_counts, kinds, not_extracted = {}, {}, {}, collections.Counter(), []
+    for rel in files:
+        raw, text, how, failed = file_text(rel)
+        kinds[how] += 1
+        if failed: not_extracted.append(f"{rel} ({failed})")
+        n_address = sum(1 for m in ADDRESS.finditer(text) if personal_local(m.group(1)))
+        if n_address: address_hits[rel] = n_address
+        spans = [m.span() for m in full.finditer(text)]                       # the full name once, then any part outside it
+        n_name = len(spans) + sum(1 for w in words for m in w.finditer(text) if not any(a <= m.start() < z for a, z in spans))
+        if rel in FROZEN_RECORDS:
+            got = hashlib.sha256(raw).hexdigest()
+            assert got == FROZEN_RECORDS[rel], f"{rel} changed (sha256 {got}, exempt only as {FROZEN_RECORDS[rel]}): its exemption no longer applies"
+            exempt_counts[rel] = n_name
+        elif n_name and rel != "src/public/business.py": name_hits[rel] = n_name
+    assert not address_hits, f"the operator's personal address is written in {address_hits}: it is never exempt, remove it"
+    missing = sorted(set(FROZEN_RECORDS) - set(exempt_counts))
+    assert not missing, f"{missing} no longer tracked: remove the exemption rather than leave a stale one"
+    assert not name_hits, f"the operator's legal name is written in {name_hits}: write 'the owner' or 'the operator named in src/public/business.py'"
+    with capsys.disabled():
+        print(f"\n[personal identifiers] {len(files)} tracked files scanned: " + ", ".join(f"{n} {k}" for k, n in sorted(kinds.items())))
+        print("  personal address: 0; legal name outside src/public/business.py: 0; in the two exempt frozen records: "
+              + ", ".join(f"{r} {n}" for r, n in exempt_counts.items()))
+        print(f"  PDF or docx text not extracted ({len(not_extracted)}; their bytes were still scanned): " + ("; ".join(not_extracted) or "none"))
 
 
 def test_a_change_to_the_business_details_is_one_line_and_reaches_every_page(monkeypatch):

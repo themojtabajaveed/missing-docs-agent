@@ -4,13 +4,14 @@ Checked at 390 px and 1280 px: the Gmail, mail-app and copy buttons appear only 
 rel="noopener noreferrer" and carries exactly the approved message; the "Did you send it?" prompt records what the reviewer says; a "not delivered"
 report flags the job on the board and the job page; an admin switches four-eyes; axe-core finds no serious or critical violation; keyboard reach.
 The browser never leaves this machine: every request to mail.google.com is intercepted and answered locally, and the mailto: link is not opened."""
-import pytest
 from urllib.parse import urlsplit
+
 import intake_fixtures as X
-from test_staff_ui_browser import ui, browser, signin, axe, open_job, no_sideways, H, CID     # noqa: F401 (fixtures)
-from test_upload_page_browser import WIDTHS
+import pytest
 from test_handoff_links import decode_gmail, decode_mailto
 from test_isolation import TA
+from test_staff_ui_browser import CID, H, axe, browser, no_sideways, open_job, signin, ui  # fixtures
+from test_upload_page_browser import WIDTHS
 
 EMAIL = "accounts@fenwick-bakery.example.test"
 
@@ -52,7 +53,7 @@ def test_a_reviewer_hands_off_an_approved_chase_and_says_it_was_sent(env, ui, br
         for t in ("Open in Gmail", "Open in mail app", "Copy text"): assert page.locator(f"button:has-text('{t}')").count() == 1, t
         page.wait_for_selector("text=Send it once, to " + EMAIL)
         axe(page, "handoff", width); no_sideways(page)
-        api, d = latest(env, jid)
+        _api, d = latest(env, jid)
         page.click("button:has-text('Open in Gmail')"); page.wait_for_selector("a[data-ready='gmail']")
         a = page.locator("a[data-ready='gmail']")
         assert a.get_attribute("target") == "_blank" and a.get_attribute("rel") == "noopener noreferrer"
@@ -99,7 +100,7 @@ def test_not_delivered_is_flagged_on_the_board_and_the_job(env, ui, browser, wid
 
 def test_no_hand_off_buttons_on_a_stale_approval(env, ui, browser):
     base, jid = ui
-    ctx, net = guarded(browser, "desktop")
+    ctx, _net = guarded(browser, "desktop")
     try:
         page = ctx.new_page()
         open_job(page, base, jid); draft_and_approve(page)
@@ -112,7 +113,7 @@ def test_no_hand_off_buttons_on_a_stale_approval(env, ui, browser):
 
 def test_the_hand_off_is_reachable_by_keyboard(env, ui, browser):
     base, jid = ui
-    ctx, net = guarded(browser, "desktop")
+    ctx, _net = guarded(browser, "desktop")
     try:
         page = ctx.new_page()
         open_job(page, base, jid); draft_and_approve(page)
@@ -126,8 +127,8 @@ def test_the_hand_off_is_reachable_by_keyboard(env, ui, browser):
 
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_an_admin_switches_four_eyes_on_the_board(env, ui, browser, width):
-    base, jid = ui
-    ctx, net = guarded(browser, width, bypass=True)
+    base, _jid = ui
+    ctx, _net = guarded(browser, width, bypass=True)
     try:
         page = ctx.new_page()
         page.goto(signin(base, "admin")); page.wait_for_selector("h2:has-text('Approval policy')")

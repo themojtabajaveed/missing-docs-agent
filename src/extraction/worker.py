@@ -12,12 +12,24 @@
             config, auth, model not found or mismatched, nothing could take the input, the budget) -> failed_recoverable at once, with the reason.
             The upload itself is never touched: it stays clean and downloadable; staff can retry later.
 Logs carry ids and outcome codes only: never document text, replies or keys."""
-import argparse, dataclasses, datetime as dt, logging, os, socket, sys, threading, time, uuid
+import argparse
+import dataclasses
+import datetime as dt
+import logging
+import os
+import socket
+import sys
+import threading
+import time
+import uuid
+
 import psycopg2
-from mdb.session import Identity, transaction
-from mdb.store import ObjectNotFound, ObjectStore, StoreError
+
 from intake import sandbox
 from intake.sandbox import SandboxError
+from mdb.session import Identity, transaction
+from mdb.store import ObjectNotFound, ObjectStore, StoreError
+
 from . import chain, prompt, providers, verify
 from .providers import Document, ModelConfig
 
@@ -50,9 +62,9 @@ class Worker:
         self.connect, self.store, self.env, self.text_layer, self.adapter_factory = connect, store, env, text_layer, adapter_factory
         self.worker_id = worker_id or f"{socket.gethostname()[:40]}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
         self.lease, self.backoff_base, self.backoff_cap, self.clock, self.sleep = lease_seconds, backoff_base, backoff_cap, clock, sleep
-        self.today = today or (lambda: dt.datetime.now(dt.timezone.utc).date())
+        self.today = today or (lambda: dt.datetime.now(dt.UTC).date())
         self._conn = None
-        self._last_outcome = {}
+        self._last_outcome: dict[str, str] = {}
 
     # ------------------------------------------------------------------ plumbing
     def conn(self):
@@ -124,9 +136,9 @@ class Worker:
             seq = [cur.fetchone()[0]]
         try: data = self.store.get(c.tenant_id, uuid.UUID(str(object_id)))
         except ObjectNotFound: return self._give_up_tx(c, "released_copy_missing")
-        except StoreError: raise Retry("store_unreadable")
+        except StoreError as exc: raise Retry("store_unreadable") from exc
         try: tv, pages = self.text_layer(data)
-        except SandboxError as e: log.warning("job=%s sandbox unavailable: %s", c.job_id, e.kind); raise Retry("sandbox_unavailable")
+        except SandboxError as e: log.warning("job=%s sandbox unavailable: %s", c.job_id, e.kind); raise Retry("sandbox_unavailable") from e
         if not tv.ok: return self._give_up_tx(c, "text_layer_failed")
         doc = Document(pages, None if pages is not None else data, MIME.get(kind), len(pages) if pages is not None else (tv.pages if kind == "pdf" else None))
         adapters = []
@@ -142,7 +154,7 @@ class Worker:
             for a in adapters:
                 try: a.close()
                 except Exception: pass
-        if not res.ok:
+        if res.reply is None:                                           # not ok: chain.run gives the reason, and a reply only when ok
             code = res.reason
             last = code.split(":", 1)[1] if code.startswith("all_providers_failed:") else code
             if last in TRANSIENT: raise Retry(code if len(code) <= 80 else last)
@@ -259,7 +271,7 @@ def main(argv=None) -> int:
     except (ConfigError, psycopg2.Error, sandbox.SelfTestFailed) as e:
         print(f"REFUSED: {e if not isinstance(e, psycopg2.Error) else type(e).__name__}", file=sys.stderr); return 2
     w = Worker(service_connection_from_env, LocalObjectStore(s))
-    counts = {}
+    counts: dict[str, int] = {}
     try:
         if a.once:
             while (out := w.run_once()) is not None: counts[out] = counts.get(out, 0) + 1

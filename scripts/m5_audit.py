@@ -5,8 +5,20 @@
                   fake provider (tests/fake_provider.py), so nothing here is evidence about a model. Writes artifacts/milestones/M5/lifecycle_transcript.txt.
   negative-check  plant defects one at a time in a copy of the tree; each must make a named test fail (with an unmutated control first)
   verify          check every deliverable and that the evidence says what M5 claims"""
-import argparse, concurrent.futures as cf, copy, json, os, pathlib, re, shutil, subprocess, sys, tempfile
-import xml.etree.ElementTree as ET
+import argparse
+import concurrent.futures as cf
+import copy
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M5"
@@ -25,9 +37,10 @@ def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
     from fake_provider import FakeProvider
+
     from mdb import seed
     out, failures, steps = [], [], [0]
-    T, TB = seed.tenant_id("alder"), seed.tenant_id("brindle")
+    T = seed.tenant_id("alder")
     CID = seed.client_id("alder", seed.CLIENTS[0][1])
     tok = lambda who, practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)
     c = M.new_cluster()
@@ -82,7 +95,7 @@ def cmd_lifecycle(a):
         tpls = http("the templates the practice may use", "get", f"/v1/tenants/{T}/requirement-templates", 200, show=lambda b: [(t["key"], t["version"], t["supported_for_pilot"], t["practitioner_reviewed"]) for t in b["items"]])
         vat = next(t["id"] for t in tpls["items"] if t["builtin"] and t["key"] == "vat_quarterly")
         ck = http("the reviewer pins the job to the built-in VAT template", "put", J("/checklist"), 200, json={"template_id": vat}, show=summary)
-        expect(set(q["fact"] for q in ck["questions"]) == {"bank_accounts", "issued_credit_notes", "vat_scheme"} and item(ck, "credit_notes")["state"] == "unclear",
+        expect({q["fact"] for q in ck["questions"]} == {"bank_accounts", "issued_credit_notes", "vat_scheme"} and item(ck, "credit_notes")["state"] == "unclear",
                "unanswered questions are asked, and their items are unclear (never silently not applicable)")
         v0 = ck["checklist_version"]
         for k, v in (("bank_accounts", ["Main current account"]), ("issued_credit_notes", False), ("vat_scheme", "standard")):
@@ -93,10 +106,10 @@ def cmd_lifecycle(a):
             b = http(f"the client uploads {name}", "post", J("/uploads"), 202, params={"filename": name}, content=X.text_pdf([lines]))
             return b["id"]
         stmt = lambda a, b: ["NORTHGATE BANK PLC", f"Statement date: {b}", "Billed to: Fenwick Bakery Ltd", f"Statement period: {a} to {b}", "Balance: £1,000.00"]
-        jan = up(stmt("1 January 2026", "31 January 2026"), "statement-jan.pdf")
-        mar = up(stmt("1 March 2026", "31 March 2026"), "statement-mar.pdf")
+        up(stmt("1 January 2026", "31 January 2026"), "statement-jan.pdf")
+        up(stmt("1 March 2026", "31 March 2026"), "statement-mar.pdf")
         inv = up(["ACME SUPPLIES LTD", "Invoice date: 14 February 2026", "Billed to: Fenwick Bakery Ltd", "Total due: £120.00", "VAT number: GB123456789"], "invoice-feb.pdf")
-        old = up(["ACME SUPPLIES LTD", "Invoice date: 14 December 2025", "Billed to: Fenwick Bakery Ltd", "Total due: £80.00"], "invoice-dec-2025.pdf")
+        up(["ACME SUPPLIES LTD", "Invoice date: 14 December 2025", "Billed to: Fenwick Bakery Ltd", "Total due: £80.00"], "invoice-dec-2025.pdf")
         other = up(["ACME SUPPLIES LTD", "Invoice date: 20 February 2026", "Billed to: Ridgeway Plumbing Ltd", "Total due: £55.00"], "invoice-other-client.pdf")
         ck = http("while files are still in quarantine nothing is chased", "get", J("/requirements"), 200, show=summary)
         expect(item(ck, "sales_invoices")["state"] == "unclear" and "documents_still_being_read" in item(ck, "sales_invoices")["reasons"], "receipt is not a chase: unread files hold missing items at unclear")
@@ -127,8 +140,8 @@ def cmd_lifecycle(a):
             expect(item(ck, "purchase_invoices")["state"] == "complete", "confirmed by a practitioner: complete")
             ck = http("no sales this quarter: waived, with a reason", "post", J("/requirements/decisions"), 200,
                       json={"item_key": "sales_invoices", "action": "waive", "reason": "client made no sales this quarter (dormant)", "checklist_version": ck["checklist_version"]}, show=summary)
-            feb = up(stmt("1 February 2026", "28 February 2026"), "statement-feb.pdf")
-            dup = up(stmt("1 February 2026", "28 February 2026") + ["(copy)"], "statement-feb-copy.pdf")
+            up(stmt("1 February 2026", "28 February 2026"), "statement-feb.pdf")
+            up([*stmt("1 February 2026", "28 February 2026"), "(copy)"], "statement-feb-copy.pdf")
             env.drain(); env.drain_extraction(fake.url); steps[0] += 1; out.append("\n# workers ran again")
             ck = http("all three statements are in; a person has not looked at them yet", "get", J("/requirements"), 200, show=summary)
             expect(item(ck, "bank_statements@main_current_account")["state"] == "unclear", "with the default policy, statements waiting for review keep the item unclear, never complete")
@@ -182,12 +195,12 @@ def cmd_lifecycle(a):
 
 
 # ============================================================================================ negative check
-def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+def M(name, file, old, new, tests, expect): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect}
 
 
 def ML(name, file, pairs, tests, expect):
     """One planted defect made of several replacements (a defence with two layers: removing one alone proves nothing)."""
-    return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect)
+    return {"name": name, "file": file, "old": [a for a, _ in pairs], "new": [b for _, b in pairs], "tests": tests, "expect": expect}
 
 
 EN, TP, PE, NA, ST, SF, EV = ("src/requirements/" + f for f in ("engine.py", "template.py", "periods.py", "names.py", "store.py", "safety.py", "evalset.py"))
@@ -199,10 +212,10 @@ MUT = [
     M("engine: an ambiguous date is placed by its first reading", EN, 'if f.status in ("confirmed", "corrected"): return [f.date]', "return [f.date]", [TU, TS], ["ambiguous", "scenario"]),
     M("engine: an unchecked date is trusted", EN, 'elif f.status not in OK_FIELD: probs.append("date_not_checked")', "elif False: pass", [TPR, TU], ["good_evidence", "unchecked_date"]),
     M("engine: the policy is always on", EN, "if not probs and job.auto_accept:", "if not probs:", [TU, TPR, TS], ["policy_off", "good_evidence", "scenario"]),
-    M("engine: a rejection is ignored", EN, 'if l.action == "reject": rejected.append(did); continue', "pass", [TU, TA_], ["amended", "latest_word"]),
+    M("engine: a rejection is ignored", EN, 'if link.action == "reject": rejected.append(did); continue', "pass", [TU, TA_], ["amended", "latest_word"]),
     M("engine: a set completes from a count", EN, 'if accepted and d and d.action == "confirm_set_complete":', "if accepted:", [TU, TPR, TS], ["sets_wait", "partial", "scenario", "bad_document"]),
     M("engine: decisions from another item version apply", EN, "if d and d.item_sha != sha:", "if False:", [TU, TPR], ["rule_update", "changed_item"]),
-    M("engine: links from another item version apply", EN, "if l.item_sha != sha:", "if False:", [TU, TPR], ["other_item_version", "changed_item"]),
+    M("engine: links from another item version apply", EN, "if link.item_sha != sha:", "if False:", [TU, TPR], ["other_item_version", "changed_item"]),
     M("engine: an unanswered question means not applicable", EN, 'return {**base, "state": "unclear", "reasons": [f"question_unanswered:{w[\'fact\']}"], "question": {"fact": w["fact"], "question": q["question"]}}',
       'return {**base, "state": "not_applicable", "reasons": []}', [TU, TPR, TS], ["unanswered", "unknown_stays", "scenario"]),
     M("engine: unread documents do not hold items back", EN, 'if unread: waiting.append("documents_still_being_read")', "pass", [TU, TS, TA_], ["still_being_read", "scenario", "uploads_to_a_precise"]),
@@ -249,14 +262,14 @@ def cmd_negative_check(a):
     d = m2._copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M5_NEG_ONLY")
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     import m4_audit as m4
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M5_NEG_WORKERS", "4"))) as ex: results = list(ex.map(m4._run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m5: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -327,12 +340,12 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps", "## Verified"):
         if h not in m5: problems.append(f"docs/milestones/M5.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m5)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "PENDING" in m5: problems.append("docs/milestones/M5.md still has PENDING results")
     if "ADR-011" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-011 is missing from docs/DECISIONS.md")
     risks = (ROOT / "docs/RISK_REGISTER.md").read_text()
     for r in ("R1", "R2", "R4", "R10", "R11"):
-        row = next((l for l in risks.splitlines() if l.startswith(f"| {r} |")), "")
+        row = next((line for line in risks.splitlines() if line.startswith(f"| {r} |")), "")
         if "M5" not in row: problems.append(f"docs/RISK_REGISTER.md: {r} is not updated for M5")
     readme = (ROOT / "README.md").read_text()
     for t in ("make verify-m5", "requirements.ops publish-builtins", "/requirements"):
@@ -344,7 +357,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m5:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

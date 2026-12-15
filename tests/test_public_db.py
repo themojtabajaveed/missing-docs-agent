@@ -4,10 +4,22 @@ Proves: db/public/0001 applies (twice: idempotent) and 0002 gives the site's log
 daily and total caps hold, also when requests race; injected text is stored verbatim through parameters; the database refuses a CR/LF or
 comma in an email even if the application did not; the operator's command line lists, exports (formula cells written as text) and purges; and
 the whole form, end to end over HTTP, stores exactly one row."""
-import concurrent.futures as cf, csv, io, os, pathlib, re, secrets, subprocess, sys
-import psycopg2, pytest
+import concurrent.futures as cf
+import csv
+import io
+import os
+import pathlib
+import re
+import secrets
+import subprocess
+import sys
+
+import psycopg2
+import pytest
 from fastapi.testclient import TestClient
-from public import app as P, pages, pilot
+
+from public import app as P
+from public import pages, pilot
 from public.settings import Settings
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

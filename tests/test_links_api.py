@@ -1,11 +1,18 @@
 """Client upload links over HTTP: the staff link API and the client page (/u/<token>), through the real app, the real database and the real worker.
 Part of: make test-links. Browser behaviour and accessibility are tested separately (tests/test_upload_page_browser.py)."""
-import hashlib, html, io, logging, re, uuid
-import pytest
+import hashlib
+import html
+import io
+import logging
+import re
+import uuid
+
 import intake_fixtures as X
 import mda_support as M
+import pytest
+from test_isolation import A_JOB, TA, TB, A
+
 from mdb import seed
-from test_isolation import TA, TB, A, A_JOB
 
 H = lambda who="reviewer", practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)
 LINKS = f"/v1/tenants/{TA}/jobs/{A_JOB}/links"
@@ -32,7 +39,7 @@ def test_creating_a_link_shows_the_token_once_and_never_again(api, env):
     token = link["url_path"].split("/u/")[1]
     assert re.fullmatch(r"[A-Za-z0-9_-]{43}", token) and link["access_code"] is None and link["max_files"] == 20 and link["status"] == "active"
     listed = api.get(LINKS, headers=H()).json()["items"]
-    assert [l["id"] for l in listed] == [link["id"]] and token not in str(listed) and "url_path" not in listed[0]
+    assert [link["id"] for link in listed] == [link["id"]] and token not in str(listed) and "url_path" not in listed[0]
     c = env.admin()
     try:
         with c.cursor() as cur:

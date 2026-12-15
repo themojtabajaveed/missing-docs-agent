@@ -1,12 +1,17 @@
 """Database-level guarantees checked against the real runtime roles. Part of: make test-isolation
 (structure of the roles and policies, deployment separation, actor recording, audit content, revocation and MFA enforced by the database itself)."""
-import datetime as dt, uuid
-import psycopg2, pytest
+import datetime as dt
+import uuid
+
 import mda_support as M
-from mdb import seed, session as S
-from mdb.store import LocalObjectStore
+import psycopg2
+import pytest
+from test_isolation import A_CLIENT, A_JOB, B_CLIENT, NOW, TA, TB, A, B, db, snapshot
+
 from intake.worker import INTAKE_WORKER
-from test_isolation import db, snapshot, TA, TB, A, B, A_CLIENT, B_CLIENT, A_JOB, NOW
+from mdb import seed
+from mdb import session as S
+from mdb.store import LocalObjectStore
 
 ALL_ROLES = ("mda_owner", "mda_authenticator", "mda_authenticated", "mda_anon", "mda_service", "mda_policy", "mda_audit", "mda_queue", "mda_link", "mda_linkdef")
 RUNTIME = ("mda_authenticator", "mda_authenticated", "mda_anon", "mda_service")
@@ -23,11 +28,11 @@ def q(env, sql, *p):
 def test_no_role_is_privileged(env):
     rows = q(env, "SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls, rolcanlogin, rolinherit FROM pg_roles WHERE rolname = ANY(%s) ORDER BY 1", list(ALL_ROLES))
     assert [r[0] for r in rows] == sorted(ALL_ROLES)
-    for name, sup, crole, cdb, repl, bypass, login, inherit in rows:
+    for name, sup, crole, cdb, repl, bypass, _login, _inherit in rows:
         assert not (sup or crole or cdb or repl or bypass), f"{name} has a privileged attribute"
     login = {r[0] for r in rows if r[6]}
     assert login == {"mda_authenticator", "mda_service"}, f"only the API login and the service login may log in, got {login}"
-    assert dict((r[0], r[7]) for r in rows)["mda_authenticator"] is False, "the API login must be NOINHERIT"
+    assert {r[0]: r[7] for r in rows}["mda_authenticator"] is False, "the API login must be NOINHERIT"
 
 
 def test_the_api_login_has_no_privileges_of_its_own(env):
@@ -136,7 +141,7 @@ def test_composite_foreign_keys_reject_cross_tenant_references_on_every_child_ta
     obj = ("INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256) VALUES (%s, %s, %s, %s, 'e.txt', 'text/plain', 1, %s)")
     upl = ("INSERT INTO mda.uploads (id, tenant_id, job_id, filename, declared_content_type, size_bytes, sha256, quarantine_key) VALUES (%s, %s, %s, 'e.txt', 'text/plain', 1, %s, %s)")
     uid, uid2, b_job = uuid.uuid4(), uuid.uuid4(), str(seed.job_id(B, "FB01", 1))
-    svc = dict(as_service=True)                                       # since M3a only the intake worker (service) creates storage_objects
+    svc = {"as_service": True}                                       # since M3a only the intake worker (service) creates storage_objects
     for label, statement, own, cross, who, kw in (("jobs -> clients", job, (str(TA), str(A_CLIENT)), (str(TA), str(B_CLIENT)), admin, {}),
                                                   ("storage_objects -> jobs", obj, (str(oid), str(TA), str(A_JOB), f"{TA}/{oid}", "0" * 64), (str(oid2), str(TA), b_job, f"{TA}/{oid2}", "0" * 64), S.SYSTEM_PRINCIPAL, svc),
                                                   ("uploads -> jobs", upl, (str(uid), str(TA), str(A_JOB), "0" * 64, f"{TA}/{uid}"), (str(uid2), str(TA), b_job, "0" * 64, f"{TA}/{uid2}"), admin, {})):
@@ -255,7 +260,7 @@ def test_every_api_write_records_the_authenticated_actor_in_the_row_and_the_audi
     assert env.drain() == ["clean"]
     oid = api.get(f"/v1/tenants/{TA}/uploads/{uid}", headers=h).json()["released_object_id"]
     assert api.get(f"/v1/tenants/{TA}/objects/{oid}", headers=h).status_code == 200
-    mid = [m for m in api.get(f"/v1/tenants/{TA}/members", headers=M.bearer(adm)).json()["items"] if m["display_name"].startswith("Readonly")][0]["membership_id"]
+    mid = next(m for m in api.get(f"/v1/tenants/{TA}/members", headers=M.bearer(adm)).json()["items"] if m["display_name"].startswith("Readonly"))["membership_id"]
     assert api.post(f"/v1/tenants/{TA}/members/{mid}/revoke", headers=M.bearer(adm)).status_code == 200
     for table, rid in (("clients", cid), ("jobs", jid), ("uploads", uid)):
         cb, ub = q(env, f"SELECT created_by, updated_by FROM mda.{table} WHERE id = %s", rid)[0]
@@ -270,7 +275,7 @@ def test_every_api_write_records_the_authenticated_actor_in_the_row_and_the_audi
     for needed in (("clients.insert", str(rev)), ("clients.update", str(rev)), ("jobs.insert", str(rev)), ("jobs.update", str(rev)), ("uploads.insert", str(rev)), ("object.download", str(rev)), ("memberships.update", str(adm))):
         assert needed in actions, f"missing audit event {needed}"
     assert all(str(e[3]) == str(TA) for e in events), "every event carries the tenant"
-    upd = [e for e in events if e[0] == "clients.update"][0][4]
+    upd = next(e for e in events if e[0] == "clients.update")[4]
     assert upd == {"changed_columns": ["name"]}, "updates record which columns changed, never their values"
     assert "Audited" not in str([e[4] for e in events]), "audit detail must not copy client data"
 
@@ -296,10 +301,10 @@ def test_audit_events_are_server_originated_and_no_staff_role_can_write_one_of_i
     assert res[0] == "rows" and q(env, "SELECT action, source FROM mda.audit_events WHERE id = %s", res[1][0][0]) == [("object.download", "api")]
     # ... and the wrappers refuse what does not hold: no actor, no standing, another tenant's object, a silly count
     sysp_object_b = seed.object_id(B)
-    for stmt, params, kw in (("SELECT mda.audit_export(1)", (), dict(actor=None, tenant=TA)), ("SELECT mda.audit_export(1)", (), dict(actor=ro, tenant=TB)),
-                             ("SELECT mda.audit_export(1)", (), dict(actor=ro, tenant=None)),
-                             ("SELECT mda.audit_download(%s)", (str(sysp_object_b),), dict(actor=ro, tenant=TA)), ("SELECT mda.audit_download(%s)", (str(uuid.uuid4()),), dict(actor=ro, tenant=TA)),
-                             ("SELECT mda.audit_download(%s)", (str(seed.object_id(A)),), dict(actor=seed.user_id(A, "revoked"), tenant=TA))):
+    for stmt, params, kw in (("SELECT mda.audit_export(1)", (), {"actor": None, "tenant": TA}), ("SELECT mda.audit_export(1)", (), {"actor": ro, "tenant": TB}),
+                             ("SELECT mda.audit_export(1)", (), {"actor": ro, "tenant": None}),
+                             ("SELECT mda.audit_download(%s)", (str(sysp_object_b),), {"actor": ro, "tenant": TA}), ("SELECT mda.audit_download(%s)", (str(uuid.uuid4()),), {"actor": ro, "tenant": TA}),
+                             ("SELECT mda.audit_download(%s)", (str(seed.object_id(A)),), {"actor": seed.user_id(A, "revoked"), "tenant": TA})):
         assert db(env, stmt, params, **kw) == ("error", "42501"), (stmt, kw)
     for bad in (-1, 10_000_001):
         assert db(env, "SELECT mda.audit_export(%s)", (bad,), actor=ro, tenant=TA) == ("error", "22023")
@@ -388,7 +393,7 @@ def test_verify_audit_cli_exit_codes_and_head_output(env, monkeypatch, capsys):
     _tamper(env, f"UPDATE mda.audit_events SET detail = '{{\"edited\": 1}}'::jsonb WHERE chain = '{TA}' AND chain_seq = 2")
     assert AU.main(["verify"]) == 1
     out = capsys.readouterr().out
-    assert f"BAD  chain={TA}" in out.replace("BAD ", "BAD ") or f"BAD" in out
+    assert f"BAD  chain={TA}" in out.replace("BAD ", "BAD ") or "BAD" in out
     assert "first_bad_seq=2" in out and "OK   chain=" in out, out                  # the other chains still report OK
     monkeypatch.delenv("MDA_SERVICE_PASSWORD")
     assert AU.main(["verify"]) == 2 and "MDA_SERVICE_PASSWORD" in capsys.readouterr().err

@@ -1,7 +1,11 @@
 """CSV export with spreadsheet formula-injection neutralisation, and safe filename/content-type handling for stored files."""
-import csv, io, re, unicodedata
+import csv
+import io
+import re
+import unicodedata
 from urllib.parse import quote
-from intake.csvsafe import safe_cell          # noqa: F401  (re-exported: the export and CSV intake share one neutraliser)
+
+from intake.csvsafe import safe_cell  # re-exported: the export and CSV intake share one neutraliser
 
 MAX_EXPORT_ROWS = 50_000          # an export larger than this is refused (413), never silently truncated
 

@@ -14,8 +14,25 @@ The checklist on every screen is then the real engine's answer (src/requirements
 checks each recorded checklist against the engine's own result for the fixture (scripts/sample_cases.py Case.expected) and stops on any
 difference. The recording is scanned for tokens and keys before it is written. Nothing here is real: every client, document and reason is
 the fixtures' synthetic data."""
-import datetime as dt, hashlib, json, pathlib, re, shutil, sys, tempfile, uuid
+import datetime as dt
+import hashlib
+import json
+import pathlib
+import re
+import shutil
+import sys
+import tempfile
+import uuid
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+# The API answers only under an approved model config. This build approves one inside its own throwaway database, which it deletes when done.
+# That approval is a demo replay approval and nothing more: the same statement goes into the snapshot's metadata.
+DEMO_REPLAY_RUN = "dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T033204Z"
+# At most 200 characters: the database's own limit on approved_by (db/migrations/0007_extraction.up.sql).
+DEMO_REPLAY_APPROVAL = ("DEMO REPLAY APPROVAL, NOT A PRODUCT APPROVAL: for the v4.3 draft config (run 20261210T033204Z), given only in the "
+                        "throwaway database of the demo script that built it.")
+DEMO_REPLAY_NOTE = ("No model is called in this build: every reading is written from its fixture. The approval exists only so the API answers, "
+                    "and v4.3 has not passed the product's own approval gate.")
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 OUT = ROOT / "src" / "public" / "demo_snapshot"
 NS = uuid.UUID("6f1c3a52-5d0e-4c3e-9a7e-2b8d6c0f4e11")                       # deterministic ids: the same case gets the same ids on every build
@@ -65,7 +82,7 @@ def offered(row: dict, req: dict) -> list[dict]:
 
 def period_name(start: dt.date, end: dt.date) -> str:
     m = lambda d: d.strftime("%b")
-    return f"VAT {m(start)}–{m(end)} {end.year}" if start.year == end.year else f"VAT {m(start)} {start.year}–{m(end)} {end.year}"
+    return f"VAT {m(start)}\u2013{m(end)} {end.year}" if start.year == end.year else f"VAT {m(start)} {start.year}\u2013{m(end)} {end.year}"
 
 
 class Builder:
@@ -97,7 +114,7 @@ class Builder:
         docs = {d.id: str(uuid.uuid4()) for d in case.docs}
         self.documents(case, jid, docs)
         refused = []
-        steps = sorted([("link", l.seq, l) for l in case.links] + [("decision", d.seq, d) for d in case.decisions], key=lambda x: x[1])
+        steps = sorted([("link", link.seq, link) for link in case.links] + [("decision", d.seq, d) for d in case.decisions], key=lambda x: x[1])
         for kind, _, x in steps:
             if kind == "link":
                 self.call("POST", f"/jobs/{jid}/requirements/links", {"item_key": x.item, "upload_id": docs[x.document], "action": x.action, "reason": x.reason,
@@ -161,7 +178,7 @@ class Builder:
             with a.cursor() as cur:
                 cur.execute("SET session_replication_role = replica")          # this transaction only: the intake triggers would refuse a stated outcome
                 cur.execute("SELECT id FROM mda.model_configs ORDER BY created_at LIMIT 1"); cfg = cur.fetchone()[0]
-                now, who, T, cfg = dt.datetime.now(dt.timezone.utc), str(self.reviewer), str(self.T), str(cfg)
+                now, who, T, cfg = dt.datetime.now(dt.UTC), str(self.reviewer), str(self.T), str(cfg)
                 for d in case.docs:
                     uid = ids[d.id]; sha = hashlib.sha256(f"{case.id}/{jid}/{d.id}".encode()).hexdigest()
                     obj = str(uuid.uuid4()) if d.upload_state == "clean" else None
@@ -240,34 +257,51 @@ def branches(b: "Builder", case, base: dict, responses: dict, T) -> dict:
     return {"job_id": J, "docs": base["docs"], "nodes": nodes}
 
 
+def explanation_key(item: dict):
+    """An item's explanation, compared exactly except for the order of its per-document sentences. Those follow the order of the item's
+    candidates, which the API lists by document id: random in this throwaway build, fixture order in the engine's own answer. Each such
+    sentence is rebuilt from the candidate's file name and problems with the engine's own wording, and must be in the text word for word."""
+    from requirements.engine import PROBLEM_TEXT
+    text = item.get("explanation") or ""
+    sentences = [f"{c['filename']}: " + "; ".join(PROBLEM_TEXT.get(p, p.replace("_", " ")) for p in c["problems"]) + "." for c in item.get("candidates") or []]
+    for x in sentences:
+        if x not in text: return (" ".join(text.split()), "a document's sentence is not in the text", x)
+        text = text.replace(x, "", 1)
+    return (" ".join(text.split()), sorted(sentences))
+
+
 def check(case, got: dict) -> list[str]:
-    """The recorded checklist must be the engine's own answer for the fixture: same items, states, reasons and candidates' problems."""
+    """The recorded checklist must be the engine's own answer for the fixture: same items, states, reasons, candidates' problems and explanation."""
     exp = case.expected()
-    key = lambda r: {i["key"]: (i["state"], sorted(i.get("reasons") or []), sorted(p for c in i.get("candidates") or [] for p in c.get("problems") or [])) for i in r["items"]}
+    key = lambda r: {i["key"]: (i["state"], sorted(i.get("reasons") or []), sorted(p for c in i.get("candidates") or [] for p in c.get("problems") or []),
+                                explanation_key(i)) for i in r["items"]}
     e, g = key(exp), key(got)
     return [f"{case.id} {k}: expected {e.get(k)}, recorded {g.get(k)}" for k in sorted(set(e) | set(g)) if e.get(k) != g.get(k)]
 
 
 def main() -> int:
-    import demo, sample_cases as SC
+    import demo
     import mda_support as M
-    from mdb import seed, session as S
-    from requirements import store
+    import sample_cases as SC
+    from build_demo_snapshot import SECRET, VISITOR_ID, record
+
     from extraction import ops as xops
-    from build_demo_snapshot import record, SECRET, VISITOR_ID
+    from mdb import seed
+    from mdb import session as S
+    from requirements import store
     work = pathlib.Path(tempfile.mkdtemp(prefix="mda-sample-"))
     c = env = None
     try:
         off = demo.no_netns()
         if off: work, _ = demo.resolve_workdir(work)
-        c, note = demo.demo_cluster(off)
+        c, _note = demo.demo_cluster(off)
         env = M.build_database(c, "sample", work / "store", seed_jobs=False)
         svc = env.conn("mda_service")
         try:
             with S.transaction(svc, "mda_service", S.Identity(S.SYSTEM_PRINCIPAL), switch_role=False) as cur: store.publish_builtins(cur)
-            xops.approve_config(svc, provider="gemini", model="gemini-3.5-flash-lite", key_env="GEMINI_API_KEY", supports_pdf=True, supports_images=True,
-                                report_path=ROOT / "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z/report.json",
-                                approved_by="local demo, re-applying the reviewer's approval of the named run")
+            cfg = xops.approve_config(svc, provider="gemini", model="gemini-3.5-flash-lite", key_env="GEMINI_API_KEY", supports_pdf=True,
+                                      supports_images=True, report_path=ROOT / "evals" / "m4" / "runs" / DEMO_REPLAY_RUN / "report.json",
+                                      approved_by=DEMO_REPLAY_APPROVAL)
         finally: svc.close()
         T = seed.tenant_id("alder")
         b = Builder(env, T, seed.user_id("alder", "admin"), seed.user_id("alder", "reviewer"))
@@ -295,9 +329,11 @@ def main() -> int:
     cases_index = [{"id": x.id, "job_id": seeded[x.id]["job"], "client": x.client, "group": x.group, "scenario": x.row["scenario"],
                     "expected_behavior": x.row["expected_behavior"], "source": x.source, "known_limit": x.known_limit,
                     "refused_by_api": seeded[x.id]["refused"], "contact_email": contact(x.client), "tree": trees[x.id]} for x in cases]
-    index = {"format": 2, "kind": "sample_cases", "built_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(cases),
+    index = {"format": 2, "kind": "sample_cases", "built_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "tenant_id": str(T), "jobs": len(cases),
              "note": "Synthetic sample cases, each built from one fixture named in docs/sample_demo/docsdue-fixture-test-manifest.csv and recorded from the real "
                      "API. Read-only; nothing here is real.",
+             "approval": {"statement": DEMO_REPLAY_APPROVAL, "eval_run_id": cfg["eval_run_id"], "eval_report_sha256": cfg["eval_report_sha256"],
+                          "prompt_version": cfg["prompt_version"], "note": DEMO_REPLAY_NOTE},
              "cases": cases_index, "not_built": summary["not_built"], "me": me, "responses": responses}
     text = json.dumps(index, indent=None, sort_keys=True, separators=(",", ":"))
     hit = SECRET.search(text)

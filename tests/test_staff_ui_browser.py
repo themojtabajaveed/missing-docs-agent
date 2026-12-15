@@ -6,16 +6,26 @@ every control is reachable by keyboard with a visible focus ring; states are wri
 and export it; a hostile file name is shown as text and the CSP blocks inline script; the sign-in token leaves the address bar; there is no send
 control anywhere. Screenshots and axe results go to MDA_BROWSER_OUT when set (make test-ui points it at artifacts/milestones/M6/browser/).
 Not covered here (a human acceptance step): a manual screen-reader spot check."""
-import json, os, pathlib, re, socket, threading, time
-import pytest, uvicorn
+import json
+import os
+import pathlib
+import re
+import socket
+import threading
+import time
+
 import intake_fixtures as X
 import mda_support as M
+import pytest
+import uvicorn
 from fake_provider import FakeProvider
-from mdb import seed
 from test_checklist_db import publish
-from test_extraction_worker import approve as approve_config, policy
+from test_extraction_worker import approve as approve_config
+from test_extraction_worker import policy
 from test_isolation import TA, A
-from test_upload_page_browser import axe_source, WIDTHS
+from test_upload_page_browser import WIDTHS, axe_source
+
+from mdb import seed
 
 OUT = pathlib.Path(os.environ["MDA_BROWSER_OUT"]) if os.environ.get("MDA_BROWSER_OUT") else None
 AXE = []
@@ -126,7 +136,7 @@ def test_a_reviewer_goes_from_evidence_to_an_approved_export(ui, browser, tmp_pa
         assert text.startswith("To: accounts@fenwick-bakery.example.test") and "NOT SENT" in text
         page.wait_for_selector("text=exported for manual sending (not sent by the system)")
         labels = page.eval_on_selector_all("button, a, input[type=submit]", "els => els.map(e => (e.innerText || e.value || '').trim())")
-        assert not [l for l in labels if re.match(r"(?i)^send\b", l)], ("there is no send control", labels)
+        assert not [lab for lab in labels if re.match(r"(?i)^send\b", lab)], ("there is no send control", labels)
     finally: ctx.close()
 
 
@@ -146,7 +156,7 @@ def test_an_approval_goes_stale_on_screen_when_a_document_arrives(env, ui, brows
 
 
 def test_every_control_is_reachable_by_keyboard_with_a_visible_focus_ring(ui, browser):
-    base, jid = ui
+    base, _jid = ui
     ctx = browser.new_context(viewport=WIDTHS["phone"])
     try:
         page = ctx.new_page()
@@ -181,7 +191,7 @@ def test_document_text_is_text_and_the_csp_stops_injected_script(ui, browser):
 
 
 def test_the_sign_in_token_leaves_the_address_bar_and_a_bad_token_is_signed_out(ui, browser):
-    base, jid = ui
+    base, _jid = ui
     ctx = browser.new_context(viewport=WIDTHS["phone"])
     try:
         page = ctx.new_page()

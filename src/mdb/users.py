@@ -8,8 +8,12 @@ practice admin can already revoke a MEMBERSHIP (API, one tenant); this is the ac
   revoke-sessions  raises the watermark to now: every token issued before this instant is refused by the database on its next request
 
 The audit trail records the actor as the system principal, not the human operator (residual risk R29)."""
-import argparse, sys, uuid
+import argparse
+import sys
+import uuid
+
 import psycopg2
+
 from .conn import ConfigError, service_connection_from_env
 from .session import SYSTEM_PRINCIPAL, Identity, transaction
 
@@ -25,7 +29,7 @@ class UserActionError(Exception): pass
 
 def parse_user_id(raw: str) -> uuid.UUID:
     try: u = uuid.UUID(raw)
-    except (ValueError, AttributeError, TypeError): raise UserActionError("--user must be a UUID")
+    except (ValueError, AttributeError, TypeError) as exc: raise UserActionError("--user must be a UUID") from exc
     if str(u) != raw: raise UserActionError("--user must be the lower-case hyphenated UUID form")
     if u == SYSTEM_PRINCIPAL: raise UserActionError("the system principal cannot be changed with this tool")
     return u

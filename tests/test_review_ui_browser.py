@@ -7,18 +7,23 @@ checklist version and item; Open in Gmail stays disabled until this exact messag
 after an edit; the proof chain shows the full fingerprint and says that opening is not sending; a read-only member is offered no decision; a
 hostile file name is text and the CSP blocks inline script; no request leaves this machine (fonts included); axe-core finds no serious or critical
 violation. Screenshots and axe results go to MDA_BROWSER_OUT (make test-review-ui points it at artifacts/milestones/M9/browser/)."""
-import csv, io, pathlib, re
-import pytest
+import csv
+import io
+import pathlib
+import re
+
 import intake_fixtures as X
 import mda_support as M
+import pytest
 from fake_provider import FakeProvider
-from mdb import seed
-import product
-from test_staff_ui_browser import ui, browser, axe, no_sideways, H, CID, HOSTILE          # noqa: F401 (fixtures)
-from test_handoff_ui_browser import guarded
 from test_handoff_links import decode_gmail
-from test_upload_page_browser import WIDTHS
+from test_handoff_ui_browser import guarded
 from test_isolation import TA, A
+from test_staff_ui_browser import CID, HOSTILE, H, axe, browser, no_sideways, ui  # fixtures
+from test_upload_page_browser import WIDTHS
+
+import product
+from mdb import seed
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PROOF = "Opening Gmail is not proof of sending. Reported sent is an explicit user report, not a delivery receipt."
@@ -106,7 +111,7 @@ def test_the_queue_is_the_default_home_and_works_from_the_keyboard(rich, browser
 
 def test_the_only_bulk_action_is_an_export_and_nothing_can_be_sent_from_the_queue(rich, browser, tmp_path):
     base, jid, j2, api = rich
-    ctx, net = guarded(browser, "desktop")
+    ctx, _net = guarded(browser, "desktop")
     try:
         page = ctx.new_page()
         open_queue(page, base)
@@ -120,7 +125,7 @@ def test_the_only_bulk_action_is_an_export_and_nothing_can_be_sent_from_the_queu
         assert {r["client"] for r in got} == {r["client"] for r in queue_rows(api) if r["id"] in (jid, j2)} | {"'" + FORMULA}, "a formula is written as text"
         assert all(not re.match(r"[=+\-@]", v) for r in got for v in r.values()), "no cell can start a spreadsheet formula"
         labels = page.eval_on_selector_all("button, a", "els => els.map(e => (e.innerText || '').trim())")
-        assert not [l for l in labels if re.match(r"(?i)^(send|approve)\b", l)], ("the queue has no send or approve control", labels)
+        assert not [lab for lab in labels if re.match(r"(?i)^(send|approve)\b", lab)], ("the queue has no send or approve control", labels)
         assert page.locator("[data-gmail='preview']").is_disabled(), "no approved message yet: Gmail is locked in the preview"
     finally: ctx.close()
 
@@ -128,7 +133,7 @@ def test_the_only_bulk_action_is_an_export_and_nothing_can_be_sent_from_the_queu
 # ============================================================================================ clients
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_clients_render_in_the_review_shell_not_the_old_staff_page(rich, browser, width):
-    base, jid, j2, api = rich
+    base, _jid, j2, api = rich
     ctx, net = guarded(browser, width, bypass=True)
     try:
         page = ctx.new_page(); open_queue(page, base)
@@ -175,10 +180,36 @@ def test_age_is_shown_as_days_in_the_current_state(env, rich, browser):
     finally: ctx.close()
 
 
+def test_the_queue_card_names_the_file_whose_date_it_shows(env, rich, browser):
+    """The card beside the queue shows the exception document's date; its "Source" must be that document, not the first file the item's
+    explanation happens to mention (here the accepted invoice, which the explanation lists first)."""
+    base, _jid, j2, api = rich
+    lines = ["ACME SUPPLIES LTD", "Invoice date: 14 February 2026", "Billed to: Marlow Plumbing Services", "Total due: £40.00"]
+    assert api.post(f"/v1/tenants/{TA}/jobs/{j2}/uploads", params={"filename": "invoice-feb-2026.pdf"}, headers=H(), content=X.text_pdf([lines])).status_code == 202
+    with FakeProvider() as fake:
+        env.drain(); env.drain_extraction(fake.url)
+    c = api.get(f"/v1/tenants/{TA}/jobs/{j2}/requirements", headers=H()).json()
+    feb = next(u["id"] for u in api.get(f"/v1/tenants/{TA}/jobs/{j2}/uploads", headers=H()).json()["items"] if u["filename"] == "invoice-feb-2026.pdf")
+    r = api.post(f"/v1/tenants/{TA}/jobs/{j2}/requirements/links", headers=H(),
+                 json={"item_key": "purchase_invoices", "upload_id": feb, "action": "accept", "reason": "checked the invoice", "checklist_version": c["checklist_version"]})
+    assert r.status_code == 200, r.text
+    row = next(x for x in queue_rows(api) if x["id"] == j2)
+    assert row["exception"]["code"] == "wrong_period" and row["exception"]["explanation"].startswith("Accepted so far: invoice-feb-2026.pdf."), row["exception"]
+    assert row["exception"]["filename"] == "invoice-dec-2025.pdf", "the queue names the exception document's own file"
+    ctx, _ = guarded(browser, "desktop")
+    try:
+        page = ctx.new_page(); open_queue(page, base)
+        page.locator(f"ol#rows li[data-job='{j2}'] .rowbtn").click()
+        page.wait_for_selector("#pv-box .compare")
+        assert page.locator("#pv-box .compare .v.r").nth(1).inner_text() == "14 December 2025", "the date shown is the December invoice's"
+        assert page.locator("#pv-box p.small.muted").inner_text().startswith("Source: invoice-dec-2025.pdf"), page.locator("#pv-box").inner_text()
+    finally: ctx.close()
+
+
 # ============================================================================================ evidence review
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_a_wrong_period_finding_is_confirmed_with_a_required_reason(rich, browser, width):
-    base, jid, j2, api = rich
+    base, _jid, j2, api = rich
     row = next(r for r in queue_rows(api) if r["id"] == j2)
     assert row["exception"]["code"] == "wrong_period"
     ctx, net = guarded(browser, width, bypass=True)
@@ -216,7 +247,7 @@ def test_a_wrong_period_finding_is_confirmed_with_a_required_reason(rich, browse
 
 
 def test_rejecting_an_out_of_period_finding_only_offers_a_correction(rich, browser):
-    base, jid, j2, api = rich
+    base, _jid, j2, _api = rich
     ctx, _ = guarded(browser, "desktop")
     try:
         page = ctx.new_page(); open_queue(page, base)
@@ -229,7 +260,7 @@ def test_rejecting_an_out_of_period_finding_only_offers_a_correction(rich, brows
 
 
 def test_a_document_waiting_for_a_person_is_accepted_with_a_reason(rich, browser):
-    base, jid, j2, api = rich
+    base, jid, _j2, api = rich
     ctx, _ = guarded(browser, "desktop")
     try:
         page = ctx.new_page(); open_queue(page, base)
@@ -251,7 +282,7 @@ def test_a_document_waiting_for_a_person_is_accepted_with_a_reason(rich, browser
 # ============================================================================================ chase draft
 @pytest.mark.parametrize("width", list(WIDTHS))
 def test_gmail_unlocks_only_for_the_exact_approved_message_and_locks_again_after_an_edit(rich, browser, width):
-    base, jid, j2, api = rich
+    base, jid, _j2, api = rich
     ctx, net = guarded(browser, width, bypass=True)
     try:
         page = ctx.new_page(); open_queue(page, base)
@@ -289,7 +320,7 @@ def test_gmail_unlocks_only_for_the_exact_approved_message_and_locks_again_after
 
 
 def test_a_read_only_member_is_offered_no_decision(rich, browser):
-    base, jid, j2, api = rich
+    base, jid, j2, _api = rich
     ctx, _ = guarded(browser, "desktop")
     try:
         page = ctx.new_page(); open_queue(page, base, "readonly")
@@ -303,7 +334,7 @@ def test_a_read_only_member_is_offered_no_decision(rich, browser):
 
 # ============================================================================================ safety
 def test_document_text_is_text_the_csp_holds_and_nothing_leaves_the_machine(env, rich, browser):
-    base, jid, j2, api = rich
+    base, jid, _j2, _api = rich
     r = env.client().get("/review")
     assert r.headers["content-security-policy"] == ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; "
                                                      "form-action 'none'; frame-ancestors 'none'; base-uri 'none'")

@@ -1,20 +1,25 @@
 """The checklist's tables against the real runtime roles (migration 0008): who can read and write what, across practices; immutability of
 templates, history and snapshots; the guards that tie a link to its job and a job to a template it may use. Part of: make test-checklist."""
-import json, uuid
-import psycopg2
-import pytest
+import json
+import uuid
+
 import intake_fixtures as X
 import mda_support as M
-from mdb import seed, session as S
-from requirements import store, template as T
-from test_isolation import db, is_denied, NOW, TA, TB, A, B
+import psycopg2
+import pytest
 from test_extraction_db import superuser
-from test_extraction_worker import send, A_JOB
+from test_extraction_worker import A_JOB, send
+from test_isolation import NOW, TA, TB, A, B, db, is_denied
+
+from mdb import seed
+from mdb import session as S
+from requirements import store
+from requirements import template as T
 
 REV, ADM, RO = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), seed.user_id(A, "readonly")
 B_ADM, B_REV = seed.user_id(B, "admin"), seed.user_id(B, "reviewer")
 B_JOB = seed.job_id(B, seed.CLIENTS[0][1], 1)
-OP = dict(actor=S.SYSTEM_PRINCIPAL, as_service=True)
+OP = {"actor": S.SYSTEM_PRINCIPAL, "as_service": True}
 SHA = "a" * 64
 
 
@@ -169,7 +174,7 @@ def test_a_tampered_template_row_is_refused_by_the_engine(pub):
 
 def test_the_template_guard_holds_even_where_row_level_security_does_not_apply(pub):
     t = T.builtins()["vat_quarterly"]
-    kind, r = db(pub, ("INSERT INTO mda.requirement_templates (tenant_id, key, version, title, period_kind, supported_for_pilot, practitioner_reviewed, content, content_sha256) "
+    _kind, r = db(pub, ("INSERT INTO mda.requirement_templates (tenant_id, key, version, title, period_kind, supported_for_pilot, practitioner_reviewed, content, content_sha256) "
                        "VALUES (%s, 'vat_quarterly', 1, %s, 'vat_quarter', true, false, %s::jsonb, %s) RETURNING id"), (str(TA), t.content["title"], json.dumps(t.content), SHA), actor=ADM, tenant=TA)
     ours = r[0][0]
     superuser(pub, "INSERT INTO mda.job_checklists (tenant_id, job_id, template_id) VALUES (%s, %s, %s)", (str(TB), str(B_JOB), str(ours)), match="not available to this practice")

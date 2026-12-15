@@ -1,13 +1,14 @@
-"""Prompt v3 and how a document is framed for a model. The document is DATA between fixed markers; marker look-alikes inside it are defused,
+"""Prompt v4.3 and how a document is framed for a model. The document is DATA between fixed markers; marker look-alikes inside it are defused,
 so a document cannot close its own frame and speak as the system. The model reports what it sees, verbatim; it interprets nothing."""
-import hashlib, re
+import hashlib
+import re
 
-PROMPT_VERSION = "v3"
-SCHEMA_VERSION = 3
+PROMPT_VERSION = "v4.3"
+SCHEMA_VERSION = 4
 DOC_TYPES = ["bank_statement", "sales_invoice", "purchase_invoice", "purchase_receipt", "credit_note", "p60", "p45", "dividend_voucher",
              "interest_certificate", "cis_statement", "loan_agreement", "loan_statement", "payroll_summary", "stock_valuation", "income_summary",
              "prior_accounts", "other"]
-FIELDS = ("document_date", "total", "counterparty", "addressed_to", "period_start", "period_end")
+FIELDS = ("document_date", "total", "counterparty", "issuer", "addressed_to", "period_start", "period_end")
 BEGIN, END = "<<<BEGIN UNTRUSTED DOCUMENT>>>", "<<<END UNTRUSTED DOCUMENT>>>"
 
 SYSTEM = f"""You read ONE document supplied by a UK small-business client and report what it shows, for an accountant to check.
@@ -21,7 +22,12 @@ Return ONLY one JSON object, with exactly these keys and no others:
         "quote": a short passage copied verbatim from that page that contains the text}}
       document_date = the date of the document (invoice date, receipt date, statement date)
       total = the total amount payable or received, including the currency symbol or code exactly as written
-      counterparty = the other business named (supplier, customer, bank)
+      counterparty = the other business named (supplier, customer, bank). On a purchase invoice or a receipt the supplier is BOTH the issuer
+          and the counterparty, so give the supplier's name in both fields and never leave counterparty null because that name is already
+          under issuer; on a sales invoice the counterparty is the customer it is billed to, never the issuer
+      issuer = the business that issued the document (the seller on an invoice or a receipt, the bank on a statement). It is often on a
+          "Supplier", "From" or letterhead line. It is NOT the person or company the document is addressed or billed to; never copy the
+          "Billed to" or "Customer" name here. It may be the same business as counterparty. If the document does not show who issued it, use null
       addressed_to = the person or company the document is addressed or billed to
       period_start, period_end = the period a statement covers, when it states one
   "vat_number_present": true, false, or null when you cannot tell

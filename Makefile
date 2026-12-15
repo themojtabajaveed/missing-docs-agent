@@ -10,7 +10,7 @@ EVIDENCE := artifacts/milestones/M0
 SETUP_LOG := $(EVIDENCE)/setup_transcript.txt
 
 # M2 needs PostgreSQL 16 SERVER binaries (initdb, pg_ctl) for its throwaway test cluster; it fails loudly if they are missing.
-.PHONY: test-public test-public-db test-public-ui demo-snapshot sample-demo product-shots demo-public evidence-m10 negative-check-m10 verify-m10 test-review test-review-ui demo-dense evidence-m9 negative-check-m9 verify-m9 test-handoff test-handoff-ui evidence-m8 negative-check-m8 verify-m8 test-dispatch test-send-races evidence-m7 negative-check-m7 verify-m7 test-approval test-ui demo evidence-m6 negative-check-m6 verify-m6 test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
+.PHONY: firm-demo firm-demo-pack test-firm-demo sample-demonstration test-sample-demonstration firm-sample-demo test-sample-run test-public test-public-db test-public-ui demo-snapshot sample-demo product-shots demo-public evidence-m10 negative-check-m10 verify-m10 test-review test-review-ui demo-dense evidence-m9 negative-check-m9 verify-m9 test-handoff test-handoff-ui evidence-m8 negative-check-m8 verify-m8 test-dispatch test-send-races evidence-m7 negative-check-m7 verify-m7 test-approval test-ui demo evidence-m6 negative-check-m6 verify-m6 test-checklist test-checklist-properties eval-checklist-dev eval-checklist-heldout evidence-m5 negative-check-m5 verify-m5 test-extraction test-provider-faults evidence-m4 negative-check-m4 verify-m4 test-links test-preview test-link-faults test-upload-page evidence-m3b negative-check-m3b verify-m3b verify-m3 test-intake test-upload-faults test-scanner evidence-m3a negative-check-m3a verify-m3a setup-clamav migrate-test test-isolation test-api-persistence evidence-m2 negative-check-m2 verify-m2 setup test-baseline audit-m0 negative-check-m0 verify-m0 eval-regression-offline eval-metrics-test eval-live evidence-m1 floor-check-m1 guards-m1 negative-check-m1 verify-m1
 
 # Create the virtualenv and install the hashed lockfile (refuses unhashed or mismatched packages).
 # The full transcript, including `pip check` and the resulting package list, is saved as evidence. Re-running rewrites it.
@@ -348,7 +348,7 @@ verify-m9: test-review test-review-ui evidence-m9 negative-check-m9
 # Demo only: NOT deployed (render.yaml and docs/DEPLOY_DEMO.md are files only). The public site makes no model call and sends no email.
 M10_EVIDENCE := artifacts/milestones/M10
 
-# The site over HTTP without a database: routes, headers, banner, honest claims, the read-only dataset, the form, limits and every abuse case.
+# The site over HTTP without a database: routes, headers, the demo disclosure, honest claims, the read-only dataset, the form, limits and every abuse case.
 test-public:
 	mkdir -p $(M10_EVIDENCE)
 	$(M2_PYTEST) tests/test_public_site.py tests/test_product_name.py tests/test_public_legal.py tests/test_sample_demo.py tests/test_brand.py --junitxml=$(M10_EVIDENCE)/public_junit.xml 2>&1 | tee $(M10_EVIDENCE)/public.log
@@ -376,6 +376,37 @@ sample-demo:
 # Re-run after a change to the review screens or the dataset, and look at every picture before committing it.
 product-shots:
 	$(PY) scripts/capture_product_shots.py
+
+# The firm sample run's example (README, "Running a sample for a firm"): six made-up documents, their checklist definition and the report, in
+# artifacts/firm_sample_run/. A private, local tool: nothing is hosted or sent. Look at the report before committing it.
+firm-sample-demo:
+	$(PY) scripts/build_firm_sample_demo.py
+	PYTHONPATH=src $(PY) -m sample_run --checklist artifacts/firm_sample_run/checklist.yaml --documents artifacts/firm_sample_run/input --out artifacts/firm_sample_run/report.html --as-of 2026-10-22
+
+# The repeatable sample demonstration (docs/sample_demo/WALKTHROUGH.md): the firm sample pack through the product's own intake, extraction
+# chain (pointed at the fake provider on 127.0.0.1, not a model), verifier, checklist engine, review-queue rules and chase composer. Offline;
+# writes outputs/sample_demonstration/ (git-ignored), byte for byte the same as artifacts/sample_demonstration/expected/ on every run.
+sample-demonstration:
+	$(PY) scripts/run_sample_demonstration.py
+
+test-sample-demonstration:
+	$(M2_PYTEST) tests/test_sample_demonstration.py
+
+test-sample-run:
+	$(M2_PYTEST) tests/test_sample_run.py
+
+# The firm demonstration (docs/firm_demo/README.md): the made-up pack in artifacts/firm_demo/pack/, read by prompt v4.3, with the measured
+# limits printed before any result. `make firm-demo` replays the one recorded reading (no network, no key, no cost); `make firm-demo LIVE=1`
+# reads the pack again with Gemini (made-up data only; needs GEMINI_API_KEY). Output in outputs/firm_demo/ (git-ignored).
+firm-demo:
+	PYTHONPATH=src $(PY) -m sample_run.firm_demo $(if $(LIVE),--live,)
+
+# Rebuild the made-up pack (the same bytes every time). The recording is tied to these bytes: a changed pack refuses to replay.
+firm-demo-pack:
+	$(PY) scripts/build_firm_demo_pack.py
+
+test-firm-demo:
+	$(M2_PYTEST) tests/test_firm_demo.py
 
 # Run the public site locally (http://127.0.0.1:8080); the pilot form stays closed without a database and the operator's details.
 demo-public:

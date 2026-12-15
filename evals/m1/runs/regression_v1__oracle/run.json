@@ -1,15 +1,15 @@
 {
  "code": {
-  "commit": "5f739c3f8a9164717ad5b5d2d3bea309ca5559e8",
-  "dirty": false
+  "commit": "8b80b9e890b83daa31dff690031796f0ba3245cb",
+  "dirty": true
  },
- "created_utc": "2026-10-11T18:45:24+00:00",
+ "created_utc": "2026-12-09T18:20:42+00:00",
  "dataset": {
   "client": "Evalset Client (SYNTHETIC)",
-  "content_sha256": "caa3da41b0ee426c6c86785f837e819fe21f4ab952b9b37662e25b4a98e864d0",
-  "label_provenance": "legacy_by_construction: labels written by scripts/generate_evalset.py (seed 2026) in M0 and left unchanged. Not independently reviewed",
+  "content_sha256": "bd8c9cc84502592f43244ff0be49e12f5d134dc9e0a0aa4a56ec49492a36d559",
+  "label_provenance": "legacy_by_construction: labels written by scripts/generate_evalset.py (seed 2026) in M0; in v4.1 the sales invoices were rewritten to print their issuer and their issuer and addressed_to labels are PROPOSED, awaiting the owner (label_changes). Not independently reviewed",
   "manifest_path": "data/eval/manifests/regression_v1.json",
-  "manifest_version": 1,
+  "manifest_version": 2,
   "name": "regression_v1",
   "period": [
    "2025-04-06",

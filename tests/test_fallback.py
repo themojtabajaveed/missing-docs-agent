@@ -1,7 +1,12 @@
-import sys, pathlib, json, os
+import json
+import os
+import pathlib
+import sys
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src" / "extract"))
 import providers
 from providers import FallbackChain, Gemini, Provider, RegexBaseline, get_provider
+
 
 class Boom(Provider):
     name = "boom"; supports_images = True

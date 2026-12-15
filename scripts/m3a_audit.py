@@ -1,8 +1,21 @@
 """M3a evidence and verification (secure intake, part a): lifecycle transcript (real CLIs, a real API server process, a real clamd, real uploads over
 HTTP), mutation-based negative check, verify. Subcommands: lifecycle | negative-check | verify. Offline: a private PostgreSQL on a unix socket, clamd
 on a unix socket, the API on 127.0.0.1 only. Needs PostgreSQL 16 server binaries and ClamAV with signatures (scripts/setup_clamav.sh)."""
-import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
-import xml.etree.ElementTree as ET
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
@@ -30,6 +43,7 @@ def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
     from clamav_support import Clamd
+
     from mdb import seed
     from mdb.pgharness import Cluster
     out, failures, steps = [], [], [0]
@@ -84,11 +98,11 @@ def cmd_lifecycle(a):
                 if api.get("/healthz").status_code == 200: break
             except httpx.HTTPError: time.sleep(0.2)
         else: raise RuntimeError("the API server did not start")
-        out.append(f"\n# API server process started: uvicorn --factory api.app:app_from_env on 127.0.0.1 (separate process, real HTTP)")
+        out.append("\n# API server process started: uvicorn --factory api.app:app_from_env on 127.0.0.1 (separate process, real HTTP)")
         up = lambda job=J1: f"/v1/tenants/{T}/jobs/{job}/uploads"
         files = {"receipt.pdf": X.mini_pdf(pages=2), "photo.png": X.png(), "statement.csv": b'date,payee,amount\n2025-04-07,"=HYPERLINK(""http://x.test"")",-12.50\n2025-04-08,Bakery,3.20\n',
                  "invoice.pdf (EICAR test file)": X.EICAR, "receipts.zip": X.zip_bytes(), "locked.pdf": X.encrypted_pdf(),
-                 "form.pdf (JavaScript)": dict((n, f) for n, f, *_ in X.FIXTURES)["pdf_javascript_open_action"](), "picture.png (PNG with a PDF appended)": X.png() + X.mini_pdf()}
+                 "form.pdf (JavaScript)": {n: f for n, f, *_ in X.FIXTURES}["pdf_javascript_open_action"](), "picture.png (PNG with a PDF appended)": X.png() + X.mini_pdf()}
         ids = {}
         for name, data in files.items():
             ids[name] = http(f"upload {name}", "post", up(), 202, params={"filename": name.split(" ")[0]}, content=data).json()["id"]
@@ -112,8 +126,9 @@ def cmd_lifecycle(a):
         d = http("download the released CSV: the formula cell is neutralised, the negative amount is kept", "get", f"/v1/tenants/{T}/objects/{rel('statement.csv')}", 200)
         out.append(f"   released CSV: {d.content.decode()!r}")
         if b"\"'=HYPERLINK" not in d.content or b",-12.50" not in d.content: failures.append("CSV not neutralised as expected")
-        from intake.worker import released_object_id
         import uuid as _u
+
+        from intake.worker import released_object_id
         http("the malware file has no released copy to download", "get", f"/v1/tenants/{T}/objects/{released_object_id(_u.UUID(ids['invoice.pdf (EICAR test file)']))}", 404)
         # scanner outage: fail closed, then recover
         clamd.stop(); clamd = None
@@ -153,20 +168,20 @@ def cmd_lifecycle(a):
         if server: server.terminate(); server.wait(20)
         if clamd: clamd.stop()
         c.destroy()
-    text = "# M3a lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, " + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
+    text = "# M3a lifecycle transcript: real CLIs, a real API server process and a real clamd against a throwaway PostgreSQL 16, " + dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M UTC") + "\n" + "".join(out) + "\n"
     for k, v in pw.items():
         if v in text: failures.append(f"the transcript contains the {k} secret")
     if steps[0] < MIN_LIFECYCLE_STEPS: failures.append(f"only {steps[0]} lifecycle steps ran (expected at least {MIN_LIFECYCLE_STEPS})")
     text = text.replace(str(c.sock), "<socket-dir>").replace(str(work), "<work-dir>")
     write("lifecycle_transcript.txt", text)
     shutil.rmtree(work, ignore_errors=True)
-    write("lifecycle.json", dict(ok=not failures, problems=failures, steps=steps[0]))
+    write("lifecycle.json", {"ok": not failures, "problems": failures, "steps": steps[0]})
     print(f"lifecycle: {'PASS' if not failures else 'FAIL'} ({steps[0]} steps)"); [print("  -", f) for f in failures]
     return 1 if failures else 0
 
 
 # ============================================================================================ negative check
-def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect, count=None)
+def M(name, file, old, new, tests, expect): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect, "count": None}
 
 
 MG6 = "db/migrations/0006_links_previews.up.sql"         # 0006 replaces mda.upload_transition(): the live state machine is defined there now
@@ -239,18 +254,18 @@ MUT = [
 
 
 def cmd_negative_check(a):
-    import m2_audit as m2                  # the same copier, runner and junit reader as M2 (the copy is made readable for the sandbox's 'nobody' user)
+    import m2_audit as m2  # the same copier, runner and junit reader as M2 (the copy is made readable for the sandbox's 'nobody' user)
     files = sorted({f for m in MUT for f in m["tests"]}); ks = sorted({e for m in MUT for e in m["expect"]})
     d = m2._copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M3A_NEG_ONLY")
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M3A_NEG_WORKERS", "4"))) as ex: results = list(ex.map(m2._run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m3a: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -298,7 +313,7 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps", "## Verified"):
         if h not in m3: problems.append(f"docs/milestones/M3a.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m3)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "ADR-008" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-008 is missing from docs/DECISIONS.md")
     risks = (ROOT / "docs/RISK_REGISTER.md").read_text()
     for r in ("R32", "R33", "R34"):
@@ -311,7 +326,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m3a:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

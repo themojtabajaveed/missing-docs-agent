@@ -5,10 +5,11 @@ Lanes (first rule that matches): not_delivered > needs_decision > ready_to_send 
 being_read (documents still being checked; nothing to decide yet) and complete (nothing missing or unclear). The VAT due date is DERIVED for
 display only: the usual HMRC deadline for an online VAT return is one calendar month and seven days after the end of the period
 (https://www.gov.uk/vat-returns/deadlines). It is never stored and it is not tax advice."""
-import calendar, datetime as dt
+import calendar
+import datetime as dt
 
 LANES = ("not_delivered", "needs_decision", "ready_to_send", "waiting_on_client")
-GROUPS = LANES + ("being_read", "complete")
+GROUPS = (*LANES, "being_read", "complete")
 
 # severity order: lower is more urgent (section 1 of docs/milestones/M9_PLAN.md)
 SEVERITY = {"not_delivered": 0, "unreadable_document": 1, "needs_review": 1, "no_checklist": 1, "wrong_period": 2, "wrong_client": 2, "question": 3,

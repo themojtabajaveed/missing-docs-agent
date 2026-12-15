@@ -1,8 +1,13 @@
 """Connection pool and the transaction helpers the API uses. The pool logs in as mda_authenticator only; every transaction then drops
 to mda_authenticated (signed-in staff) or mda_anon. Row-level security does the authorization; the checks in app.py give clear errors."""
-import contextlib, datetime as dt, threading
-import psycopg2, psycopg2.pool
+import contextlib
+import threading
+
+import psycopg2
+import psycopg2.pool
+
 from mdb.session import Identity, transaction
+
 from .auth import Principal
 from .config import Settings
 
@@ -14,8 +19,8 @@ class SessionRejected(Exception):
 
 class Database:
     def __init__(self, settings: Settings):
-        kw = dict(host=settings.db_host, port=settings.db_port, dbname=settings.db_name, user=settings.db_user, password=settings.db_password,
-                  connect_timeout=5, application_name="mda-api")
+        kw = {"host": settings.db_host, "port": settings.db_port, "dbname": settings.db_name, "user": settings.db_user, "password": settings.db_password,
+                  "connect_timeout": 5, "application_name": "mda-api"}
         if not settings.db_host.startswith("/"): kw["sslmode"] = settings.db_sslmode
         self._pool = psycopg2.pool.ThreadedConnectionPool(1, settings.pool_max, **kw)
         self._lock = threading.Lock()

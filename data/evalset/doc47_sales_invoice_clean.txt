@@ -1,6 +1,6 @@
 *** SYNTHETIC DOCUMENT - FICTIONAL ***
 SALES INVOICE
 Date: 2025-04-29
-Customer: Northgate Dental (SYN)
-Billed to: Someone Else Ltd (SYNTHETIC)
+Supplier: Someone Else Ltd (SYNTHETIC)
+Billed to: Northgate Dental (SYN)
 Total GBP: 2962.19

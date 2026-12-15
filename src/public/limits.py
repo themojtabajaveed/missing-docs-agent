@@ -1,6 +1,8 @@
 """Per-IP rate limits for the public site, kept in memory (one instance; nothing about a visitor is stored). Token buckets, bounded in size so a
 flood of distinct addresses cannot exhaust memory, and an address idle for an hour is forgotten (as the privacy notice says)."""
-import collections, threading, time
+import collections
+import threading
+import time
 
 
 class Buckets:

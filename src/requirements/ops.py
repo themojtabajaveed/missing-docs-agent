@@ -3,8 +3,11 @@ MDA_SERVICE_PASSWORD).
 
   python -m requirements.ops publish-builtins   publish each built-in template (src/requirements/templates/*.yaml) as a new version if it changed
   python -m requirements.ops check-builtins     validate the built-in templates without a database (exit 1 on any problem)"""
-import json, sys
-from mdb.session import Identity, SYSTEM_PRINCIPAL, transaction
+import json
+import sys
+
+from mdb.session import SYSTEM_PRINCIPAL, Identity, transaction
+
 from . import store, template
 
 

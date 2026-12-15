@@ -1,15 +1,22 @@
 """Migration runner and schema lifecycle against a real PostgreSQL. Run: make migrate-test
 Covers: upgrade, idempotence, failed-migration atomicity, drift, database-ahead-of-code, concurrent runners, rollback + forward recovery on
 disposable data, destructive-down guard, production guard, provisioning refusals."""
-import itertools, pathlib, shutil, threading
-import psycopg2, pytest
+import itertools
+import pathlib
+import shutil
+import threading
+
 import mda_support as M
-from mdb import migrate, roles, seed, session as S
+import psycopg2
+import pytest
+
+from mdb import migrate, roles, seed
+from mdb import session as S
 from mdb.migrate import MigrationError, Migrator, load_migrations
 from mdb.store import LocalObjectStore
 
 _n = itertools.count(1)
-ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] # every committed migration, in order (0005 intake in M3a, 0006 links and previews in M3b, 0007 extraction in M4, 0008 checklist in M5, 0009 drafts in M6, 0010 dispatch in M7, 0011 hand-offs in M8)
+ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] # every committed migration, in order (0005 intake in M3a, 0006 links and previews in M3b, 0007 extraction in M4, 0008 checklist in M5, 0009 drafts in M6, 0010 dispatch in M7, 0011 hand-offs in M8, 0012 the issuer field in v4.1)
 
 
 @pytest.fixture
@@ -109,7 +116,7 @@ def test_edited_migration_is_refused_as_drift(cluster, bare, tmp_path):
     d = _copy_dir(tmp_path, 4)
     c = admin(cluster, bare); Migrator(c, d).up()
     (d / "0003_clients_jobs.up.sql").write_text((d / "0003_clients_jobs.up.sql").read_text() + "\n-- sneaky edit\n")
-    with pytest.raises(MigrationError, match="DRIFT.*0003"): Migrator(c, d).status()
+    with pytest.raises(MigrationError, match=r"DRIFT.*0003"): Migrator(c, d).status()
     with pytest.raises(MigrationError, match="DRIFT"): Migrator(c, d).up()
 
 
@@ -117,7 +124,7 @@ def test_edited_down_script_is_refused_as_drift(cluster, bare, tmp_path):
     d = _copy_dir(tmp_path, 4)
     c = admin(cluster, bare); Migrator(c, d).up()
     (d / "0004_storage_objects.down.sql").write_text("DROP TABLE mda.storage_objects CASCADE;\n")
-    with pytest.raises(MigrationError, match="DRIFT.*down"): Migrator(c, d).down(3, confirm=True)
+    with pytest.raises(MigrationError, match=r"DRIFT.*down"): Migrator(c, d).down(3, confirm=True)
 
 
 def test_database_ahead_of_code_is_refused(cluster, bare, tmp_path):
@@ -155,11 +162,11 @@ def test_rollback_and_forward_recovery_on_disposable_data(cluster, bare, tmp_pat
     n_users = scalar(c, "SELECT count(*) FROM mda.users"); n_tenants = scalar(c, "SELECT count(*) FROM mda.tenants")
     assert n_tenants == 2 and scalar(c, "SELECT count(*) FROM mda.clients") == 6 and scalar(c, "SELECT count(*) FROM mda.storage_objects") == 2
     with pytest.raises(MigrationError, match="confirm"): m.down(2)                       # destructive: needs explicit confirmation
-    assert m.down(2, confirm=True) == [11, 10, 9, 8, 7, 6, 5, 4, 3]                       # drop hand-offs, dispatch, drafts, checklist, extraction, links/previews, intake, storage, clients/jobs
+    assert m.down(2, confirm=True) == [12, 11, 10, 9, 8, 7, 6, 5, 4, 3]                   # drop the issuer field, hand-offs, dispatch, drafts, checklist, extraction, links/previews, intake, storage, clients/jobs
     assert scalar(c, "SELECT to_regclass('mda.clients')") is None and scalar(c, "SELECT to_regclass('mda.storage_objects')") is None
     assert scalar(c, "SELECT count(*) FROM mda.users") == n_users, "identity data must survive a partial rollback"
     assert scalar(c, "SELECT count(*) FROM mda.audit_events") > 0, "audit history must survive a partial rollback"
-    assert m.up() == [3, 4, 5, 6, 7, 8, 9, 10, 11], "forward recovery re-applies what was rolled back"
+    assert m.up() == [3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "forward recovery re-applies what was rolled back"
     assert scalar(c, "SELECT count(*) FROM mda.clients") == 0, "rolled-back tables come back empty (the data of dropped tables is gone: documented)"
     seed.seed(svc, LocalObjectStore(tmp_path / "s2"), "demo")                             # idempotent seed repopulates what is missing
     assert scalar(c, "SELECT count(*) FROM mda.clients") == 6

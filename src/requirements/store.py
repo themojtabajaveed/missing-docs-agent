@@ -3,8 +3,10 @@
 Every function takes a cursor already inside a tenant-scoped transaction (row-level security decides what is visible). The inputs are gathered into
 one canonical JSON document; its SHA-256 is the checklist's version. The engine is a pure function of that document, so a stored snapshot with the
 same inputs hash is exactly the current checklist, and any change to any input yields a new version."""
-import datetime as dt, json
+import datetime as dt
+import json
 from decimal import Decimal
+
 from . import engine as E
 from . import template as T
 from .periods import Range
@@ -49,22 +51,22 @@ def gather(cur, tid, jid) -> dict:
     cur.execute("""SELECT u.id, u.filename, u.state, u.duplicate_of, x.state, x.doc_type, x.vat_number_present
                    FROM mda.uploads u LEFT JOIN mda.extraction_results x ON x.tenant_id = u.tenant_id AND x.upload_id = u.id
                    WHERE u.tenant_id = %s AND u.job_id = %s ORDER BY u.id""", (t, j))
-    docs = [dict(id=str(a), filename=b, upload_state=c, duplicate_of=str(d) if d else None, extraction_state=e, doc_type=f, vat_number_present=g, fields={})
+    docs = [{"id": str(a), "filename": b, "upload_state": c, "duplicate_of": str(d) if d else None, "extraction_state": e, "doc_type": f, "vat_number_present": g, "fields": {}}
             for a, b, c, d, e, f, g in cur.fetchall()]
     by = {d["id"]: d for d in docs}
     if docs:
         cur.execute("""SELECT upload_id, name, status, value_date, alternatives, value_amount, currency, value_text FROM mda.extraction_fields
                        WHERE tenant_id = %s AND upload_id = ANY(%s::uuid[]) ORDER BY upload_id, name""", (t, list(by)))
         for uid, name, status, vd, alts, va, cur_, vt in cur.fetchall():
-            by[str(uid)]["fields"][name] = dict(status=status, date=vd.isoformat() if vd else None,
-                                                alternatives=[a for a in (alts or []) if name in ("document_date", "period_start", "period_end")],
-                                                amount=str(va) if va is not None else None, currency=cur_, text=vt)
+            by[str(uid)]["fields"][name] = {"status": status, "date": vd.isoformat() if vd else None,
+                                                "alternatives": [a for a in (alts or []) if name in ("document_date", "period_start", "period_end")],
+                                                "amount": str(va) if va is not None else None, "currency": cur_, "text": vt}
     cur.execute("SELECT item_key, upload_id, action, item_sha256, reason, created_by, seq FROM mda.evidence_links WHERE tenant_id = %s AND job_id = %s ORDER BY seq", (t, j))
-    links = [dict(item=a, document=str(b), action=c, item_sha=d, reason=e, actor=str(f), seq=g) for a, b, c, d, e, f, g in cur.fetchall()]
+    links = [{"item": a, "document": str(b), "action": c, "item_sha": d, "reason": e, "actor": str(f), "seq": g} for a, b, c, d, e, f, g in cur.fetchall()]
     cur.execute("SELECT item_key, action, item_sha256, reason, created_by, seq FROM mda.requirement_decisions WHERE tenant_id = %s AND job_id = %s ORDER BY seq", (t, j))
-    decisions = [dict(item=a, action=b, item_sha=c, reason=d, actor=str(e), seq=f) for a, b, c, d, e, f in cur.fetchall()]
+    decisions = [{"item": a, "action": b, "item_sha": c, "reason": d, "actor": str(e), "seq": f} for a, b, c, d, e, f in cur.fetchall()]
     cur.execute("SELECT item_key, label, request, severity FROM mda.job_manual_items WHERE tenant_id = %s AND job_id = %s ORDER BY item_key", (t, j))
-    manual = [dict(key=a, label=b, request=c, severity=d) for a, b, c, d in cur.fetchall()]
+    manual = [{"key": a, "label": b, "request": c, "severity": d} for a, b, c, d in cur.fetchall()]
     cur.execute("SELECT auto_accept FROM mda.tenant_checklist_policy WHERE tenant_id = %s", (t,))
     pol = cur.fetchone()
     return {"engine_version": E.ENGINE_VERSION, "template": {"id": str(template_id), "sha256": content_sha, "version": template_version,
@@ -86,7 +88,7 @@ def to_engine(inp: dict) -> tuple[T.Template, E.Job]:
     docs = tuple(E.Document(d["id"], d["filename"], d["upload_state"], d["extraction_state"], d["doc_type"], {n: F(f) for n, f in d["fields"].items()},
                             d["vat_number_present"], d["duplicate_of"]) for d in inp["documents"])
     job = E.Job(Range(dt.date.fromisoformat(inp["period"]["start"]), dt.date.fromisoformat(inp["period"]["end"])), tuple(inp["client_names"]), inp["facts"], docs,
-                tuple(E.Link(**l) for l in inp["links"]), tuple(E.Decision(**d) for d in inp["decisions"]), inp["auto_accept"], tuple(inp["manual_items"]))
+                tuple(E.Link(**link) for link in inp["links"]), tuple(E.Decision(**d) for d in inp["decisions"]), inp["auto_accept"], tuple(inp["manual_items"]))
     return t, job
 
 

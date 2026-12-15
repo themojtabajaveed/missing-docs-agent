@@ -1,18 +1,23 @@
 """Generate 6 SYNTHETIC reconciliation cases with ground truth. Deterministic."""
-import json, csv, random, pathlib, datetime as dt
+import csv
+import datetime as dt
+import json
+import pathlib
+import random
+
 random.seed(11)
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data" / "recon_cases"
 SUP = ["Screwfix Direct (SYN)", "Toolstation (SYN)", "Adobe Subscription (SYN)", "BT Business (SYN)"]; CUS = ["Meridian Estates (SYN)", "Calder & Webb (SYN)", "Foxley Homes (SYN)"]
 CASES = {  # name: (n_invoices, behaviour)
- "r1_all_paid": dict(n=6), "r2_one_unpaid": dict(n=6, unpaid=1), "r3_amount_short": dict(n=5, short=1),
- "r4_duplicate_invoice": dict(n=5, dup=1), "r5_late_payment": dict(n=5, late=1), "r6_mixed": dict(n=8, unpaid=1, short=1, dup=1, orphan=1)}
+ "r1_all_paid": {"n": 6}, "r2_one_unpaid": {"n": 6, "unpaid": 1}, "r3_amount_short": {"n": 5, "short": 1},
+ "r4_duplicate_invoice": {"n": 5, "dup": 1}, "r5_late_payment": {"n": 5, "late": 1}, "r6_mixed": {"n": 8, "unpaid": 1, "short": 1, "dup": 1, "orphan": 1}}
 for name, c in CASES.items():
     d = OUT / name; d.mkdir(parents=True, exist_ok=True)
-    invs, bank, truth = [], [], dict(matched=[], unmatched=[], duplicates=[], orphans=[])
+    invs, bank, truth = [], [], {"matched": [], "unmatched": [], "duplicates": [], "orphans": []}
     for i in range(c["n"]):
         sales = i % 2 == 0; cp = random.choice(CUS if sales else SUP); amt = round(random.uniform(80, 2500), 2)
         date = dt.date(2026, 1, 1) + dt.timedelta(days=random.randint(0, 60)); fn = f"{'sales' if sales else 'purchase'}_invoice_{i+1:02d}.txt"
-        inv = dict(file=fn, doc_type="sales_invoice" if sales else "purchase_invoice", date=date.isoformat(), total=amt, counterparty=cp); invs.append(inv)
+        inv = {"file": fn, "doc_type": "sales_invoice" if sales else "purchase_invoice", "date": date.isoformat(), "total": amt, "counterparty": cp}; invs.append(inv)
         (d / fn).write_text(f"*** SYNTHETIC ***\n{inv['doc_type'].upper().replace('_',' ')}\nDate: {date}\n{'Customer' if sales else 'Supplier'}: {cp}\nTotal GBP: {amt}\n")
         pay = date + dt.timedelta(days=random.randint(3, 25)); sign = 1 if sales else -1; paid = amt
         if c.get("unpaid") and i == 1: truth["unmatched"].append(fn); continue

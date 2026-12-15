@@ -1,12 +1,16 @@
 """Crash driver for tests/test_upload_faults.py: runs ONE real step in a separate process and kills that process (os._exit, no cleanup, no
 rollback, no finally blocks) at a chosen point, the way a power cut or an OOM kill would. Configuration comes from environment variables
 set by the test. Never used outside the tests."""
-import os, pathlib, sys
-sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parents[1] / "src")]
+import os
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); sys.path.insert(1, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 import psycopg2
-from mdb.store import LocalObjectStore
-from intake.worker import Worker
+
 from intake.scanner import ScanResult
+from intake.worker import Worker
+from mdb.store import LocalObjectStore
 
 CRASH = 137
 
@@ -48,12 +52,13 @@ def worker(mode):
 def api_crash_after_quarantine_write():
     """POST an upload through the real app; the quarantine write succeeds and the process dies before the database transaction commits."""
     import mda_support as M
+    from fastapi.testclient import TestClient
+
     from api.app import create_app
     from api.auth import StaticJwks, TokenVerifier
     from api.config import Settings
     from api.db import Database
     from intake.quarantine import QuarantineWriter
-    from fastapi.testclient import TestClient
     st = Settings(db_host=os.environ["T_HOST"], db_port=int(os.environ["T_PORT"]), db_name=os.environ["T_DB"], db_user="mda_authenticator",
                   db_password=os.environ["T_AUTH_PW"], db_sslmode="disable", jwt_issuer=M.ISS, jwt_audience=M.AUD, jwks_file=None, jwks_url=None,
                   store_dir=os.environ["T_STORE"], quarantine_dir=os.environ["T_QUARANTINE"])
@@ -68,12 +73,13 @@ def link_crash_after_quarantine_write():
     """POST a file to the CLIENT page (/u/<token>/files) through the real app; the quarantine write succeeds and the process dies before the
     link transaction (which also counts the file against the link) commits."""
     import mda_support as M
+    from fastapi.testclient import TestClient
+
     from api.app import create_app
     from api.auth import StaticJwks, TokenVerifier
     from api.config import Settings
     from api.db import Database
     from intake.quarantine import QuarantineWriter
-    from fastapi.testclient import TestClient
     st = Settings(db_host=os.environ["T_HOST"], db_port=int(os.environ["T_PORT"]), db_name=os.environ["T_DB"], db_user="mda_authenticator",
                   db_password=os.environ["T_AUTH_PW"], db_sslmode="disable", jwt_issuer=M.ISS, jwt_audience=M.AUD, jwks_file=None, jwks_url=None,
                   store_dir=os.environ["T_STORE"], quarantine_dir=os.environ["T_QUARANTINE"], link_cookie_secure=False)

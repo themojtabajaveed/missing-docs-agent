@@ -10,6 +10,8 @@
   // the hands-on sample demo (docsdue/sample-only-hands-on): sample cases you can act on, each step recorded from the real API in advance
   const SAMPLE = DEMO && !!document.querySelector('meta[name="mda-sample-cases"]');
   const SAMPLE_NOTE = "Sample case: what you decide here changes this browser tab only, and Reset demo puts it back. Nothing is saved or sent.";
+  // every screen of the public demo carries this label in words, in the sample-case note's style; the staff product never shows it
+  const sampleLabel = (short) => DEMO ? h("p", { class: "sample-label", "data-sample-label": "" }, h("strong", { text: "Sample data" }), short ? null : " · made-up clients and documents, not real client records") : "";
   const SAMPLE_END = "This sample case does not go further this way: each case is recorded for one decision, then a chase draft and its approval. Reset demo to try another path.";
   const S = { token: null, tenant: null, me: null, role: null, q: null, sel: 0, view: "all", lane: null, owner: "everyone", search: "", picked: new Set(), docs: {}, sandbox: {}, idJob: {}, cases: null };
   const main = () => document.getElementById("main");
@@ -272,7 +274,7 @@
     const preview = h("section", { class: "preview", id: "preview", "aria-label": "Selected job" });
     m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Review queue" }), h("p", { class: "muted", text: SAMPLE
         ? all + " sample cases of common document-checking scenarios, the one needing a person first. Each is built from one named test fixture; its period is the fixture's own, so no deadline is counted."
-        : "Every job, the one needing a person first. The selected job opens beside the list." })),
+        : "Every job, the one needing a person first. The selected job opens beside the list." }), sampleLabel()),
       chip(all + " jobs", "neutral")), filters,
       doneForNow(q) || "",                                                             // replaceChildren would print a null
       h("div", { class: "queue" }, lanes, h("div", { class: "list" }, listHead, ol), preview),
@@ -363,7 +365,8 @@
     if (r.exception.explanation) parts.push(h("p", { class: "muted", text: r.exception.explanation }));
     if (r.delivery && r.delivery.not_delivered) parts.push(h("p", { class: "flag", text: "⚠ " + r.delivery.text }));
     const box = h("div", { class: "box", id: "pv-box" });
-    if (r.exception.document) { parts.push(box); if (!(r.exception.document in S.docs)) later(box, () => h("p", { class: "muted small loading", text: "Reading the document's extracted values…" })); }
+    let stopLoading = () => {};
+    if (r.exception.document) { parts.push(box); if (!(r.exception.document in S.docs)) stopLoading = later(box, () => h("p", { class: "muted small loading", text: "Reading the document's extracted values…" })); }
     parts.push(h("div", { class: "buttons" },
       h("button", { type: "button", class: "primary", onclick: () => go("#/job/" + r.id + "/review") }, "Review evidence"),
       h("a", { class: "btn", href: "#/clients/" + r.client_id }, "Open client file")));
@@ -380,7 +383,7 @@
     p.replaceChildren(...parts.filter(Boolean));
     if (d && !(d.id in S.chains)) chainFor(d.id).then(ch => { if (ch && line.isConnected) line.replaceWith(chainLine(d, ch)); });
     if (r.exception.document) {
-      const x = await extraction(r.exception.document); const o = observed(r, x);
+      const x = await extraction(r.exception.document); stopLoading(); const o = observed(r, x);
       if (document.getElementById("pv-box") !== box) return;
       box.replaceChildren(h("div", { class: "compare" },
         h("span", { class: "label", text: r.exception.code === "wrong_client" ? "Requested client" : "Requested" }), h("span", { class: "v r", text: r.exception.code === "wrong_client" ? r.client : (r.period_text || "") }),
@@ -388,7 +391,7 @@
         h("p", { class: "small muted", text: "Source: " + docName(r) + (o && o.f && o.f.page ? " · page " + o.f.page : "") }));
     }
   }
-  const docName = (r) => { const it = r.exception.explanation || ""; const m = it.match(/([^\s:]+\.(?:pdf|png|jpe?g|csv))/i); return m ? m[1] : "the uploaded document"; };
+  const docName = (r) => r.exception.filename || "the uploaded document";     // the file whose values the card shows, never a guess from the text
 
   // ---------------------------------------------------------------- the proof chain, in one line, on every job (UX P1.2)
   const REPORTED = { sent_unchanged: "Reported sent", sent_changed: "Reported sent with changes", not_sent: "Reported not sent", not_delivered: "Reported not delivered" };
@@ -425,7 +428,8 @@
   // verbs say their outcome, with the rare or risky ones in a quiet group apart from the primary (docs/milestones/UX_PLAN.md section 6)
   const DOC_KIND = { purchase_invoice: "invoice", sales_invoice: "sales invoice", bank_statement: "statement", receipt: "receipt" };
   const PROBLEM = { outside_period: "dated outside the period", possible_wrong_client: "addressed to a name that is not this client's",
-                    awaiting_review: "passed every automatic check; waiting for a person" };
+                    awaiting_review: "passed every automatic check; waiting for a person",
+                    type_from_direction: "its type was set from who issued it and who it is addressed to, not from its heading; confirm the type" };
   const BIDI = /[\u202A-\u202E\u2066-\u2069]/g;                // a direction override in a file name could make it read as something else
   const fileName = (s) => String(s || "").replace(BIDI, "\uFFFD");
   const midTrim = (s, n) => s.length <= n ? s : s.slice(0, Math.ceil((n - 1) / 2)) + "…" + s.slice(s.length - Math.floor((n - 1) / 2));
@@ -468,6 +472,7 @@
     const client = r ? r.client : "";
     const head = [h("a", { class: "crumb", href: "#/queue" }, "← Queue / Evidence review"), h("h1", { class: "serif", text: client || j.title }),
       h("p", { class: "muted", text: [r ? jobName(r) : j.title, r && r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : null, r && r.due_date ? "due " + day(r.due_date) : null].filter(Boolean).join(" · ") })];
+    head.push(sampleLabel());
     const note = caseNote(jid); if (note) head.push(note);
     const left = h("section", { class: "docpane", "aria-label": "Document" });
     const right = h("div", { class: "findcol" }), rest = h("div", { class: "restcol" });
@@ -612,6 +617,7 @@
     const head = [h("a", { class: "crumb", href: "#/queue" }, "← Queue / Chase draft"), top, h("h2", { class: "serif", style: null }, h("span", { class: "serif", text: r ? r.client : j.title })),
       h("p", { class: "muted", text: [r ? jobName(r) : j.title, r && r.owner.name ? r.owner.name.replace(" (SYNTHETIC)", "") : null, r && r.due_date ? "VAT due " + day(r.due_date) + " (derived)" : null].filter(Boolean).join(" / ") })];
     if (j.delivery && j.delivery.not_delivered) head.push(h("p", { class: "flag", text: "⚠ " + j.delivery.text }));
+    head.push(sampleLabel());
     const note = caseNote(jid); if (note) head.push(note);
     const missing = c.items.filter(i => i.state === "missing");
     const make = () => act(async () => { await api("POST", "/jobs/" + jid + "/drafts", { checklist_version: c.checklist_version }); S.q = null; await draft(jid); }, "Draft made from the checklist. Nothing has been sent.");
@@ -674,7 +680,7 @@
     }
     card.append(forms);
     const chainCard = h("section", { class: "card", id: "chain", "aria-label": "Proof chain" });
-    const source = h("section", { class: "card", "aria-label": "Checklist source" }, h("div", { class: "card-head" }, h("h2", { text: "Checklist source" })),
+    const source = h("section", { class: "card", "aria-label": "Checklist source" }, h("div", { class: "card-head" }, h("h2", { text: "Checklist source" }), sampleLabel(true)),
       h("dl", { class: "kv" }, ...(d.items || []).flatMap(it => { const ci = c.items.find(x => x.key === it.key); return [h("dt", { class: "label", text: "Checklist item" }), h("dd", { text: ci ? ci.label : it.key }),
         h("dt", { class: "label", text: "Status" }), h("dd", {}, ci ? chip(ITEM_STATE[ci.state] || ci.state, ITEM_TONE[ci.state]) : chip("Not on the checklist now", "amber"))]; }),
         h("dt", { class: "label", text: "Period" }), h("dd", { text: c.period.text }),
@@ -790,7 +796,7 @@
         h("hr"), DEMO ? h("p", { class: "small muted", text: "In the real product, names the client trades under, upload links and templates are managed on the staff screen." })
           : h("p", { class: "small muted" }, "Names the client trades under, upload links and templates are kept on the ", h("a", { href: "/staff#/board" }, "staff screen"), "."));
     } else detail.append(h("p", { class: "empty", text: "No clients yet." }));
-    m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Clients" }), h("p", { class: "muted", text: "Every client of this practice, the one needing attention first." })),
+    m.replaceChildren(h("div", { class: "qhead" }, h("div", {}, h("h1", { text: "Clients" }), h("p", { class: "muted", text: "Every client of this practice, the one needing attention first." }), sampleLabel()),
         chip(list.length + (list.length === 1 ? " client" : " clients"), "neutral")),
       h("div", { class: "filters" }, search, h("span", { class: "small muted", text: needs + " with a job needing a decision" })),
       h("div", { class: "clients" }, h("div", { class: "list" }, h("div", { class: "list-head" }, h("span", { text: "Client" }), h("span", { text: "Most urgent" })), ol), detail));
@@ -802,7 +808,7 @@
     const m = main(); m.replaceChildren(h("p", { class: "muted loading", text: "Loading drafts…" }));
     try { await loadQueue(true); } catch (e) { m.replaceChildren(h("p", { class: "flag", text: e.message })); return; }
     const rows = S.q.items.filter(r => r.latest_draft);
-    m.replaceChildren(h("h1", { text: "Chase drafts" }), h("p", { class: "muted", text: "The latest draft of each job. None of these has been sent by the system." }),
+    m.replaceChildren(h("h1", { text: "Chase drafts" }), h("p", { class: "muted", text: "The latest draft of each job. None of these has been sent by the system." }), sampleLabel(),
       rows.length ? h("table", { class: "simple" }, h("thead", {}, h("tr", {}, ["Client", "Job", "Draft", "Hand-off", ""].map(t => h("th", { scope: "col", text: t })))),
         h("tbody", {}, rows.map(r => h("tr", {}, h("td", { class: "serif", text: r.client }), h("td", { text: jobName(r) }),
           h("td", {}, chip((DRAFT_TEXT[r.latest_draft.status] || r.latest_draft.status) + " · v" + r.latest_draft.version, DRAFT_TONE[r.latest_draft.status])),
@@ -816,9 +822,9 @@
     const m = main();
     try { await loadQueue(); } catch (e) { m.replaceChildren(h("p", { class: "flag", text: e.message })); return; }
     const r = visible()[S.sel] || S.q.items[0];
-    if (!r) { m.replaceChildren(h("h1", { text: "History" }), h("p", { text: "No jobs yet." })); return; }
+    if (!r) { m.replaceChildren(h("h1", { text: "History" }), sampleLabel(), h("p", { text: "No jobs yet." })); return; }
     const tl = await api("GET", "/jobs/" + r.id + "/timeline");
-    m.replaceChildren(h("h1", { text: "History" }), h("h2", { class: "serif", style: null }, h("span", { class: "serif", text: r.client })), h("p", { class: "muted", text: jobName(r) + " · the selected job in the queue" }),
+    m.replaceChildren(h("h1", { text: "History" }), sampleLabel(), h("h2", { class: "serif", style: null }, h("span", { class: "serif", text: r.client })), h("p", { class: "muted", text: jobName(r) + " · the selected job in the queue" }),
       tl.items.length ? h("table", { class: "simple" }, h("thead", {}, h("tr", {}, ["When", "Who", "What"].map(t => h("th", { scope: "col", text: t })))),
         h("tbody", {}, tl.items.slice().reverse().map(e => h("tr", {}, h("td", { text: when(e.at) }), h("td", { text: String(e.by).replace(" (SYNTHETIC)", "") }), h("td", { text: e.text })))))
         : h("p", { text: "Nothing has happened on this job yet." }));

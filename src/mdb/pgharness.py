@@ -1,7 +1,15 @@
 """Throwaway real PostgreSQL cluster for tests: unix socket only (listen_addresses=''), scram-sha-256 for every role except the
 bootstrap superuser, which is trusted on this private socket only. Nothing here is used outside tests and `make` targets.
 Fails loudly if the PostgreSQL server binaries are missing (no silent skip: a skipped isolation test is not evidence)."""
-import glob, os, pathlib, secrets, shutil, subprocess, tempfile, time
+import glob
+import os
+import pathlib
+import secrets
+import shutil
+import subprocess
+import tempfile
+import time
+
 import psycopg2
 import psycopg2.sql
 
@@ -36,19 +44,22 @@ class Cluster:
     # -- process control -------------------------------------------------------------------------------------------------
     def _run(self, args, check=True, env=None, **kw):
         cmd = [str(a) for a in args]
-        if self.root_user: cmd = ["runuser", "-u", "postgres", "--"] + cmd     # postgres refuses to run as root
+        if self.root_user: cmd = ["runuser", "-u", "postgres", "--", *cmd]     # postgres refuses to run as root
         r = subprocess.run(cmd, capture_output=True, text=True, env=env, **kw)
         if check and r.returncode != 0: raise HarnessError(f"{pathlib.Path(str(args[0])).name} failed ({r.returncode}): {r.stderr.strip()[:600]}")
         return r
 
     def init(self):
         if self.root_user:
-            os.chmod(self.base, 0o755)
-            self.data.mkdir(); self.sock.mkdir(); os.chmod(self.sock, 0o755)
+            # The server runs as 'postgres' and must pass through this directory to data/ and s/, which are its own: so the directory is its own
+            # too, at mkdtemp's 0700, and no other user may enter. The socket directory is postgres's alone: the cluster trusts local
+            # connections as 'postgres', so only the server and root (the harness and the tests) may reach the socket.
+            shutil.chown(self.base, "postgres", "postgres")
+            self.data.mkdir(); self.sock.mkdir(); os.chmod(self.sock, 0o700)
             shutil.chown(self.data, "postgres", "postgres"); os.chmod(self.data, 0o700)
             shutil.chown(self.sock, "postgres", "postgres")
         else:
-            self.data.mkdir(mode=0o700); self.sock.mkdir(mode=0o755)
+            self.data.mkdir(mode=0o700); self.sock.mkdir(mode=0o700)      # trusted local connections: this user's alone
         self._run([self.bin / "initdb", "-D", self.data, "-U", "postgres", "--auth-local=trust", "--auth-host=reject", "-E", "UTF8", "--locale=C.UTF-8", "-N"])
         # -N (no fsync at initdb) only speeds up the throwaway init; the server below runs with fsync ON so the restart/crash test is honest.
         hba = self.data / "pg_hba.conf"

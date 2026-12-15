@@ -5,6 +5,7 @@ refunds and accessibility) and behind the pilot form's gate. Every value is a fa
 To change the public contact address, change CONTACT_EMAIL here and nowhere else: the footer, the legal pages and the pilot form's gate all
 read it from this module, at render time. The display name is product.NAME."""
 from html import escape as e
+
 import product
 
 OPERATOR_NAME = "Mojtaba Javeed Siddiqui"   # the operator's public name: an individual (sole trader), not a registered company

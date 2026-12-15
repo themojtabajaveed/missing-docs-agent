@@ -3,6 +3,7 @@ This is the evaluation harness' view of 'supported'. Production intake validatio
 this module only decides what the evaluator may hand to a model adapter (the PNG/JPEG/PDF checks are the shared ones in src/intake/formats.py; plain text is accepted here for evaluation only), and why it refused anything else. It never executes or renders active content."""
 import pathlib
 from dataclasses import dataclass
+
 from intake import formats
 
 MAX_BYTES = 20 * 1024 * 1024          # proposed pilot limits from the build brief: 20 MB per file, 20 PDF pages

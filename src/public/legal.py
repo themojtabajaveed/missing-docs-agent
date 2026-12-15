@@ -6,7 +6,9 @@ sends email.
 
 The business details come from business.py and the product's name from product.NAME, both read at render time."""
 from html import escape as e
+
 import product
+
 from . import business, pages
 
 

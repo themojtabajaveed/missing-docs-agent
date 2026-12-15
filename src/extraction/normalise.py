@@ -11,7 +11,9 @@ Money:
   £1,234.50  GBP 1,234.50  1,234.50 GBP  -£12.50  (12.50)  €1.234,50  1 234,50 EUR  $10.00 (flag: ambiguous_currency)
   A lone separator followed by exactly three digits ('1,234' or '1.234') is a thousands separator in one convention and a decimal in another:
   ambiguous unless the currency's own convention decides it (a comma for GBP/USD, a dot for EUR is still flagged: it is a reading, not a fact)."""
-import dataclasses, datetime as dt, re
+import dataclasses
+import datetime as dt
+import re
 from decimal import Decimal, InvalidOperation
 
 MONTHS = {m: i for i, ms in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"), ("may",), ("jun", "june"),
@@ -54,19 +56,19 @@ def parse_date(text) -> DateReading:
     m = re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)?(?: of)? ([a-z]+)\.?,? (\d{2}|\d{4})", t)          # 3rd February 2026
     if m and m[2] in MONTHS:
         y = _year(m[3], flags); d = _mk(y, MONTHS[m[2]], int(m[1]))
-        return DateReading(d, (), tuple(flags) if d else tuple(flags) + ("impossible_date",))
+        return DateReading(d, (), tuple(flags) if d else (*tuple(flags), "impossible_date"))
     m = re.fullmatch(r"([a-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{2}|\d{4})", t)                    # February 3, 2026
     if m and m[1] in MONTHS:
         y = _year(m[3], flags); d = _mk(y, MONTHS[m[1]], int(m[2]))
-        return DateReading(d, (), tuple(flags) if d else tuple(flags) + ("impossible_date",))
+        return DateReading(d, (), tuple(flags) if d else (*tuple(flags), "impossible_date"))
     m = re.fullmatch(r"(\d{1,2})([/.\-])(\d{1,2})\2(\d{2}|\d{4})", t)                                # 03/02/2026
     if m:
         a, b, y = int(m[1]), int(m[3]), _year(m[4], flags)
         uk, us = _mk(y, b, a), _mk(y, a, b)
-        if uk and us and uk != us: return DateReading(uk, (us,), tuple(flags) + ("ambiguous_date",))
+        if uk and us and uk != us: return DateReading(uk, (us,), (*tuple(flags), "ambiguous_date"))
         if uk: return DateReading(uk, (), tuple(flags))
-        if us: return DateReading(us, (), tuple(flags) + ("not_uk_order",))
-        return DateReading(None, (), tuple(flags) + ("impossible_date",))
+        if us: return DateReading(us, (), (*tuple(flags), "not_uk_order"))
+        return DateReading(None, (), (*tuple(flags), "impossible_date"))
     return DateReading(None, (), ("unparseable_date",))
 
 
@@ -84,11 +86,11 @@ class MoneyReading:
     flags: tuple = ()                         # ambiguous_amount | ambiguous_currency | currency_unknown | unparseable_amount | out_of_range
 
 
-NUM = r"[0-9][0-9 ,.'  ]*"
+NUM = "[0-9][0-9 ,.'\u00a0\u202f]*"
 
 
 def _number(s: str, currency: str | None, flags: list) -> tuple[Decimal | None, tuple]:
-    s = s.replace(" ", " ").replace(" ", " ").replace("'", "").strip()
+    s = s.replace("\u00a0", " ").replace("\u202f", " ").replace("'", "").strip()
     if " " in s:                                                     # '1 234,50' / '1 234.50': spaces group thousands
         if not re.fullmatch(r"\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?", s): return None, ()
         s = s.replace(" ", "")
@@ -133,16 +135,16 @@ def parse_money(text) -> MoneyReading:
         elif w.lower() in ("total", "due", "amount", "balance", "cr", "dr", "inc", "incl", "vat", "net", "gross"): pass
         else: return MoneyReading(None, None, (), ("unparseable_amount",))
     t = re.sub(r"[A-Za-z]+", " ", t).strip(" :")
-    if t.startswith("-") or t.startswith("−"): neg, t = True, t[1:].strip()
+    if t.startswith("-") or t.startswith("\u2212"): neg, t = True, t[1:].strip()
     if t.endswith("-"): neg, t = True, t[:-1].strip()
     if len(currencies) > 1: return MoneyReading(None, None, (), ("ambiguous_currency", "unparseable_amount"))
     cur = currencies.pop() if currencies else None
     if cur is None: flags.append("currency_unknown")
     if "$" in text and cur == "USD" and "USD" not in text.upper(): flags.append("ambiguous_currency")     # $ is also AUD, CAD, NZD, ...
-    if not re.fullmatch(NUM, t): return MoneyReading(None, cur, (), tuple(flags) + ("unparseable_amount",))
+    if not re.fullmatch(NUM, t): return MoneyReading(None, cur, (), (*tuple(flags), "unparseable_amount"))
     try: amount, alts = _number(t, cur, flags)
     except InvalidOperation: amount, alts = None, ()
-    if amount is None: return MoneyReading(None, cur, (), tuple(flags) + ("unparseable_amount",))
+    if amount is None: return MoneyReading(None, cur, (), (*tuple(flags), "unparseable_amount"))
     if neg: amount, alts = -amount, tuple(-a for a in alts)
     if abs(amount) >= Decimal("1000000000"): flags.append("out_of_range")
     return MoneyReading(amount, cur, tuple(alts), tuple(flags))
@@ -151,7 +153,7 @@ def parse_money(text) -> MoneyReading:
 def amounts_in(text: str) -> set[Decimal]:
     """Every amount a passage could mean (all readings), used to check that a reported total really is in the document."""
     out: set[Decimal] = set()
-    for m in re.finditer(r"\d[\d,.'  ]*", text or ""):
+    for m in re.finditer("\\d[\\d,.'\u00a0 ]*", text or ""):
         tok = m.group(0).strip(" ,.")
         for cut in {tok, tok.split(" ")[0]}:
             r = parse_money(cut)
@@ -161,5 +163,5 @@ def amounts_in(text: str) -> set[Decimal]:
 
 def squash(s: str) -> str:
     """Comparison form for quotes: case-folded, whitespace collapsed, typographic quotes and dashes unified."""
-    s = (s or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"').replace("–", "-").replace("—", "-")
+    s = (s or "").replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"').replace("\u2013", "-").replace("\u2014", "-")
     return re.sub(r"\s+", " ", s).strip().casefold()

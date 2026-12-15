@@ -13,12 +13,19 @@ manifest's rows is one; the two such safety scenarios are not in the manifest, a
 
 The demo runs with the product's default policy: a person accepts evidence (automatic acceptance off). The known-limit row keeps that default
 and carries the scenario's own note of what automatic acceptance would do instead."""
-import csv, dataclasses, datetime as dt, pathlib, sys
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
-from requirements import engine as E, safety, template as T              # noqa: E402
-from requirements.periods import Range                                     # noqa: E402
-import checklist_support as CS                                             # noqa: E402
+import csv
+import dataclasses
+import datetime as dt
+import pathlib
+import sys
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(1, str(ROOT / "tests"))
+import checklist_support as CS
+
+from requirements import engine as E
+from requirements import safety
+from requirements import template as T
+from requirements.periods import Range
 
 MANIFEST = ROOT / "docs" / "sample_demo" / "docsdue-fixture-test-manifest.csv"
 D = dt.date
@@ -44,11 +51,11 @@ NOT_BUILT = {
 
 # row -> the fixture it is built from: ("safety", scenario name) or ("unit", builder)
 def _dd21():   # tests/test_checklist_units.py::test_documents_still_being_read_or_unreadable_stop_a_missing_item_being_chased
-    return dict(docs=(CS.pending("u3", state="failed_recoverable"),), reason="all_providers_failed:malformed_json")
+    return {"docs": (CS.pending("u3", state="failed_recoverable"),), "reason": "all_providers_failed:malformed_json"}
 
 
 def _dd23():   # tests/test_checklist_units.py::test_an_unchecked_date_is_never_accepted_automatically (its first document)
-    return dict(docs=(CS.inv("p1", D(2026, 2, 3), status="needs_review"),))
+    return {"docs": (CS.inv("p1", D(2026, 2, 3), status="needs_review"),)}
 
 
 SOURCES = {

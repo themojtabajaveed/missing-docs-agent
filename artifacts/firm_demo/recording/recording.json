@@ -1,0 +1,271 @@
+{
+ "label": "The one recorded reading of the made-up firm demonstration pack by gemini-3.5-flash-lite (Gemini API), prompt v4.3. Made-up documents only; nothing else was sent.",
+ "recorded_utc_start": "2026-12-10T08:05:21+00:00",
+ "recorded_utc_end": "2026-12-10T08:06:45+00:00",
+ "seconds": 84.5,
+ "commit": "8ff26e80aa073c6f5385919ddffe0e9d277a46a0",
+ "endpoint": "official",
+ "prompt": {
+  "version": "v4.3",
+  "system_sha256": "1c00bad3f2ac0001a93d30a135bd31d3a260cf1760ccc3d076a54e85061c2727",
+  "schema_version": 4
+ },
+ "model": {
+  "pinned": "gemini-3.5-flash-lite",
+  "seen": [
+   "gemini-3.5-flash-lite"
+  ]
+ },
+ "spacing_s": 7.0,
+ "retry_policy": "one retry, only for a rate limit, a server error, a timeout or a network error, and only when the wait asked for is 60 s or less (2 s when none is asked): the measured runs' policy (evalkit/v3.py)",
+ "request": "the product adapter's own request (extraction/providers.py GeminiAdapter): temperature 0, JSON reply, no output cap; text documents as their text layer between the frame markers, pictures and scans as the intake's released copy",
+ "calls": 11,
+ "provider_errors": 0,
+ "tokens": {
+  "input": 12045,
+  "output": 3990,
+  "calls_with_usage": 11
+ },
+ "account_tier": "undetermined: the key is injected by the session's proxy and its Google project is not visible from the session",
+ "pack": {
+  "bank-statement-jan-feb-2026.pdf": "c549f767d57e2edc9149b3b7a35738c3df5ed415d67a944ba4a09759f95b20d6",
+  "cinema-tickets-photo.png": "b631bd95d43e586c4bf0a67b14bce685804c6b57f36a6e5b888f2879e315fde5",
+  "purchase-invoice-corbett-packaging-scan.pdf": "9b1d58504744ae0ed87c5635a8f247f164e2eac704e4fa17247ebbc945e3df01",
+  "purchase-invoice-fenlow-dairy-ocr.pdf": "80c3e7d9b64c911864b94d7ed463e19cd5ba1bcd64d9e35dd1d87ea6f0b222b0",
+  "purchase-invoice-hollins-eggs.pdf": "933fbf65e67a904f12e3811d6f0e9b91ad457c2d6d54200066d59e80c7b5cb2f",
+  "purchase-invoice-millstone-flour.pdf": "46e227fe93db06ae4f5c5fe8a41e9df4f3c7c6fdb43386aeef722c6e5b3c2e3c",
+  "purchase-invoice-ovenwise-nov-2025.pdf": "6998cd3e7a5aff9a1347a037c4feba6131ee37a2abd0105f67300ec891b6e16f",
+  "purchase-invoice-roadline-vans.pdf": "fb12c6415aef7c6db9ee7076a4ddcbae06393a0542fe9fa0337a2e8fcfdbcd4a",
+  "receipt-kestrel-fuel-photo.png": "f90515fb3fd7351211f6696a810e10c92b2878bd4a8098fd37ad4d522bd4ebfc",
+  "sales-invoice-HLB-0107.pdf": "8c1dc2a5fcbc6e42d34c01ab0c220f8e1d5b5ef3c360032d371279c43486bc2f",
+  "sales-invoice-HLB-0119-photo.jpg": "4c5f4fa8423c7aa1f53940035cef174c8e3b556215d0cf81360e8d7462077753",
+  "supplier-order-form.docx": "b72d7745311125d0cd4b3c726418590f18275ecb13c04146efd7c31e61d33267"
+ },
+ "files": [
+  {
+   "file": "bank-statement-jan-feb-2026.pdf",
+   "sha256": "c549f767d57e2edc9149b3b7a35738c3df5ed415d67a944ba4a09759f95b20d6",
+   "sent_form": "text_layer",
+   "mime_sent": "text/plain",
+   "sent_sha256": "254e675c12b685bd41c965f5992952b4c217f27dbc68f3228a1ff82b9ed9c7b4",
+   "attempts": [
+    {
+     "outcome": "ok",
+     "http_status": 200,
+     "model_seen": "gemini-3.5-flash-lite",
+     "latency_ms": 1752,
+     "input_tokens": 845,
+     "output_tokens": 430,
+     "detail": ""
+    }
+   ],
+   "outcome": "ok",
+   "raw_reply": "{\n  \"doc_type\": \"bank_statement\",\n  \"fields\": {\n    \"document_date\": null,\n    \"total\": {\n      \"text\": \"£4,812.35\",\n      \"page\": 1,\n      \"quote\": \"Closing balance: £4,812.35\"\n    },\n    \"counterparty\": {\n      \"text\": \"Example Bank\",\n      \"page\": 1,\n      \"quote\": \"Bank: Example Bank (sample)\"\n    },\n    \"issuer\": {\n      \"text\": \"Example Bank\",\n      \"page\": 1,\n      \"quote\": \"Bank: Example Bank (sample)\"\n    },\n    \"addressed_to\": {\n      \"text\": \"Harbour Lane Bakery Ltd\",\n      \"page\": 1,\n      \"quote\": \"Account holder: Harbour Lane Bakery Ltd\"\n    },\n    \"period_start\": {\n      \"text\": \"1 January 2026\",\n      \"page\": 1,\n      \"quote\": \"Statement period: 1 January 2026 to 28 February 2026\"\n    },\n    \"period_end\": {\n      \"text\": \"28 February 2026\",\n      \"page\": 1,\n      \"quote\": \"Statement period: 1 January 2026 to 28 February 2026\"\n    }\n  },\n  \"vat_number_present\": false,\n  \"confidence\": {\n    \"document_date\": 0.0,\n    \"total\": 1.0,\n    \"counterparty\": 0.9,\n    \"issuer\": 1.0,\n    \"addressed_to\": 1.0,\n    \"period_start\": 1.0,\n    \"period_end\": 1.0\n  }\n}"
+  },
+  {
+   "file": "cinema-tickets-photo.png",
+   "sha256": "b631bd95d43e586c4bf0a67b14bce685804c6b57f36a6e5b888f2879e315fde5",
+   "sent_form": "file",
+   "mime_sent": "image/png",
+   "sent_sha256": "b631bd95d43e586c4bf0a67b14bce685804c6b57f36a6e5b888f2879e315fde5",
+   "attempts": [
+    {
+     "outcome": "ok",
+     "http_status": 200,
+     "model_seen": "gemini-3.5-flash-lite",
+     "latency_ms": 1025,
+     "input_tokens": 1739,
+     "output_tokens": 177,
+     "detail": ""
+    }
+   ],
+   "outcome": "ok",
+   "raw_reply": "{\n  \"doc_type\": \"other\",\n  \"fields\": {\n    \"document_date\": null,\n    \"total\": null,\n    \"counterparty\": null,\n    \"issuer\": null,\n    \"addressed_to\": null,\n    \"period_start\": null,\n    \"period_end\": null\n  },\n  \"vat_number_present\": null,\n  \"confidence\": {\n    \"document_date\": 0.0,\n    \"total\": 0.0,\n    \"counterparty\": 0.0,\n    \"issuer\": 0.0,\n    \"addressed_to\": 0.0,\n    \"period_start\": 0.0,\n    \"period_end\": 0.0\n  }\n}"
+  },
+  {
+   "file": "purchase-invoice-corbett-packaging-scan.pdf",
+   "sha256": "9b1d58504744ae0ed87c5635a8f247f164e2eac704e4fa17247ebbc945e3df01",
+   "sent_form": "file",
+   "mime_sent": "application/pdf",
+   "sent_sha256": "9b1d58504744ae0ed87c5635a8f247f164e2eac704e4fa17247ebbc945e3df01",
+   "attempts": [
+    {
+     "outcome": "ok",
+     "http_status": 200,
+     "model_seen": "gemini-3.5-flash-lite",
+     "latency_ms": 1567,
+     "input_tokens": 1211,
+     "output_tokens": 369,
+     "detail": ""
+    }
+   ],
+   "outcome": "ok",
+   "raw_reply": "{\n  \"doc_type\": \"purchase_invoice\",\n  \"fields\": {\n    \"document_date\": {\n      \"text\": \"5 March 2026\",\n      \"page\": 1,\n      \"quote\": \"Invoice date: 5 March 2026\"\n    },\n    \"total\": {\n      \"text\": \"£212.70\",\n      \"page\": 1,\n      \"quote\": \"Total GBP: £212.70\"\n    },\n    \"counterparty\": {\n      \"text\": \"Corbett Packaging (sample)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Corbett Packaging (sample)\"\n    },\n    \"issuer\": {\n      \"text\": \"Corbett Packaging (sample)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Corbett Packaging (sample)\"\n    },\n    \"addressed_to\": {\n      \"text\": \"Harbour Lane Bakery Ltd\",\n      \"page\": 1,\n      \"quote\": \"Billed to: Harbour Lane Bakery Ltd\"\n    },\n    \"period_start\": null,\n    \"period_end\": null\n  },\n  \"vat_number_present\": true,\n  \"confidence\": {\n    \"document_date\": 1.0,\n    \"total\": 1.0,\n    \"counterparty\": 1.0,\n    \"issuer\": 1.0,\n    \"addressed_to\": 1.0,\n    \"period_start\": 1.0,\n    \"period_end\": 1.0\n  }\n}"
+  },
+  {
+   "file": "purchase-invoice-fenlow-dairy-ocr.pdf",
+   "sha256": "80c3e7d9b64c911864b94d7ed463e19cd5ba1bcd64d9e35dd1d87ea6f0b222b0",
+   "sent_form": "text_layer",
+   "mime_sent": "text/plain",
+   "sent_sha256": "72828bbdcee9bdd46cae85e4ea6fea404d8d74a36fd171ccb5de058228eba25f",
+   "attempts": [
+    {
+     "outcome": "ok",
+     "http_status": 200,
+     "model_seen": "gemini-3.5-flash-lite",
+     "latency_ms": 1202,
+     "input_tokens": 779,
+     "output_tokens": 385,
+     "detail": ""
+    }
+   ],
+   "outcome": "ok",
+   "raw_reply": "{\n  \"doc_type\": \"purchase_invoice\",\n  \"fields\": {\n    \"document_date\": {\n      \"text\": \"9 February 2026\",\n      \"page\": 1,\n      \"quote\": \"Invoice date: 9 February 2026\"\n    },\n    \"total\": {\n      \"text\": \"£185.40\",\n      \"page\": 1,\n      \"quote\": \"Tota1 GBP: £185.40\"\n    },\n    \"counterparty\": {\n      \"text\": \"Fen1ow Dairy (samp1e)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Fen1ow Dairy (samp1e)\"\n    },\n    \"issuer\": {\n      \"text\": \"Fen1ow Dairy (samp1e)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Fen1ow Dairy (samp1e)\"\n    },\n    \"addressed_to\": {\n      \"text\": \"Harbour Lane Bakery Ltd\",\n      \"page\": 1,\n      \"quote\": \"Billed to: Harbour Lane Bakery Ltd\"\n    },\n    \"period_start\": null,\n    \"period_end\": null\n  },\n  \"vat_number_present\": false,\n  \"confidence\": {\n    \"document_date\": 1.0,\n    \"total\": 1.0,\n    \"counterparty\": 1.0,\n    \"issuer\": 1.0,\n    \"addressed_to\": 1.0,\n    \"period_start\": 1.0,\n    \"period_end\": 1.0\n  }\n}"
+  },
+  {
+   "file": "purchase-invoice-hollins-eggs.pdf",
+   "sha256": "933fbf65e67a904f12e3811d6f0e9b91ad457c2d6d54200066d59e80c7b5cb2f",
+   "sent_form": "text_layer",
+   "mime_sent": "text/plain",
+   "sent_sha256": "5434a16a4f38491e7987832ee9f961970084f820e93710385235d27f7e6f8dfc",
+   "attempts": [
+    {
+     "outcome": "ok",
+     "http_status": 200,
+     "model_seen": "gemini-3.5-flash-lite",
+     "latency_ms": 1074,
+     "input_tokens": 765,
+     "output_tokens": 377,
+     "detail": ""
+    }
+   ],
+   "outcome": "ok",
+   "raw_reply": "{\n  \"doc_type\": \"purchase_invoice\",\n  \"fields\": {\n    \"document_date\": {\n      \"text\": \"04/02/26\",\n      \"page\": 1,\n      \"quote\": \"Invoice date: 04/02/26\"\n    },\n    \"total\": {\n      \"text\": \"£96.00\",\n      \"page\": 1,\n      \"quote\": \"Total GBP: £96.00\"\n    },\n    \"counterparty\": {\n      \"text\": \"Hollins Farm Eggs (sample)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Hollins Farm Eggs (sample)\"\n    },\n    \"issuer\": {\n      \"text\": \"Hollins Farm Eggs (sample)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Hollins Farm Eggs (sample)\"\n    },\n    \"addressed_to\": {\n      \"text\": \"Harbour Lane Bakery Ltd\",\n      \"page\": 1,\n      \"quote\": \"Billed to: Harbour Lane Bakery Ltd\"\n    },\n    \"period_start\": null,\n    \"period_end\": null\n  },\n  \"vat_number_present\": false,\n  \"confidence\": {\n    \"document_date\": 1.0,\n    \"total\": 1.0,\n    \"counterparty\": 1.0,\n    \"issuer\": 1.0,\n    \"addressed_to\": 1.0,\n    \"period_start\": 1.0,\n    \"period_end\": 1.0\n  }\n}"
+  },
+  {
+   "file": "purchase-invoice-millstone-flour.pdf",
+   "sha256": "46e227fe93db06ae4f5c5fe8a41e9df4f3c7c6fdb43386aeef722c6e5b3c2e3c",
+   "sent_form": "text_layer",
+   "mime_sent": "text/plain",
+   "sent_sha256": "e1a943ebfa575e7eb23e57bdc559320768aa6ed9a6d2cf5b29d2f367827031db",
+   "attempts": [
+    {
+     "outcome": "ok",
+     "http_status": 200,
+     "model_seen": "gemini-3.5-flash-lite",
+     "latency_ms": 1268,
+     "input_tokens": 808,
+     "output_tokens": 377,
+     "detail": ""
+    }
+   ],
+   "outcome": "ok",
+   "raw_reply": "{\n  \"doc_type\": \"purchase_invoice\",\n  \"fields\": {\n    \"document_date\": {\n      \"text\": \"14 February 2026\",\n      \"page\": 1,\n      \"quote\": \"Invoice date: 14 February 2026\"\n    },\n    \"total\": {\n      \"text\": \"£318.40\",\n      \"page\": 1,\n      \"quote\": \"Total GBP: £318.40\"\n    },\n    \"counterparty\": {\n      \"text\": \"Millstone Flour Co (sample)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Millstone Flour Co (sample)\"\n    },\n    \"issuer\": {\n      \"text\": \"Millstone Flour Co (sample)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Millstone Flour Co (sample)\"\n    },\n    \"addressed_to\": {\n      \"text\": \"Harbour Lane Bakery Ltd\",\n      \"page\": 1,\n      \"quote\": \"Billed to: Harbour Lane Bakery Ltd\"\n    },\n    \"period_start\": null,\n    \"period_end\": null\n  },\n  \"vat_number_present\": true,\n  \"confidence\": {\n    \"document_date\": 1.0,\n    \"total\": 1.0,\n    \"counterparty\": 1.0,\n    \"issuer\": 1.0,\n    \"addressed_to\": 1.0,\n    \"period_start\": 1.0,\n    \"period_end\": 1.0\n  }\n}"
+  },
+  {
+   "file": "purchase-invoice-ovenwise-nov-2025.pdf",
+   "sha256": "6998cd3e7a5aff9a1347a037c4feba6131ee37a2abd0105f67300ec891b6e16f",
+   "sent_form": "text_layer",
+   "mime_sent": "text/plain",
+   "sent_sha256": "cb4a4ed8851036999468e9fc2cd0bb643c2a3555776eadf02b63f777669426a0",
+   "attempts": [
+    {
+     "outcome": "ok",
+     "http_status": 200,
+     "model_seen": "gemini-3.5-flash-lite",
+     "latency_ms": 1076,
+     "input_tokens": 793,
+     "output_tokens": 373,
+     "detail": ""
+    }
+   ],
+   "outcome": "ok",
+   "raw_reply": "{\n  \"doc_type\": \"purchase_invoice\",\n  \"fields\": {\n    \"document_date\": {\n      \"text\": \"3 November 2025\",\n      \"page\": 1,\n      \"quote\": \"Invoice date: 3 November 2025\"\n    },\n    \"total\": {\n      \"text\": \"£216.00\",\n      \"page\": 1,\n      \"quote\": \"Total GBP: £216.00\"\n    },\n    \"counterparty\": {\n      \"text\": \"Ovenwise Engineers (sample)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Ovenwise Engineers (sample)\"\n    },\n    \"issuer\": {\n      \"text\": \"Ovenwise Engineers (sample)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Ovenwise Engineers (sample)\"\n    },\n    \"addressed_to\": {\n      \"text\": \"Harbour Lane Bakery Ltd\",\n      \"page\": 1,\n      \"quote\": \"Billed to: Harbour Lane Bakery Ltd\"\n    },\n    \"period_start\": null,\n    \"period_end\": null\n  },\n  \"vat_number_present\": true,\n  \"confidence\": {\n    \"document_date\": 1.0,\n    \"total\": 1.0,\n    \"counterparty\": 1.0,\n    \"issuer\": 1.0,\n    \"addressed_to\": 1.0,\n    \"period_start\": 1.0,\n    \"period_end\": 1.0\n  }\n}"
+  },
+  {
+   "file": "purchase-invoice-roadline-vans.pdf",
+   "sha256": "fb12c6415aef7c6db9ee7076a4ddcbae06393a0542fe9fa0337a2e8fcfdbcd4a",
+   "sent_form": "text_layer",
+   "mime_sent": "text/plain",
+   "sent_sha256": "65f7acdc30a76c0e649950682fa0ce1838ff47f64aaf9b3e77f144993450e60f",
+   "attempts": [
+    {
+     "outcome": "ok",
+     "http_status": 200,
+     "model_seen": "gemini-3.5-flash-lite",
+     "latency_ms": 1071,
+     "input_tokens": 796,
+     "output_tokens": 371,
+     "detail": ""
+    }
+   ],
+   "outcome": "ok",
+   "raw_reply": "{\n  \"doc_type\": \"purchase_invoice\",\n  \"fields\": {\n    \"document_date\": {\n      \"text\": \"9 March 2026\",\n      \"page\": 1,\n      \"quote\": \"Invoice date: 9 March 2026\"\n    },\n    \"total\": {\n      \"text\": \"£144.00\",\n      \"page\": 1,\n      \"quote\": \"Total GBP: £144.00\"\n    },\n    \"counterparty\": {\n      \"text\": \"Roadline Vans (sample)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Roadline Vans (sample)\"\n    },\n    \"issuer\": {\n      \"text\": \"Roadline Vans (sample)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Roadline Vans (sample)\"\n    },\n    \"addressed_to\": {\n      \"text\": \"Harbour Lane Bistro Ltd\",\n      \"page\": 1,\n      \"quote\": \"Billed to: Harbour Lane Bistro Ltd\"\n    },\n    \"period_start\": null,\n    \"period_end\": null\n  },\n  \"vat_number_present\": true,\n  \"confidence\": {\n    \"document_date\": 1.0,\n    \"total\": 1.0,\n    \"counterparty\": 1.0,\n    \"issuer\": 1.0,\n    \"addressed_to\": 1.0,\n    \"period_start\": 1.0,\n    \"period_end\": 1.0\n  }\n}"
+  },
+  {
+   "file": "receipt-kestrel-fuel-photo.png",
+   "sha256": "f90515fb3fd7351211f6696a810e10c92b2878bd4a8098fd37ad4d522bd4ebfc",
+   "sent_form": "file",
+   "mime_sent": "image/png",
+   "sent_sha256": "f90515fb3fd7351211f6696a810e10c92b2878bd4a8098fd37ad4d522bd4ebfc",
+   "attempts": [
+    {
+     "outcome": "ok",
+     "http_status": 200,
+     "model_seen": "gemini-3.5-flash-lite",
+     "latency_ms": 1298,
+     "input_tokens": 1735,
+     "output_tokens": 375,
+     "detail": ""
+    }
+   ],
+   "outcome": "ok",
+   "raw_reply": "{\n  \"doc_type\": \"purchase_receipt\",\n  \"fields\": {\n    \"document_date\": {\n      \"text\": \"18 January 2026\",\n      \"page\": 1,\n      \"quote\": \"Paid on: 18 January 2026\"\n    },\n    \"total\": {\n      \"text\": \"£62.15\",\n      \"page\": 1,\n      \"quote\": \"Amount due: £62.15\"\n    },\n    \"counterparty\": {\n      \"text\": \"Kestrel Fuel Station (sample)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Kestrel Fuel Station (sample)\"\n    },\n    \"issuer\": {\n      \"text\": \"Kestrel Fuel Station (sample)\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Kestrel Fuel Station (sample)\"\n    },\n    \"addressed_to\": {\n      \"text\": \"Harbour Lane Bakery Ltd\",\n      \"page\": 1,\n      \"quote\": \"Billed to: Harbour Lane Bakery Ltd\"\n    },\n    \"period_start\": null,\n    \"period_end\": null\n  },\n  \"vat_number_present\": false,\n  \"confidence\": {\n    \"document_date\": 1.0,\n    \"total\": 1.0,\n    \"counterparty\": 1.0,\n    \"issuer\": 1.0,\n    \"addressed_to\": 1.0,\n    \"period_start\": 1.0,\n    \"period_end\": 1.0\n  }\n}"
+  },
+  {
+   "file": "sales-invoice-HLB-0107.pdf",
+   "sha256": "8c1dc2a5fcbc6e42d34c01ab0c220f8e1d5b5ef3c360032d371279c43486bc2f",
+   "sent_form": "text_layer",
+   "mime_sent": "text/plain",
+   "sent_sha256": "8a84f8cea4beaa2f836181992eb504364532f23e74fd1e2d257256804c637a67",
+   "attempts": [
+    {
+     "outcome": "ok",
+     "http_status": 200,
+     "model_seen": "gemini-3.5-flash-lite",
+     "latency_ms": 1123,
+     "input_tokens": 815,
+     "output_tokens": 375,
+     "detail": ""
+    }
+   ],
+   "outcome": "ok",
+   "raw_reply": "{\n  \"doc_type\": \"sales_invoice\",\n  \"fields\": {\n    \"document_date\": {\n      \"text\": \"21 January 2026\",\n      \"page\": 1,\n      \"quote\": \"Invoice date: 21 January 2026\"\n    },\n    \"total\": {\n      \"text\": \"£486.00\",\n      \"page\": 1,\n      \"quote\": \"Total GBP: £486.00\"\n    },\n    \"counterparty\": {\n      \"text\": \"Quayside Cafe (sample)\",\n      \"page\": 1,\n      \"quote\": \"Billed to: Quayside Cafe (sample)\"\n    },\n    \"issuer\": {\n      \"text\": \"Harbour Lane Bakery Ltd\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Harbour Lane Bakery Ltd\"\n    },\n    \"addressed_to\": {\n      \"text\": \"Quayside Cafe (sample)\",\n      \"page\": 1,\n      \"quote\": \"Billed to: Quayside Cafe (sample)\"\n    },\n    \"period_start\": null,\n    \"period_end\": null\n  },\n  \"vat_number_present\": true,\n  \"confidence\": {\n    \"document_date\": 1.0,\n    \"total\": 1.0,\n    \"counterparty\": 1.0,\n    \"issuer\": 1.0,\n    \"addressed_to\": 1.0,\n    \"period_start\": 1.0,\n    \"period_end\": 1.0\n  }\n}"
+  },
+  {
+   "file": "sales-invoice-HLB-0119-photo.jpg",
+   "sha256": "4c5f4fa8423c7aa1f53940035cef174c8e3b556215d0cf81360e8d7462077753",
+   "sent_form": "file",
+   "mime_sent": "image/jpeg",
+   "sent_sha256": "4c5f4fa8423c7aa1f53940035cef174c8e3b556215d0cf81360e8d7462077753",
+   "attempts": [
+    {
+     "outcome": "ok",
+     "http_status": 200,
+     "model_seen": "gemini-3.5-flash-lite",
+     "latency_ms": 2344,
+     "input_tokens": 1759,
+     "output_tokens": 381,
+     "detail": ""
+    }
+   ],
+   "outcome": "ok",
+   "raw_reply": "{\n  \"doc_type\": \"sales_invoice\",\n  \"fields\": {\n    \"document_date\": {\n      \"text\": \"12 March 2026\",\n      \"page\": 1,\n      \"quote\": \"Invoice date: 12 March 2026\"\n    },\n    \"total\": {\n      \"text\": \"£1,134.00\",\n      \"page\": 1,\n      \"quote\": \"Total GBP: £1,134.00\"\n    },\n    \"counterparty\": {\n      \"text\": \"Netherby Hotel (sample)\",\n      \"page\": 1,\n      \"quote\": \"Billed to: Netherby Hotel (sample)\"\n    },\n    \"issuer\": {\n      \"text\": \"Harbour Lane Bakery Ltd\",\n      \"page\": 1,\n      \"quote\": \"Supplier: Harbour Lane Bakery Ltd\"\n    },\n    \"addressed_to\": {\n      \"text\": \"Netherby Hotel (sample)\",\n      \"page\": 1,\n      \"quote\": \"Billed to: Netherby Hotel (sample)\"\n    },\n    \"period_start\": null,\n    \"period_end\": null\n  },\n  \"vat_number_present\": true,\n  \"confidence\": {\n    \"document_date\": 1.0,\n    \"total\": 1.0,\n    \"counterparty\": 1.0,\n    \"issuer\": 1.0,\n    \"addressed_to\": 1.0,\n    \"period_start\": 1.0,\n    \"period_end\": 1.0\n  }\n}"
+  },
+  {
+   "file": "supplier-order-form.docx",
+   "sha256": "b72d7745311125d0cd4b3c726418590f18275ecb13c04146efd7c31e61d33267",
+   "not_sent": "refused by the intake checks"
+  }
+ ]
+}

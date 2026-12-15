@@ -1,7 +1,13 @@
-import sys, json, pathlib, datetime as dt
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-for sub in ("checklist", "chase"): sys.path.insert(0, str(ROOT / "src" / sub))
-import engine, chase
+import datetime as dt
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src" / "checklist")); sys.path.insert(0, str(ROOT / "src" / "chase"))
+import engine
+
+import chase
+
 
 def results(cid):
     d = ROOT / "data" / "synthetic_clients" / cid

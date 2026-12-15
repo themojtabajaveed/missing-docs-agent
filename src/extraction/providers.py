@@ -13,7 +13,15 @@ Outcomes:
   malformed_response    HTTP 200 without the expected envelope (or a blocked/empty candidate)
   model_mismatch        the provider reports serving a different model than the pinned one: the reply is not used
 Keys come from the environment variable named by the config and travel in a header, never in a URL, a log or an attempt record."""
-import base64, dataclasses, email.utils, json, os, re, time, urllib.parse
+import base64
+import dataclasses
+import email.utils
+import json
+import os
+import re
+import time
+import urllib.parse
+
 import httpx
 
 OFFICIAL = {"gemini": "https://generativelanguage.googleapis.com/v1beta", "groq": "https://api.groq.com/openai/v1", "openai": "https://api.openai.com/v1"}
@@ -114,9 +122,16 @@ class Adapter:
     def can_take(self, doc: Document) -> bool:
         if doc.pages is not None: return True
         if doc.blob is None: return False
-        return (doc.mime == "application/pdf" and self.cfg.supports_pdf) or (bool(doc.mime) and doc.mime.startswith("image/") and self.cfg.supports_images)
+        return (doc.mime == "application/pdf" and self.cfg.supports_pdf) or (doc.mime is not None and doc.mime.startswith("image/") and self.cfg.supports_images)
 
     def close(self): self._client.close()
+
+    def _post(self, system: str, user: str, doc: Document, timeout: float) -> httpx.Response:
+        raise NotImplementedError                                       # GeminiAdapter, OpenAICompatAdapter
+
+    @staticmethod
+    def _unwrap(d: dict) -> tuple[str, str | None, int | None, int | None]:
+        raise NotImplementedError                                       # (reply text, model seen, input tokens, output tokens)
 
     def call(self, system: str, user: str, doc: Document, timeout: float) -> CallResult:
         if not self._key: return CallResult("auth", None, detail=f"{self.cfg.key_env} is not set")

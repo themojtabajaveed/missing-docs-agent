@@ -1,8 +1,11 @@
 """Two independent, fully fictional practices for isolation testing and demos. Deterministic UUIDs (uuid5) make the seed idempotent.
 Runs as the internal service role, signing every write as the system principal. Refuses unless the deployment is a demo or staging
 environment (the database independently refuses synthetic tenants in production). Emails use the reserved .test domain; no real person or firm is represented."""
-import dataclasses, hashlib, uuid
-from .session import Identity, SYSTEM_PRINCIPAL, transaction
+import dataclasses
+import hashlib
+import uuid
+
+from .session import SYSTEM_PRINCIPAL, Identity, transaction
 from .store import StoreError, object_key
 
 NS = uuid.UUID("5d0a6f2e-3a5b-4c53-9b5d-2f0d5a1e7c11")
@@ -75,22 +78,26 @@ def seed(svc_conn, store, environment: str, with_jobs: bool = True) -> dict:
                                 (str(job_id(p.key, ref, n)), str(T), str(client_id(p.key, ref)), f"Year end {2024 + n} - {ref}", f"{2024 + n - 1}-04-06", f"{2024 + n}-04-05"))
                     out["jobs"] += cur.rowcount
             if not with_jobs: continue
-            data, O = SAMPLE_BYTES[p.key], object_id(p.key)
+            data, oid = SAMPLE_BYTES[p.key], object_id(p.key)
             cur.execute("""INSERT INTO mda.storage_objects (id, tenant_id, job_id, object_key, filename, content_type, size_bytes, sha256)
                            VALUES (%s, %s, %s, %s, 'receipt-synthetic.txt', 'text/plain', %s, %s) ON CONFLICT (id) DO NOTHING""",
-                        (str(O), str(T), str(job_id(p.key, CLIENTS[0][1], 1)), object_key(T, O), len(data), hashlib.sha256(data).hexdigest()))
+                        (str(oid), str(T), str(job_id(p.key, CLIENTS[0][1], 1)), object_key(T, oid), len(data), hashlib.sha256(data).hexdigest()))
             if cur.rowcount:
                 out["objects"] += 1
-                try: store.put(T, O, data)
+                try: store.put(T, oid, data)
                 except StoreError:                       # a rolled-back-and-restored database may still have the file: accept it only if the bytes are identical
-                    if store.get(T, O) != data: raise
+                    if store.get(T, oid) != data: raise
     return out
 
 
 def main(argv=None) -> int:
     """python -m mdb.seed --environment demo --store-dir DIR   (connects as mda_service: MDA_DB_HOST/PORT/NAME, MDA_SERVICE_PASSWORD)"""
-    import argparse, os, sys
+    import argparse
+    import os
+    import sys
+
     import psycopg2
+
     from .store import LocalObjectStore
     ap = argparse.ArgumentParser(prog="mdb.seed", description=main.__doc__)
     ap.add_argument("--environment", required=True, choices=["demo", "staging"])
@@ -100,7 +107,7 @@ def main(argv=None) -> int:
         host, name, pw = os.environ["MDA_DB_HOST"], os.environ["MDA_DB_NAME"], os.environ["MDA_SERVICE_PASSWORD"]
     except KeyError as e:
         print(f"REFUSED: environment variable {e.args[0]} is not set", file=sys.stderr); return 2
-    kw = dict(host=host, port=int(os.environ.get("MDA_DB_PORT", "5432")), dbname=name, user="mda_service", password=pw, connect_timeout=10)
+    kw = {"host": host, "port": int(os.environ.get("MDA_DB_PORT", "5432")), "dbname": name, "user": "mda_service", "password": pw, "connect_timeout": 10}
     if not host.startswith("/"): kw["sslmode"] = os.environ.get("MDA_DB_SSLMODE", "verify-full")
     conn = psycopg2.connect(**kw)
     try: print(seed(conn, LocalObjectStore(a.store_dir), a.environment))

@@ -1,7 +1,10 @@
-import json, pathlib, sys
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src" / "checklist"))
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src" / "checklist"))
 import engine
+
 
 def load(cid):
     d = ROOT / "data" / "synthetic_clients" / cid
@@ -30,7 +33,7 @@ def test_all_data_synthetic():
 
 
 def test_loan_agreement_alone_not_enough():
-    p, e = load("ltd02"); assert "loan_agreement" in {d["doc_type"] for d in e["present"]}
+    _p, e = load("ltd02"); assert "loan_agreement" in {d["doc_type"] for d in e["present"]}
     assert issues("ltd02")["loans"] == "missing"
 
 if __name__ == "__main__":

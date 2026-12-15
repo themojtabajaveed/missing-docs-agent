@@ -1,8 +1,11 @@
 """Hand-off links (M8): the Gmail compose URL and the mailto: URI carry exactly the approved recipient, subject and body, and nothing else.
 Pure functions; no network. Part of: make test-handoff."""
 from urllib.parse import parse_qs, urlsplit
+
 import pytest
-from hypothesis import given, settings, strategies as st
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
 from drafts import handoff as H
 
 TO = "accounts@fenwick-bakery.example.test"
@@ -81,7 +84,8 @@ def test_the_links_have_no_cc_bcc_or_from_and_point_only_where_they_say():
 
 
 def test_the_demo_reads_the_founders_address_from_the_environment_and_refuses_anything_but_a_single_address():
-    import pathlib, sys
+    import pathlib
+    import sys
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
     import demo
     assert demo.demo_contact({}) is None, "without it the demo keeps .example.test addresses"

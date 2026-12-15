@@ -8,14 +8,23 @@ transport with the intent id as the idempotency key, and it records what happene
   dispatching -> (lease expired: a worker died) -> reconcile first, exactly like unknown: a crash after acceptance never sends twice
   anything stale before dispatch -> cancelled (reason), never sent
 Run: python -m dispatch.worker [--once]  (connects as the internal service; MDA_SEND_MODE must be 'fake')."""
-import argparse, logging, os, random, socket, sys, time
-from mdb.session import Identity, transaction
+import argparse
+import logging
+import os
+import random
+import socket
+import sys
+import time
+import uuid
+
 from drafts import compose as drafting
+from mdb.session import Identity, transaction
 from requirements import store as req_store
+
 from . import transport as T
 
 log = logging.getLogger("mda.dispatch")
-DISPATCHER = "00000000-0000-4000-8000-000000000005"
+DISPATCHER = uuid.UUID("00000000-0000-4000-8000-000000000005")
 MAX_ATTEMPTS = 6
 
 
@@ -52,7 +61,7 @@ class Worker:
         with transaction(c, "mda_service", ident, switch_role=False) as cur:
             cur.execute("""SELECT s.state, s.version, s.job_id, s.draft_id, s.decision_id, s.recipient, s.message_sha256, s.attempts, s.provider_message_id, s.lease_owner, s.lease_until < now()
                            FROM mda.send_intents s WHERE s.tenant_id = %s AND s.id = %s FOR UPDATE""", (str(tid), str(iid)))
-            st, ver, job, draft_id, dec_id, to, sha, att, pmid, owner, expired = cur.fetchone()
+            st, ver, job, draft_id, dec_id, to, sha, att, _pmid, owner, expired = cur.fetchone()
             # a worker died mid-dispatch (lease expired) or the provider gave no answer: find out before anything else
             if st == "unknown" or (st == "dispatching" and expired):
                 return self._reconcile(cur, tid, iid, ver, att)
@@ -113,11 +122,11 @@ class Worker:
     def _still_usable(self, cur, tid, job, draft_id, dec_id, to, sha) -> list[str]:
         cur.execute("SELECT 1 FROM mda.job_checklists WHERE tenant_id = %s AND job_id = %s FOR UPDATE", (str(tid), str(job)))
         cur.execute("SELECT id, version, recipient, subject, body, checklist_version, created_by FROM mda.chase_drafts WHERE tenant_id = %s AND id = %s", (str(tid), str(draft_id)))
-        d = dict(zip(("id", "version", "recipient", "subject", "body", "checklist_version", "created_by"), cur.fetchone()))
+        d = dict(zip(("id", "version", "recipient", "subject", "body", "checklist_version", "created_by"), cur.fetchone(), strict=False))
         cur.execute("SELECT max(version) FROM mda.chase_drafts WHERE tenant_id = %s AND job_id = %s", (str(tid), str(job)))
         latest = cur.fetchone()[0]
         cur.execute("SELECT action, message_sha256, recipient, checklist_version, created_by, created_at FROM mda.draft_decisions WHERE tenant_id = %s AND id = %s", (str(tid), str(dec_id)))
-        dec = dict(zip(("action", "message_sha256", "recipient", "checklist_version", "created_by", "created_at"), cur.fetchone()))
+        dec = dict(zip(("action", "message_sha256", "recipient", "checklist_version", "created_by", "created_at"), cur.fetchone(), strict=False))
         cur.execute("SELECT c.contact_email FROM mda.jobs j JOIN mda.clients c ON c.tenant_id = j.tenant_id AND c.id = j.client_id WHERE j.tenant_id = %s AND j.id = %s", (str(tid), str(job)))
         email = cur.fetchone()[0]
         cur.execute("SELECT role FROM mda.memberships WHERE tenant_id = %s AND user_id = %s AND revoked_at IS NULL", (str(tid), str(dec["created_by"])))

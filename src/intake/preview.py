@@ -5,7 +5,10 @@
   PNG/JPEG  decoded and re-encoded by Pillow (EXIF orientation applied, every metadata chunk and anything after the pixels dropped), long side at most 1600 px.
   CSV   the first 50 rows and 50 columns, cells neutralised and cut to 200 characters, as JSON: a client never sees it, staff tools must still escape it on display.
 Output is always fresh PNG (or JSON rows) made from pixels or parsed cells: nothing of the original file's structure survives into a preview."""
-import csv, io, json
+import csv
+import io
+import json
+
 from .csvsafe import safe_intake_cell
 from .formats import Verdict, sniff
 
@@ -50,7 +53,7 @@ def _image(data: bytes) -> dict:
 
 
 def _csv(data: bytes) -> dict:
-    rows, wide = [], False
+    rows: list[list[str]] = []; wide = False
     reader = csv.reader(io.StringIO(data.decode("utf-8-sig"), newline=""), strict=True)
     for r in reader:
         if not r: continue

@@ -13,7 +13,10 @@ Per outcome:
   bad_request               this input cannot go to this config, next config
 A config that cannot take the input (a picture to a text-only model) is SKIPPED without a call: there is never a call with no document.
 If nothing produced a valid reply, the result says why; the caller keeps the upload and shows a recoverable state."""
-import dataclasses, random, time
+import dataclasses
+import random
+import time
+
 from . import prompt, schema
 from .providers import Adapter, CallResult, Document
 
@@ -41,7 +44,7 @@ class ChainResult:
     config_id: str | None
     reply: schema.Reply | None
     raw: str | None
-    reason: str | None                # when not ok: budget_exhausted | deadline | all_configs_resting | no_provider_could_take_input | all_providers_failed:<last>
+    reason: str                       # "" when ok; when not ok: budget_exhausted | deadline | all_configs_resting | no_provider_could_take_input | all_providers_failed:<last>
     attempts: list
 
 
@@ -73,7 +76,7 @@ def run(adapters: list[Adapter], doc: Document, *, reserve, record, blocked=lamb
             a = Attempt(cfg.id, r.outcome, r.http_status, r.retry_after, r.model_seen, r.input_tokens, r.output_tokens, r.latency_ms, r.reply, r.detail)
             if r.outcome == "ok":
                 p = schema.parse(r.reply, doc.n_pages)
-                if p.reply is not None: note(a); return ChainResult(True, cfg.id, p.reply, r.reply, None, attempts)
+                if p.error is None: note(a); return ChainResult(True, cfg.id, p.reply, r.reply, "", attempts)
                 a.outcome, a.detail = p.error, p.detail; note(a); last = p.error
                 invalid_tries += 1
                 if invalid_tries >= 2: break

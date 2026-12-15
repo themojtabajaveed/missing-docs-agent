@@ -541,6 +541,21 @@
   }
  },
  "issue_errors": [],
+ "issuer_extra": {
+  "correct": 35,
+  "end_to_end": 0.7143,
+  "errors": [],
+  "labelled": 49,
+  "note": "issuer is scored only where the manifest labels it, and is not one of the four fields",
+  "outcomes": {
+   "correct_null": 0,
+   "correct_value": 35,
+   "hallucinated": 0,
+   "missed": 0,
+   "no_prediction": 14,
+   "wrong_value": 0
+  }
+ },
  "issues": {
   "accuracy_conditional": 1.0,
   "accuracy_end_to_end": 0.6604,

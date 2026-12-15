@@ -2,8 +2,11 @@
 drawing itself. fill() puts in product.NAME, HTML-escaped, and the symbol's SVG from src/brand.py (fixed markup built from constants, never from
 input), when a router starts, so a rename stays the one line in src/product.py and the drawing stays in src/brand.py. An unknown slot, or a stray
 "{{", is an error at start-up, never a page that shows braces to a person. See tests/test_staff_name.py."""
-import html, re
-import brand, product
+import html
+import re
+
+import brand
+import product
 
 SLOT = re.compile(rb"\{\{\s*([A-Za-z_]+)\s*\}\}")
 

@@ -1,9 +1,17 @@
 """Client upload links enforced by the DATABASE (db/migrations/0006_links_previews.up.sql), checked as the real roles. Part of: make test-links.
 A client request runs as mda_link, which holds no table privilege at all: everything goes through the link functions."""
-import datetime as dt, hashlib, secrets, threading, time, uuid
-import psycopg2, pytest
+import datetime as dt
+import hashlib
+import secrets
+import threading
+import time
+import uuid
+
+import psycopg2
+import pytest
+from test_isolation import A_JOB, NOW, TA, TB, A, db
+
 from mdb import seed
-from test_isolation import db, TA, TB, A, A_JOB, NOW
 
 REV, ADM, RO = seed.user_id(A, "reviewer"), seed.user_id(A, "admin"), seed.user_id(A, "readonly")
 LINK_PRINCIPAL = "00000000-0000-4000-8000-000000000003"
@@ -39,7 +47,7 @@ def test_the_client_role_cannot_touch_any_table(env, table):
 
 
 def test_the_client_role_can_call_only_the_link_functions(env):
-    internal = ("SELECT * FROM mda.link_resolve(%s, NULL)" % "'\\x00'::bytea", "SELECT mda.link_session_ok(NULL::mda.upload_links, NULL)", "SELECT mda.link_files_remaining(NULL::mda.upload_links)")
+    internal = ("SELECT * FROM mda.link_resolve({}, NULL)".format("'\\x00'::bytea"), "SELECT mda.link_session_ok(NULL::mda.upload_links, NULL)", "SELECT mda.link_files_remaining(NULL::mda.upload_links)")
     for q in ("SELECT mda.actor_role(gen_random_uuid())", "SELECT * FROM mda.claim_intake_job('x', 60)", "SELECT mda.record_event('a.b', 'x', NULL, '{}')", "SELECT mda.audit_export(1)", *internal):
         assert client(env, q) == ("error", "42501"), q
     token, _ = make_link(env)
@@ -78,6 +86,7 @@ def test_a_link_may_allow_at_most_the_jobs_remaining_capacity(env):
 
 def test_links_cannot_be_created_on_production(cluster, workdir):
     import mda_support as M
+
     from mdb import session as S
     p = M.build_database(cluster, "prodlinks", workdir / "prodlinks", environment="production", do_seed=False)
     tid, cid, jid = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
@@ -99,7 +108,7 @@ def test_the_client_sees_the_practice_name_and_period_only(env):
     token, _ = make_link(env)
     status, practice, start, end, remaining = view(env, token)
     assert status == "ok" and practice == "Alder Row Accountancy (SYNTHETIC)" and (start, end) == (dt.date(2024, 4, 6), dt.date(2025, 4, 5)) and remaining == 20
-    cols = [d for d in client(env, "SELECT * FROM mda.link_view(%s, NULL)", (h(token),))[1][0]]
+    cols = list(client(env, "SELECT * FROM mda.link_view(%s, NULL)", (h(token),))[1][0])
     assert len(cols) == 6, "status, practice, period start and end, expiry, files remaining: no client name, no job title"
 
 
@@ -113,7 +122,7 @@ def test_unknown_expired_and_revoked_links_are_indistinguishable(env):
 
 
 def test_revocation_is_final_and_counters_never_go_back(env):
-    token, lid = make_link(env)
+    _token, lid = make_link(env)
     db(env, "UPDATE mda.upload_links SET revoked_at = now() WHERE id = %s", (str(lid),), actor=REV, tenant=TA)
     assert db(env, "UPDATE mda.upload_links SET revoked_at = NULL WHERE id = %s", (str(lid),), actor=REV, tenant=TA) == ("error", "42501")
     assert db(env, "UPDATE mda.upload_links SET files_received = 0 WHERE id = %s", (str(lid),), actor=ADM, tenant=TA) == ("error", "42501"), "no staff grant on the counters"
@@ -140,7 +149,7 @@ def test_a_link_with_a_code_shows_nothing_until_the_code_is_given(env):
 
 
 def test_five_wrong_codes_lock_the_link_for_good(env):
-    token, lid = make_link(env, code="K7M2Q9XA")
+    token, _lid = make_link(env, code="K7M2Q9XA")
     s = secrets.token_bytes(32)
     assert [unlock(env, token, "WRONG", s) for _ in range(5)] == ["wrong"] * 4 + ["locked"]
     assert unlock(env, token, "K7M2Q9XA", s) == "locked" and view(env, token)[0] == "locked"
@@ -175,7 +184,7 @@ def test_the_same_file_again_is_the_same_upload_and_uses_no_slot(env):
 
 
 def test_a_link_stops_at_its_file_cap_even_under_concurrency(env):
-    token, lid = make_link(env, max_files=3)
+    token, _lid = make_link(env, max_files=3)
     out = []
     ts = [threading.Thread(target=lambda: out.append(add(env, token)[0])) for _ in range(8)]
     [t.start() for t in ts]; [t.join(60) for t in ts]
@@ -193,6 +202,6 @@ def test_a_link_revoked_or_expired_while_the_file_arrives_cannot_commit(env):
 
 def test_status_shows_only_the_files_sent_through_this_link(env):
     t1, _ = make_link(env); t2, _ = make_link(env)
-    a, b = add(env, t1)[1][0][0], add(env, t2)[1][0][0]
+    a, _b = add(env, t1)[1][0][0], add(env, t2)[1][0][0]
     rows = client(env, "SELECT upload_id, state FROM mda.link_status(%s, NULL)", (h(t1),))[1]
     assert [str(r[0]) for r in rows] == [str(a)] and rows[0][1] == "quarantined"

@@ -2,7 +2,9 @@
 
 Binds to 127.0.0.1 by default; on a host (Render) set DOCSDUE_HOST=0.0.0.0 and PORT. Refuses to start without MDA_PUBLIC_DEMO=1. Reads no model
 provider key and starts no worker: the demo serves a fixed, pre-computed synthetic dataset."""
-import logging, os, sys
+import logging
+import os
+import sys
 
 
 def main() -> int:
@@ -11,6 +13,7 @@ def main() -> int:
     try: settings = from_env()
     except NotPublicDemo as ex: print(f"REFUSED: {ex}", file=sys.stderr); return 2
     import uvicorn
+
     from .app import create_public_app
     app = create_public_app(settings)
     host, port = os.environ.get("DOCSDUE_HOST", "127.0.0.1"), int(os.environ.get("PORT", "8080"))

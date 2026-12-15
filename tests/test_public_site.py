@@ -1,20 +1,33 @@
 """The public demo site (M10) over HTTP, without a database (storage is a recording fake). Part of: make test-public.
 
 Proves: the app starts only with MDA_PUBLIC_DEMO=1 and exposes exactly its listed routes; safe headers and no cookie on every response,
-including errors; the banner and the honest claims on every page; no inline script or style; the demo dataset is read-only and identical for
+including errors; the footer's demo disclosure (and no banner above the header) and the honest claims on every page; no inline script or style; the demo dataset is read-only and identical for
 every visitor; the pilot form's validation, honeypot, time token, closed states, success and failure states; rate limits and the proxy rule;
 body and method limits; and the abuse cases of docs/milestones/M10_PLAN.md section 10 (oversized, malformed, injection, CRLF, path traversal,
 enumeration, repeated posts, open redirect, SSRF, log injection). It also proves the app opens no outbound connection and reads no key."""
-import collections, datetime as dt, hashlib, html, json, logging, pathlib, re, socket, subprocess, sys
+import collections
+import datetime as dt
+import hashlib
+import html
+import json
+import logging
+import pathlib
+import re
+import socket
+import subprocess
+import sys
+
 import pytest
 from fastapi.testclient import TestClient
-from public import app as P, business, pages, pilot
+
+from public import app as P
+from public import business, pages, pilot
 from public.settings import NotPublicDemo, Settings, from_env
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SNAP = json.loads((ROOT / "src/public/demo_snapshot/index.json").read_text())
 T = SNAP["tenant_id"]
-OPEN = dict(database_url="postgresql://fake.invalid/db", operator_name="Example Operator (test)", contact_email="privacy@example.test", form_secret=b"k" * 32)
+OPEN = {"database_url": "postgresql://fake.invalid/db", "operator_name": "Example Operator (test)", "contact_email": "privacy@example.test", "form_secret": b"k" * 32}
 
 
 class Clock:
@@ -82,7 +95,7 @@ def test_the_site_has_exactly_its_listed_routes_and_no_staff_api():
             else: yield r
     paths = sorted({r.path for r in flat(app.fastapi.routes)})
     assert paths == ["/", "/accessibility", "/cookies", "/demo", "/demo/cases.json", "/favicon.svg", "/healthz", "/pilot", "/pilot/thanks", "/privacy", "/readyz",
-                     "/refunds", "/review/static/fonts/{name}", "/review/static/{name}", "/static/{name:path}", "/terms", "/trust", "/v1/me", "/v1/tenants/{rest:path}"], paths
+                     "/refunds", "/review/static/fonts/{name}", "/review/static/{name}", "/robots.txt", "/sitemap.xml", "/static/{name:path}", "/terms", "/trust", "/v1/me", "/v1/tenants/{rest:path}"], paths
     c, _, _ = site()
     for p in ("/review", "/staff", "/u/abc", "/docs", "/openapi.json", "/redoc", "/v1/tenants/" + T + "/jobs/x/uploads"):
         assert c.get(p).status_code == 404, p
@@ -110,7 +123,7 @@ def test_no_outbound_connection_is_opened_while_every_page_is_served(monkeypatch
     assert opened == [], f"the public app opened {opened}"
 
 
-# ============================================================================================ headers, banner, honesty
+# ============================================================================================ headers, disclosure, honesty
 HTML_PAGES = ("/", "/demo", "/pilot", "/privacy", "/trust", "/pilot/thanks", "/no-such-page")
 
 
@@ -130,11 +143,16 @@ def test_every_response_has_the_safe_headers_and_none_sets_a_cookie():
     assert c.get("/v1/me").headers["x-robots-tag"] == "noindex, nofollow" and c.get("/demo").headers["x-robots-tag"] == "noindex, nofollow"
 
 
-def test_every_page_carries_the_banner_and_no_inline_script_or_style():
+# what every public page's footer says (after the product's name); the banner that once sat above the header is gone, and the footer carries this
+DISCLOSURE = "is a demo on synthetic data. It is not deployed to any firm, no firm is using it, and it never sends email. Not for real client documents."
+
+
+def test_every_page_says_the_data_is_fictional_and_has_no_inline_script_or_style():
     c, _, _ = site()
     for p in HTML_PAGES:
         html = c.get(p).text
-        assert (pages.DEMO_BANNER if p == "/demo" else pages.BANNER) in html, p
+        if p == "/demo": assert pages.DEMO_BANNER in html, p
+        else: assert DISCLOSURE in html and 'class="demo-banner"' not in html and "Synthetic data. Not for real client documents." not in html, p
         assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html, re.I) and not re.search(r"\sstyle\s*=", html, re.I) and not re.search(r"\son[a-z]+\s*=", html, re.I), p
         assert not re.search(r"""(src|href)\s*=\s*["']?(https?:)?//""", html.replace('href="mailto:', 'href="x')), f"{p} loads nothing from another origin"
     demo = c.get("/demo").text
@@ -257,8 +275,8 @@ def test_the_time_token_refuses_bots_old_forms_and_forgeries():
 
 
 def test_closed_states_collect_nothing():
-    for kw, text in ((dict(database_url=None), "nowhere safe to store"), (dict(operator_name=None), "operator's name and contact address"),
-                     (dict(contact_email=None), "operator's name and contact address"), (dict(pilot_form=False), "closed at the moment")):
+    for kw, text in (({"database_url": None}, "nowhere safe to store"), ({"operator_name": None}, "operator's name and contact address"),
+                     ({"contact_email": None}, "operator's name and contact address"), ({"pilot_form": False}, "closed at the moment")):
         c, st, _ = site(**kw)
         page = html.unescape(c.get("/pilot").text)
         assert text in page and "<form" not in page, kw
@@ -324,7 +342,7 @@ def test_an_injected_value_is_stored_as_given_and_shown_only_as_text():
 def test_oversized_and_malformed_bodies_are_refused():
     c, st, _ = site(per_ip_pilot_per_hour=100)
     r = c.post("/pilot", content=b"a" * 20_000, headers={"content-type": "application/x-www-form-urlencoded"})
-    assert r.status_code == 413 and pages.BANNER in r.text
+    assert r.status_code == 413 and DISCLOSURE in r.text
     def chunks():
         for _ in range(40): yield b"name=" + b"a" * 1000 + b"&"
     r = c.post("/pilot", content=chunks(), headers={"content-type": "application/x-www-form-urlencoded"})
@@ -356,7 +374,7 @@ def test_pages_and_the_form_are_rate_limited_per_address():
     codes = [c.get("/privacy").status_code for _ in range(burst + 10)]
     assert codes == [200] * burst + [429] * 10, "exactly the burst is answered, then a flood of pages from one address is refused"
     r = c.get("/privacy")
-    assert r.status_code == 429 and int(r.headers["retry-after"]) >= 1 and pages.BANNER in r.text
+    assert r.status_code == 429 and int(r.headers["retry-after"]) >= 1 and DISCLOSURE in r.text
     assert c.get("/healthz").status_code == 200, "the health check is never limited"
     c, st, app = site(); frozen_limits(app)
     results = [post(c, good(c)).status_code for _ in range(7)]
@@ -364,7 +382,7 @@ def test_pages_and_the_form_are_rate_limited_per_address():
 
 
 def test_behind_the_proxy_the_last_forwarded_address_counts_and_cannot_be_spoofed():
-    c, st, _ = site(trust_proxy=True)
+    c, _st, _ = site(trust_proxy=True)
     for i in range(5): assert post(c, good(c), headers={"x-forwarded-for": f"10.9.9.{i}, 203.0.113.7"}).status_code == 303
     assert post(c, good(c), headers={"x-forwarded-for": "1.2.3.4, 203.0.113.7"}).status_code == 429, "a fake first entry does not buy a fresh bucket"
     assert post(c, good(c), headers={"x-forwarded-for": "203.0.113.8"}).status_code == 303
@@ -376,7 +394,7 @@ def test_maintenance_closes_everything_but_the_health_check():
     for p in ("/", "/demo", "/pilot", "/v1/me"):
         r = c.get(p)
         assert r.status_code == 503 and r.headers["retry-after"] == "600", p
-    assert pages.BANNER in c.get("/").text and "Down for maintenance" in c.get("/").text
+    assert DISCLOSURE in c.get("/").text and "Down for maintenance" in c.get("/").text
     assert c.get("/healthz").json() == {"ok": True}
 
 
@@ -478,15 +496,15 @@ def test_logs_carry_no_submitted_text_and_cannot_be_forged(caplog):
 
 
 def test_errors_are_friendly_pages_without_internals():
-    c, _, app = site()
+    c, _, _app = site()
     r = c.get("/nope")
-    assert r.status_code == 404 and "Page not found" in r.text and pages.BANNER in r.text
+    assert r.status_code == 404 and "Page not found" in r.text and DISCLOSURE in r.text
     assert c.get("/v1/tenants/nope").json() == {"error": "not_found"}
     orig = pages.landing
     pages.landing = lambda *_: (_ for _ in ()).throw(RuntimeError("internal detail: /etc/secret"))
     try: r = c.get("/")
     finally: pages.landing = orig
-    assert r.status_code == 500 and "Something went wrong" in r.text and "internal detail" not in r.text and "Traceback" not in r.text and pages.BANNER in r.text
+    assert r.status_code == 500 and "Something went wrong" in r.text and "internal detail" not in r.text and "Traceback" not in r.text and DISCLOSURE in r.text
 
 
 def test_readiness_never_leaks_the_database_address():
@@ -632,7 +650,8 @@ def test_the_trust_page_says_exactly_what_the_site_does_stores_and_logs():
 
 # ============================================================================================ identity (UX P2.2)
 def test_the_favicon_is_the_symbol_and_pages_describe_themselves():
-    import brand, product
+    import brand
+    import product
     c, _, _ = site()
     r = c.get("/favicon.svg")
     assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and r.text == brand.favicon_svg() and "<text" not in r.text
@@ -642,6 +661,22 @@ def test_the_favicon_is_the_symbol_and_pages_describe_themselves():
     home = c.get("/").text
     assert f'<meta property="og:title" content="A review queue for missing client documents · {product.NAME}">' in home
     assert "og:image" not in home, "no picture card: nothing that could pass for a logo or a badge"
+
+
+def test_robots_and_sitemap_point_crawlers_at_the_public_pages_only():
+    c, _, _ = site()
+    r = c.get("/robots.txt")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/plain") and r.headers["cache-control"] == "public, max-age=3600"
+    for line in ("User-agent: *", "Disallow: /v1/", "Disallow: /healthz", "Disallow: /readyz", "Sitemap: https://docsdue.uk/sitemap.xml"):
+        assert line in r.text.splitlines(), line
+    assert "Disallow: /demo" not in r.text, "the demo stays out of search through its noindex header, which a Disallow would hide"
+    r = c.get("/sitemap.xml")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/xml") and r.headers["cache-control"] == "public, max-age=3600"
+    import xml.etree.ElementTree as ET
+    urls = [e.text for e in ET.fromstring(r.text).iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+    assert urls == ["https://docsdue.uk" + p for p in ("/", "/trust", "/privacy", "/terms", "/cookies", "/refunds", "/accessibility")], urls
+    for absent in ("/demo", "/pilot", "/v1/", "/healthz", "/static"):
+        assert absent not in r.text, absent
 
 
 # ============================================================================================ launch: no upload anywhere, the form off
@@ -678,9 +713,9 @@ def test_at_launch_no_route_accepts_a_file_and_the_pilot_form_is_off():
     assert "<form" not in page and not re.search(r'type\s*=\s*["\']?file', page, re.I)
     demo = c.get("/demo").text
     assert not re.search(r'<input[^>]*type\s*=\s*["\']?file|enctype|multipart', demo, re.I), "the demo shell has no file input or upload form"
-    probe = ("import sys, public.app as P, public.settings as S; P.create_public_app(S.from_env(%r)); "
+    probe = (f"import sys, public.app as P, public.settings as S; P.create_public_app(S.from_env({LAUNCH_ENV!r})); "
              "print(sorted(m for m in sys.modules if m.split('.')[0] in ('intake', 'extract', 'extraction', 'pipeline') "
-             "or m in ('api.app', 'api.client_pages', 'api.staff_pages', 'api.db', 'mdb') or 'clam' in m.lower()))") % LAUNCH_ENV           # intake.scanner is the ClamAV client
+             "or m in ('api.app', 'api.client_pages', 'api.staff_pages', 'api.db', 'mdb') or 'clam' in m.lower()))")           # intake.scanner is the ClamAV client
     out = subprocess.run([sys.executable, "-c", probe], cwd=ROOT / "src", capture_output=True, text=True, check=True).stdout.strip()
     assert out == "[]", f"the public app loads upload or scanning code: {out}"
 
@@ -691,14 +726,13 @@ def test_a_long_visit_at_the_launch_limits_never_meets_429_but_a_flood_and_the_f
     flooding pages is still refused, and the pilot form keeps its own limit of 5 an hour."""
     app = frozen_limits(P.create_public_app(from_env({**LAUNCH_ENV, "DOCSDUE_FORM_SECRET": "k" * 40})))      # no refill: the whole visit spends one burst
     c = TestClient(app, raise_server_exceptions=False)
-    assets = ["/static/public.css", "/review/static/app.css", "/review/static/app.js"] + sorted(
-        set(re.findall(r'url\("(/review/static/fonts/[^"]+)"\)', c.get("/review/static/app.css").text)))
+    assets = ["/static/public.css", "/review/static/app.css", "/review/static/app.js", *sorted(set(re.findall(r'url\("(/review/static/fonts/[^"]+)"\)', c.get("/review/static/app.css").text)))]
     q = SNAP["responses"][f"/v1/tenants/{T}/queue"]["json"]["items"]
     tour = []
-    for page in ("/", "/trust", "/privacy", "/cookies", "/terms", "/refunds", "/accessibility", "/pilot", "/demo"): tour += [page] + assets
+    for page in ("/", "/trust", "/privacy", "/cookies", "/terms", "/refunds", "/accessibility", "/pilot", "/demo"): tour += [page, *assets]
     tour += ["/demo/cases.json", "/v1/me", f"/v1/tenants/{T}/queue"]
     for _ in range(2):                                                    # every case, then back over them all
-        for row in q: tour += [f"/v1/tenants/{T}/queue", f"/v1/tenants/{T}/jobs/{row['id']}/requirements"] + assets[:3]
+        for row in q: tour += [f"/v1/tenants/{T}/queue", f"/v1/tenants/{T}/jobs/{row['id']}/requirements", *assets[:3]]
     codes = collections.Counter(c.get(p).status_code for p in tour)
     assert len(tour) > 300 and codes[429] == 0 and codes[200] == len(tour), (len(tour), codes)
     flood = [c.get("/privacy").status_code for _ in range(Settings().pages_burst + 50)]

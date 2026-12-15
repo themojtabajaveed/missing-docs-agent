@@ -1,6 +1,8 @@
 """Builders for checklist tests: documents in every state the engine can see, written as compactly as the scenarios they express."""
 import datetime as dt
-from requirements import engine as E, template as T
+
+from requirements import engine as E
+from requirements import template as T
 from requirements.periods import Range
 
 D = dt.date
@@ -39,7 +41,7 @@ def run(docs=(), t=VAT, **kw): return E.evaluate(t, job(docs, **kw))
 
 
 def item(result, key):
-    return next(i for i in result["items"] if i["key"] == key or i["item"] == key and "@" in i["key"] and key == i["item"])
+    return next(i for i in result["items"] if i["key"] == key or (i["item"] == key and "@" in i["key"] and key == i["item"]))
 
 
 def states(result): return {i["key"]: i["state"] for i in result["items"]}

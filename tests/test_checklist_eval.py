@@ -1,8 +1,12 @@
 """The checklist evaluation harness (src/requirements/evalset.py): frozen sets, the gate rule, reproducible scoring and the one-look held-out
 discipline. Engine only; no model. Part of: make test-checklist."""
-import copy, json
+import copy
+import json
+
 import pytest
-from requirements import evalset as V, template as T
+
+from requirements import evalset as V
+from requirements import template as T
 
 
 @pytest.fixture(scope="module")

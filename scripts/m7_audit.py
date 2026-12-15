@@ -5,8 +5,19 @@
                   dispatch cancelling the send. Real throwaway PostgreSQL 16 and the real dispatcher. Writes lifecycle_transcript.txt.
   negative-check  plant defects one at a time in a copy of the tree; each must make a named test fail (with an unmutated control first)
   verify          check every deliverable and that the evidence says what M7 claims"""
-import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, sys, tempfile, time
-import xml.etree.ElementTree as ET
+import argparse
+import concurrent.futures as cf
+import json
+import os
+import pathlib
+import re
+import shutil
+import sys
+import tempfile
+import time
+
+import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M7"
@@ -24,11 +35,13 @@ def write(name, data):
 def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
-    from dispatch.worker import Worker
     from fake_mail_provider import FakeMailProvider, emit
-    from mdb import seed
     from test_checklist_db import publish
-    from test_extraction_worker import approve as approve_config, policy
+    from test_extraction_worker import approve as approve_config
+    from test_extraction_worker import policy
+
+    from dispatch.worker import Worker
+    from mdb import seed
     out, failures, steps = [], [], [0]
     T = seed.tenant_id("alder"); CID = seed.client_id("alder", seed.CLIENTS[0][1]); EMAIL = "accounts@fenwick-bakery.example.test"
     tok = lambda who="reviewer", practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)
@@ -90,7 +103,7 @@ def cmd_lifecycle(a):
                    "exactly the approved text reached the fake provider once, keyed by the intent id")
             expect("not proof of delivery" in st["state_text"], "'accepted' is shown as the provider's receipt, not as delivery")
             mid = st["provider_message_id"]
-            for title, kw, code in (("a forged signature", dict(secret="wrong"), 401), ("a tampered body", dict(tamper=True), 401), ("a replayed old event", dict(ts=int(time.time()) - 3600), 401)):
+            for title, kw, code in (("a forged signature", {"secret": "wrong"}, 401), ("a tampered body", {"tamper": True}, 401), ("a replayed old event", {"ts": int(time.time()) - 3600}, 401)):
                 w = emit(api, kw.pop("secret", SECRET), "delivered", mid, **kw); steps[0] += 1
                 out.append(f"\n> POST /v1/webhooks/mail   # {title}\n< {w.status_code}"); expect(w.status_code == code, f"{title} is refused")
             w = emit(api, SECRET, "delivered", mid, event_id="evt_delivered_1"); steps[0] += 1
@@ -140,7 +153,7 @@ def cmd_lifecycle(a):
     return 1 if failures else 0
 
 
-def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+def M(name, file, old, new, tests, expect): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect}
 
 
 WK, TR, AP, MG = "src/dispatch/worker.py", "src/dispatch/transport.py", "src/api/app.py", "db/migrations/0010_dispatch.up.sql"
@@ -184,13 +197,13 @@ def cmd_negative_check(a):
     d = m2._copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M7_NEG_ONLY")
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M7_NEG_WORKERS", "3"))) as ex: results = list(ex.map(m4._run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m7: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -231,7 +244,7 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## Public-post fact sheet", "## Mocked versus live evidence", "## Known gaps", "## Verified", "## Human acceptance still to do"):
         if h not in m7: problems.append(f"docs/milestones/M7.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,8})", m7)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if "ADR-013" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-013 is missing from docs/DECISIONS.md")
     if "make verify-m7" not in (ROOT / "README.md").read_text(): problems.append("README.md does not document make verify-m7")
     src = (ROOT / "src/dispatch/transport.py").read_text()
@@ -243,7 +256,7 @@ def cmd_verify(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m7:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

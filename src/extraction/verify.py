@@ -10,8 +10,11 @@ A field is VERIFIED only if all hold:
   statement periods: start not after end (period_reversed).
 Anything else is NEEDS_REVIEW with its flags; a null field is ABSENT. doc_type is the model's classification: recorded, not verified here
 (accepting a document against a requirement is M5, by a human or a reviewed deterministic policy)."""
-import dataclasses, datetime as dt, re
+import dataclasses
+import datetime as dt
+import re
 from decimal import Decimal
+
 from .normalise import amounts_in, parse_date, parse_money, squash
 from .prompt import FIELDS
 from .schema import Reply
@@ -64,15 +67,15 @@ def check(reply: Reply, pages: list[str] | None, today: dt.date) -> Verified:
         flags: list = []
         ok = _check_quote(rep, pages, flags)
         if SUSPICIOUS.search(rep.text): flags.append("suspicious_content")
-        kw = dict(name=name, original_text=rep.text, page=rep.page, quote=rep.quote)
+        kw = {"name": name, "original_text": rep.text, "page": rep.page, "quote": rep.quote}
         if name in DATE_FIELDS:
             r = parse_date(rep.text); flags += r.flags
             if r.value and not (EARLIEST <= r.value <= today + dt.timedelta(days=366)): flags.append("implausible_date")
             c = Candidate(**kw, status="", value_date=r.value, alternatives=tuple(a.isoformat() for a in r.alternatives))
         elif name == "total":
-            r = parse_money(rep.text); flags += r.flags
-            if r.amount is not None and pages is not None and ok and abs(r.amount) not in amounts_in(rep.quote): flags.append("amount_not_in_source")
-            c = Candidate(**kw, status="", value_amount=r.amount, currency=r.currency, alternatives=tuple(str(a) for a in r.alternatives))
+            m = parse_money(rep.text); flags += m.flags
+            if m.amount is not None and pages is not None and ok and abs(m.amount) not in amounts_in(rep.quote): flags.append("amount_not_in_source")
+            c = Candidate(**kw, status="", value_amount=m.amount, currency=m.currency, alternatives=tuple(str(a) for a in m.alternatives))
         else:
             c = Candidate(**kw, status="", value_text=re.sub(r"\s+", " ", rep.text).strip())
         flags = list(dict.fromkeys(flags))
@@ -81,7 +84,7 @@ def check(reply: Reply, pages: list[str] | None, today: dt.date) -> Verified:
     s, e = by["period_start"], by["period_end"]
     if s.value_date and e.value_date and s.value_date > e.value_date:
         for k in ("period_start", "period_end"):
-            by[k] = dataclasses.replace(by[k], status="needs_review", flags=by[k].flags + ("period_reversed",))
+            by[k] = dataclasses.replace(by[k], status="needs_review", flags=(*by[k].flags, "period_reversed"))
     cands = tuple(by[n] for n in FIELDS)
     doc_flags = tuple(dict.fromkeys(f for c in cands for f in c.flags))
     if all(c.status == "absent" for c in cands) and reply.doc_type != "other":      # a business record with nothing found is not 'extracted'

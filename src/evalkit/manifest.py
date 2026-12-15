@@ -1,13 +1,16 @@
 """Eval manifests: every document with sha256, size, sniffed MIME, modality, labels, period and review status.
 A manifest is the unit of reproducibility: a run is 'on manifest X' only if X's content hash matches and every file matches its recorded hash."""
-import datetime as dt, hashlib, json, pathlib
-from . import ROOT
-from . import inputs
+import hashlib
+import json
+import pathlib
+
+from . import ROOT, inputs
 
 SPLITS = ("regression", "dev", "heldout")
 OUTCOMES = ("extract", "unsupported")
 ISSUES = ("none", "wrong_year", "wrong_client", "not_a_business_doc")
 LABEL_KEYS = ("doc_type", "date", "total", "counterparty", "addressed_to", "issue")
+OPTIONAL_LABEL_KEYS = ("issuer",)     # v4.1: the business that issued the document; labelled where the document prints it, absent = not scored
 MANIFEST_DIR = ROOT / "data" / "eval" / "manifests"
 
 
@@ -54,6 +57,7 @@ def validate(m: dict, root=ROOT, check_files=True) -> list[str]:
             lab = d.get("labels") or {}
             for k in LABEL_KEYS:
                 if k not in lab: p.append(f"{i}: label '{k}' missing (use null for 'no value')")
+            if "issuer" in lab and lab["issuer"] is not None and not (isinstance(lab["issuer"], str) and lab["issuer"].strip()): p.append(f"{i}: issuer label must be a name or null")
             if lab.get("issue") not in ISSUES: p.append(f"{i}: issue {lab.get('issue')!r} invalid")
             dd = lab.get("date")
             if dd is not None and lab.get("issue") in ("none", "wrong_client") and not (lo <= dd <= hi): p.append(f"{i}: date {dd} outside period but issue={lab.get('issue')}")
@@ -77,13 +81,14 @@ def validate(m: dict, root=ROOT, check_files=True) -> list[str]:
 
 
 def doc_key(d):
-    l = d.get("labels") or {}
-    return (l.get("doc_type"), l.get("date"), l.get("total"), l.get("counterparty")) if l and all(l.get(k) is not None for k in ("date", "total", "counterparty")) else None
+    labels = d.get("labels") or {}
+    return (labels.get("doc_type"), labels.get("date"), labels.get("total"), labels.get("counterparty")) if labels and all(labels.get(k) is not None for k in ("date", "total", "counterparty")) else None
 
 
 def check_disjoint(manifests: list[dict]) -> list[str]:
     """Splits must not share a document id, identical file bytes, or an identical (type, date, total, counterparty) record."""
-    p, ids, shas, keys = [], {}, {}, {}
+    p: list[str] = []
+    ids: dict[str, str] = {}; shas: dict[str, str] = {}; keys: dict[tuple, str] = {}
     for m in manifests:
         for d in m["docs"]:
             for table, k, what in ((ids, d["id"], "id"), (shas, d["sha256"], "file bytes"), (keys, doc_key(d), "record")):

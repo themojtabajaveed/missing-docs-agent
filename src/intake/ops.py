@@ -4,8 +4,17 @@
   retry               an upload in needs_attention goes back to quarantined and its job is re-queued from attempt 0 (e.g. after the scanner is back)
   sweep               quarantine files with no upload row: what an API process that died between writing the bytes and committing the row leaves behind.
                       Lists them; --confirm deletes those older than --min-age-seconds (a younger one may belong to an upload still being committed)."""
-import argparse, json, os, pathlib, sys, time, uuid
+import argparse
+import json
+import os
+import pathlib
+import sys
+import time
+import uuid
+from typing import TypedDict
+
 import psycopg2
+
 from mdb.session import SYSTEM_PRINCIPAL, Identity, transaction
 from mdb.store import LocalObjectStore
 
@@ -31,9 +40,16 @@ def retry(svc_conn, tenant_id: uuid.UUID, upload_id: uuid.UUID) -> dict:
     return {"upload": str(upload_id), "job": str(job[0]), "state": "quarantined", "queued": True}
 
 
+class Orphan(TypedDict):
+    tenant: str
+    file: str
+    age_seconds: int
+    deleted: bool
+
+
 def sweep(svc_conn, quarantine_dir, *, confirm=False, min_age_seconds=3600, now=time.time) -> dict:
     root = pathlib.Path(quarantine_dir)
-    orphans, kept = [], 0
+    orphans: list[Orphan] = []; kept = 0
     for tdir in sorted(p for p in root.iterdir() if p.is_dir() and not p.is_symlink()) if root.is_dir() else []:
         try: tid = uuid.UUID(tdir.name)
         except ValueError: continue
@@ -69,11 +85,12 @@ def main(argv=None) -> int:
         conn = service_connection_from_env()
     except (ConfigError, psycopg2.Error) as e:
         print(f"REFUSED: {e if isinstance(e, ConfigError) else type(e).__name__}", file=sys.stderr); return 2
+    out: dict | list[dict]
     try:
         if a.cmd == "health": out = health(conn)
         elif a.cmd == "retry":
             try: tid, uid = uuid.UUID(a.tenant), uuid.UUID(a.upload)
-            except ValueError: raise OpsError("--tenant and --upload must be UUIDs")
+            except ValueError as exc: raise OpsError("--tenant and --upload must be UUIDs") from exc
             out = retry(conn, tid, uid)
         else:
             if not a.quarantine_dir: raise OpsError("--quarantine-dir (or MDA_QUARANTINE_DIR) is required")

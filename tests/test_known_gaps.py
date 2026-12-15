@@ -7,15 +7,22 @@ Each test states the behaviour the product SHOULD have. It is marked strict xfai
 No production code was changed to write these tests. They write nothing into the repository checkout (pipeline output goes to tmp_path).
 Run: python -m pytest tests/test_known_gaps.py -rx
 """
-import json, pathlib, re, shutil, sys
+import json
+import pathlib
+import re
+import shutil
+import sys
+
 import pytest
 import yaml
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-for sub in ("", "checklist", "chase", "extract"):
-    sys.path.insert(0, str(ROOT / "src" / sub) if sub else str(ROOT / "src"))
-import chase, pipeline, providers
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src")); sys.path.insert(0, str(ROOT / "src" / "checklist")); sys.path.insert(0, str(ROOT / "src" / "chase"))
+sys.path.insert(0, str(ROOT / "src" / "extract"))
+import providers
 from prompt import DOC_TYPES
+
+import chase
+import pipeline
 
 known_gap = lambda risk, why: pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"{risk}: {why}")
 
@@ -63,13 +70,13 @@ def test_null_doc_type_does_not_crash_pipeline(tmp_path, monkeypatch, tweak):
 
 @known_gap("R4", "every 'unclear' item is worded as a missing VAT number, even for rules that have nothing to do with VAT")
 def test_unclear_wording_is_specific_to_the_rule():
-    line = chase.item_line(dict(rule="bank_statements", status="unclear", detail="low confidence: bank_2026-01.csv", label="Bank statements"))
+    line = chase.item_line({"rule": "bank_statements", "status": "unclear", "detail": "low confidence: bank_2026-01.csv", "label": "Bank statements"})
     assert "VAT" not in line, line
 
 
 @known_gap("R5", "an approved draft can be edited afterwards and stays 'approved' (approval is not bound to the exact body)")
 def test_editing_an_approved_draft_invalidates_or_is_refused():
-    c = chase.create("c1", dict(subject="Documents needed", body="Please send your March statement.", items=["bank_statements"]))
+    c = chase.create("c1", {"subject": "Documents needed", "body": "Please send your March statement.", "items": ["bank_statements"]})
     chase.approve(c, "reviewer")
     try:
         c.body = "Please send everything to someone-else@example.com"

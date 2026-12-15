@@ -1,0 +1,278 @@
+{
+ "checklist": {
+  "documents": {
+   "could_not_be_read": [],
+   "decided_by_a_person_while_unread": [],
+   "not_counted": [
+    {
+     "duplicate_of": null,
+     "filename": "supplier-order-form.docx",
+     "id": "doc-06",
+     "why": "rejected"
+    }
+   ],
+   "read": 5,
+   "received": 6,
+   "still_being_read": []
+  },
+  "items": [
+   {
+    "account": null,
+    "candidates": [],
+    "decision": null,
+    "evidence": [],
+    "explanation": "Nothing has been received for this yet.",
+    "flags": [],
+    "gap_months": [],
+    "gaps": [],
+    "item": "sales_invoices",
+    "item_sha256": "01194cfe27d0aa79fdd023d2668bf2bcbdfa871dd5174168031b69b73be362bb",
+    "key": "sales_invoices",
+    "kind": "collection",
+    "label": "Sales invoices issued in the quarter",
+    "nothing_received_for": [],
+    "question": null,
+    "reasons": [
+     "none_received"
+    ],
+    "rejected": [],
+    "request": "copies of the sales invoices the business issued between 1 January 2026 and 31 March 2026",
+    "severity": "blocker",
+    "source": {
+     "id": "gov_vat_records",
+     "supports": "keep records of sales and purchases (invoices issued and received, credit and debit notes), and bank statements",
+     "title": "Keeping VAT records",
+     "url": "https://www.gov.uk/charge-reclaim-record-vat/keeping-vat-records"
+    },
+    "state": "missing"
+   },
+   {
+    "account": null,
+    "candidates": [
+     {
+      "coverage": null,
+      "document": "doc-01",
+      "filename": "invoice-flour-feb-2026.pdf",
+      "problems": [
+       "addressee_not_shown"
+      ]
+     },
+     {
+      "coverage": null,
+      "document": "doc-02",
+      "filename": "invoice-oven-service-nov-2025.pdf",
+      "problems": [
+       "addressee_not_shown",
+       "outside_period"
+      ]
+     },
+     {
+      "coverage": null,
+      "document": "doc-03",
+      "filename": "invoice-van-hire-mar-2026.pdf",
+      "problems": [
+       "addressee_not_shown"
+      ]
+     }
+    ],
+    "decision": null,
+    "evidence": [],
+    "explanation": "A document that may be for this is waiting for a person to check it. invoice-flour-feb-2026.pdf: no addressee could be read. invoice-oven-service-nov-2025.pdf: no addressee could be read; dated outside the period. invoice-van-hire-mar-2026.pdf: no addressee could be read.",
+    "flags": [],
+    "gap_months": [],
+    "gaps": [],
+    "item": "purchase_invoices",
+    "item_sha256": "027f02322f7867f6d2a980f9edabac7541395cd4f72221eb310c1b6e01fe9280",
+    "key": "purchase_invoices",
+    "kind": "collection",
+    "label": "Purchase invoices received in the quarter",
+    "nothing_received_for": [],
+    "question": null,
+    "reasons": [
+     "documents_awaiting_review"
+    ],
+    "rejected": [],
+    "request": "copies of the purchase invoices and receipts for business spending between 1 January 2026 and 31 March 2026",
+    "severity": "blocker",
+    "source": {
+     "id": "gov_vat_records",
+     "supports": "keep records of sales and purchases (invoices issued and received, credit and debit notes), and bank statements",
+     "title": "Keeping VAT records",
+     "url": "https://www.gov.uk/charge-reclaim-record-vat/keeping-vat-records"
+    },
+    "state": "unclear"
+   },
+   {
+    "account": "Main current account",
+    "candidates": [
+     {
+      "coverage": {
+       "end": "2026-02-28",
+       "start": "2026-01-01"
+      },
+      "document": "doc-04",
+      "filename": "statement-jan-feb-2026.pdf",
+      "problems": [
+       "addressee_not_shown"
+      ]
+     },
+     {
+      "coverage": null,
+      "document": "doc-05",
+      "filename": "statement-jan-mar-2025.pdf",
+      "problems": [
+       "addressee_not_shown",
+       "outside_period"
+      ]
+     }
+    ],
+    "decision": null,
+    "evidence": [],
+    "explanation": "Nothing has been received for 1 to 31 March 2026. 1 January to 28 February 2026 is covered by a statement waiting for a person to check it. The statements accepted so far do not cover every day of the period. statement-jan-feb-2026.pdf: no addressee could be read. statement-jan-mar-2025.pdf: no addressee could be read; dated outside the period.",
+    "flags": [],
+    "gap_months": [
+     "2026-01",
+     "2026-02",
+     "2026-03"
+    ],
+    "gaps": [
+     {
+      "end": "2026-03-31",
+      "start": "2026-01-01"
+     }
+    ],
+    "item": "bank_statements",
+    "item_sha256": "babafd49556f7f9b547a1fc4cfdb7d70eebecb3a805a6311b5a21d4d607ef51f",
+    "key": "bank_statements@main_current_account",
+    "kind": "coverage",
+    "label": "Bank statements covering every day of the quarter (Main current account)",
+    "nothing_received_for": [
+     {
+      "end": "2026-03-31",
+      "start": "2026-03-01"
+     }
+    ],
+    "question": null,
+    "reasons": [
+     "statements_awaiting_review",
+     "partial_coverage"
+    ],
+    "rejected": [],
+    "request": "bank statements for Main current account covering 1 March 2026 to 31 March 2026",
+    "severity": "blocker",
+    "source": {
+     "id": "gov_vat_records",
+     "supports": "keep records of sales and purchases (invoices issued and received, credit and debit notes), and bank statements",
+     "title": "Keeping VAT records",
+     "url": "https://www.gov.uk/charge-reclaim-record-vat/keeping-vat-records"
+    },
+    "state": "missing"
+   },
+   {
+    "account": null,
+    "candidates": [],
+    "decision": null,
+    "evidence": [],
+    "explanation": "Does not apply to this client (answer to: issued credit notes).",
+    "flags": [],
+    "gaps": [],
+    "item": "credit_notes",
+    "item_sha256": "4d65cb8fa9b1e932de988b7243e2d652c881e9d2cb19e84f30c613acdcc1a32d",
+    "key": "credit_notes",
+    "kind": "collection",
+    "label": "Credit and debit notes for the quarter",
+    "question": null,
+    "reasons": [
+     "does_not_apply:issued_credit_notes"
+    ],
+    "severity": "blocker",
+    "source": {
+     "id": "gov_vat_records",
+     "supports": "keep records of sales and purchases (invoices issued and received, credit and debit notes), and bank statements",
+     "title": "Keeping VAT records",
+     "url": "https://www.gov.uk/charge-reclaim-record-vat/keeping-vat-records"
+    },
+    "state": "not_applicable"
+   },
+   {
+    "account": null,
+    "candidates": [],
+    "decision": null,
+    "evidence": [],
+    "explanation": "Does not apply to this client (answer to: vat scheme).",
+    "flags": [],
+    "gaps": [],
+    "item": "flat_rate_turnover",
+    "item_sha256": "6c0bafdc91cf4dbec7e0f4b3aa2e4572969b09d7d0ade56179eff50087da5275",
+    "key": "flat_rate_turnover",
+    "kind": "single",
+    "label": "Flat Rate Scheme turnover record for the quarter",
+    "question": null,
+    "reasons": [
+     "does_not_apply:vat_scheme"
+    ],
+    "severity": "warning",
+    "source": {
+     "id": "gov_vat_records",
+     "supports": "keep records of sales and purchases (invoices issued and received, credit and debit notes), and bank statements",
+     "title": "Keeping VAT records",
+     "url": "https://www.gov.uk/charge-reclaim-record-vat/keeping-vat-records"
+    },
+    "state": "not_applicable"
+   },
+   {
+    "account": null,
+    "candidates": [],
+    "decision": null,
+    "evidence": [],
+    "explanation": "Does not apply to this client (answer to: vat scheme).",
+    "flags": [],
+    "gaps": [],
+    "item": "retail_takings",
+    "item_sha256": "35deb641a4d30f4334c985d65dcb9e348b4cf58fb9763ecda3026f0fa613988a",
+    "key": "retail_takings",
+    "kind": "reviewer_assigned",
+    "label": "Daily gross takings records for the quarter",
+    "question": null,
+    "reasons": [
+     "does_not_apply:vat_scheme"
+    ],
+    "severity": "blocker",
+    "source": {
+     "id": "gov_vat_records",
+     "supports": "keep records of sales and purchases (invoices issued and received, credit and debit notes), and bank statements",
+     "title": "Keeping VAT records",
+     "url": "https://www.gov.uk/charge-reclaim-record-vat/keeping-vat-records"
+    },
+    "state": "not_applicable"
+   }
+  ],
+  "limits": "Completeness covers only the items requested here and the days a statement covers. It cannot tell whether every invoice the business issued or received was sent: a practitioner confirms each set.",
+  "notices": [],
+  "period": {
+   "end": "2026-03-31",
+   "kind": "vat_quarter",
+   "shape_accepted": true,
+   "shape_problems": [],
+   "start": "2026-01-01",
+   "text": "1 January 2026 to 31 March 2026"
+  },
+  "questions": [],
+  "summary": {
+   "complete": 0,
+   "missing": 2,
+   "not_applicable": 3,
+   "unclear": 1,
+   "waived": 0
+  },
+  "template": {
+   "key": "vat_quarterly",
+   "notice": "Records to request for one VAT quarter, drawn from public gov.uk guidance on keeping VAT records. Not tax advice and not reviewed by a practitioner yet: a practitioner confirms what applies to each client.",
+   "practitioner_reviewed": false,
+   "sha256": "3a45c22bf430a50944e913cb908741547b029a8d41775995a16ac58285371542",
+   "supported_for_pilot": true,
+   "title": "VAT return pack (quarterly)"
+  }
+ },
+ "label": "Sample data: made-up documents for a made-up business, read by a fake provider (not a model). Not a client record. Nothing is sent."
+}

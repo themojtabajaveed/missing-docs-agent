@@ -7,7 +7,13 @@ Claim contract (documented in ADR-007; the identity provider is a founder decisi
   kid        header must name a key in the configured JWKS
 Algorithms are an allowlist of asymmetric ones (RS256, ES256): 'none' and shared-secret algorithms are refused outright, which closes
 algorithm-confusion attacks. Revocation: the database compares `iat` with the user's revocation watermark and checks membership on every statement."""
-import dataclasses, datetime as dt, json, threading, time, uuid
+import dataclasses
+import datetime as dt
+import json
+import threading
+import time
+import uuid
+
 import jwt
 from jwt import PyJWK
 
@@ -43,7 +49,7 @@ class StaticJwks:
             if k.get("kty") not in ("RSA", "EC"): continue
             if "d" in k or "p" in k or "q" in k: raise AuthError("jwks_contains_private_key")      # a private key in the JWKS is a configuration disaster
             try: jwk = PyJWK.from_dict(k)
-            except Exception: raise AuthError("jwks_key_unparseable")
+            except Exception as exc: raise AuthError("jwks_key_unparseable") from exc
             if k["kty"] == "RSA" and jwk.key.key_size < MIN_RSA_BITS: raise AuthError("jwks_rsa_key_too_small")     # a weak key must not be loadable at all
             if k["kty"] == "EC" and jwk.key.curve.name != "secp256r1": raise AuthError("jwks_ec_curve_not_p256")    # ES256 is P-256 only
             self._keys[k["kid"]] = jwk
@@ -51,7 +57,7 @@ class StaticJwks:
 
     @classmethod
     def from_file(cls, path):
-        with open(path, "r", encoding="utf-8") as f: return cls(json.load(f))
+        with open(path, encoding="utf-8") as f: return cls(json.load(f))
 
     def key_for(self, kid: str):
         k = self._keys.get(kid)
@@ -69,7 +75,8 @@ class HttpJwks:
         if not url.startswith("https://"): raise AuthError("jwks_url_not_https")
         if min(ttl, min_refresh) <= 0 or stale_grace < 0: raise AuthError("jwks_bad_timing")
         self.url, self.client, self.ttl, self.min_refresh, self.stale_grace, self.clock = url, client, ttl, min_refresh, stale_grace, clock
-        self._set, self._at, self._attempt, self._inflight, self._lock = None, -1e9, -1e9, False, threading.Lock()
+        self._set: StaticJwks | None = None
+        self._at, self._attempt, self._inflight, self._lock = -1e9, -1e9, False, threading.Lock()
 
     def _claim(self, now) -> bool:
         with self._lock:
@@ -94,25 +101,25 @@ class HttpJwks:
         now = self.clock()
         with self._lock: cur, age = self._set, now - self._at
         if cur is None:                                                  # cold start: nothing to serve; one caller fetches, concurrent ones get a 503 instead of piling up
-            if self._claim(now) and self._fetch(): return self._set.key_for(kid)
+            if self._claim(now): self._fetch()
             with self._lock: cur = self._set
             if cur is None: raise AuthError("jwks_fetch_failed")
             return cur.key_for(kid)
         if age > self.ttl:
             if self._claim(now): self._fetch()
-            with self._lock: cur, age = self._set, self.clock() - self._at
+            with self._lock: cur, age = (self._set if self._set is not None else cur), self.clock() - self._at     # a loaded set is only ever replaced, never cleared
             if age > self.ttl + self.stale_grace: raise AuthError("jwks_fetch_failed")
         try: return cur.key_for(kid)
         except AuthError as e:
             if e.reason != "unknown_kid": raise
             if age > self.ttl or not self._claim(now): raise            # stale sets never answer for a kid they lack
-            if not self._fetch(): raise AuthError("jwks_fetch_failed")
-            with self._lock: cur = self._set
+            if not self._fetch(): raise AuthError("jwks_fetch_failed") from e
+            with self._lock: cur = self._set if self._set is not None else cur
             return cur.key_for(kid)
 
 
 class TokenVerifier:
-    def __init__(self, jwks, issuer: str, audience: str, clock=lambda: dt.datetime.now(dt.timezone.utc)):
+    def __init__(self, jwks, issuer: str, audience: str, clock=lambda: dt.datetime.now(dt.UTC)):
         if not issuer or not audience: raise AuthError("issuer_and_audience_required")
         self.jwks, self.issuer, self.audience, self.clock = jwks, issuer, audience, clock
 
@@ -120,8 +127,8 @@ class TokenVerifier:
         if not isinstance(token, str) or not token or len(token) > 8192: raise AuthError("malformed")
         try:
             header = jwt.get_unverified_header(token)
-        except jwt.PyJWTError:
-            raise AuthError("malformed")
+        except jwt.PyJWTError as exc:
+            raise AuthError("malformed") from exc
         if header.get("alg") not in ALGORITHMS: raise AuthError("alg_not_allowed")
         kid = header.get("kid")
         if not isinstance(kid, str) or not kid: raise AuthError("kid_missing")
@@ -131,18 +138,18 @@ class TokenVerifier:
             claims = jwt.decode(token, key=jwk.key, algorithms=list(ALGORITHMS), audience=self.audience, issuer=self.issuer, leeway=LEEWAY_SECONDS,
                                 options={"require": ["exp", "iat", "iss", "aud", "sub"], "verify_signature": True, "verify_exp": True, "verify_iat": True,
                                          "verify_aud": True, "verify_iss": True})
-        except jwt.ExpiredSignatureError: raise AuthError("expired")
-        except jwt.InvalidAudienceError: raise AuthError("bad_audience")
-        except jwt.InvalidIssuerError: raise AuthError("bad_issuer")
-        except jwt.PyJWTError as e: raise AuthError("invalid:" + type(e).__name__)
-        except (TypeError, ValueError): raise AuthError("invalid_key")
+        except jwt.ExpiredSignatureError as exc: raise AuthError("expired") from exc
+        except jwt.InvalidAudienceError as exc: raise AuthError("bad_audience") from exc
+        except jwt.InvalidIssuerError as exc: raise AuthError("bad_issuer") from exc
+        except jwt.PyJWTError as e: raise AuthError("invalid:" + type(e).__name__) from e
+        except (TypeError, ValueError) as exc: raise AuthError("invalid_key") from exc
         iat, exp = claims["iat"], claims["exp"]
         if not isinstance(iat, (int, float)) or not isinstance(exp, (int, float)) or isinstance(iat, bool) or isinstance(exp, bool): raise AuthError("bad_time_claims")
         if exp - iat > MAX_LIFETIME_SECONDS or exp <= iat: raise AuthError("lifetime_not_allowed")
         if not isinstance(claims["sub"], str): raise AuthError("sub_not_uuid")
         try: user_id = uuid.UUID(claims["sub"])
-        except ValueError: raise AuthError("sub_not_uuid")
+        except ValueError as exc: raise AuthError("sub_not_uuid") from exc
         if str(user_id) != claims["sub"]: raise AuthError("sub_not_canonical_uuid")             # lower-case hyphenated form only: one spelling per user
         amr = claims.get("amr", [])
         mfa = isinstance(amr, list) and "mfa" in amr
-        return Principal(user_id, mfa, dt.datetime.fromtimestamp(iat, dt.timezone.utc), dt.datetime.fromtimestamp(exp, dt.timezone.utc))
+        return Principal(user_id, mfa, dt.datetime.fromtimestamp(iat, dt.UTC), dt.datetime.fromtimestamp(exp, dt.UTC))

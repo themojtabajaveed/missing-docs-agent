@@ -4,10 +4,14 @@ streamed to the daemon, nothing is written to a shared path.
 Fail closed. Only two answers let a file move on: "clean" and "infected". Anything else - no socket, a timeout, an ERROR reply, an unparseable
 reply, or signatures older than the allowed age - raises ScannerUnavailable, the worker retries later, and the file stays quarantined.
 A clean scan means "no known signature matched", not "safe" (R32)."""
-import dataclasses, datetime as dt, re, socket, struct
+import dataclasses
+import datetime as dt
+import re
+import socket
+import struct
 from typing import Protocol
 
-UTC = dt.timezone.utc
+UTC = dt.UTC
 
 
 class ScannerUnavailable(RuntimeError):
@@ -50,7 +54,7 @@ class ClamdScanner:
                 buf += c
                 if len(buf) > 4096: raise ScannerUnavailable("bad_reply", "reply too long")
             return buf.rstrip(b"\0").decode("utf-8", "replace").strip()
-        except socket.timeout: raise ScannerUnavailable("timeout", f"{self.timeout:g} s") from None
+        except TimeoutError: raise ScannerUnavailable("timeout", f"{self.timeout:g} s") from None
         except ScannerUnavailable: raise
         except OSError as e: raise ScannerUnavailable("io_error", type(e).__name__) from None
         finally: s.close()

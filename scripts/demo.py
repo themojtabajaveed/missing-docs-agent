@@ -31,8 +31,20 @@ What is real: the database, row-level security, the intake state machine, the pa
 checklist engine, the draft and approval rules, the staff screen. What is not: the virus scanner is the test FakeScanner (real ClamAV is M3's
 evidence), the model is the loopback fake provider (tests/fake_provider.py), and the sign-in links are tokens signed by a key made for this run only
 (there is no identity provider yet, R28). Bound to 127.0.0.1 only."""
-import argparse, datetime as dt, json, os, pathlib, shutil, sys, tempfile, threading, time
+import argparse
+import datetime as dt
+import json
+import os
+import pathlib
+import shutil
+import sys
+import tempfile
+import threading
+import time
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+# The owner's approved statement for the v4.3 draft config, verbatim: a demo replay approval, never a product approval.
+DEMO_REPLAY_APPROVAL = 'DEMO REPLAY APPROVAL, NOT A PRODUCT APPROVAL: for the v4.3 draft config (run 20261210T033204Z), given only in the throwaway database of the demo script that built it.'
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
 
 
@@ -42,7 +54,7 @@ def demo_contact(env=os.environ):
     if not v: return None
     from drafts import handoff
     try: return handoff.plain_address(v)
-    except handoff.NoLink: raise SystemExit("MDA_DEMO_CONTACT_EMAIL must be one plain email address")
+    except handoff.NoLink as exc: raise SystemExit("MDA_DEMO_CONTACT_EMAIL must be one plain email address") from exc
 
 
 NO_NETNS_LINE = "network isolation OFF (developer machine, MDA_DEMO_NO_NETNS=1): the parser sandbox does not require a network namespace"
@@ -71,7 +83,9 @@ def sandbox_overrides(off: bool) -> tuple[dict, dict]:
     """(intake worker kwargs, extraction worker kwargs). Off: nothing (the workers use the sandbox exactly as a deployment does). On: the same three
     sandbox calls with their own limits, except that network isolation is not required."""
     if not off: return {}, {}
-    import dataclasses, functools
+    import dataclasses
+    import functools
+
     from intake import sandbox
     lax = lambda lim: dataclasses.replace(lim, require_network_isolation=False)
     return ({"inspect": functools.partial(sandbox.inspect, limits=lax(sandbox.DEFAULT)), "preview": functools.partial(sandbox.preview, limits=lax(sandbox.PREVIEW_LIMITS))},
@@ -86,11 +100,22 @@ def has_locale(name="C.UTF-8") -> bool:
     finally: locale.setlocale(locale.LC_COLLATE, old)
 
 
+def platform_tempdir() -> str:
+    """The platform's own temporary directory: what tempfile.gettempdir() returns when TMPDIR, TEMP and TMP are unset (/tmp on Linux and macOS).
+    macOS sets TMPDIR to a per-user path too long for a unix socket. The harness makes the cluster inside it with mkdtemp: a random name, mode 0700."""
+    import subprocess
+    probe = [sys.executable, "-I", "-c", "import tempfile; print(tempfile.gettempdir())"]
+    return subprocess.run(probe, env={}, capture_output=True, text=True, check=True, timeout=60).stdout.strip()
+
+
 def prepare_machine(env=os.environ, platform=sys.platform, euid=None, packaged_pg="/usr/lib/postgresql/*/bin/initdb") -> list[str]:
     """Switch on only: make this developer machine able to run the demo, and return one line per thing that differs from a deployment. Swaps the
     sandbox child for scripts/demo_sandbox_child.py (process-wide, demo process only), finds PostgreSQL 16 where macOS package managers put it,
     keeps the socket path short, and refuses root off Linux (no runuser there). Never called when the switch is off."""
-    import glob, shutil, tempfile
+    import glob
+    import shutil
+    import tempfile
+
     from intake import sandbox
     lines = []
     if platform != "linux" and (os.geteuid() if euid is None else euid) == 0:
@@ -98,7 +123,9 @@ def prepare_machine(env=os.environ, platform=sys.platform, euid=None, packaged_p
     sandbox.CHILD = DEMO_CHILD
     lines.append("sandbox child: scripts/demo_sandbox_child.py (the real parser child, with limits this machine cannot apply lowered or skipped, listed below)")
     if env.get(PASSTHROUGH):
-        d = pathlib.Path(tempfile.mkdtemp(prefix="mda-demo-child-")); os.chmod(d, 0o755)
+        # mkdtemp makes it 0700, which is all it needs: the sandbox starts the launcher as this same user, and the launcher execs the demo child
+        # before that child drops any privilege, so no other user ever reads this directory
+        d = pathlib.Path(tempfile.mkdtemp(prefix="mda-demo-child-"))
         launcher = d / "launch_demo_child.py"
         launcher.write_text(LAUNCHER.format(name=PASSTHROUGH, child=str(DEMO_CHILD), value=env[PASSTHROUGH])); os.chmod(launcher, 0o644)
         sandbox.CHILD = launcher
@@ -108,13 +135,15 @@ def prepare_machine(env=os.environ, platform=sys.platform, euid=None, packaged_p
             if (pathlib.Path(d) / "initdb").is_file():
                 env["PATH"] = d + os.pathsep + env.get("PATH", ""); lines.append(f"PostgreSQL: using {d}"); break
     if not env.get("MDA_PG_TMP") and len(tempfile.gettempdir()) > 40:
-        env["MDA_PG_TMP"] = "/tmp"; lines.append("PostgreSQL socket directory: /tmp (the default temporary directory is too long for a unix socket path)")
+        short = platform_tempdir()
+        env["MDA_PG_TMP"] = short; lines.append(f"PostgreSQL socket directory: {short} (the default temporary directory is too long for a unix socket path)")
     return lines
 
 
 def limit_report(limits_list=None, child=None, env=os.environ) -> list[str]:
     """What the demo sandbox child does with each set of limits on THIS machine (lowered, soft only, or not enforced), from a throwaway probe."""
     import subprocess
+
     from intake import sandbox
     out = []
     for name, lim in (limits_list or (("inspect", sandbox.DEFAULT), ("preview", sandbox.PREVIEW_LIMITS), ("text layer", sandbox.TEXT_LIMITS))):
@@ -161,8 +190,10 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
     import intake_fixtures as X
     import mda_support as M
     from fake_provider import FakeProvider
-    from mdb import seed, session as S
+
     from extraction import ops as xops
+    from mdb import seed
+    from mdb import session as S
     from requirements import store
     c, note = demo_cluster(off)
     if note: print(note, flush=True)
@@ -171,8 +202,8 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
     try:
         with S.transaction(svc, "mda_service", S.Identity(S.SYSTEM_PRINCIPAL), switch_role=False) as cur: store.publish_builtins(cur)
         cfg = xops.approve_config(svc, provider="gemini", model="gemini-3.5-flash-lite", key_env="GEMINI_API_KEY", supports_pdf=True, supports_images=True,
-                                  report_path=ROOT / "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261012T130040Z/report.json",
-                                  approved_by="local demo, re-applying the reviewer's approval of the named run")["config_id"]
+                                  report_path=ROOT / "evals/m4/runs/dev_v1__v3__gemini-gemini-3.5-flash-lite__20261210T033204Z/report.json",
+                                  approved_by=DEMO_REPLAY_APPROVAL)["config_id"]
     finally: svc.close()
     T = seed.tenant_id("alder")
     H = lambda who="reviewer": M.bearer(seed.user_id("alder", who))
@@ -191,7 +222,7 @@ def build(work: pathlib.Path, off: bool = False, dense: bool = False):
         for cname, ref in seed.CLIENTS:                                            # the seed tags names with the practice ("[alder]"); the dense demo does not
             ok(api.patch(f"/v1/tenants/{T}/clients/{seed.client_id('alder', ref)}", headers=H(), json={"name": cname}), 200)
     bq = vat_quarter(1) if dense else None                                         # --dense: dated like the rest of the dense practice (see DENSE)
-    for (cname, ref), plan in zip(seed.CLIENTS, ("gaps", "nearly", "pending")):
+    for (cname, ref), plan in zip(seed.CLIENTS, ("gaps", "nearly", "pending"), strict=False):
         cid = seed.client_id("alder", ref)
         short = cname
         title = f"VAT {bq['name']} - {short}" if bq else f"VAT Q1 2026 - {short}"
@@ -238,16 +269,16 @@ def _months(y: int, m: int, k: int) -> tuple[int, int]:
 
 
 def vat_quarter(stagger: int, back: int = 0, today: dt.date | None = None) -> dict:
-    """A VAT quarter of one stagger, named by its months as a practice names it ("Jul–Sep 2026"; "Q3" is ambiguous across staggers). back=0 is
+    """A VAT quarter of one stagger, named by its months as a practice names it ("Jul\u2013Sep 2026"; "Q3" is ambiguous across staggers). back=0 is
     the latest quarter that has ended before today, 1 the one before it, -1 the quarter in progress. Dated from the day the demo runs, so the
     dense practice's deadlines (period end + 1 month + 7 days) look like a real practice's on that day, whenever it is built."""
-    today = today or dt.datetime.now(dt.timezone.utc).date()
+    today = today or dt.datetime.now(dt.UTC).date()
     y, m = _months(today.year, today.month, -1)
     while m not in STAGGERS[stagger]: y, m = _months(y, m, -1)
     y, m = _months(y, m, -3 * back)
     sy, sm = _months(y, m, -2)
     start, end = dt.date(sy, sm, 1), dt.date(*_months(y, m, 1), 1) - dt.timedelta(days=1)
-    name = f"{MONTHS[sm - 1][:3]}–{MONTHS[m - 1][:3]} {y}" if sy == y else f"{MONTHS[sm - 1][:3]} {sy}–{MONTHS[m - 1][:3]} {y}"
+    name = f"{MONTHS[sm - 1][:3]}\u2013{MONTHS[m - 1][:3]} {y}" if sy == y else f"{MONTHS[sm - 1][:3]} {sy}\u2013{MONTHS[m - 1][:3]} {y}"
     long = lambda d: f"{d.day} {MONTHS[d.month - 1]} {d.year}"
     return {"name": name, "start": start.isoformat(), "end": end.isoformat(), "a": long(start), "b": long(end),
             "month": [f"{MONTHS[mm - 1]} {yy}" for yy, mm in (_months(sy, sm, k) for k in (-1, 0, 1, 2))]}   # the month before, then its three months
@@ -267,9 +298,9 @@ def base_files(plan: str, short: str, q: dict, stmt, inv) -> list:
 
 
 # (client, reference, (stagger, back), owner, plan, days in that state: the job's synthetic history is moved this far back, see backdate()).
-# Dated from the day the demo runs (vat_quarter). On 14 Oct 2026, when the public snapshot was built: thirteen jobs on stagger 1's Jul–Sep
-# quarter (due 7 Nov), four on stagger 2's Aug–Oct quarter in progress (due 7 Dec; no documents dated after the build), and three genuinely
-# late: stagger 3's Jun–Aug (due 7 Oct) for the bounced chase and the client who has sent nothing in three weeks, and stagger 2's May–Jul
+# Dated from the day the demo runs (vat_quarter). On 14 Oct 2026, when the public snapshot was built: thirteen jobs on stagger 1's Jul-Sep
+# quarter (due 7 Nov), four on stagger 2's Aug-Oct quarter in progress (due 7 Dec; no documents dated after the build), and three genuinely
+# late: stagger 3's Jun-Aug (due 7 Oct) for the bounced chase and the client who has sent nothing in three weeks, and stagger 2's May-Jul
 # (due 7 Sep) for the client chased again with a line about the deadline. The review screen marks those three as overdue.
 LATEST, PREVIOUS_S2, IN_PROGRESS = (1, 0), (2, 0), (2, -1)
 DENSE = (
@@ -312,7 +343,7 @@ def backdate(env, plan):
                 ts = tables[table][0]
                 if ts: cur.execute(f'UPDATE mda."{table}" SET ' + ", ".join(f'"{x}" = "{x}" - make_interval(days => %s)' for x in ts) + f" WHERE {where}", [days] * len(ts) + params)
             for jid, cid, days in plan:
-                for table, (ts, cols) in tables.items():
+                for table, (_ts, cols) in tables.items():
                     if table in ("jobs", "clients"): continue
                     if "job_id" in cols: shift(table, "job_id = %s", [jid], days)
                     elif "upload_id" in cols: shift(table, "upload_id IN (SELECT id FROM mda.uploads WHERE job_id = %s)", [jid], days)
@@ -338,7 +369,7 @@ def seed_dense(env, api, ok, T, H, vat, stmt, inv, intake_kw, extract_kw):
         facts = (("bank_accounts", ["Main current account"]), ("issued_credit_notes", False), ("vat_scheme", "standard"))
         for k, v in (facts if plan != "question" else facts[:1]):
             c = ok(api.post(f"/v1/tenants/{T}/jobs/{j}/requirements/facts", headers=H(), json={"key": k, "value": v, "checklist_version": c["checklist_version"]}), 200).json()
-        up = lambda fname, lines: ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": fname}, headers=H(), content=X.text_pdf([lines])), 202)
+        up = lambda fname, lines, j=j: ok(api.post(f"/v1/tenants/{T}/jobs/{j}/uploads", params={"filename": fname}, headers=H(), content=X.text_pdf([lines])), 202)
         mid = f"14 {b.split(' ', 1)[1]}"                                                  # a date inside the quarter's last month
         if plan == "wrong_period": up("invoice-old.pdf", inv(name, "14 March 2025", "£210.00"))
         if plan == "wrong_client": up("invoice-elsewhere.pdf", inv("Halvergate Holdings Ltd", mid, "£75.00"))
@@ -387,6 +418,7 @@ def serve(env, port):
 
 def links(base):
     import mda_support as M
+
     from mdb import seed
     return {who: f"{base}/staff#token={M.KEYS.mint(seed.user_id('alder', who), ttl=8 * 3600)}" for who in ("reviewer", "admin", "readonly")}
 
@@ -412,7 +444,9 @@ def main(argv=None):
         base = f"http://127.0.0.1:{a.port}"
         L = links(base)
         if a.check:
-            import httpx, mda_support as M
+            import httpx
+            import mda_support as M
+
             from mdb import seed
             r = httpx.get(f"{base}/staff"); assert r.status_code == 200 and "script-src 'self'" in r.headers["content-security-policy"], r.status_code
             b = httpx.get(f"{base}/v1/tenants/{seed.tenant_id('alder')}/board", headers=M.bearer(seed.user_id("alder", "reviewer"))).json()

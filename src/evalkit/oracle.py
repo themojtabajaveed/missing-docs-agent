@@ -2,6 +2,7 @@
 So an oracle run scores 100% only if every document's exact bytes (text, PNG, JPEG or PDF) really reached the adapter; any altered, re-encoded or
 substituted payload raises. It is a test of the harness, never evidence about a model."""
 import json
+
 from . import manifest
 
 
@@ -22,5 +23,5 @@ class Oracle:
         d = self.by_sha.get(sha)
         if d is None: raise LookupError(f"oracle received content (sha256 {sha[:12]}, {len(payload)} bytes, mime {mime}) that is not in the manifest")
         lab = d["labels"]
-        return json.dumps(dict(**{k: lab[k] for k in ("doc_type", "date", "total", "counterparty", "addressed_to")}, vat_number_present=lab.get("vat_number_present", False),
-                               confidence={k: 1.0 for k in ("doc_type", "date", "total", "counterparty")}))
+        return json.dumps(dict(**{k: lab[k] for k in ("doc_type", "date", "total", "counterparty", "addressed_to")}, **({"issuer": lab["issuer"]} if "issuer" in lab else {}), vat_number_present=lab.get("vat_number_present", False),
+                               confidence=dict.fromkeys(("doc_type", "date", "total", "counterparty"), 1.0)))

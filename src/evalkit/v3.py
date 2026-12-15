@@ -4,11 +4,18 @@ three differences that are the point of M4:
     untrusted-document markers, or, for a picture or a scan, the file itself;
   * the reply is parsed strictly (extraction.schema) and every value is checked against the document's own text (extraction.verify);
   * a document counts as AUTO-ACCEPTED only when that deterministic verification passed (state 'extracted'), never on the model's confidence.
-Runs go to evals/m4/runs. The report records schema_version 3, the v3 prompt hash and whether the endpoint was the provider's own or a loopback
+Runs go to evals/m4/runs. The report records the schema version and prompt hash in use (v4.1: schema 4; see extraction.prompt) and whether the endpoint was the provider's own or a loopback
 test server: python -m extraction.ops approve-config checks all of that before a config can be approved on a run."""
-import json, os, time
-from extraction import prompt as p3, providers as xp, schema as xs, verify as xv
-from extraction.normalise import parse_date
+import json
+import os
+import time
+
+from extraction import prompt as p3
+from extraction import providers as xp
+from extraction import schema as xs
+from extraction import verify as xv
+from requirements import direction
+
 from . import ROOT, inputs, manifest
 
 RUNS = ROOT / "evals" / "m4" / "runs"
@@ -27,7 +34,7 @@ class V3Provider:
         pdf, img = CAPS[name]
         self.cfg = xp.ModelConfig("eval", name, model, KEY_ENV[name], pdf, img)
         try: self.adapter = xp.adapter(self.cfg, env)
-        except xp.ConfigError as e: raise SystemExit(str(e))
+        except xp.ConfigError as e: raise SystemExit(str(e)) from e
         self.name, self.model = name, model
         self.endpoint = "official" if xp.base_url(name, env) == xp.OFFICIAL[name] else "loopback_test"
         self.models_seen = set()
@@ -37,30 +44,38 @@ def text_layer(data, pf):
     if pf.modality == "text": return [data.decode("utf-8")]
     if pf.mime == "application/pdf":
         from intake import sandbox
-        v, pages = sandbox.text_layer(data)
+        _v, pages = sandbox.text_layer(data)
         return pages
     return None
 
 
-def to_v2(reply, v) -> dict:
-    """The scoring view of a v3 result (the M1 metrics compare these keys with the labels). Values come from OUR readings, not the model's."""
+def checked(c):
+    """A reading the deterministic evidence check passed: what the product has before anyone reviews the document."""
+    return c.value_text if c.status == "verified" else None
+
+
+def to_v2(reply, v, client=None) -> dict:
+    """The scoring view of a v3 result (the M1 metrics compare these keys with the labels). Values come from OUR readings, not the model's.
+    doc_type is the model's type re-pointed by requirements.direction.derive (v4.1): the CHECKED issuer and addressee against the manifest's client,
+    exactly as the product's checklist engine does with the job's client names. An unchecked reading never changes the type."""
     by = {c.name: c for c in v.candidates}
     t = by["total"].value_amount
-    out = dict(doc_type=reply.doc_type, date=by["document_date"].value_date.isoformat() if by["document_date"].value_date else None,
-               total=float(t) if t is not None else None, counterparty=by["counterparty"].value_text, addressed_to=by["addressed_to"].value_text,
-               confidence={"doc_type": reply.confidence.get("doc_type", 0) or 0, "date": reply.confidence.get("document_date", 0) or 0,
-                           "total": reply.confidence.get("total", 0) or 0, "counterparty": reply.confidence.get("counterparty", 0) or 0})
+    typ, _ = direction.derive(reply.doc_type, checked(by["issuer"]), checked(by["addressed_to"]), [client] if client else [])
+    out = {"doc_type": typ, "issuer": by["issuer"].value_text, "date": by["document_date"].value_date.isoformat() if by["document_date"].value_date else None,
+               "total": float(t) if t is not None else None, "counterparty": by["counterparty"].value_text, "addressed_to": by["addressed_to"].value_text,
+               "confidence": {"doc_type": reply.confidence.get("doc_type", 0) or 0, "date": reply.confidence.get("document_date", 0) or 0,
+                           "total": reply.confidence.get("total", 0) or 0, "counterparty": reply.confidence.get("counterparty", 0) or 0}}
     if reply.vat_number_present is not None: out["vat_number_present"] = reply.vat_number_present
     return out
 
 
-def run_one(d, provider: V3Provider, root, live_sleep=0.0, today=None):
+def run_one(d, provider: V3Provider, root, live_sleep=0.0, today=None, client=None):
     import datetime as dt
-    today = today or dt.datetime.now(dt.timezone.utc).date()
+    today = today or dt.datetime.now(dt.UTC).date()
     data = (root / d["path"]).read_bytes()
     pf = inputs.check_bytes(data)
-    row = dict(id=d["id"], call=None, preflight=dict(ok=pf.ok, modality=pf.modality, mime=pf.mime, pages=pf.pages, reason=pf.reason, detail=pf.detail),
-               sent_sha256=None, bytes_sent=None, mime_sent=None, raw_reply=None, error=None, latency_ms=None, usage=None, events=[], provider_used=None, v3=None)
+    row = {"id": d["id"], "call": None, "preflight": {"ok": pf.ok, "modality": pf.modality, "mime": pf.mime, "pages": pf.pages, "reason": pf.reason, "detail": pf.detail},
+               "sent_sha256": None, "bytes_sent": None, "mime_sent": None, "raw_reply": None, "error": None, "latency_ms": None, "usage": None, "events": [], "provider_used": None, "v3": None}
     if not pf.ok: row["call"] = "preflight_refused"; return row
     try: pages = text_layer(data, pf)
     except Exception as e:
@@ -70,7 +85,7 @@ def run_one(d, provider: V3Provider, root, live_sleep=0.0, today=None):
         row.update(call="provider_cannot_take_input", error={"class": "provider_cannot_take_input", "type": "Unsupported", "message": f"{provider.name} does not take {pf.mime}; nothing was sent"})
         return row
     row.update(sent_sha256=manifest.sha256_bytes(data), bytes_sent=len(data), mime_sent=pf.mime or "text/plain", sent_form="text_layer" if pages is not None else "file")
-    t0, r = time.perf_counter(), None
+    t0 = time.perf_counter()
     for attempt in range(2):                                            # one retry, only for a short rate limit or a transient error
         r = provider.adapter.call(p3.SYSTEM, p3.frame(pages), doc, timeout=45)
         row["events"].append({"outcome": r.outcome, "http_status": r.http_status})
@@ -84,21 +99,24 @@ def run_one(d, provider: V3Provider, root, live_sleep=0.0, today=None):
         if live_sleep: time.sleep(live_sleep)
         return row
     if r.model_seen: provider.models_seen.add(r.model_seen)
-    row["usage"] = dict(input_tokens=r.input_tokens, output_tokens=r.output_tokens)
+    row["usage"] = {"input_tokens": r.input_tokens, "output_tokens": r.output_tokens}
     row["provider_used"] = provider.name; row["raw_v3_reply"] = r.reply
     parsed = xs.parse(r.reply, doc.n_pages)
     if parsed.reply is None:
-        row.update(call="ok", raw_reply=json.dumps({"_invalid_v3_reply": parsed.error}), v3=dict(state="invalid", error=parsed.error, detail=parsed.detail[:200]))
+        row.update(call="ok", raw_reply=json.dumps({"_invalid_v3_reply": parsed.error}), v3={"state": "invalid", "error": parsed.error, "detail": parsed.detail[:200]})
     else:
         v = xv.check(parsed.reply, pages, today)
-        row.update(call="ok", raw_reply=json.dumps(to_v2(parsed.reply, v)),
-                   v3=dict(state=v.state, flags=list(v.flags), fields={c.name: dict(status=c.status, flags=list(c.flags), verified=c.evidence_verified) for c in v.candidates}))
+        by = {c.name: c for c in v.candidates}
+        _, way = direction.derive(parsed.reply.doc_type, checked(by["issuer"]), checked(by["addressed_to"]), [client] if client else [])
+        row.update(call="ok", raw_reply=json.dumps(to_v2(parsed.reply, v, client)),
+                   v3={"state": v.state, "flags": list(v.flags), "fields": {c.name: {"status": c.status, "flags": list(c.flags), "verified": c.evidence_verified} for c in v.candidates},
+                           "model_doc_type": parsed.reply.doc_type, "direction": way})
     if live_sleep: time.sleep(live_sleep)
     return row
 
 
 def meta_extra(provider: V3Provider) -> dict:
     seen = sorted(provider.models_seen)
-    return dict(schema_version=p3.SCHEMA_VERSION, endpoint=provider.endpoint, prompt=dict(version=p3.PROMPT_VERSION, system_sha256=p3.PROMPT_SHA256),
-                model_ids=seen[0] if len(seen) == 1 else (",".join(seen) if seen else provider.model), pinned_model=provider.model,
-                acceptance="deterministic evidence verification (state 'extracted'); model confidence is not used")
+    return {"schema_version": p3.SCHEMA_VERSION, "endpoint": provider.endpoint, "prompt": {"version": p3.PROMPT_VERSION, "system_sha256": p3.PROMPT_SHA256},
+                "model_ids": seen[0] if len(seen) == 1 else (",".join(seen) if seen else provider.model), "pinned_model": provider.model,
+                "acceptance": "deterministic evidence verification (state 'extracted'); model confidence is not used"}

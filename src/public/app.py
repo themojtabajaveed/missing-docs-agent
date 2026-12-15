@@ -5,15 +5,22 @@ no uploads, no client links, no workers, no model provider, no outbound connecti
 Every response passes through Guard (a plain ASGI middleware): safe headers, the maintenance switch, allowed methods, a 16 KiB body limit (on
 Content-Length and while streaming) and per-IP rate limits. Logs carry the method, a sanitised path, the status and the time taken, never a
 request body or what a visitor typed."""
-import json, logging, pathlib, re, time
+import json
+import logging
+import pathlib
+import re
+import time
 from html import escape
 from urllib.parse import parse_qs
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
 import product
 from api import review_pages, shells
+
 from . import business, legal, pages, pilot
 from .limits import Buckets, client_ip
 from .settings import Settings
@@ -84,6 +91,8 @@ def unlimited_assets(static: dict) -> frozenset:
 
 
 class Guard:
+    fastapi: FastAPI                                                    # the wrapped app, set by create_public_app (route inventory test)
+
     def __init__(self, app, settings: Settings, clock=time.monotonic, assets: frozenset = frozenset(), unlimited: frozenset = frozenset()):
         self.app, self.s, self.assets = app, settings, assets           # assets: what the maintenance page needs (maintenance_assets)
         self.unlimited = unlimited                                      # stylesheets and fonts outside the page limit (unlimited_assets)
@@ -160,9 +169,12 @@ def demo_shell(built_at: str | None, sample: bool = False) -> bytes:
     as_of = (f'<span class="demo-tools-date">Sample dataset built on <time datetime="{built_at[:10]}">{pages.uk_date(built_at)}</time>.</span>'
              if built_at else "")
     n = escape(product.NAME)
-    # the banner is exactly pages.DEMO_BANNER and nothing else; the demo's two controls sit in their own bar under it. "Upload documents" is a
+    # the banner is exactly pages.DEMO_BANNER and nothing else; under it, in the same region and above every answer, the one draft line
+    # (pages.DEMO_DRAFT). The demo's two controls sit in their own bar under that. "Upload documents" is a
     # plain button, never a file input: it accepts no file and says so (app.js); "Reset demo" clears this tab's changes (they live in memory only)
-    banner = (f'<p class="demo-banner" role="region" aria-label="About this demo">{escape(pages.DEMO_BANNER)}</p>\n'
+    banner = (f'<div class="demo-banner-block" role="region" aria-label="About this demo">'
+              f'<p class="demo-banner">{escape(pages.DEMO_BANNER)}</p>'
+              f'<p class="demo-banner-draft">{escape(pages.DEMO_DRAFT)}</p></div>\n'
               f'<div class="demo-tools" role="region" aria-label="Demo controls">'
               f'<button type="button" id="demo-upload" data-nav-only aria-describedby="demo-upload-msg" data-refusal="{escape(pages.UPLOAD_REFUSAL)}">Upload documents</button>'
               f'<button type="button" id="demo-reset" data-nav-only>Reset demo</button>{as_of}<a href="/">About {n}</a>'
@@ -174,13 +186,13 @@ def demo_shell(built_at: str | None, sample: bool = False) -> bytes:
                .replace("Synthetic demo data · runs on this machine only · the system never sends email: you send an approved chase from your own mailbox",
                         "Sample data only · changes stay in this tab and reset · the system never sends email: in the real product a person sends an approved chase from their own mailbox"
                         + '<span aria-hidden="true"> · </span>' + business.legal_links()))
-    for must in ('name="mda-demo"', escape(pages.DEMO_BANNER), 'id="demo-upload"', 'id="demo-reset"', f"{n} demo",
+    for must in ('name="mda-demo"', escape(pages.DEMO_BANNER), escape(pages.DEMO_DRAFT), 'id="demo-upload"', 'id="demo-reset"', f"{n} demo",
                  "changes stay in this tab and reset · the system never sends email"):
         if must not in out: raise RuntimeError(f"the review shell changed; the demo shell lacks {must!r}")
     return out.encode()
 
 
-def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT, store=pilot.store, clock=time.time) -> FastAPI:
+def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT, store=pilot.store, clock=time.time) -> "Guard":
     # redirect_slashes=False: Starlette's "/x/" -> "/x" redirect is absolute, built from the visitor's Host header and always http:// behind a
     # TLS proxy, so a forged Host steered it and every redirect downgraded to plain HTTP. A trailing slash is now a plain 404.
     app = FastAPI(title=f"{product.NAME} public demo", docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
@@ -239,6 +251,25 @@ def create_public_app(settings: Settings, snapshot_dir: pathlib.Path = SNAPSHOT,
 
     @app.get("/favicon.svg")
     def favicon(): return Response(pages.favicon(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
+
+    # Crawl hygiene: the API and the ops probes are not crawlable; /demo stays out of search through its noindex header, not a
+    # Disallow, so crawlers can still see that header. The sitemap lists only the public content pages.
+    ROBOTS_TXT = ("User-agent: *\n"
+                  "Disallow: /v1/\n"
+                  "Disallow: /healthz\n"
+                  "Disallow: /readyz\n"
+                  "\nSitemap: https://docsdue.uk/sitemap.xml\n")
+    SITEMAP_XML = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+                   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                   + "".join(f"  <url><loc>https://docsdue.uk{p}</loc></url>\n" for p in
+                             ("/", "/trust", "/privacy", "/terms", "/cookies", "/refunds", "/accessibility"))
+                   + "</urlset>\n")
+
+    @app.get("/robots.txt")
+    def robots_txt(): return Response(ROBOTS_TXT, media_type="text/plain", headers={"Cache-Control": "public, max-age=3600"})
+
+    @app.get("/sitemap.xml")
+    def sitemap_xml(): return Response(SITEMAP_XML, media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/trust", response_class=HTMLResponse)
     def trust(): return pages.trust(built_at, index.get("cases"), index.get("not_built"))

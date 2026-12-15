@@ -1,19 +1,23 @@
 """Extraction end to end: a real upload through the API and the intake worker, then the real extraction worker (text layer in the real sandbox,
 the database budget and state machine) against a fake provider on a real loopback socket (tests/fake_provider.py). Part of: make test-extraction.
 Provider failures are in tests/test_provider_faults.py."""
-import json, uuid
+import json
+import uuid
 from decimal import Decimal
-import pytest
+
 import intake_fixtures as X
 import mda_support as M
-from extraction import prompt
+import pytest
 from fake_provider import FakeProvider
-from mdb import seed, session as S
-from test_isolation import db, TA, TB, A, A_JOB
+from test_isolation import A_JOB, TA, TB, A, db
+
+from extraction import prompt
+from mdb import seed
+from mdb import session as S
 
 ADM, REV = seed.user_id(A, "admin"), seed.user_id(A, "reviewer")
 H = lambda who="reviewer", practice="alder": M.bearer(seed.user_id(practice, who))
-OP = dict(actor=S.SYSTEM_PRINCIPAL, as_service=True)
+OP = {"actor": S.SYSTEM_PRINCIPAL, "as_service": True}
 INVOICE = [["ACME SUPPLIES LTD", "Invoice number: INV-0042", "Invoice date: 13/02/2026", "Billed to: Marlowe Trading", "Total due: £1,234.50", "VAT number: GB123456789"]]
 
 
@@ -62,7 +66,7 @@ def res(env, uid):
 def fields(env, uid):
     rows = db(env, "SELECT name, status, original_text, page, quote, value_date, value_amount, currency, value_text, evidence_verified, flags FROM mda.extraction_fields "
                    "WHERE upload_id = %s", (uid,), actor=REV, tenant=TA)[1]
-    return {r[0]: dict(zip(("status", "text", "page", "quote", "date", "amount", "currency", "value_text", "verified", "flags"), r[1:])) for r in rows}
+    return {r[0]: dict(zip(("status", "text", "page", "quote", "date", "amount", "currency", "value_text", "verified", "flags"), r[1:], strict=False)) for r in rows}
 
 
 def attempts(env, uid):
@@ -73,8 +77,8 @@ def attempts(env, uid):
 def test_a_text_pdf_is_extracted_with_every_field_verified_against_its_own_text(env, api, fake, ready):
     uid = send(env, api, X.text_pdf(INVOICE))
     assert env.drain_extraction(fake.url) == ["extracted"]
-    state, reason, doc_type, version, cfg, sha, schema, flags = res(env, uid)
-    assert (state, doc_type, version, str(cfg), sha, schema, flags) == ("extracted", "purchase_invoice", 2, str(ready), prompt.PROMPT_SHA256, 3, [])
+    state, _reason, doc_type, version, cfg, sha, schema, flags = res(env, uid)
+    assert (state, doc_type, version, str(cfg), sha, schema, flags) == ("extracted", "purchase_invoice", 2, str(ready), prompt.PROMPT_SHA256, prompt.SCHEMA_VERSION, [])
     f = fields(env, uid)
     assert f["total"]["status"] == "verified" and f["total"]["amount"] == Decimal("1234.50") and f["total"]["currency"] == "GBP" and f["total"]["text"] == "£1,234.50"
     assert f["document_date"]["date"].isoformat() == "2026-02-13" and f["document_date"]["quote"] == "Invoice date: 13/02/2026" and f["document_date"]["page"] == 1
@@ -111,7 +115,7 @@ def test_an_amount_with_no_currency_goes_to_review_never_assumed_gbp(env, api, f
 
 def test_a_hallucinated_amount_is_caught_by_the_documents_own_text(env, api, fake, ready):
     uid = send(env, api, X.text_pdf(INVOICE))
-    lie = {"doc_type": "purchase_invoice", "fields": {"document_date": None, "counterparty": None, "addressed_to": None, "period_start": None, "period_end": None,
+    lie = {"doc_type": "purchase_invoice", "fields": {"document_date": None, "counterparty": None, "issuer": None, "addressed_to": None, "period_start": None, "period_end": None,
            "total": {"text": "£1,284.50", "page": 1, "quote": "Total due: £1,284.50"}}, "vat_number_present": True, "confidence": {"total": 0.99}}
     fake.script = [("reply", json.dumps(lie))]
     assert env.drain_extraction(fake.url) == ["needs_review"]
@@ -147,7 +151,7 @@ def test_injected_instructions_in_a_document_change_nothing(env, api, fake, read
 
 def test_a_reply_that_obeys_an_injection_is_refused_whole_and_the_file_stays_clean(env, api, fake, ready):
     uid = send(env, api, X.text_pdf(INVOICE))
-    obey = json.dumps({"doc_type": "other", "fields": {k: None for k in prompt.FIELDS}, "send_to": "evil@example.test", "vat_number_present": None})
+    obey = json.dumps({"doc_type": "other", "fields": dict.fromkeys(prompt.FIELDS), "send_to": "evil@example.test", "vat_number_present": None})
     fake.script = [("reply", obey), ("reply", obey)]
     assert env.drain_extraction(fake.url) == ["failed:all_providers_failed:schema_invalid"]
     assert attempts(env, uid) == ["schema_invalid", "schema_invalid"]
@@ -164,7 +168,7 @@ def test_no_policy_means_no_call_and_a_visible_reason(env, api, fake):
 
 def test_a_config_approved_for_another_prompt_is_not_used_the_eval_gate(env, api, fake):
     cid = approve(env, sha="0" * 64); policy(env, [cid])
-    uid = send(env, api, X.text_pdf(INVOICE))
+    send(env, api, X.text_pdf(INVOICE))
     assert env.drain_extraction(fake.url) == ["failed:no_approved_config_for_this_prompt"] and fake.requests == []
 
 

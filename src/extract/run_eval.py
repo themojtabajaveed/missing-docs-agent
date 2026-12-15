@@ -5,11 +5,21 @@ Score an extractor against ground truth.
   python src/extract/run_eval.py --set clean|evalset --provider regex_baseline|gemini,gemini_backup,groq [--inputs text|png|pdf]
 clean   = the 9-client pack (69 invoices/receipts, easy)
 evalset = 53 harder labelled docs (date formats, OCR damage, images, wrong year, wrong client, junk)"""
-import argparse, json, pathlib, sys, time, collections
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-for sub in ("extract", ""): sys.path.insert(0, str(ROOT / "src" / sub) if sub else str(ROOT / "src"))
+import argparse
+import collections
+import json
+import pathlib
+import sys
+import time
+
+sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[2]) / "src" / "extract")); sys.path.insert(0, str(ROOT / "src"))
 import re
-from providers import get_chain, load_input; from prompt import SYSTEM, PROMPT_VERSION; import validate
+
+from prompt import PROMPT_VERSION, SYSTEM
+from providers import get_chain, load_input
+
+import validate
+
 
 def same_name(a, b):
     """Counterparty match ignoring case, punctuation and the synthetic '(SYN)' tag; legal suffix (Ltd/Limited) differences also ignored."""
@@ -22,7 +32,7 @@ def items(a):
             for d in json.loads((cdir / "expected.json").read_text())["present"]:
                 if "total" not in d: continue
                 f = cdir / d["file"] if a.inputs == "text" else ROOT / "data" / "rendered" / cdir.name / (pathlib.Path(d["file"]).stem + "." + a.inputs)
-                yield f, dict(doc_type=d["doc_type"], date=d["date"], total=d["total"], counterparty=d["supplier_or_customer"], issue="none", category="clean"), f"{cdir.name}/{d['file']}"
+                yield f, {"doc_type": d["doc_type"], "date": d["date"], "total": d["total"], "counterparty": d["supplier_or_customer"], "issue": "none", "category": "clean"}, f"{cdir.name}/{d['file']}"
     else:
         lab = json.loads((ROOT / "data" / "evalset" / "labels.json").read_text())
         for d in lab["docs"]: yield ROOT / "data" / "evalset" / d["file"], d, d["file"]
@@ -54,13 +64,13 @@ def main():
         by[getattr(prov, "last_used", None) or prov.name] += 1
         if not allok: errors.append(f"{label}: wrong " + "; ".join(f"{k} got={got.get(k)!r} want={truth[k]!r}" for k, v in ok.items() if not v))
         if "regex_baseline" not in a.provider: time.sleep(a.sleep if str(getattr(prov, "last_used", "gemini")).startswith("gemini") else 2)
-    rep = dict(set=a.set, inputs=a.inputs, provider=prov.name, model=getattr(prov, "model", None), prompt_version=PROMPT_VERSION, docs=n,
-               is_ai=("regex_baseline" not in prov.name),
-               field_accuracy={k: round(hit[k] / tot[k], 3) if tot[k] else None for k in F},
-               by_category={k: dict(correct=v[0], total=v[1], accuracy=round(v[0] / v[1], 3) if v[1] else None) for k, v in sorted(cat.items())},
-               issue_confusion={f"{t}->{p}": c for (t, p), c in sorted(iss.items())},
-               issue_detection_accuracy=round(sum(c for (t, p), c in iss.items() if t == p) / max(1, sum(iss.values())), 3) if iss else None,
-               failovers=getattr(prov, "events", []), answered_by=dict(by), not_evaluated=skipped, errors=errors)
+    rep = {"set": a.set, "inputs": a.inputs, "provider": prov.name, "model": getattr(prov, "model", None), "prompt_version": PROMPT_VERSION, "docs": n,
+               "is_ai": ("regex_baseline" not in prov.name),
+               "field_accuracy": {k: round(hit[k] / tot[k], 3) if tot[k] else None for k in F},
+               "by_category": {k: {"correct": v[0], "total": v[1], "accuracy": round(v[0] / v[1], 3) if v[1] else None} for k, v in sorted(cat.items())},
+               "issue_confusion": {f"{t}->{p}": c for (t, p), c in sorted(iss.items())},
+               "issue_detection_accuracy": round(sum(c for (t, p), c in iss.items() if t == p) / max(1, sum(iss.values())), 3) if iss else None,
+               "failovers": getattr(prov, "events", []), "answered_by": dict(by), "not_evaluated": skipped, "errors": errors}
     safe = prov.name.replace("(", "_").replace(")", "").replace(",", "-"); out = ROOT / "evals" / f"report_{a.set}_{a.inputs}_{safe}_{PROMPT_VERSION}.json"
     out.write_text(json.dumps(rep, indent=2)); print(json.dumps({k: rep[k] for k in ("set", "provider", "docs", "field_accuracy", "issue_detection_accuracy")}, indent=2)); print("not_evaluated (no image support):", len(skipped)); print("by_category", json.dumps(rep["by_category"]))
 main()

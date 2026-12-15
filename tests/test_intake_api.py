@@ -1,16 +1,23 @@
 """Upload-to-decision through the real API, the real worker and the real sandbox, on a real database. Part of: make test-intake.
 The scanner is a scriptable stand-in here (the real ClamAV is in tests/test_scanner_clamav.py). Writes the intake matrix evidence when
 MDA_INTAKE_MATRIX_OUT is set: one row per fixture with the expected and observed outcome."""
-import hashlib, inspect as pyinspect, json, os, pathlib, uuid
-import pytest
+import hashlib
+import inspect as pyinspect
+import json
+import os
+import pathlib
+import uuid
+
 import intake_fixtures as X
 import mda_support as M
+import pytest
+from test_isolation import A_JOB, TA, TB, A
+
 from intake import formats as F
 from intake.quarantine import QuarantineWriter
 from intake.worker import released_object_id
 from mdb import seed
 from mdb.store import LocalObjectStore
-from test_isolation import TA, TB, A, A_JOB
 
 REV = seed.user_id(A, "reviewer")
 H = lambda who="reviewer", practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)

@@ -4,11 +4,17 @@
 developers and are skipped). Identifiers that are not display names stay as they are (the repository, packages, the mda schema, MDA_*
 settings, the mda_token key). This file never types the product's name itself: it reads product.NAME, so it holds through a rename.
 The guards are checked against planted defects in a scratch copy (test_a_planted_defect_is_caught): a guard that cannot fail, fails."""
-import ast, pathlib, re, shutil
+import ast
+import pathlib
+import re
+import shutil
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-import brand, product
+
+import brand
+import product
 from api import review_pages, shells, staff_pages
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

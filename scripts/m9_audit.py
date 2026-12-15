@@ -7,8 +7,18 @@
                   reads: the two views write nothing. Real throwaway PostgreSQL 16; synthetic data; nothing is sent. Writes lifecycle_transcript.txt.
   negative-check  plant defects one at a time in a copy of the tree; each must make a named test fail (with an unmutated control first)
   verify          check every deliverable and that the evidence says what M9 claims"""
-import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, sys, tempfile
-import xml.etree.ElementTree as ET
+import argparse
+import concurrent.futures as cf
+import json
+import os
+import pathlib
+import re
+import shutil
+import sys
+import tempfile
+
+import defusedxml.ElementTree as ET  # hardened against entity expansion and external references (bandit B314)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "scripts")]
 EVID = ROOT / "artifacts" / "milestones" / "M9"
@@ -26,10 +36,12 @@ def cmd_lifecycle(a):
     import intake_fixtures as X
     import mda_support as M
     from fake_provider import FakeProvider
-    from mdb import seed
     from test_checklist_db import publish
-    from test_extraction_worker import approve as approve_config, policy
+    from test_extraction_worker import approve as approve_config
+    from test_extraction_worker import policy
     from test_review_queue import counts
+
+    from mdb import seed
     out, failures, steps = [], [], [0]
     T = seed.tenant_id("alder"); CID = seed.client_id("alder", seed.CLIENTS[0][1]); EMAIL = "accounts@fenwick-bakery.example.test"
     tok = lambda who="reviewer", practice="alder", **kw: M.bearer(seed.user_id(practice, who), **kw)
@@ -153,10 +165,10 @@ def cmd_lifecycle(a):
     return 1 if failures else 0
 
 
-def M(name, file, old, new, tests, expect): return dict(name=name, file=file, old=old, new=new, tests=tests, expect=expect)
+def M(name, file, old, new, tests, expect): return {"name": name, "file": file, "old": old, "new": new, "tests": tests, "expect": expect}
 
 
-def ML(name, file, pairs, tests, expect): return dict(name=name, file=file, old=[a for a, _ in pairs], new=[b for _, b in pairs], tests=tests, expect=expect)
+def ML(name, file, pairs, tests, expect): return {"name": name, "file": file, "old": [a for a, _ in pairs], "new": [b for _, b in pairs], "tests": tests, "expect": expect}
 
 
 QU, AP, JS, RP, HT = "src/api/queue.py", "src/api/app.py", "src/api/static/review/app.js", "src/api/review_pages.py", "src/api/static/review/index.html"
@@ -176,7 +188,7 @@ MUT = [
     M("queue: the month-end rule is lost", QU, "base = dt.date(y, m, last_next if month_end else min(period_end.day, last_next))", "base = dt.date(y, m, min(period_end.day, last_next))", [TQ], ["vat_due_date"]),
     M("queue: the due date does not order the queue", QU, '    return (row["exception"]["severity"], due, -(row.get("age_days") or 0)', '    return (row["exception"]["severity"], -(row.get("age_days") or 0), due', [TQ], ["sort_order"]),
     # ---- the two read-only endpoints
-    M("api: the queue needs a write role (a read-only member is refused)", AP, "        out, now = [], dt.datetime.now(dt.timezone.utc)\n        with tenant(p, tid) as cur:", "        out, now = [], dt.datetime.now(dt.timezone.utc)\n        with tenant(p, tid, \"write\") as cur:", [TQ], ["write_nothing"]),
+    M("api: the queue needs a write role (a read-only member is refused)", AP, "        out, now = [], dt.datetime.now(dt.UTC)\n        with tenant(p, tid) as cur:", "        out, now = [], dt.datetime.now(dt.UTC)\n        with tenant(p, tid, \"write\") as cur:", [TQ], ["write_nothing"]),
     M("api: an old approval still reads as valid after an edit", AP, '"valid": st["status"] == "approved",', '"valid": True,', [TQ], ["breaks_the_chain"]),
     M("api: a 'not sent' report reads as reported sent", AP, 'sent = [r_ for r_ in reports if r_["kind"] in ("sent_unchanged", "sent_changed")]', "sent = reports", [TQ], ["proof_chain_of_one"]),
     # ---- the screen
@@ -205,13 +217,13 @@ def cmd_negative_check(a):
     d = m2._copy_tree()
     try: rc, n, bad = m2._pytest(d, files, ks)
     finally: shutil.rmtree(d, ignore_errors=True)
-    control = dict(name="control: unmutated copy passes the same test selection", ok=rc == 0 and n > 0 and not bad, tests_run=n, failing=bad)
+    control = {"name": "control: unmutated copy passes the same test selection", "ok": rc == 0 and n > 0 and not bad, "tests_run": n, "failing": bad}
     only = os.environ.get("M9_NEG_ONLY")
     todo = [m for m in MUT if not only or only.lower() in m["name"].lower()]
     with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("M9_NEG_WORKERS", "3"))) as ex: results = list(ex.map(m4._run_mutation, todo))
     problems = [] if control["ok"] else [f"control failed: {bad[:5]}"]
     problems += [f"NOT DETECTED: {r['name']} ({r.get('note', '')})" for r in results if not r["detected"]]
-    if not only: write("negative_check.json", dict(ok=not problems, problems=problems, control=control, mutations=results, n_mutations=len(results)))
+    if not only: write("negative_check.json", {"ok": not problems, "problems": problems, "control": control, "mutations": results, "n_mutations": len(results)})
     print(f"negative-check-m9: {sum(r['detected'] for r in results)}/{len(results)} planted defects detected; control {'passes' if control['ok'] else 'FAILS'}")
     for r in results: print(f"  [{'x' if r['detected'] else ' '}] {r['name']}  ({r.get('failing_total', 0)} failing tests)")
     [print("  -", p) for p in problems]
@@ -265,7 +277,7 @@ def cmd_verify(a):
     for h in ("## Five-line founder summary", "## What is real and what is not", "## New read-only endpoints", "## Differences from the mockups", "## Known gaps", "## Verified", "## Human acceptance still to do"):
         if h not in m9: problems.append(f"docs/milestones/M9.md lacks '{h}'")
     five = re.search(r"## Five-line founder summary\n+((?:.+\n?){1,10})", m9)
-    if not five or len([l for l in five.group(1).splitlines() if l.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
+    if not five or len([line for line in five.group(1).splitlines() if line.strip().startswith(("1.", "2.", "3.", "4.", "5."))]) != 5: problems.append("founder summary is not exactly five numbered lines")
     if re.search(r"(?i)\b(deployed|in production|live for)\b", m9.replace("not deployed", "")): problems.append("docs/milestones/M9.md claims a deployment")
     if "ADR-015" not in (ROOT / "docs/DECISIONS.md").read_text(): problems.append("ADR-015 is missing from docs/DECISIONS.md")
     readme = (ROOT / "README.md").read_text()
@@ -280,7 +292,7 @@ def cmd_demo_check(a):
     """Run the dense demo's own check (scripts/demo.py --check --dense) and keep its JSON as evidence."""
     import subprocess
     runs = []
-    for n in (1, 2):                                       # twice: each run must show exactly the same twenty jobs, whatever ran before
+    for _n in (1, 2):                                       # twice: each run must show exactly the same twenty jobs, whatever ran before
         r = subprocess.run([sys.executable, str(ROOT / "scripts" / "demo.py"), "--check", "--dense", "--port", os.environ.get("M9_DEMO_PORT", "8799")], capture_output=True, text=True, timeout=1500)
         text = r.stdout
         try: j = json.loads(text[text.index("{"):])
@@ -295,7 +307,7 @@ def cmd_demo_check(a):
 
 
 def finish(problems):
-    write("verify.json", dict(ok=not problems, problems=problems))
+    write("verify.json", {"ok": not problems, "problems": problems})
     print("verify-m9:", "PASS" if not problems else "FAIL"); [print("  -", p) for p in problems]; return 1 if problems else 0
 
 

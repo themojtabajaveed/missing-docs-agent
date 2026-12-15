@@ -1,0 +1,11 @@
+# The checklist definition for the firm demonstration. Everything here is made up.
+template: vat_quarterly
+client: Harbour Lane Bakery Ltd
+client_aliases: []
+period: {start: 2026-01-01, end: 2026-03-31}
+facts:
+  bank_accounts: [Main current account]
+  issued_credit_notes: false
+  vat_scheme: standard
+practice: Example Practice (sample)
+recipient: accounts@harbour-lane-bakery.example.test

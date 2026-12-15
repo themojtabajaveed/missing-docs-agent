@@ -5,8 +5,12 @@ and a rename reaches every page the public site serves, its titles and metadata,
 with the new name as its hidden text. Docs keep the name in prose (docs/milestones/UX_PLAN.md, call C-15) and artifacts/ records past runs, so neither is
 scanned. Lower- and upper-case technical identifiers (the docsdue schema, the docsdue_app role, DOCSDUE_* settings) are not the display
 name and stay put through a rename."""
-import pathlib, re, subprocess
+import pathlib
+import re
+import subprocess
+
 from fastapi.testclient import TestClient
+
 import product
 from public import app as P
 from public.settings import Settings

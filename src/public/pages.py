@@ -1,18 +1,22 @@
 """Server-rendered pages of the public demo site (M10): landing, pilot request, privacy notice and error pages. Plain HTML, no script,
-UK spelling. Every dynamic value is escaped. Every page carries the banner "Synthetic data. Not for real client documents." The claims are
+UK spelling. Every dynamic value is escaped. Every page's footer says the site is a demo on synthetic data, not for real client documents. The claims are
 deliberately modest: the product is a demo on a fixed fictional dataset; it is not deployed to any firm, no firm uses it, and it never sends email.
 
 The product pictures on the landing page are real screenshots of the demo screens (scripts/capture_product_shots.py), not mock-ups; their
 sizes and descriptions come from static/shots/manifest.json. The product's name comes from product.NAME, read at render time."""
-import json, pathlib
+import json
+import pathlib
 from html import escape as e
-import brand, product
+
+import brand
+import product
+
 from . import business
 
-BANNER = "Synthetic data. Not for real client documents."
 NOTICE_VERSION = business.LEGAL_VERSION                    # the privacy notice's version, stored with each pilot request
-# the hands-on sample demo (/demo): these two sentences are shown exactly as written, and tests compare them character for character
+# the hands-on sample demo (/demo): these three sentences are shown exactly as written, and tests compare them character for character
 DEMO_BANNER = "Interactive demo using sample data. Changes reset. No real documents or emails."
+DEMO_DRAFT = "This demo runs on a draft of the prompt that has not been signed off yet, so the answers are a demonstration and not the released product."
 UPLOAD_REFUSAL = "To try it with your own files, contact us."
 CLOSED = {"switched_off": "Pilot requests are closed at the moment.",
           "operator_not_set": "Pilot requests open once the operator's name and contact address are published in the privacy notice.",
@@ -73,7 +77,6 @@ def layout(title: str, body: str, current: str | None = None) -> str:
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<p class="demo-banner" role="region" aria-label="About this demo"><strong>{BANNER}</strong> {n} is a demo on a fixed fictional dataset.</p>
 <header class="site-head"><div class="wrap head-row"><a class="brand" href="/">{brand.symbol_svg("brand-mark")}<span class="brand-name">{n}</span> <span class="brand-tag">Demo</span></a><nav class="site-nav" aria-label="Main">{nav}</nav></div></header>
 <main id="main" tabindex="-1">
 {body}
@@ -171,7 +174,7 @@ def pilot_form(token: str, closed: str | None = None, errors: dict | None = None
         return (f'<div class="field{" has-error" if err else ""}"><label for="{name}">{label}{"" if required else " <span class=\"optional\">(optional)</span>"}</label>'
                 + (f'<p class="hint" id="{name}-hint">{hint}</p>' if hint else "")
                 + (f'<p class="error" id="{name}-error"><span class="visually-hidden">Error: </span>{e(err)}</p>' if err else "") + ctrl + "</div>")
-    summary = (f'<div class="flag summary" role="alert" tabindex="-1" autofocus><h2 class="summary-title">Please check the form.</h2><ul>'
+    summary = ('<div class="flag summary" role="alert" tabindex="-1" autofocus><h2 class="summary-title">Please check the form.</h2><ul>'
                + "".join(f'<li><a href="#{k}">{e(m)}</a></li>' for k, m in errs.items() if k != "_form") + "</ul></div>") if errs else ""
     fail = f'<div class="flag" role="alert"><p>{e(failure)}</p></div>' if failure else ""
     consent_err = errs.get("consent")
