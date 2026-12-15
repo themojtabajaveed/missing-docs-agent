@@ -113,19 +113,25 @@ def test_every_output_is_labelled_sample_data(two_runs):
             assert "Sample run on fictional or anonymised examples" in text, n
 
 
-def test_an_unreadable_reply_keeps_items_unclear(tmp_path, monkeypatch):
-    """When the reader gives no valid reply, the product's rule holds: the file is unreadable and the items it might fill stay unclear."""
+def test_an_unreadable_reply_is_noted_on_the_items_and_they_are_still_chased(tmp_path, monkeypatch):
+    """When the reader gives no valid reply, the file is unreadable: the items it might have filled are still missing and still chased, each
+    noting that a document could not be read, and the draft tells the client a file could not be read."""
     sys.path[:0] = [str(ROOT / "scripts")]
     import datetime as dt
 
+    from drafts import compose
     from sample_run import run
 
     pack = ROOT / "artifacts" / "firm_sample_run"
     r = run.run(pack / "checklist.yaml", pack / "input", dt.date(2026, 10, 22), read=lambda pages, names: None)
-    states = {i["key"]: i["state"] for i in r["checklist"]["items"]}
-    assert states["sales_invoices"] == "unclear" and states["purchase_invoices"] == "unclear" and states["bank_statements@main_current_account"] == "unclear"
-    assert "documents_could_not_be_read" in next(i for i in r["checklist"]["items"] if i["key"] == "sales_invoices")["reasons"]
-    assert r["draft"] is None, "nothing is missing outright while a file could not be read"
+    outstanding = ["sales_invoices", "purchase_invoices", "bank_statements@main_current_account"]
+    items = {i["key"]: i for i in r["checklist"]["items"]}
+    for key in outstanding:
+        assert items[key]["state"] == "missing", (key, items[key]["state"])
+        assert "documents_could_not_be_read" in items[key]["reasons"], (key, items[key]["reasons"])
+    assert r["draft"] is not None, "an unreadable file does not stop the chase for what is still outstanding"
+    assert [i["key"] for i in r["draft"]["items"]] == outstanding, "the draft chases exactly the items the file might have filled"
+    assert compose.UNREADABLE_NOTE in r["draft"]["body"], "the draft says a file could not be read"
 
 
 def test_no_connection_leaves_this_machine(monkeypatch, tmp_path):
