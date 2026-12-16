@@ -11,7 +11,6 @@ import re
 import sys
 
 sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src" / "checklist"))
-sys.path.insert(0, str(ROOT / "src" / "chase"))
 sys.path.insert(0, str(ROOT / "src" / "extract"))
 sys.path.insert(0, str(ROOT / "src" / "companies_house"))
 sys.path.insert(0, str(ROOT / "src"))
@@ -22,7 +21,7 @@ import engine
 from prompt import SYSTEM
 from providers import get_chain, load_input
 
-import chase
+from chase import chase
 from evalkit.schema import parse_reply  # the same strict v2 validation the evaluation uses (R3)
 
 
