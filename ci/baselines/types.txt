@@ -11,5 +11,4 @@
 # ledger | 2026-12-12 | +22 -0 = 90 | pre-CI findings inherited from PR #73 (docsdue/firm-demo-v4-3), code written before the gate existed; accepted by the owner to land the merge; to be burned down, not renewed
 # ledger | 2026-12-14 | +0 -88 = 2 | findings fixed
 # ledger | 2026-12-14 | +0 -0 = 2 | the two left by PR #82, both attr-defined in src/dashboard/app.py: mypy resolves `import chase` to the namespace package src/chase/, while the legacy sys.path inserts make it src/chase/chase.py at runtime; fixing them means moving the legacy layout (pipeline, dashboard, tests/test_known_gaps.py) to package imports in one change; accepted, not ignored (issue #83)
-src/dashboard/app.py | attr-defined | Module has no attribute "approve"
-src/dashboard/app.py | attr-defined | Module has no attribute "create"
+# ledger | 2026-12-16 | +0 -2 = 0 | findings fixed

@@ -8,12 +8,11 @@ import sys
 import streamlit as st
 
 sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[2]) / "src"))
-sys.path.insert(0, str(ROOT / "src" / "chase"))
 sys.path.insert(0, str(ROOT / "src" / "checklist"))
 sys.path.insert(0, str(ROOT / "src" / "extract"))
-import chase
 import pipeline
 import product
+from chase import chase
 
 st.set_page_config(page_title=product.NAME, layout="wide")
 st.title(product.NAME)

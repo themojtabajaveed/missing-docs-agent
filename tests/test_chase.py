@@ -4,10 +4,9 @@ import pathlib
 import sys
 
 sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src" / "checklist"))
-sys.path.insert(0, str(ROOT / "src" / "chase"))
 import engine
 
-import chase
+from chase import chase
 
 
 def results(cid):
