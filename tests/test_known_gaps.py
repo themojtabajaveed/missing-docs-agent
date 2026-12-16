@@ -19,13 +19,12 @@ import yaml
 
 sys.path.insert(0, str((ROOT := pathlib.Path(__file__).resolve().parents[1]) / "src"))
 sys.path.insert(0, str(ROOT / "src" / "checklist"))
-sys.path.insert(0, str(ROOT / "src" / "chase"))
 sys.path.insert(0, str(ROOT / "src" / "extract"))
 import providers
 from prompt import DOC_TYPES
 
-import chase
 import pipeline
+from chase import chase
 
 known_gap = lambda risk, why: pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"{risk}: {why}")
 
