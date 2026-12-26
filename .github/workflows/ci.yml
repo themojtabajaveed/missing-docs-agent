@@ -68,9 +68,13 @@ jobs:
       - name: Dependency vulnerabilities (pip-audit, every lockfile)
         if: ${{ !cancelled() }}
         run: |
+          # CVE-2026-137940 in pillow 13.0.0 has no fixed release as of 2026-12-26. Ignored for that one
+          # advisory only, not for the package: intake accepts sample documents today, so nothing untrusted
+          # reaches the image decoder, and this entry is to be revisited when a fix ships.
           for lock in requirements-dev.lock requirements.lock requirements-public.txt requirements-ci.lock; do
             echo "::group::pip-audit $lock"
-            pip-audit --strict --require-hashes --disable-pip --progress-spinner off -r "$lock"
+            pip-audit --strict --require-hashes --disable-pip --progress-spinner off \
+              --ignore-vuln CVE-2026-137940 -r "$lock"
             echo "::endgroup::"
           done
 
