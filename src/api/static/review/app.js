@@ -224,6 +224,15 @@
         h("a", { class: "btn", href: "#/queue" }, "Back to the queue")));
   }
   function busy(on) { const m = main(); if (m) m.toggleAttribute("aria-busy", !!on); }
+  // A link to a case must never leave the previous case on screen while the next one loads: the
+  // main region is replaced the instant the route changes, with the screen's own name and no client
+  // data at all, so nothing wrong can be read or screenshotted in that window.
+  function opening(title, what) {
+    const m = main();
+    if (m) m.replaceChildren(h("div", { class: "opening" }, h("h1", { class: "serif", text: title }),
+      h("p", { class: "loading", text: what })));  // not .muted: this text is on screen while a page loads, so it must pass contrast
+    return m;
+  }
   function toggleForm(holder, makeForm) {
     const open = holder.querySelector("form"); if (open) { open.remove(); return; }
     const f = makeForm(); holder.append(f); const first = f.querySelector("input, textarea, select"); if (first) first.focus();
@@ -464,12 +473,15 @@
       })));
   }
   const actionBar = (quiet, main) => h("div", { class: "actionbar" }, h("div", { class: "quiet" }, quiet.filter(Boolean)), h("div", { class: "main" }, main.filter(Boolean)));
-  async function review(jid) {
+  async function review(jid, token) {
+    if (isStale(token)) return;
     setNav("queue");
-    const m = main(); busy(true); const cancel = later(m, () => h("p", { class: "muted loading", text: "Loading the evidence…" }));
+    const m = opening("Evidence review", "Opening this case…");
+    busy(true); const cancel = later(m, () => h("p", { class: "muted loading", text: "Still loading the evidence…" }));
     let q, c, j;
     try { q = await loadQueue(); j = await api("GET", "/jobs/" + jid); c = await api("GET", "/jobs/" + jid + "/requirements"); }
-    catch (e) { cancel(); busy(false); m.replaceChildren(problem("Could not open this job", e)); return; }
+    catch (e) { if (isStale(token)) return; cancel(); busy(false); m.replaceChildren(problem("Could not open this job", e)); return; }
+    if (isStale(token)) return;
     cancel(); busy(false);
     const r = q.items.find(x => x.id === jid) || null;
     const exc = r ? r.exception : { code: "needs_review", item: null, document: null };
@@ -509,6 +521,7 @@
         h("p", { text: item && item.explanation ? item.explanation : "No document has been received for this item." }));
       if (item && item.gaps && item.gaps.length) left.append(h("p", { class: "muted", text: "Days not covered: " + item.gaps.map(g => g.start === g.end ? dayShort(g.start) : dayShort(g.start) + " to " + dayShort(g.end)).join("; ") }));
     }
+    if (isStale(token)) return;
     const fc = findingCard(jid, c, r, item, cand, x);
     right.append(fc); rest.append(...[factsCard(c, item), draftLink(jid, r)].filter(Boolean));
     readOnly(fc);
@@ -612,12 +625,15 @@
   }
 
   // ---------------------------------------------------------------- chase draft and its proof chain
-  async function draft(jid) {
+  async function draft(jid, token) {
+    if (isStale(token)) return;
     setNav("drafts");
-    const m = main(); busy(true); const cancel = later(m, () => h("p", { class: "muted loading", text: "Loading the draft…" }));
+    const m = opening("Chase draft", "Opening this case…");
+    busy(true); const cancel = later(m, () => h("p", { class: "muted loading", text: "Still loading the draft…" }));
     let q, drafts, c, j;
     try { q = await loadQueue(); j = await api("GET", "/jobs/" + jid); drafts = (await api("GET", "/jobs/" + jid + "/drafts")).items; c = await api("GET", "/jobs/" + jid + "/requirements"); }
-    catch (e) { cancel(); busy(false); m.replaceChildren(problem("Could not open this job", e)); return; }
+    catch (e) { if (isStale(token)) return; cancel(); busy(false); m.replaceChildren(problem("Could not open this job", e)); return; }
+    if (isStale(token)) return;
     cancel(); busy(false);
     const r = q.items.find(x => x.id === jid);
     const d = drafts[0];
@@ -628,7 +644,7 @@
     head.push(sampleLabel());
     const note = caseNote(jid); if (note) head.push(note);
     const missing = c.items.filter(i => i.state === "missing");
-    const make = () => act(async () => { await api("POST", "/jobs/" + jid + "/drafts", { checklist_version: c.checklist_version }); S.q = null; await draft(jid); }, "Draft made from the checklist. Nothing has been sent.");
+    const make = () => act(async () => { await api("POST", "/jobs/" + jid + "/drafts", { checklist_version: c.checklist_version }); S.q = null; await draft(jid, routeToken); }, "Draft made from the checklist. Nothing has been sent.");
     if (!d || ["rejected", "superseded"].includes(d.status) || (d.status === "approval_stale" && !d.is_latest)) {
       m.replaceChildren(...head, h("section", { class: "card" }, h("h2", { text: "No current draft" }),
         h("p", { text: missing.length ? missing.length + " item(s) are outstanding. A draft asks only for those, in words built from the checklist." : "Nothing is outstanding, so there is nothing to ask the client for." }),
@@ -655,7 +671,7 @@
         edit("Edit draft"),
         h("button", { type: "button", disabled: true, "aria-disabled": "true", "data-gmail": "draft" }, "Open in Gmail"),
         h("button", { type: "button", class: "primary", "data-verb": "approve", disabled: !d.checklist_is_current, "aria-describedby": "approve-why", onclick: () => act(async () => {
-          await api("POST", "/drafts/" + d.id + "/approvals", { message_sha256: d.message_sha256, checklist_version: d.checklist_version }); S.q = null; await draft(jid);
+          await api("POST", "/drafts/" + d.id + "/approvals", { message_sha256: d.message_sha256, checklist_version: d.checklist_version }); S.q = null; await draft(jid, routeToken);
         }, "Approved this exact message. Nothing has been sent.") }, "Approve this exact message")),
         h("p", { class: "small muted", id: "approve-why", text: d.checklist_is_current ? "Review recipient, subject and body together. Approval does not send." : "The checklist changed after this draft was made. Make a new draft before approving." })));
       if (!d.checklist_is_current) card.append(h("div", { class: "buttons" }, h("button", { type: "button", onclick: make }, "Make a new draft")));
@@ -739,7 +755,7 @@
     const holder = document.getElementById("report"); if (!holder) return;
     const ho = d.handoff || {}; if (!ho.opened_count) { holder.replaceChildren(); return; }
     const outcomes = (ho.reports || []).filter(r => r.kind !== "not_delivered"), bounced = (ho.reports || []).some(r => r.kind === "not_delivered");
-    const send = (kind, note) => act(async () => { await api("POST", "/drafts/" + d.id + "/send-report", note ? { kind, note } : { kind }); S.q = null; await draft(jid); }, "Recorded. The system still has not sent anything.");
+    const send = (kind, note) => act(async () => { await api("POST", "/drafts/" + d.id + "/send-report", note ? { kind, note } : { kind }); S.q = null; await draft(jid, routeToken); }, "Recorded. The system still has not sent anything.");
     const forms = h("div", {});
     const parts = [h("hr", { class: "rule" }), h("h3", { text: "Did you send it?" })];
     if (outcomes.length === 0) parts.push(h("div", { class: "buttons" }, h("button", { type: "button", onclick: () => send("sent_unchanged") }, "Yes, I sent it unchanged"),
@@ -754,7 +770,7 @@
     const sid = "s" + Math.random().toString(36).slice(2), bid = "b" + Math.random().toString(36).slice(2);
     const subj = h("input", { type: "text", id: sid, value: d.subject, maxlength: "200" }), body = h("textarea", { id: bid }); body.value = d.body;
     return h("form", { class: "form", onsubmit: (ev) => { ev.preventDefault(); act(async () => {
-        await api("POST", "/drafts/" + d.id + "/versions", { version: d.version, subject: subj.value, body: body.value }); S.q = null; await draft(jid);
+        await api("POST", "/drafts/" + d.id + "/versions", { version: d.version, subject: subj.value, body: body.value }); S.q = null; await draft(jid, routeToken);
       }, "Saved as a new version. It needs approval before Gmail unlocks."); } },
       h("p", { class: "small", text: "Saving makes a new version. Any earlier approval stops counting and Gmail locks until the new version is approved." }),
       h("label", { for: sid, text: "Subject" }), subj, h("label", { for: bid, text: "Message" }), body,
@@ -952,14 +968,20 @@
 
   // ---------------------------------------------------------------- routing and keys
   function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+  // Every route change takes a new token. A render that finishes after the visitor has moved on
+  // must not write to the page: two slow renders landing out of order is how a screen ends up
+  // showing a case the link does not name.
+  let routeToken = 0;
+  const isStale = (token) => token !== undefined && token !== routeToken;
   function setNav(k) { document.querySelectorAll(".rail a[data-nav]").forEach(a => a.toggleAttribute("aria-current", false)); const a = document.querySelector('.rail a[data-nav="' + k + '"]'); if (a) a.setAttribute("aria-current", "page"); }
   async function route() {
     if (location.hash && !location.hash.startsWith("#/")) return;          // an in-page anchor (the skip link)
     const p = (location.hash || "#/queue").slice(2).split("/");
+    const token = ++routeToken;
     say("");
     if (S.undo && S.undoAt !== location.hash) toast(null);
-    if (p[0] === "job" && p[1] && p[2] === "review") await review(await jobIdOf(p[1]));
-    else if (p[0] === "job" && p[1] && p[2] === "draft") await draft(await jobIdOf(p[1]));
+    if (p[0] === "job" && p[1] && p[2] === "review") await review(await jobIdOf(p[1]), token);
+    else if (p[0] === "job" && p[1] && p[2] === "draft") await draft(await jobIdOf(p[1]), token);
     else if (p[0] === "clients") await clientsView(p[1] || null);
     else if (p[0] === "drafts") await draftsList();
     else if (p[0] === "history") await historyView();
