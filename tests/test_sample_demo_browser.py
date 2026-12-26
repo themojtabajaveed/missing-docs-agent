@@ -183,6 +183,22 @@ def test_a_whole_session_makes_no_network_write_and_stores_nothing_about_the_vis
 
 
 CASES = {c["id"]: c for c in SNAP["cases"]}
+
+
+def wait_for_case_heading(page, client, what, timeout=15000):
+    """The case screen renders asynchronously, so assert only once its heading is the client's.
+
+    A plain inner_text() straight after a selector that is already on screen reads the case that was
+    there before: the screen is replaced when the new one is ready, not when the link is followed."""
+    try:
+        page.wait_for_function(
+            "(want) => { const h = document.querySelector('h1'); return !!h && h.innerText.trim() === want; }",
+            arg=client, timeout=timeout)  # fmt: skip
+    except Exception as e:
+        got = page.locator("h1").first.inner_text() if page.locator("h1").count() else "(no heading)"
+        raise AssertionError(f"{what}: heading is {got!r}, expected {client!r}") from e
+
+
 T = SNAP["tenant_id"]
 
 
@@ -329,13 +345,14 @@ def test_a_case_label_in_the_link_opens_that_case(public, browser, width):
         for label, case in (("DD-06", dd06), ("dd-06", dd06), ("DD-19", dd19)):
             page.goto(f"{base}/demo#/job/{label}/review")
             page.wait_for_selector("section[aria-label='Finding']")
-            assert page.locator("h1").first.inner_text() == case["client"], f"{label} opens its own case"
+            wait_for_case_heading(page, case["client"], f"{label} opens its own case")
         page.goto(f"{base}/demo#/job/{dd06['job_id']}/review")  # the snapshot's own id still opens it
         page.wait_for_selector("section[aria-label='Finding']")
-        assert page.locator("h1").first.inner_text() == dd06["client"]
+        wait_for_case_heading(page, dd06["client"], "the snapshot's own job id opens its case")
         page.goto(f"{base}/demo#/job/DD-06/draft")  # the label survives the move to the draft
         page.wait_for_selector("section[aria-label='Finding'], h1")
         assert "Chase draft" in page.locator("h1").first.inner_text()
+        page.wait_for_selector(f"h2:has-text('{dd06['client']}')")  # and it is that case's draft
         page.goto(f"{base}/demo#/job/DD-99/review")  # a label that is not a case
         page.wait_for_selector(".problem")
         assert "Not in the demo" in page.locator(".problem").inner_text()

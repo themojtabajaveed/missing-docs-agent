@@ -224,6 +224,15 @@
         h("a", { class: "btn", href: "#/queue" }, "Back to the queue")));
   }
   function busy(on) { const m = main(); if (m) m.toggleAttribute("aria-busy", !!on); }
+  // A link to a case must never leave the previous case on screen while the next one loads: the
+  // main region is replaced the instant the route changes, with the screen's own name and no client
+  // data at all, so nothing wrong can be read or screenshotted in that window.
+  function opening(title, what) {
+    const m = main();
+    if (m) m.replaceChildren(h("div", { class: "opening" }, h("h1", { class: "serif", text: title }),
+      h("p", { class: "muted loading", text: what })));
+    return m;
+  }
   function toggleForm(holder, makeForm) {
     const open = holder.querySelector("form"); if (open) { open.remove(); return; }
     const f = makeForm(); holder.append(f); const first = f.querySelector("input, textarea, select"); if (first) first.focus();
@@ -466,7 +475,8 @@
   const actionBar = (quiet, main) => h("div", { class: "actionbar" }, h("div", { class: "quiet" }, quiet.filter(Boolean)), h("div", { class: "main" }, main.filter(Boolean)));
   async function review(jid) {
     setNav("queue");
-    const m = main(); busy(true); const cancel = later(m, () => h("p", { class: "muted loading", text: "Loading the evidence…" }));
+    const m = opening("Evidence review", "Opening this case…");
+    busy(true); const cancel = later(m, () => h("p", { class: "muted loading", text: "Still loading the evidence…" }));
     let q, c, j;
     try { q = await loadQueue(); j = await api("GET", "/jobs/" + jid); c = await api("GET", "/jobs/" + jid + "/requirements"); }
     catch (e) { cancel(); busy(false); m.replaceChildren(problem("Could not open this job", e)); return; }
@@ -614,7 +624,8 @@
   // ---------------------------------------------------------------- chase draft and its proof chain
   async function draft(jid) {
     setNav("drafts");
-    const m = main(); busy(true); const cancel = later(m, () => h("p", { class: "muted loading", text: "Loading the draft…" }));
+    const m = opening("Chase draft", "Opening this case…");
+    busy(true); const cancel = later(m, () => h("p", { class: "muted loading", text: "Still loading the draft…" }));
     let q, drafts, c, j;
     try { q = await loadQueue(); j = await api("GET", "/jobs/" + jid); drafts = (await api("GET", "/jobs/" + jid + "/drafts")).items; c = await api("GET", "/jobs/" + jid + "/requirements"); }
     catch (e) { cancel(); busy(false); m.replaceChildren(problem("Could not open this job", e)); return; }
