@@ -34,6 +34,10 @@ a role change makes an approval stale and the case goes back for a new draft.
 | F6 yes without a read-back / with another version's hash | pass | pass |
 | D1 the two engines produce the same state and the same refusals | pass | pass |
 
+One more test runs the stale rule directly, with neither orchestrator in the way, so the rule
+holds even if both engines shared the same mistake: an approval whose contact changed after the
+person read it cannot be handed off, even when it is the latest draft.
+
 The first run did not look like this. Two tests failed for the LangGraph engine, both for one
 reason: the graph was reading an answer as the reply to whichever step happened to be waiting,
 so an intent meant for one step could land on another. The fix was a contract, not a test
@@ -113,4 +117,4 @@ the product's own composer on a made-up checklist.
 
 One workflow, one tenant, SQLite instead of Postgres, no HTTP layer, no UI. The rules are the
 product's (`src/drafts/compose.py` is imported, not copied); the orchestration is what differs.
-Nothing here is deployed and nothing is public.
+Nothing here is deployed; it is a branch, not part of the product.
