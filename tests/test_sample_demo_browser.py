@@ -405,12 +405,17 @@ def test_a_tour_of_every_sample_case_at_the_launch_limits_meets_no_429_no_404_an
         page.wait_for_selector("ol#rows li[data-job]")
         with_doc = 0
         for c in SNAP["cases"]:
+            print(f"tour: {c['id']} {c['client']}", flush=True)  # so a timeout names the case it died on
             page.goto(launch + f"/demo#/job/{c['job_id']}/review")
-            page.wait_for_function(
-                "(n) => location.hash.endsWith('/review') && document.querySelector('main h1')?.textContent === n "
-                "&& document.querySelector(\"section[aria-label='Finding']\")",
-                arg=c["client"],
-            )
+            try:
+                page.wait_for_function(
+                    "(n) => location.hash.endsWith('/review') && document.querySelector('main h1')?.textContent === n "
+                    "&& document.querySelector(\"section[aria-label='Finding']\")",
+                    arg=c["client"],
+                )
+            except Exception as e:
+                heading = page.locator("main h1").first.inner_text() if page.locator("main h1").count() else "(none)"
+                raise AssertionError(f"{c['id']} did not render: heading is {heading!r}, expected {c['client']!r}") from e
             page.wait_for_selector(".docpane .dochead")  # the document pane is drawn (with a document, or the checklist item)
             page.wait_for_function("() => !document.querySelector('.page-img .loading')")
             if page.locator(".page-img").count():
