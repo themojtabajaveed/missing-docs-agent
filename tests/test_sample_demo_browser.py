@@ -313,6 +313,37 @@ def test_no_deadline_is_counted_against_a_sample_case(public, browser):
         ctx.close()
 
 
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_a_case_label_in_the_link_opens_that_case(public, browser, width):
+    """A link may name the case (DD-06) instead of the id inside the snapshot, because the id changes on every demo build and the label does
+    not. The label resolves to the case the snapshot holds today, the id still works, a label that is not a case still says so, and the label
+    keeps working on the chase-draft screen a visitor reaches from the finding."""
+    base, _ = public
+    cases = {c["id"]: c for c in SNAP["cases"]}
+    dd06, dd19 = cases["DD-06"], cases["DD-19"]
+    ctx, _ = guarded(browser, width, bypass=True)
+    try:
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        for label, case in (("DD-06", dd06), ("dd-06", dd06), ("DD-19", dd19)):
+            page.goto(f"{base}/demo#/job/{label}/review")
+            page.wait_for_selector("section[aria-label='Finding']")
+            assert page.locator("h1").first.inner_text() == case["client"], f"{label} opens its own case"
+        page.goto(f"{base}/demo#/job/{dd06['job_id']}/review")  # the snapshot's own id still opens it
+        page.wait_for_selector("section[aria-label='Finding']")
+        assert page.locator("h1").first.inner_text() == dd06["client"]
+        page.goto(f"{base}/demo#/job/DD-06/draft")  # the label survives the move to the draft
+        page.wait_for_selector("section[aria-label='Finding'], h1")
+        assert "Chase draft" in page.locator("h1").first.inner_text()
+        page.goto(f"{base}/demo#/job/DD-99/review")  # a label that is not a case
+        page.wait_for_selector(".problem")
+        assert "Not in the demo" in page.locator(".problem").inner_text()
+        assert errors == []
+    finally:
+        ctx.close()
+
+
 @pytest.fixture
 def launch():
     """The site exactly as render.yaml starts it (pilot form off, proxy trusted, no database), with the launch limits: Settings' defaults."""

@@ -78,6 +78,14 @@
     });
     await S.casesLoading;
   }
+  // A case label (DD-06) keeps its meaning from one demo build to the next; the job id inside the snapshot does not, so a link may name the case
+  // instead of the id and the route resolves it here. A job id, or any other id, is returned unchanged.
+  async function jobIdOf(idOrLabel) {
+    if (!SAMPLE || !/^DD-\d+$/i.test(idOrLabel || "")) return idOrLabel;
+    await loadCases();
+    const c = (S.caseList || []).find(x => String(x.id).toUpperCase() === idOrLabel.toUpperCase());
+    return c ? c.job_id : idOrLabel;
+  }
   const caseOf = (jid) => (SAMPLE && S.cases && S.cases[jid]) || null;
   const nodeOf = (jid) => { const c = caseOf(jid); return c ? c.tree.nodes[S.sandbox[jid] || "r"] : null; };
   function ownerOf(path) {
@@ -950,8 +958,8 @@
     const p = (location.hash || "#/queue").slice(2).split("/");
     say("");
     if (S.undo && S.undoAt !== location.hash) toast(null);
-    if (p[0] === "job" && p[1] && p[2] === "review") await review(p[1]);
-    else if (p[0] === "job" && p[1] && p[2] === "draft") await draft(p[1]);
+    if (p[0] === "job" && p[1] && p[2] === "review") await review(await jobIdOf(p[1]));
+    else if (p[0] === "job" && p[1] && p[2] === "draft") await draft(await jobIdOf(p[1]));
     else if (p[0] === "clients") await clientsView(p[1] || null);
     else if (p[0] === "drafts") await draftsList();
     else if (p[0] === "history") await historyView();
