@@ -56,10 +56,14 @@ The graph is 114 lines longer for this flow. Most of that is work the framework 
 recording which step a case is waiting at so a later deploy can still find it, and making every
 write inside a node recognise its own replay.
 
-Framework overhead, median of 60 runs, SQLite, warm process: **+4.3 ms** on the first step,
-+3.7 ms on approve, +2.8 ms on hand-off, +2.2 ms on the report, +1.8 ms to build the graph.
-Footnote, not a headline: this flow makes no model calls, so there are no tokens to compare and
-the difference is bookkeeping.
+Framework cost, measured with this directory's own bench script: **4 to 8 ms a step**, plus
+about 2 ms to build the graph. Median of 60 runs on SQLite in a warm process, on a 2 vCPU Intel
+Xeon with Python 3.10.12. The hand-rolled version is sub-millisecond a step, so this number is
+essentially LangGraph's own cost, and it moves with the machine: measure it on yours rather than
+quoting mine. The line counts above do not move.
+
+This flow makes no model calls, so the overhead above is the framework's own cost and nothing
+else.
 
 ## What the framework took over, and what it did not
 
