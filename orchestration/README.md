@@ -19,7 +19,7 @@ a role change makes an approval stale and the case goes back for a new draft.
 
 ## Results
 
-`python3 -m pytest tests -q` → 29 passed. Every test runs twice, once per engine.
+`python3 -m pytest tests -q` → 29 passed. Every test in the table below runs twice, once per engine.
 
 | Test | Hand-rolled | LangGraph |
 |---|---|---|
@@ -44,6 +44,8 @@ so an intent meant for one step could land on another. The fix was a contract, n
 change: a case waits at exactly one step, and an intent that does not belong to that step is
 refused with the step the case is actually waiting at named. The hand-rolled engine already
 behaved that way by accident of its rules; now both engines state it, and both are tested for it.
+That first run is kept as output rather than described: `receipts/first-run-2-failed.txt` is the
+terminal, with the exact lines that were removed to produce it in `receipts/README.md`.
 `RUNLOG.md` records what changed and why.
 
 ## Lines
@@ -56,9 +58,9 @@ behaved that way by accident of its rules; now both engines state it, and both a
 | `approval/store.py` | 148 | shared persistence and the database guards the product keeps in Postgres |
 | tests + driver | 263 | the same tests for both |
 
-The graph is 114 lines longer for this flow. Most of that is work the framework did not do:
-recording which step a case is waiting at so a later deploy can still find it, and making every
-write inside a node recognise its own replay.
+The graph is 114 lines longer for this flow, and most of that is work the framework made
+necessary rather than work it did: recording which step a case is waiting at so a later deploy can
+still find it, and making every write inside a node recognise its own replay.
 
 Framework cost, measured with this directory's own bench script: **4 to 8 ms a step**, plus
 about 2 ms to build the graph. Median of 60 runs on SQLite in a warm process, on a 2 vCPU Intel

@@ -1,0 +1,45 @@
+...........F...F.............                                            [100%]
+=================================== FAILURES ===================================
+_____ test_f2_a_second_person_approving_the_same_version_is_refused[graph] _____
+
+kind = 'graph'
+tmp_path = PosixPath('/tmp/pytest-of-sandbox/pytest-21/test_f2_a_second_person_approv1')
+
+    @pytest.mark.parametrize("kind", KINDS)
+    def test_f2_a_second_person_approving_the_same_version_is_refused(kind, tmp_path):
+        d = Driver(kind, str(tmp_path))
+        d.start()
+        d.restart(crash_at="after_decision_recorded")
+        with pytest.raises(Crashed):
+            d.approve(by="reviewer")
+        d.restart()
+        out = d.approve(by="admin")
+>       assert out["refused"], "a second person's approval must be refused"
+E       AssertionError: a second person's approval must be refused
+E       assert None
+
+tests/test_failures.py:67: AssertionError
+___ test_f3_an_approval_that_an_edit_invalidated_cannot_be_handed_off[graph] ___
+
+kind = 'graph'
+tmp_path = PosixPath('/tmp/pytest-of-sandbox/pytest-21/test_f3_an_approval_that_an_ed1')
+
+    @pytest.mark.parametrize("kind", KINDS)
+    def test_f3_an_approval_that_an_edit_invalidated_cannot_be_handed_off(kind, tmp_path):
+        d = Driver(kind, str(tmp_path))
+        d.start()
+        v1 = d.draft_id
+        d.approve()
+        d.edit()  # v2 exists, so v1's approval is stale
+        assert d.view(v1)["status"] == "approval_stale"
+        assert "a_newer_draft_version_exists" in d.view(v1)["stale_reasons"]
+        out = d.handoff(draft_id=v1)
+>       assert out["refused"], "a hand-off of a stale approval must be refused"
+E       AssertionError: a hand-off of a stale approval must be refused
+E       assert None
+
+tests/test_failures.py:99: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_failures.py::test_f2_a_second_person_approving_the_same_version_is_refused[graph]
+FAILED tests/test_failures.py::test_f3_an_approval_that_an_edit_invalidated_cannot_be_handed_off[graph]
+2 failed, 27 passed in 1.01s
