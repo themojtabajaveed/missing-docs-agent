@@ -126,6 +126,23 @@ def pypdf_with(fn):
     return b.getvalue()
 
 
+def pypdf_javascript():
+    """A PDF whose open action runs JavaScript.
+
+    pypdf 7 removed PdfWriter.add_js; add_open_action with a JavaScript action is its documented
+    replacement, and it produces the same thing the scanner has to catch.
+    """
+    from pypdf import PdfWriter
+    from pypdf.actions import JavaScript
+
+    w = PdfWriter()
+    w.add_blank_page(595, 842)
+    w.add_open_action(JavaScript("app.alert(1);"))
+    b = io.BytesIO()
+    w.write(b)
+    return b.getvalue()
+
+
 def csv_rows(n, cols=3):
     return ("\n".join(",".join(f"r{i}c{j}" for j in range(cols)) for i in range(n)) + "\n").encode()
 
@@ -231,7 +248,7 @@ FIXTURES = [
     ),
     ("pdf_xfa_form", lambda: mini_pdf(catalog_extra=b"/AcroForm << /Fields [] /XFA (x) >>"), False, "active_content"),
     ("pdf_embedded_file", lambda: pypdf_with(lambda w: w.add_attachment("invoice.exe", b"MZ")), False, "active_content"),
-    ("pdf_javascript_via_pypdf", lambda: pypdf_with(lambda w: w.add_js("app.alert(1);")), False, "active_content"),
+    ("pdf_javascript_via_pypdf", pypdf_javascript, False, "active_content"),
     ("pdf_javascript_in_object_stream", lambda: mini_pdf(extra_objects=(JS_STREAM,)), False, "active_content"),
     ("pdf_javascript_in_compressed_object_stream", pdf_compressed_object_stream, False, "active_content"),
     (
