@@ -223,6 +223,13 @@ def test_the_known_limit_case_is_labelled_where_it_is_listed_and_where_it_is_rea
         page.goto(f"{base}/demo#/job/{other['job_id']}/review")
         page.wait_for_selector("section.casenote[data-case='DD-03']")
         assert page.locator("[data-known-limit]").count() == 0 and "Sample case DD-03" in page.locator("section.casenote").text_content()
+        # the box is written for an accountant: no source file, test name or fixture wording, on a case that names an invoice set too
+        wrong = CASES["DD-06"]
+        page.goto(f"{base}/demo#/job/{wrong['job_id']}/review")
+        page.wait_for_selector("section.casenote[data-case='DD-06']")
+        box = page.locator("section.casenote").text_content()
+        assert "bank statement for the wrong period" in box and "purchase invoices" in box, box
+        assert not any(w in box.lower() for w in ("src/", ".py", "fixture", wrong["source"].split(": ")[1])), box
         axe(page, "sample-case-note", width)
         no_sideways(page)
         assert net["blocked"] == []
