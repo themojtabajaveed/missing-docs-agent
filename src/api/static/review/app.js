@@ -12,6 +12,33 @@
   const SAMPLE_NOTE = "Sample case: what you decide here changes this browser tab only, and Reset demo puts it back. Nothing is saved or sent.";
   // every screen of the public demo carries this label in words, in the sample-case note's style; the staff product never shows it
   const sampleLabel = (short) => DEMO ? h("p", { class: "sample-label", "data-sample-label": "" }, h("strong", { text: "Sample data" }), short ? null : " · made-up clients and documents, not real client records") : "";
+  // the sample-case box, in words a first-time accountant reads: what each case is and what DocsDue should do (one line per case; a case
+  // with no line here falls back to its scenario and expected result as recorded)
+  const CASE_TEXT = {
+    "DD-01": "The client has sent nothing yet. DocsDue should show every item as outstanding, ready to chase.",
+    "DD-02": "The client has sent a full set of documents. DocsDue should mark it complete only after a person has accepted the documents and confirmed that each set of invoices is complete.",
+    "DD-03": "The client's bank statements skip February. DocsDue should leave exactly the February dates outstanding.",
+    "DD-04": "The client's bank statements miss a single day. DocsDue should leave exactly that day outstanding.",
+    "DD-05": "The client has sent only the first month's bank statement. DocsDue should leave the rest of the quarter outstanding.",
+    "DD-06": "The client sent a bank statement for the wrong period, from another quarter or the year before. DocsDue should not count it, so the bank statements stay outstanding, and a person decides what happens to that statement.",
+    "DD-07": "A statement arrived addressed to a different business. DocsDue should not count it, and should leave the item unclear until a person checks whose statement it is.",
+    "DD-10": "A person rejects an old bank statement and accepts its replacement. DocsDue should work out the period covered again from the statements that are now accepted.",
+    "DD-11": "The client sent a file DocsDue cannot use, such as a locked or unsupported file, and it was turned away when it arrived. DocsDue should not mark the checklist complete.",
+    "DD-12": "An invoice's date can be read two ways, one inside the quarter and one outside. DocsDue should leave it unclear for a person to decide.",
+    "DD-13": "The client's bank statements overlap but together cover the whole quarter. DocsDue should count the combined period, and a person still accepts each statement before it counts.",
+    "DD-14": "A bank statement does not say which period it covers. DocsDue should leave it unclear rather than guess the period.",
+    "DD-15": "A file has arrived but has not been read yet. DocsDue should leave the items unclear rather than chase the client for something they may already have sent.",
+    "DD-16": "Nobody has yet answered whether this client had credit notes or uses a special VAT scheme. DocsDue should leave those items unclear until a person answers.",
+    "DD-17": "A checklist rule changed after a person had waived two items. DocsDue should cancel the waiver only on the item whose rule changed, and keep the other.",
+    "DD-18": "A person waives one item and marks another as not applicable, each with a reason. DocsDue should record them as waived and not applicable.",
+    "DD-19": "In a leap year, the client's bank statement ends on 28 February. DocsDue should leave 29 February outstanding.",
+    "DD-20": "The client has a current account and a savings account, and a statement could belong to either. DocsDue should ask a person which account it is for.",
+    "DD-21": "A file still cannot be read after DocsDue has tried again. DocsDue should pass the file to a person to look at, and still chase what is outstanding with a note that the file could not be read. It does not try to say why the file failed.",
+    "DD-23": "An invoice's addressee and date could not be checked against the document. DocsDue should pass it to a person to review, and not treat it as confirmed for this client.",
+    "DD-28": "A bank statement's period was checked against the page, but the period itself is wrong. With the default setting, DocsDue should leave it unclear for a person to check.",
+  };
+  // the invoice sets a case's source test also confirms as complete, which the product refuses by default (refused_by_api)
+  const SET_NAME = { purchase_invoices: "purchase invoices", sales_invoices: "sales invoices" };
   const SAMPLE_END = "This sample case does not go further this way: each case is recorded for one decision, then a chase draft and its approval. Reset demo to try another path.";
   const S = { token: null, tenant: null, me: null, role: null, q: null, sel: 0, view: "all", lane: null, owner: "everyone", search: "", picked: new Set(), docs: {}, sandbox: {}, idJob: {}, cases: null };
   const main = () => document.getElementById("main");
@@ -132,9 +159,9 @@
     return h("section", { class: "casenote", "aria-label": "About this sample case", "data-case": c.id },
       h("p", { class: "label", text: "Sample case " + c.id + (c.known_limit ? " · labelled known limit" : "") }),
       c.known_limit ? h("p", { class: "limit", "data-known-limit": "" }, h("strong", { text: "Known limit. " }), c.known_limit) : null,
-      h("p", { class: "small", text: "Scenario: " + c.scenario + ". What the product should do: " + c.expected_behavior.replace(/\.$/, "") + "." }),
-      h("p", { class: "small muted", text: "Built from " + c.source + ", with this sample client's name. " + SAMPLE_NOTE }),
-      c.refused_by_api && c.refused_by_api.length ? h("p", { class: "small muted", text: "The fixture also confirms a set of invoices as complete. With a person accepting evidence (the default), the product refuses that until a document is accepted, so it is not part of this case." }) : null);
+      h("p", { class: "small", text: CASE_TEXT[c.id] || "What this case tests: " + c.scenario + ". What DocsDue should do: " + c.expected_behavior.replace(/\.$/, "") + "." }),
+      h("p", { class: "small muted", text: "This case comes from one of DocsDue's own tests, with a made-up client. " + SAMPLE_NOTE }),
+      c.refused_by_api && c.refused_by_api.length ? h("p", { class: "small muted", text: "That test also marks the client's " + (SET_NAME[c.refused_by_api[0].item] || "invoices") + " as a complete set. With the default setting, where a person accepts each document, DocsDue refuses that until at least one invoice has been accepted, so this case leaves that step out." }) : null);
   }
   async function act(fn, ok) { if (DEMO && !SAMPLE) { say(DEMO_NOTE); return; } try { say("Working…"); await fn(); if (ok) say(ok); } catch (e) { say(e.message, true); } }
   function day(iso) { if (!iso) return "—"; const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return d + " " + MONTHS[m - 1] + " " + y; }
