@@ -361,6 +361,34 @@ def test_a_case_label_in_the_link_opens_that_case(public, browser, width):
         ctx.close()
 
 
+@pytest.mark.parametrize("width", list(WIDTHS))
+def test_every_case_opens_at_its_top_wherever_the_last_case_was_scrolled_to(public, browser, width):
+    """The review screen routes by the address's #fragment, and a browser keeps the scroll position when only the fragment changes. So a
+    visitor who scrolled down one case and then opened another used to land part way down the new case. Every case screen opens at its top."""
+    base, _ = public
+    first, second = CASES["DD-19"], CASES["DD-06"]  # DD-06 last: its chase draft is known to name the client in an h2
+    ctx, net = guarded(browser, width, bypass=True)
+    try:
+        page = ctx.new_page()
+        page.goto(f"{base}/demo#/job/{first['job_id']}/review")
+        page.wait_for_selector("section[aria-label='Finding']")
+        wait_for_case_heading(page, first["client"], "the first case opens")
+        page.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)")
+        down = page.evaluate("() => window.scrollY")
+        assert down > 100, f"the first case must be scrolled down for this test to mean anything (scrollY {down})"
+        page.goto(f"{base}/demo#/job/{second['job_id']}/review")  # only the fragment changes, as with every link inside the screen
+        wait_for_case_heading(page, second["client"], "the second case opens")
+        page.wait_for_selector("section[aria-label='Finding']")
+        assert page.evaluate("() => window.scrollY") == 0, "the next case opens at its top, not where the last one was scrolled to"
+        page.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)")
+        page.goto(f"{base}/demo#/job/{second['job_id']}/draft")  # the same case's chase draft is a new screen too
+        page.wait_for_selector(f"h2:has-text('{second['client']}')")
+        assert page.evaluate("() => window.scrollY") == 0, "the chase draft opens at its top"
+        assert net["blocked"] == []
+    finally:
+        ctx.close()
+
+
 @pytest.fixture
 def launch():
     """The site exactly as render.yaml starts it (pilot form off, proxy trusted, no database), with the launch limits: Settings' defaults."""

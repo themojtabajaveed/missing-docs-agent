@@ -978,6 +978,7 @@
     if (location.hash && !location.hash.startsWith("#/")) return;          // an in-page anchor (the skip link)
     const p = (location.hash || "#/queue").slice(2).split("/");
     const token = ++routeToken;
+    if (p[0] === "job" && location.hash !== S.at) window.scrollTo(0, 0); S.at = location.hash;   // a fragment change keeps the scroll: every case screen opens at its top
     say("");
     if (S.undo && S.undoAt !== location.hash) toast(null);
     if (p[0] === "job" && p[1] && p[2] === "review") await review(await jobIdOf(p[1]), token);
